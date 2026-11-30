@@ -9,7 +9,8 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 
 ## État
 
-- Plan 1 validé. Tâche 1 terminée ; tâche 2 faite jusqu'à l'étape 4, sur la branche `feat/essai-steam-ts`. Les étapes 5 et 6 attendent les captures de l'utilisateur (voir `docs/essai-steam.md`).
+- Plan 1, branche `feat/essai-steam-ts` : tâches 1 et 2 terminées (cinq captures, compte de l'utilisateur ; décision : continuer). Tâches 3 à 6 en cours.
+- À vérifier avant d'ouvrir à d'autres : bibliothèque publique et privée d'un autre compte.
 - Exécution choisie : directe (`superpowers:executing-plans`).
 - La tâche 2 est un point d'arrêt : les captures attendent que l'utilisateur lance le script avec ses clés.
 - Les plans 2 à 5 (serveur, application web, notifications, finition et déploiement) ne sont pas écrits. Les rédiger avec `superpowers:writing-plans`, un à la fois, après la réussite de l'étape précédente.

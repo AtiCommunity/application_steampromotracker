@@ -47,6 +47,13 @@ La compatibilité entre navigateurs (essais Playwright, détection des capacité
 - Avec `NODE_DEBUG=fetch` ou `NODE_DEBUG=undici`, Node écrit le chemin complet des requêtes, paramètres compris. Définir la variable après le démarrage n'a pas cet effet.
 - L'erreur de `fetch` pour une adresse invalide recopie l'adresse, paramètres compris.
 
+## Ajustements après les captures (2026-11-30)
+
+- Faute de second compte, la capture a été faite avec le compte de l'utilisateur, en mode `public` seul : cinq fichiers au lieu de sept. La tâche 4 n'a pas de capture réelle privée ; ses cas « inaccessible » reposent sur des réponses simulées, non vérifiées. À vérifier avant d'ouvrir l'application à d'autres.
+- Tâche 3 : `best_purchase_option` peut être un lot. `parseDeal` retient alors l'offre de `purchase_options` la moins chère qui a un `packageid`, une remise et `included_game_count` égal à 1 ; sans elle, l'article est écarté. Le seuil local porte sur l'offre retenue.
+- Tâche 5 : `type` 0 désigne un jeu, 4 une extension.
+- Constats détaillés : `docs/essai-steam.md`.
+
 ## Review Focus
 
 1. `NODE_DEBUG` est défini dans le terminal : le client refuse de démarrer au lieu d'afficher la clé (tâche 1).

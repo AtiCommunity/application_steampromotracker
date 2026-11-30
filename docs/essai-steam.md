@@ -71,4 +71,21 @@ Ouvrez-les, vérifiez leur contenu, puis joignez les fichiers JSON à la convers
 
 ## Constats
 
-Captures pas encore réalisées.
+Captures du 2026-11-30, faites avec le compte de l'utilisateur et la clé du serveur (cinq fichiers). Le réglage « Détails des jeux » au moment de la capture n'est pas connu.
+
+1. **Filtre de remise.** Le nom `query.filters.price_filters.min_discount_percent` agit : 8997 résultats à 50 % et 5240 à 70 % (FR). Mais à 70 %, BattleBlock Theater (238460) a pour `best_purchase_option` un lot de deux jeux à -61 %, alors que son offre seule est à -70 %. `best_purchase_option` peut donc être un lot (`bundleid`, `included_game_count` 2), vu pour 2 jeux sur 50. Quand c'est un lot, on retient l'offre de `purchase_options` la moins chère qui a un `packageid`, une remise et `included_game_count` 1.
+2. **Champs.** `response.metadata.total_matching_records`, `response.store_items[]` ; dans l'offre : `final_price_in_cents` et `original_price_in_cents` (texte), `discount_pct` (nombre), `formatted_final_price`, `active_discounts[].discount_end_date` (secondes). Aucun des 150 articles de promos n'a deux dates de fin différentes dans sa meilleure offre. `free_with_master_sub_appid` accompagne certaines offres (jeu aussi inclus dans un abonnement, d'après ce nom) ; le prix reste lu normalement.
+3. **Devises.** FR donne des euros (`1,89€`), US des dollars (`$1.99`). Les totaux diffèrent selon le pays (8997 en FR, 9013 aux US).
+4. **Détails.** `appid`, `name`, `type` (0 pour les cinq jeux, 4 pour l'extension, qui a aussi `related_items.parent_appid`) ; `item_type` vaut 0 pour les deux. Étiquettes : `tagids` (20 par jeu). Avis : `reviews.summary_filtered.percent_positive` et `review_count`. Image : `assets.asset_url_format` (`steam/apps/<id>/${FILENAME}?t=…`) et `assets.header`, parfois précédé d'un dossier. L'adresse de base `https://shared.akamai.steamstatic.com/store_item_assets/` reste **à vérifier**.
+5. **Bibliothèque.** Lisible : `response.game_count` et `response.games[]` avec `appid`, `name`, `playtime_forever` (minutes).
+
+### Non vérifié
+
+- La lecture, avec la clé du serveur, de la bibliothèque publique **d'un autre compte**.
+- La réponse pour la bibliothèque privée d'un autre compte. Le code suppose `{"response": {}}` ; toute autre forme inconnue donne une erreur, jamais une bibliothèque vide.
+
+Ces deux points sont à vérifier avant d'ouvrir l'application à d'autres personnes.
+
+### Décision
+
+**Continuer.** Les promos filtrées, les prix en euros et la bibliothèque (du compte de la clé) sont obtenus.

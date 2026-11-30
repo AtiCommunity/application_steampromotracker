@@ -1,0 +1,32 @@
+{
+  "response": {
+    "game_count": 5,
+    "games": [
+      {
+        "appid": 10,
+        "name": "Counter-Strike",
+        "playtime_forever": 15
+      },
+      {
+        "appid": 20,
+        "name": "Team Fortress Classic",
+        "playtime_forever": 0
+      },
+      {
+        "appid": 30,
+        "name": "Day of Defeat",
+        "playtime_forever": 0
+      },
+      {
+        "appid": 40,
+        "name": "Deathmatch Classic",
+        "playtime_forever": 3
+      },
+      {
+        "appid": 50,
+        "name": "Half-Life: Opposing Force",
+        "playtime_forever": 0
+      }
+    ]
+  }
+}
