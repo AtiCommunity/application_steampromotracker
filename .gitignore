@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+.superpowers/
+# restes locaux de l'ancien code Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/

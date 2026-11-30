@@ -1,0 +1,32 @@
+# Soldes Steam
+
+Application web installable (PC et mobile), avec un serveur sur VPS, qui présente les soldes Steam de la semaine et leur historique.
+
+## À lire avant de travailler
+
+- Conception validée : `docs/superpowers/specs/2026-11-30-soldes-steam-web-design.md`. Elle fait foi.
+- Plan en cours : `docs/superpowers/plans/2026-11-30-soldes-steam-web-1-essai-steam.md`.
+
+## État
+
+- Plan 1 rédigé, en attente de la relecture de l'utilisateur. Aucune tâche commencée.
+- Exécution choisie : directe (`superpowers:executing-plans`).
+- La tâche 2 est un point d'arrêt : les captures attendent que l'utilisateur lance le script avec ses clés.
+- Les plans 2 à 5 (serveur, application web, notifications, finition et déploiement) ne sont pas écrits. Les rédiger avec `superpowers:writing-plans`, un à la fois, après la réussite de l'étape précédente.
+- L'ancien code Python (abandonné pour le tout TypeScript) reste dans l'historique : commit `f292c1c`.
+
+## Git
+
+- Dépôt : https://github.com/AtiCommunity/application_SteamPromotion
+- Ne pas développer sur `main`. Une branche par sujet : `feat/…`, `fix/…`, `docs/…`, `chore/…`, `test/…`, `refactor/…`, en minuscules avec des tirets.
+- Messages de commit au format Conventional Commits (`feat:`, `fix:`, `docs:`…).
+
+## Règles
+
+- Communiquer en français.
+- Ne jamais écrire une clé d'API, un mot de passe ou un identifiant d'accès dans un fichier versionné, une fixture, un journal ou la conversation. Les clés passent par des variables d'environnement, définies par l'utilisateur.
+- SteamDB n'est jamais utilisé.
+- Seul `server/src/steam/` définit les appels à l'API de données Steam.
+- La génération de texte par IA dans l'application a été retirée du projet.
+- Compatibilité : versions à jour des navigateurs courants ; détecter les capacités, pas le nom du navigateur.
+- Développement piloté par les tests.
