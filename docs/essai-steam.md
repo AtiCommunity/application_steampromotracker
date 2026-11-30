@@ -42,7 +42,7 @@ Les clés ne vont que dans le terminal du VPS. Ne les collez ni dans la conversa
 
 Sans Git ni accès à GitHub sur le VPS : sur votre PC, ouvrez la branche `feat/essai-steam-ts` sur GitHub, choisissez **Code**, puis **Download ZIP**, décompressez, et copiez le dossier (en remplaçant les noms d'exemple) :
 
-    scp -r application_SteamPromotion-feat-essai-steam-ts utilisateur@adresse-du-vps:soldes-steam
+    scp -r application_steampromotracker-feat-essai-steam-ts utilisateur@adresse-du-vps:soldes-steam
 
 Puis, sur le VPS :
 

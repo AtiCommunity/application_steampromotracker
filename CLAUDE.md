@@ -19,7 +19,7 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 
 ## Git
 
-- Dépôt : https://github.com/AtiCommunity/application_SteamPromotion
+- Dépôt : `git@github.com:AtiCommunity/application_steampromotracker.git` (anciennement `application_SteamPromotion`)
 - Ne pas développer sur `main`. Une branche par sujet : `feat/…`, `fix/…`, `docs/…`, `chore/…`, `test/…`, `refactor/…`, en minuscules avec des tirets.
 - Messages de commit au format Conventional Commits (`feat:`, `fix:`, `docs:`…).
 
