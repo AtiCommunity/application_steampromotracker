@@ -9,7 +9,7 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 
 ## État
 
-- Plan 1 rédigé, en attente de la relecture de l'utilisateur. Aucune tâche commencée.
+- Plan 1 validé. Tâche 1 terminée ; tâche 2 faite jusqu'à l'étape 4, sur la branche `feat/essai-steam-ts`. Les étapes 5 et 6 attendent les captures de l'utilisateur (voir `docs/essai-steam.md`).
 - Exécution choisie : directe (`superpowers:executing-plans`).
 - La tâche 2 est un point d'arrêt : les captures attendent que l'utilisateur lance le script avec ses clés.
 - Les plans 2 à 5 (serveur, application web, notifications, finition et déploiement) ne sont pas écrits. Les rédiger avec `superpowers:writing-plans`, un à la fois, après la réussite de l'étape précédente.
