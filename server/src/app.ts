@@ -1,7 +1,9 @@
+import cookie from "@fastify/cookie";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import type pg from "pg";
 import type { Config } from "./config.ts";
 import type { PushSender } from "./push/send.ts";
+import { sameOriginGuard } from "./security/guard.ts";
 import type { FetchLike, JsonGetter } from "./steam/http.ts";
 
 export interface Deps {
@@ -47,6 +49,9 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   });
   // Le gestionnaire par défaut journalise l'adresse entière.
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "not_found" }));
+
+  await app.register(cookie);
+  app.addHook("onRequest", sameOriginGuard(deps.config.baseUrl.origin));
 
   app.get("/api/health", async (_request, reply) => {
     try {
