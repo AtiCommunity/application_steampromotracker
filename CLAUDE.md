@@ -9,7 +9,7 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 
 ## État
 
-- Plan 1, branche `feat/essai-steam-ts` : tâches 1 et 2 terminées (cinq captures, compte de l'utilisateur ; décision : continuer). Tâches 3 à 5 terminées. Tâche 6 : le rapport est écrit ; restent son lancement sur le VPS par l'utilisateur et le compte rendu dans `docs/essai-steam.md`.
+- Plan 1, branche `feat/essai-steam-ts` : tâches 1 et 2 terminées (cinq captures, compte de l'utilisateur ; décision : continuer). Tâches 3 à 5 terminées. Tâche 6 : rapport lancé avec succès sur le VPS (FR 50 et 70 %, US) ; restent la comparaison avec la boutique, les devises GB, CH et CA, et le plafond de promos (2000, atteint).
 - À vérifier avant d'ouvrir à d'autres : bibliothèque publique et privée d'un autre compte.
 - Exécution choisie : directe (`superpowers:executing-plans`).
 - Les commandes qui appellent Steam sont lancées par l'utilisateur, avec ses clés.

@@ -107,6 +107,30 @@ Captures du 2026-11-30, faites avec le compte de l'utilisateur et la clé du ser
 4. **Détails.** `appid`, `name`, `type` (0 pour les cinq jeux, 4 pour l'extension, qui a aussi `related_items.parent_appid`) ; `item_type` vaut 0 pour les deux. Étiquettes : `tagids` (20 par jeu). Avis : `reviews.summary_filtered.percent_positive` et `review_count`. Image : `assets.asset_url_format` (`steam/apps/<id>/${FILENAME}?t=…`) et `assets.header`, parfois précédé d'un dossier. L'adresse de base `https://shared.akamai.steamstatic.com/store_item_assets/` reste **à vérifier**.
 5. **Bibliothèque.** Lisible : `response.game_count` et `response.games[]` avec `appid`, `name`, `playtime_forever` (minutes).
 
+### Rapport en direct (2026-11-30, VPS, Docker)
+
+| Lancement | Retenus | Sous le seuil | Illisibles | Déjà possédés | Candidats | Durée |
+|---|---|---|---|---|---|---|
+| FR, 50 % | 2000 | 0 | 15 | 30 | 1970 | 27,4 s |
+| FR, 70 % | 2000 | 0 | 5 | 25 | 1975 | 28,9 s |
+| US, 50 % | 2000 | 0 | 15 | 30 | 1970 | 29,1 s |
+
+- Tous les candidats ont des étiquettes, des avis et une adresse d'image construite.
+- Jeux possédés avec étiquettes : 184 sur 192.
+- Prix en euros en FR, en dollars aux US.
+- Aucun article reçu sous le seuil. La cause des articles illisibles n'a pas été examinée.
+- Les pages de 500 articles demandées par le code n'ont provoqué aucune erreur.
+
+### Volume et plafond
+
+Le plafond `maxItems` de 2000 est atteint à chaque lancement. Les captures annonçaient 8997 promos à 50 % et 5240 à 70 % en FR, 9013 à 50 % aux US : le rapport n'en a donc lu qu'une partie, dans un ordre (`sort: 21`) dont le sens n'est pas vérifié. Le plafond de la collecte reste à fixer au plan 2.
+
+### Reste à faire
+
+- Ouvrir les images et comparer cinq jeux avec la boutique (prix, remise, image).
+- Essayer les devises GB, CH et CA.
+- Vérifier les conditions et limites d'usage de l'API avant d'ouvrir l'application à d'autres.
+
 ### Non vérifié
 
 - La lecture, avec la clé du serveur, de la bibliothèque publique **d'un autre compte**.
