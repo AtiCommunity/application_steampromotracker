@@ -1,0 +1,112 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import type { PushTarget } from "../src/push/send.ts";
+import { createSession, SESSION_COOKIE } from "../src/security/sessions.ts";
+import { BASE, testApp } from "./helpers/app.ts";
+import { testDb } from "./helpers/db.ts";
+
+let db: Awaited<ReturnType<typeof testDb>>;
+beforeAll(async () => { db = await testDb(); });
+afterAll(async () => { await db.close(); });
+beforeEach(async () => { await db.pool.query("TRUNCATE accounts CASCADE"); });
+
+const ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc";
+const KEYS = { p256dh: "B".repeat(87), auth: "a".repeat(22) };
+
+async function user(steamid: string) {
+  const id = (await db.pool.query("INSERT INTO accounts (steamid) VALUES ($1) RETURNING id", [steamid])).rows[0].id;
+  return { id: id as number, cookies: { [SESSION_COOKIE]: await createSession(db.pool, id, new Date()) } };
+}
+type User = Awaited<ReturnType<typeof user>>;
+
+async function setup(result: "sent" | "gone" | "failed" = "sent") {
+  const sent: [PushTarget, string][] = [];
+  const context = await testApp(db.pool, { push: { send: async (s, p) => (sent.push([s, p]), result) } });
+  const call = (who: User | null, method: "PUT" | "POST" | "DELETE", url: string, payload?: object) =>
+    context.app.inject({ method, url, headers: { origin: BASE }, cookies: who?.cookies ?? {},
+      ...(payload ? { payload } : {}) });
+  const subscribe = (who: User, endpoint = ENDPOINT) =>
+    call(who, "PUT", "/api/push/subscription", { endpoint, keys: KEYS });
+  const sendTest = (who: User | null) => call(who, "POST", "/api/push/test", { endpoint: ENDPOINT });
+  return { ...context, sent, call, subscribe, sendTest };
+}
+const rows = async () => (await db.pool.query("SELECT account_id, endpoint FROM push_subscriptions")).rows;
+
+test("clé publique ; abonnement et envoi réservés aux comptes connectés", async () => {
+  const { app, call, sendTest } = await setup();
+  expect((await app.inject("/api/push/public-key")).json()).toEqual({ publicKey: "PUBLIC" });
+  expect((await call(null, "PUT", "/api/push/subscription", { endpoint: ENDPOINT, keys: KEYS })).statusCode).toBe(401);
+  expect((await sendTest(null)).statusCode).toBe(401);
+});
+
+test.each([
+  { endpoint: "https://autre.test/x", keys: KEYS },
+  { endpoint: ENDPOINT, keys: { p256dh: "x y", auth: KEYS.auth } },
+  { endpoint: ENDPOINT },
+])("abonnement refusé, rien en base : %j", async (payload) => {
+  const { call } = await setup();
+  const response = await call(await user("1"), "PUT", "/api/push/subscription", payload);
+  expect(response.statusCode).toBe(400);
+  expect(await rows()).toEqual([]);
+});
+
+test("réabonnement par un autre compte : l'abonnement change de compte", async () => {
+  const { subscribe } = await setup();
+  const [first, second] = [await user("1"), await user("2")];
+  await subscribe(first);
+  expect((await subscribe(second)).statusCode).toBe(200);
+  expect(await rows()).toEqual([{ account_id: second.id, endpoint: ENDPOINT }]);
+});
+
+test("notification de test ; l'abonnement d'un autre est introuvable et intouchable", async () => {
+  const { subscribe, sendTest, call, sent } = await setup();
+  const [me, other] = [await user("1"), await user("2")];
+  await subscribe(me);
+  expect((await sendTest(other)).statusCode).toBe(404);
+  await call(other, "DELETE", "/api/push/subscription", { endpoint: ENDPOINT });
+  expect(await rows()).toHaveLength(1);
+  expect((await sendTest(me)).json()).toEqual({ result: "sent" });
+  expect(sent).toHaveLength(1);
+  expect(sent[0]![0]).toEqual({ endpoint: ENDPOINT, ...KEYS });
+  expect(JSON.parse(sent[0]![1])).toMatchObject({ title: "Soldes Steam", url: "/" });
+  await call(me, "DELETE", "/api/push/subscription", { endpoint: ENDPOINT });
+  expect(await rows()).toEqual([]);
+});
+
+test.each([["gone", 0], ["failed", 1]] as const)("résultat %s : %i abonnement restant", async (result, left) => {
+  const { subscribe, sendTest } = await setup(result);
+  const me = await user("1");
+  await subscribe(me);
+  expect((await sendTest(me)).json()).toEqual({ result });
+  expect(await rows()).toHaveLength(left);
+});
+
+test("5 essais par minute", async () => {
+  const { subscribe, sendTest } = await setup();
+  const me = await user("1");
+  await subscribe(me);
+  for (let i = 0; i < 5; i++) expect((await sendTest(me)).statusCode).toBe(200);
+  expect((await sendTest(me)).statusCode).toBe(429);
+});
+
+test("la déconnexion met fin aux alertes", async () => {
+  const { subscribe, call } = await setup();
+  const me = await user("1");
+  await subscribe(me);
+  await call(me, "POST", "/api/logout");
+  expect(await rows()).toEqual([]);
+});
+
+test("page d'essai servie avec une politique de contenu stricte, sans script en ligne", async () => {
+  const { app } = await setup();
+  const page = await app.inject("/");
+  expect(page.statusCode).toBe(200);
+  expect(page.headers["content-security-policy"]).toContain("default-src 'self'");
+  expect(page.headers["content-security-policy"]).not.toContain("unsafe");
+  expect(page.headers["x-content-type-options"]).toBe("nosniff");
+  expect(page.body).toContain('lang="fr"');
+  expect(page.body).not.toMatch(/<script(?![^>]*\bsrc=)|\son\w+=|style=/);
+  for (const file of ["/app.js", "/sw.js", "/manifest.webmanifest", "/style.css"]) {
+    expect([file, (await app.inject(file)).statusCode]).toEqual([file, 200]);
+  }
+  expect((await app.inject("/api/push/public-key")).headers["cache-control"]).toBe("no-store");
+});

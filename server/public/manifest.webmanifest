@@ -1,0 +1,9 @@
+{
+  "name": "Soldes Steam",
+  "short_name": "Soldes",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#14181d",
+  "theme_color": "#14181d"
+}

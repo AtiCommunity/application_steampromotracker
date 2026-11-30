@@ -6,6 +6,7 @@ import { Scheduler } from "./collect/scheduler.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
+import { webPushSender } from "./push/send.ts";
 import { SteamError } from "./steam/errors.ts";
 import { SteamHttp } from "./steam/http.ts";
 
@@ -32,8 +33,7 @@ async function main(config: Config): Promise<void> {
   const app = await buildApp({
     config, pool, http, now,
     fetch: (url, init) => fetch(url, init),
-    // Remplacé par l'envoi Web Push à la tâche des notifications.
-    push: { send: async () => "failed" },
+    push: webPushSender(config.vapid),
     collectSoon: (id) => scheduler.collectSoon(id),
   });
   await app.listen({ host: "0.0.0.0", port: config.port });
