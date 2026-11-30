@@ -3,12 +3,24 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --exclude \"**/*.db.test.ts\"",
+    "test:db": "vitest run .db.test",
+    "test:all": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/web-push": "3.6.4",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/static": "11.0.0",
+    "fastify": "5.12.8",
+    "pg": "8.23.1",
+    "web-push": "4.0.0"
   }
 }

@@ -15,3 +15,29 @@ services:
     init: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  # Base jetable des tests : en mémoire, sans port publié, donc sans mot de passe.
+  db-test:
+    image: postgres:18
+    profiles: [tests]
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  tests:
+    build: .
+    image: soldes-steam-essai
+    profiles: [tests]
+    command: ["sh", "-c", "npm run test:all && npm run typecheck"]
+    environment:
+      TEST_DATABASE_URL: postgres://postgres@db-test:5432/postgres
+    depends_on:
+      db-test:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
