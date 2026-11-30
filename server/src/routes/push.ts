@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
 import { isAllowedPushEndpoint } from "../push/endpoints.ts";
+import { TEST_MESSAGE } from "../push/message.ts";
 import { requireAccount } from "../security/guard.ts";
 
 const endpoint = { type: "string", maxLength: 2000 };
@@ -17,12 +18,6 @@ const subscriptionBody = {
   },
 };
 const endpointBody = { type: "object", required: ["endpoint"], additionalProperties: false, properties: { endpoint } };
-
-const TEST_MESSAGE = JSON.stringify({
-  title: "Soldes Steam",
-  body: "Notification de test : les alertes arrivent sur cet appareil.",
-  url: "/",
-});
 
 export function pushRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;

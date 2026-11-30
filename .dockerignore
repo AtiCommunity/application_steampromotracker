@@ -3,9 +3,16 @@
 !package.json
 !package-lock.json
 !server
+!deploy
+!Dockerfile
+!compose.yaml
+!.gitignore
+!.dockerignore
 **/node_modules
 **/.env*
 **/.venv
 **/__pycache__
 **/.pytest_cache
 **/*.egg-info
+# Modèle sans aucune valeur.
+!.env.example
