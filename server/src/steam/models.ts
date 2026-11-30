@@ -20,3 +20,12 @@ export interface LibraryResult {
   readonly source: "personal" | "server" | null;
   readonly personalKeyInvalid: boolean;
 }
+
+export interface GameInfo {
+  readonly appid: number;
+  readonly tagIds: readonly number[];
+  readonly reviewPercent: number | null;
+  readonly reviewCount: number;
+  readonly imageUrl: string | null;
+  readonly isGame: boolean;
+}
