@@ -24,10 +24,11 @@ async function startLogin(app: App) {
   return { response, state };
 }
 
-async function callback(app: App, state: string) {
-  const query = new URLSearchParams(callbackQuery(new URL(BASE), state, new Date()));
-  return app.inject({ url: `/api/auth/steam/callback?${query}`, cookies: { "__Host-state": state } });
-}
+const callbackUrl = (state: string) =>
+  `/api/auth/steam/callback?${new URLSearchParams(callbackQuery(new URL(BASE), state, new Date()))}`;
+
+const callback = (app: App, state: string, url = callbackUrl(state)) =>
+  app.inject({ url, cookies: { "__Host-state": state } });
 
 const post = (app: App, url: string, cookies: Record<string, string> = {}, payload?: object) =>
   app.inject({ method: "POST", url, cookies, headers: { origin: BASE }, ...(payload ? { payload } : {}) });
@@ -49,10 +50,13 @@ test("compte connu : session ; recharger l'adresse de retour est refusé sans se
   const { app, logs } = await setup();
   await addAccount();
   const { state } = await startLogin(app);
-  const first = await callback(app, state);
+  const url = callbackUrl(state);
+  const first = await callback(app, state, url);
   expect([first.statusCode, first.headers.location]).toEqual([302, "/"]);
   expect(cookieOf(first, "__Host-session")).toBeTruthy();
-  const again = await callback(app, state);
+  // Un rechargement rejoue la même adresse, passé la seconde suivante compris.
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  const again = await callback(app, state, url);
   expect([again.statusCode, again.headers.location]).toEqual([302, "/?erreur=connexion"]);
   expect(await count("sessions")).toBe(1);
   expect(logs.join("")).not.toContain("openid.sig");
@@ -109,9 +113,7 @@ test("retour refusé : redirection avec invitation à recommencer", async () => 
 
 async function signIn(app: App, cookies: Record<string, string> = {}) {
   const { state } = await startLogin(app);
-  const query = new URLSearchParams(callbackQuery(new URL(BASE), state, new Date()));
-  const back = await app.inject(
-    { url: `/api/auth/steam/callback?${query}`, cookies: { ...cookies, "__Host-state": state } });
+  const back = await app.inject({ url: callbackUrl(state), cookies: { ...cookies, "__Host-state": state } });
   return cookieOf(back, "__Host-session")!;
 }
 
