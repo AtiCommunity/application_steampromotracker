@@ -53,6 +53,8 @@ Résultat attendu : sept fichiers dans `server/test/fixtures/real/`. Le script n
 
 En cas de ligne `ÉCHEC`, copiez-la telle quelle : elle ne contient pas de clé.
 
+Une ligne `ATTENTION` signale que la réponse ne correspond pas au réglage de confidentialité attendu. Vérifiez le réglage, attendez quelques minutes et relancez la même commande avant de transmettre les captures. Si l'avertissement persiste, signalez-le : c'est un résultat de l'essai.
+
 ### Transmettre les captures
 
 Ouvrez les fichiers, vérifiez leur contenu, puis depuis le dossier `server` :

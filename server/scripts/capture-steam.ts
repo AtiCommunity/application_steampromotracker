@@ -38,6 +38,11 @@ export function anonymize(data: Record<string, unknown>): Record<string, unknown
   return { response: { game_count: games.length, games } };
 }
 
+function showsGames(data: Record<string, unknown>): boolean {
+  const games = (data["response"] as { games?: unknown } | undefined)?.games;
+  return Array.isArray(games) && games.length > 0;
+}
+
 export function save(path: string, data: unknown, secrets: string[]): void {
   const text = JSON.stringify(data, null, 2);
   const found = secrets.some(
@@ -122,8 +127,19 @@ export async function runCapture(options: {
     log("STEAM_TEST_ID doit être le SteamID64 du second compte : 17 chiffres, sans autre caractère.");
     return 2;
   }
+  if (chosen.caseName === "private" && testKey === serverKey) {
+    log("STEAM_TEST_KEY doit être la clé du second compte, différente de STEAM_SERVER_KEY.");
+    return 2;
+  }
   mkdirSync(outDir, { recursive: true });
   let failures = 0;
+  let suspect = false;
+
+  // Le fichier reste écrit : une réponse inattendue qui persiste est un constat de l'essai.
+  function warn(name: string, advice: string): void {
+    suspect = true;
+    log(`ATTENTION ${name} : ${advice} Ne commitez pas encore : attendez quelques minutes puis relancez.`);
+  }
 
   function fail(name: string, reason: string): null {
     failures++;
@@ -156,7 +172,10 @@ export async function runCapture(options: {
     const deals = await capture("deals_FR.json", DEALS_URL, dealsParams(serverKey, "FR", 50));
     await capture("deals_US.json", DEALS_URL, dealsParams(serverKey, "US", 50));
     await capture("deals_FR_70.json", DEALS_URL, dealsParams(serverKey, "FR", 70));
-    await library("library_public.json", serverKey);
+    const owned = await library("library_public.json", serverKey);
+    if (owned && !showsGames(owned)) {
+      warn("library_public.json", "aucun jeu lu ; vérifiez que « Détails des jeux » est Public.");
+    }
     const games = appIds(deals).slice(0, 5);
     if (games.length < 5) {
       fail("items_FR.json", "cinq identifiants introuvables dans deals_FR.json");
@@ -169,7 +188,10 @@ export async function runCapture(options: {
       await capture("items_FR.json", ITEMS_URL, { key: serverKey, input_json: JSON.stringify(request) });
     }
   } else {
-    await library("library_private_server_key.json", serverKey);
+    const hidden = await library("library_private_server_key.json", serverKey);
+    if (hidden && showsGames(hidden)) {
+      warn("library_private_server_key.json", "des jeux sont visibles, le profil semble encore public.");
+    }
     await library("library_private_own_key.json", testKey);
   }
 
@@ -177,7 +199,7 @@ export async function runCapture(options: {
     log(`${failures} capture(s) en échec.`);
     return 1;
   }
-  return 0;
+  return suspect ? 1 : 0;
 }
 
 if (import.meta.main) {

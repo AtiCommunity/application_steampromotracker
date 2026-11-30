@@ -10,14 +10,18 @@ const ID = "76500000000000001"; // faux SteamID
 const ENV = { STEAM_SERVER_KEY: "FAKESERVERKEY", STEAM_TEST_ID: ID, STEAM_TEST_KEY: "FAKETESTKEY" };
 const tmp = () => mkdtempSync(join(tmpdir(), "capture-"));
 const PUBLIC = ["--case", "public", "--dlc-appid", "99"];
+const PRIVATE = ["--case", "private", "--dlc-appid", "99"];
 
-function fake(calls: { url: string; params: Record<string, string> }[] = []): JsonGetter {
+const GAMES = { response: { game_count: 1, games: [{ appid: 620, name: "Portal 2", playtime_forever: 5 }] } };
+
+// « readableBy » : les clés qui voient la bibliothèque du second compte.
+function fake(calls: { url: string; params: Record<string, string> }[] = [], readableBy = ["FAKESERVERKEY"]): JsonGetter {
   return { async getJson(url, params) {
     calls.push({ url, params });
     if (url.includes("IStoreQueryService")) {
       return { response: { store_items: [1, 2, 3, 4, 5, 6].map((appid) => ({ appid })) } };
     }
-    return { response: {} };
+    return readableBy.includes(params.key!) ? GAMES : { response: {} };
   } };
 }
 const run = (argv: string[], env: Record<string, string | undefined>, http: JsonGetter, outDir: string, lines: string[] = []) =>
@@ -58,7 +62,7 @@ test("cas public : cinq fichiers, cinq jeux et l'extension demandée", async () 
 
 test("cas privé : une lecture avec chaque clé", async () => {
   const dir = tmp(), calls: { url: string; params: Record<string, string> }[] = [];
-  expect(await run(["--case", "private", "--dlc-appid", "99"], ENV, fake(calls), dir)).toBe(0);
+  expect(await run(PRIVATE, ENV, fake(calls, ["FAKETESTKEY"]), dir)).toBe(0);
   expect(readdirSync(dir).sort()).toEqual(["library_private_own_key.json", "library_private_server_key.json"]);
   expect(calls.map((c) => c.params.key)).toEqual(["FAKESERVERKEY", "FAKETESTKEY"]);
 });
@@ -100,4 +104,26 @@ test("une capture en échec n'arrête pas les autres", async () => {
   expect(await run(PUBLIC, ENV, http, dir, lines)).toBe(1);
   expect(readdirSync(dir)).toHaveLength(4);
   expect(lines).toContain("ÉCHEC library_public.json : Steam indisponible");
+});
+
+test("cas public, bibliothèque encore cachée : avertissement et code 1", async () => {
+  const lines: string[] = [];
+  expect(await run(PUBLIC, ENV, fake([], []), tmp(), lines)).toBe(1);
+  expect(lines.join("\n")).toMatch(/ATTENTION library_public\.json.*Public/);
+});
+
+test("cas privé, profil encore public : avertissement et code 1", async () => {
+  const lines: string[] = [];
+  const http = fake([], ["FAKESERVERKEY", "FAKETESTKEY"]);
+  expect(await run(PRIVATE, ENV, http, tmp(), lines)).toBe(1);
+  expect(lines.join("\n")).toMatch(/ATTENTION library_private_server_key\.json.*public/);
+});
+
+test("cas privé avec deux fois la même clé : refus avant tout appel", async () => {
+  const calls: { url: string; params: Record<string, string> }[] = [], lines: string[] = [];
+  const env = { ...ENV, STEAM_TEST_KEY: " FAKESERVERKEY " };
+  expect(await run(PRIVATE, env, fake(calls), tmp(), lines)).toBe(2);
+  expect(calls).toHaveLength(0);
+  expect(lines.join("\n")).toContain("STEAM_TEST_KEY");
+  expect(lines.join("\n")).not.toContain("FAKESERVERKEY");
 });
