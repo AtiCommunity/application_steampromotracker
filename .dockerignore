@@ -1,0 +1,11 @@
+# Seul ce qui est listé avec « ! » est envoyé à Docker : un fichier .env ne peut pas entrer dans l'image.
+*
+!package.json
+!package-lock.json
+!server
+**/node_modules
+**/.env*
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.egg-info

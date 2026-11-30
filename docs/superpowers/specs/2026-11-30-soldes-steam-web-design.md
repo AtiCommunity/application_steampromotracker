@@ -98,6 +98,7 @@ L'application web n'échange ses données qu'avec le serveur. Les alertes passen
 - Application : React construit avec Vite, installable (PWA) avec un service worker pour les notifications et la consultation hors ligne.
 - Serveur : Node.js 26, version à support long (https://nodejs.org/en/about/releases/), avec Fastify et une base PostgreSQL. Tests avec Vitest.
 - Déploiement avec Docker Compose sur un VPS (hébergement choisi). Caddy comme point d'entrée pour le HTTPS ; seul ce point d'entrée est exposé, pas la base de données.
+- Sur le VPS, rien ne s'installe en dehors de Docker et Docker Compose (demandé), y compris pour l'essai Steam.
 - Le site et l'API partagent la même adresse.
 - Notifications : standard Web Push, avec une paire de clés VAPID propre au serveur.
 - Le serveur prend en compte le fuseau horaire et les jours choisis pour chaque appareil.

@@ -1,0 +1,17 @@
+services:
+  # Essai Steam, lancé à la demande avec « docker compose run ».
+  # Le profil évite que « docker compose up » le démarre avec le futur serveur.
+  steam:
+    build: .
+    image: soldes-steam-essai
+    profiles: [essai]
+    # Noms seuls : les valeurs viennent du terminal, aucune n'est écrite ici.
+    environment:
+      - STEAM_SERVER_KEY
+      - STEAM_TEST_ID
+      - STEAM_TEST_KEY
+    volumes:
+      - ./server/test/fixtures/real:/app/server/test/fixtures/real
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

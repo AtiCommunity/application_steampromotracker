@@ -1,8 +1,10 @@
 # Essai Steam
 
-## Lancer la capture (sur votre PC)
+## Lancer la capture (sur le VPS, avec Docker)
 
-Les clés restent sur votre PC. Ne les collez ni dans la conversation ni dans un fichier.
+Rien d'autre que Docker et Docker Compose n'est à installer sur le VPS : Node.js et les dépendances restent dans le conteneur. Les mêmes commandes valent sur un PC Linux avec Docker.
+
+Les clés ne vont que dans le terminal du VPS. Ne les collez ni dans la conversation ni dans un fichier. Pendant l'exécution, un administrateur du serveur peut les lire dans le conteneur.
 
 ### À préparer
 
@@ -10,44 +12,48 @@ Les clés restent sur votre PC. Ne les collez ni dans la conversation ni dans un
 2. Un second compte Steam, avec l'accord de son titulaire, et sa propre clé d'API. Steam peut refuser une clé à un compte « limité ».
 3. Le SteamID64 de ce second compte (17 chiffres).
 4. L'identifiant d'une extension (DLC) : le nombre dans l'adresse de sa page, `store.steampowered.com/app/<id>/`.
-5. Git et Node.js 26 ou plus. Node.js se télécharge sur https://nodejs.org ; sous Omarchy, `mise use -g node@26` convient si `mise` est présent. `node --version` doit afficher `v26` ou plus.
+5. Sur le VPS, vérifiez que `docker compose version` répond.
 
-### Installer
+### Copier le projet sur le VPS
 
-Les commandes sont les mêmes sous Linux (Omarchy) et sous Windows (PowerShell) :
+Sans Git ni accès à GitHub sur le VPS : sur votre PC, ouvrez la branche `feat/essai-steam-ts` sur GitHub, choisissez **Code**, puis **Download ZIP**, décompressez, et copiez le dossier (en remplaçant les noms d'exemple) :
 
-    git clone https://github.com/AtiCommunity/application_SteamPromotion.git
-    cd application_SteamPromotion
-    git switch feat/essai-steam-ts
-    npm ci
-    npm test
-    cd server
+    scp -r application_SteamPromotion-feat-essai-steam-ts utilisateur@adresse-du-vps:soldes-steam
 
-Le dépôt est privé : Git doit être connecté à votre compte GitHub. Si PowerShell bloque `npm` : `Set-ExecutionPolicy -Scope Process RemoteSigned`.
+Puis, sur le VPS :
+
+    cd soldes-steam
+
+Un `git clone` de la branche convient aussi, mais il demande de donner au VPS un accès au dépôt privé.
+
+### Construire et vérifier
+
+    docker compose build steam
+    docker compose run --rm steam
+
+La seconde commande lance les tests et la vérification des types, sans clé et sans appel à Steam. Relancez la construction après chaque mise à jour du code.
+
+Si Docker exige `sudo`, ajoutez-le devant ces deux commandes. Pour les captures, voir la remarque ci-dessous.
 
 ### Saisir les valeurs sans les afficher
 
-Linux, dans bash (tapez `bash` si votre terminal utilise un autre shell), une ligne à la fois ; rien ne s'affiche pendant la saisie :
+Dans `bash`, une ligne à la fois ; rien ne s'affiche pendant la saisie :
 
     read -rs STEAM_SERVER_KEY && export STEAM_SERVER_KEY
     read -rs STEAM_TEST_ID && export STEAM_TEST_ID
     read -rs STEAM_TEST_KEY && export STEAM_TEST_KEY
 
-Windows (PowerShell), une ligne à la fois :
+Docker Compose transmet ces variables au conteneur sans les écrire dans l'image ni dans le projet. Ne créez pas de fichier `.env` pour elles. Elles disparaissent du terminal à sa fermeture, ou avec `unset STEAM_SERVER_KEY STEAM_TEST_ID STEAM_TEST_KEY`.
 
-    $env:STEAM_SERVER_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password
-    $env:STEAM_TEST_ID = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password
-    $env:STEAM_TEST_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password
-
-Ces valeurs disparaissent à la fermeture du terminal. La variable `NODE_DEBUG` doit être vide : le script refuse de démarrer sinon, car Node pourrait afficher les clés.
-
-### Capturer, depuis le dossier `server`
+### Capturer
 
 1. Second compte : régler « Détails des jeux » sur **Public** (paramètres de confidentialité du profil).
-2. `node scripts/capture-steam.ts --case public --dlc-appid <id>`
+2. `docker compose run --rm --user "$(id -u):$(id -g)" steam node scripts/capture-steam.ts --case public --dlc-appid <id>`
 3. Régler « Détails des jeux » sur **Privé**. Le changement peut prendre quelques minutes.
-4. `node scripts/capture-steam.ts --case private --dlc-appid <id>`
+4. La même commande avec `--case private`.
 5. Remettre le réglage d'origine.
+
+L'option `--user` fait écrire les fichiers avec votre utilisateur. Avec `sudo`, les variables sont effacées par défaut : commencez alors la commande par `sudo --preserve-env=STEAM_SERVER_KEY,STEAM_TEST_ID,STEAM_TEST_KEY docker compose run …`.
 
 Résultat attendu : sept fichiers dans `server/test/fixtures/real/`. Le script n'écrit aucun fichier contenant une clé ou le SteamID. Les bibliothèques lisibles sont réduites à cinq jeux (identifiant, nom et temps de jeu) : vérifiez avec le titulaire qu'il accepte leur partage.
 
@@ -57,13 +63,11 @@ Une ligne `ATTENTION` signale que la réponse ne correspond pas au réglage de c
 
 ### Transmettre les captures
 
-Ouvrez les fichiers, vérifiez leur contenu, puis depuis le dossier `server` :
+Les fichiers sont sur le VPS, dans `server/test/fixtures/real/`. Récupérez-les sur votre PC :
 
-    git add test/fixtures/real
-    git commit -m "test: captures Steam reelles"
-    git push
+    scp -r utilisateur@adresse-du-vps:soldes-steam/server/test/fixtures/real captures
 
-N'ajoutez aucun autre fichier. Vous pouvez aussi joindre les fichiers JSON à la conversation.
+Ouvrez-les, vérifiez leur contenu, puis joignez les fichiers JSON à la conversation. Le VPS n'a ainsi besoin d'aucun accès à GitHub.
 
 ## Constats
 

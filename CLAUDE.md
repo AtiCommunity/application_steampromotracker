@@ -30,3 +30,4 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 - La génération de texte par IA dans l'application a été retirée du projet.
 - Compatibilité : versions à jour des navigateurs courants ; détecter les capacités, pas le nom du navigateur.
 - Développement piloté par les tests.
+- Sur le VPS, rien ne s'installe en dehors de Docker et Docker Compose : tout s'exécute en conteneur, y compris l'essai Steam (`docker compose run --rm steam`). Le Docker Compose du serveur (Node, PostgreSQL, Caddy) ouvre le plan 2.

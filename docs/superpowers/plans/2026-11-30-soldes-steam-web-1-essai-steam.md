@@ -35,6 +35,7 @@ La compatibilité entre navigateurs (essais Playwright, détection des capacité
 - Aucune clé dans le code, les fichiers versionnés, les fixtures, les messages d'erreur ou les journaux.
 - Node.js 26 au minimum (`"engines": {"node": ">=26"}`). Modules ES. Les imports relatifs gardent l'extension `.ts`. Pas de syntaxe TypeScript à transformer (`enum`, propriétés déclarées dans un constructeur) : `erasableSyntaxOnly`.
 - Commits au format Conventional Commits, jamais sur `main`.
+- Sur le VPS, rien ne s'installe en dehors de Docker et Docker Compose (demande du 2026-11-30) : l'essai Steam s'exécute avec le service `steam` de `compose.yaml` (profil `essai`). Les clés sont transmises au lancement par leurs noms de variables, jamais écrites dans l'image, `compose.yaml` ou un fichier. Cela remplace, dans la tâche 2, la partie du mode d'emploi qui installe Node.js.
 
 ## Ce qui n'est pas vérifié
 
@@ -726,7 +727,7 @@ Un candidat est un jeu non possédé dont `isGame` est vrai. Le script lit les v
 
 - [ ] **Step 4: Vérifier avec les vraies données (par la personne)**
 
-Run: `npm test && npm run typecheck`, puis depuis `server/` : `node scripts/check-steam.ts`, `node scripts/check-steam.ts --min-discount 70`, `node scripts/check-steam.ts --country US`
+Run: `docker compose build steam`, `docker compose run --rm steam`, puis `docker compose run --rm steam node scripts/check-steam.ts`, la même commande avec `--min-discount 70`, puis avec `--country US` (variables saisies comme pour la capture)
 Expected: tests PASS ; `belowThreshold` à 0 ; au moins 50 `candidates` à 50 % ; prix en € pour FR et en $ pour US
 
 - [ ] **Step 5: Comparer et conclure**
