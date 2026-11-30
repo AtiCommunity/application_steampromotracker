@@ -4,6 +4,7 @@
 !package-lock.json
 !server
 !deploy
+!docs/serveur.md
 !Dockerfile
 !compose.yaml
 !.gitignore

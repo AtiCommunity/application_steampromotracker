@@ -1,13 +1,15 @@
 import { expect, test } from "vitest";
+import { generateVAPIDKeys } from "web-push";
 import { ConfigError, loadConfig } from "../src/config.ts";
 
+const pair = generateVAPIDKeys();
 const ENV = {
   BASE_URL: "https://soldes.exemple.test",
   DATABASE_URL: "postgres://u@db/x",
   STEAM_SERVER_KEY: "FAKESERVERKEY",
   ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
-  VAPID_PUBLIC_KEY: "B".repeat(87),
-  VAPID_PRIVATE_KEY: "c".repeat(43),
+  VAPID_PUBLIC_KEY: pair.publicKey,
+  VAPID_PRIVATE_KEY: pair.privateKey,
 };
 
 test("configuration complète acceptée, espaces retirés", () => {
@@ -40,4 +42,15 @@ test.each([
 test("http refusé hors de la machine locale", () => {
   expect(() => loadConfig({ ...ENV, BASE_URL: "http://exemple.test" })).toThrow("BASE_URL");
   expect(loadConfig({ ...ENV, BASE_URL: "http://localhost:3000" }).baseUrl.origin).toBe("http://localhost:3000");
+});
+
+test.each([
+  ["VAPID_PUBLIC_KEY", pair.publicKey.slice(0, -1)],
+  ["VAPID_PRIVATE_KEY", pair.privateKey.slice(0, -1)],
+  ["VAPID_PRIVATE_KEY", generateVAPIDKeys().privateKey],
+])("%s tronquée ou d'une autre paire : refus sans la recopier", (name, value) => {
+  let message = "";
+  try { loadConfig({ ...ENV, [name]: value }); } catch (error) { message = (error as Error).message; }
+  expect(message).toContain(name);
+  expect(message).not.toContain(value);
 });

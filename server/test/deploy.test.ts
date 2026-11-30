@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { generateVAPIDKeys } from "web-push";
 import { ConfigError, loadConfig } from "../src/config.ts";
 
 // Ces fichiers sont aussi copiés dans l'image de test.
@@ -48,9 +49,10 @@ test(".env est ignoré par Git et par Docker", () => {
 
 test("chaque variable obligatoire est fournie au serveur et documentée", () => {
   const env: Record<string, string> = {};
+  const pair = generateVAPIDKeys();
   const valid: Record<string, string> = {
     BASE_URL: "https://x.test", DATABASE_URL: "postgres://x", STEAM_SERVER_KEY: "k",
-    ENCRYPTION_KEY: `${"A".repeat(43)}=`, VAPID_PUBLIC_KEY: "A".repeat(87), VAPID_PRIVATE_KEY: "A".repeat(43),
+    ENCRYPTION_KEY: `${"A".repeat(43)}=`, VAPID_PUBLIC_KEY: pair.publicKey, VAPID_PRIVATE_KEY: pair.privateKey,
   };
   const required: string[] = [];
   for (;;) {
@@ -73,4 +75,14 @@ test("chaque variable obligatoire est fournie au serveur et documentée", () => 
 
 test("caddy sert le domaine et relaie vers le serveur", () => {
   expect(read("deploy/Caddyfile")).toMatch(/^\{\$SITE_ADDRESS\} \{\n\treverse_proxy server:3000\n\}$/m);
+});
+
+test("les bases attendent le réseau avant de se dire prêtes (pas la base provisoire)", () => {
+  for (const name of ["db", "db-test"]) {
+    expect(services()[name], name).toContain('"pg_isready", "-h", "127.0.0.1"');
+  }
+});
+
+test("le guide ne prend pas un .env vide ou incomplet pour un .env prêt", () => {
+  expect(read("docs/serveur.md")).toContain("grep -q '^POSTGRES_PASSWORD=.' .env");
 });

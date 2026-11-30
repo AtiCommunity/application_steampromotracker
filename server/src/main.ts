@@ -5,9 +5,10 @@ import { collectForAccount } from "./collect/collect.ts";
 import { Scheduler } from "./collect/scheduler.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
+import { describeError } from "./describe-error.ts";
 import { createPool } from "./db/pool.ts";
 import { webPushSender } from "./push/send.ts";
-import { SteamError } from "./steam/errors.ts";
+import { verifyEncryptionKey } from "./security/key-check.ts";
 import { SteamHttp } from "./steam/http.ts";
 
 async function main(config: Config): Promise<void> {
@@ -16,6 +17,7 @@ async function main(config: Config): Promise<void> {
   const http = new SteamHttp();
   const pool = createPool(config.databaseUrl);
   await migrate(pool);
+  await verifyEncryptionKey(pool, config.encryptionKey);
 
   const collectDeps = {
     pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
@@ -60,8 +62,6 @@ try {
 try {
   await main(config);
 } catch (error) {
-  // Seuls les messages écrits par ce projet sont affichés : les autres peuvent citer une adresse secrète.
-  const detail = error instanceof SteamError ? error.message : error instanceof Error ? error.name : "erreur inconnue";
-  console.error(`Démarrage impossible : ${detail}`);
-  process.exit(1);
+  console.error(`Démarrage impossible : ${describeError(error)}`);
+  process.exit(error instanceof ConfigError ? 2 : 1);
 }

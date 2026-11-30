@@ -70,7 +70,12 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
     }
 
     // Inconnu : on retient seulement, 10 minutes, que Steam l'a authentifié.
-    const name = await fetchPersonaName(deps.http, config.steamServerKey, result.steamid);
+    // Le nom est facultatif : même une clé du serveur refusée n'arrête pas l'inscription.
+    const name = await fetchPersonaName(deps.http, config.steamServerKey, result.steamid)
+      .catch((error: unknown) => {
+        request.log.error({ errorName: (error as Error)?.name }, "nom du compte illisible");
+        return null;
+      });
     const token = randomToken();
     await pool.query("DELETE FROM signups WHERE expires_at <= $1", [deps.now()]);
     await pool.query("INSERT INTO signups (token_hash, steamid, persona_name, expires_at) VALUES ($1, $2, $3, $4)",

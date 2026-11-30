@@ -52,19 +52,19 @@ function reasonOf(error: unknown): FailureReason {
 /** La bibliothèque lue aujourd'hui, ou à défaut la dernière lue, signalée comme ancienne. */
 async function readLibrary(deps: CollectDeps, account: Account) {
   let personalKey: string | null = null;
-  let unreadableKey = false;
   if (account.personal_key) {
     try {
       personalKey = decryptSecret(account.personal_key, deps.encryptionKey, keyContext(account.id));
     } catch {
-      unreadableKey = true;
+      // La clé de chiffrement est vérifiée au démarrage : c'est la donnée stockée qui est en cause.
+      console.error(`compte ${account.id} : clé personnelle stockée indéchiffrable, clé du serveur utilisée`);
     }
   }
   const result = await resolveLibrary(deps.http, deps.serverKey, personalKey, account.steamid);
-  if (account.personal_key) {
+  if (personalKey !== null) {
     // La condition évite de juger une clé remplacée pendant la collecte.
     await deps.pool.query("UPDATE accounts SET personal_key_invalid = $3 WHERE id = $1 AND personal_key = $2",
-      [account.id, account.personal_key, unreadableKey || result.personalKeyInvalid]);
+      [account.id, account.personal_key, result.personalKeyInvalid]);
   }
   if (result.games) return { games: result.games, readAt: deps.now(), stale: false };
   const { rows } = await deps.pool.query("SELECT games, read_at FROM libraries WHERE account_id = $1", [account.id]);

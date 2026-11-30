@@ -24,6 +24,7 @@ COPY server server
 # Fichiers de déploiement, vérifiés par les tests.
 COPY Dockerfile compose.yaml .env.example .gitignore .dockerignore ./
 COPY deploy deploy
+COPY docs/serveur.md docs/
 WORKDIR /app/server
 USER node
 CMD ["sh", "-c", "npm test && npm run typecheck"]

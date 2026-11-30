@@ -10,7 +10,7 @@ afterAll(async () => { await db.close(); });
 test("migrer deux fois ne change rien", async () => {
   await migrate(db.pool);
   const { rows } = await db.pool.query("SELECT name FROM schema_migrations");
-  expect(rows).toEqual([{ name: "001_init.sql" }]);
+  expect(rows).toEqual([{ name: "001_init.sql" }, { name: "002_settings.sql" }]);
 });
 
 test("le seuil 49 est refusé par la base ; les identifiants sont des nombres", async () => {

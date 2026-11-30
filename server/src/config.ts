@@ -1,3 +1,5 @@
+import { createECDH } from "node:crypto";
+
 /** Configuration du serveur. Aucun message ne recopie une valeur : plusieurs sont secrètes. */
 export class ConfigError extends Error {
   override name = "ConfigError";
@@ -12,7 +14,19 @@ export interface Config {
   port: number;
 }
 
-const BASE64URL = /^[A-Za-z0-9_-]{20,}$/;
+// Clé publique : 65 octets ; clé privée : 32 octets, en base64url sans « = ».
+const VAPID_PUBLIC = /^[A-Za-z0-9_-]{87}$/;
+const VAPID_PRIVATE = /^[A-Za-z0-9_-]{43}$/;
+
+function isPair(publicKey: string, privateKey: string): boolean {
+  try {
+    const curve = createECDH("prime256v1");
+    curve.setPrivateKey(Buffer.from(privateKey, "base64url"));
+    return curve.getPublicKey().equals(Buffer.from(publicKey, "base64url"));
+  } catch {
+    return false;
+  }
+}
 // 32 octets en base64 : 43 caractères puis « = ».
 const KEY_32 = /^[A-Za-z0-9+/]{43}=$/;
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
@@ -43,8 +57,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     matching("ENCRYPTION_KEY", KEY_32, "attendu : 32 octets en base64, produits par la commande « secrets »"),
     "base64",
   );
-  const publicKey = matching("VAPID_PUBLIC_KEY", BASE64URL, "recopiez la valeur produite par la commande « secrets »");
-  const privateKey = matching("VAPID_PRIVATE_KEY", BASE64URL, "recopiez la valeur produite par la commande « secrets »");
+  const publicKey = matching("VAPID_PUBLIC_KEY", VAPID_PUBLIC, "recopiez la valeur produite par la commande « secrets »");
+  const privateKey = matching("VAPID_PRIVATE_KEY", VAPID_PRIVATE, "recopiez la valeur produite par la commande « secrets »");
+  if (!isPair(publicKey, privateKey)) throw invalid("VAPID_PRIVATE_KEY", "elle ne va pas avec VAPID_PUBLIC_KEY");
   const port = Number((env["PORT"] ?? "").trim() || "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw invalid("PORT", "attendu : un numéro de port");
   return {

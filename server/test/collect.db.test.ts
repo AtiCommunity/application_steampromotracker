@@ -169,12 +169,16 @@ test("la clé personnelle ne sert qu'à la bibliothèque ; refusée, elle est si
   expect(await keyInvalid()).toBe(true);
 });
 
-test("clé personnelle indéchiffrable : signalée, la collecte continue avec la clé du serveur", async () => {
+test("clé personnelle indéchiffrable : panne journalisée, jamais reprochée à l'utilisateur", async () => {
   const { run } = world([1]);
   const id = await account();
   await setKey(id, randomBytes(32));
-  expect((await run(id)).status).toBe("ok");
-  expect(await keyInvalid()).toBe(true);
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect((await run(id)).status).toBe("ok");
+    expect(spy.mock.calls.flat().join(" ")).toContain("indéchiffrable");
+  } finally { spy.mockRestore(); }
+  expect(await keyInvalid()).toBe(false);
 });
 
 test("compte absent ou désactivé : ignoré sans appel à Steam", async () => {

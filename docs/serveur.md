@@ -32,9 +32,9 @@ Sans Git sur le VPS, téléchargez le ZIP de la branche et copiez-le sous un **n
 
 ## 3. Créer le fichier `.env` (une seule fois)
 
-    test -e .env && echo ".env existe déjà : passez à la suite sans relancer secrets"
+    grep -q '^POSTGRES_PASSWORD=.' .env && echo ".env contient déjà les secrets : passez à la suite sans relancer secrets"
 
-S'il n'existe pas :
+Si rien ne s'affiche en dehors d'une éventuelle erreur « No such file » (fichier absent, vide ou sans mot de passe, par exemple après une commande interrompue) :
 
     docker compose build server
     umask 077
@@ -46,6 +46,8 @@ La commande écrit quatre lignes directement dans le fichier, sans les afficher.
     SITE_ADDRESS=soldes.exemple.fr
     BASE_URL=https://soldes.exemple.fr
     STEAM_SERVER_KEY=
+
+Vérifiez que la commande a réussi : `grep -c '=.' .env` doit répondre au moins `4` avant vos trois lignes.
 
 - **Ne relancez jamais `secrets` sur un serveur déjà démarré** : le mot de passe de la base est fixé à sa première création, et une nouvelle `ENCRYPTION_KEY` rendrait les clés personnelles illisibles.
 - **Sauvegardez `.env` hors du VPS**, dans un gestionnaire de mots de passe. Perdre `ENCRYPTION_KEY` oblige chacun à ressaisir sa clé ; changer les clés `VAPID` oblige à réactiver les notifications.
@@ -68,9 +70,15 @@ Vérification : `https://votre-domaine/api/health` répond `{"ok":true}`. Le cer
 | Symptôme | Cause probable |
 | --- | --- |
 | `server` redémarre en boucle, journal `Configuration : …` | La ligne nommée de `.env` manque ou est mal recopiée |
+| `server` redémarre, journal `ENCRYPTION_KEY ne correspond pas` | La clé n'est pas celle de la première installation : remettez-la (voir plus bas si elle est perdue) |
 | `db` ne devient pas saine, journal citant `POSTGRES_PASSWORD` | `.env` absent ou sans mot de passe |
-| `Démarrage impossible` après un changement de mot de passe | Le mot de passe de la base est celui de sa création : remettez l'ancien |
+| `Démarrage impossible : error 28P01` (mot de passe refusé) | Le mot de passe de la base est celui de sa création : remettez l'ancien |
 | Pas de certificat, erreurs dans le journal de `caddy` | DNS pas encore à jour, ou port 80 ou 443 fermé |
+
+Si `ENCRYPTION_KEY` est définitivement perdue : mettez-en une nouvelle dans `.env`, puis lancez la commande ci-dessous. Elle efface les clés personnelles enregistrées (chacun devra ressaisir la sienne) ; comptes et historique restent.
+
+    docker compose run --rm server node src/admin.ts key:reset --confirm
+    docker compose up -d
 
 ## 5. Créer votre compte
 
@@ -88,7 +96,7 @@ La page actuelle est provisoire : l'application complète viendra ensuite.
 
 - [ ] HTTPS valide, sans avertissement.
 - [ ] Connexion Steam, puis inscription avec un code.
-- [ ] Première collecte : noter sa durée ; les images s'affichent.
+- [ ] Première collecte : noter sa durée ; les images s'affichent. Elle lit désormais **toutes** les promos (environ 9 000, soit sans doute une à deux minutes ; la lecture au-delà de 2 000 n'a jamais été essayée). En cas d'échec, notez la ligne du journal.
 - [ ] Comparer cinq jeux (prix et remise) avec la boutique Steam.
 - [ ] Sur Android, Windows et Omarchy : se connecter, **Activer les notifications**, **Envoyer une notification de test**.
 - [ ] Même test page fermée (sur PC, navigateur en marche) : fermez la page sur l'appareil, puis lancez sur le VPS la commande ci-dessous, avec le numéro donné par `account:list`.

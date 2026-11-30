@@ -5,17 +5,20 @@ import type pg from "pg";
 import { generateVAPIDKeys } from "web-push";
 import { disableAccount, enableAccount, listAccounts } from "./accounts/accounts.ts";
 import { createInvite, listInvites, revokeInvite, type InviteRow } from "./accounts/invites.ts";
-import { ConfigError, loadConfig } from "./config.ts";
+import { loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
+import { describeError } from "./describe-error.ts";
 import { TEST_MESSAGE } from "./push/message.ts";
 import { webPushSender, type PushSender } from "./push/send.ts";
+import { resetEncryptionKey } from "./security/key-check.ts";
 import { randomToken } from "./security/secrets.ts";
 
 const USAGE = `Usage : node src/admin.ts <commande>
   invite:create [--days 7]   invite:list   invite:revoke <id>
   account:list   account:disable <id>   account:enable <id>
   push:test <id du compte>   (notification de test à tous ses appareils)
+  key:reset --confirm   (ENCRYPTION_KEY perdue : efface les clés personnelles)
   secrets      (lignes à ajouter à .env : ne les affichez pas, redirigez-les)`;
 
 const ID = /^[1-9]\d{0,14}$/;
@@ -101,6 +104,12 @@ export async function runAdmin(options: {
     return sendTestToAccount(pool, options.push, Number(rest[0]), log);
   }
 
+  if (command === "key:reset" && rest.length === 1 && rest[0] === "--confirm") {
+    const erased = await resetEncryptionKey(pool);
+    log(`Clés personnelles effacées, à ressaisir : ${erased}. Redémarrez le serveur.`);
+    return 0;
+  }
+
   const actions: Record<string, (id: number) => Promise<boolean>> = {
     "invite:revoke": (id) => revokeInvite(pool, id, now()),
     "account:disable": (id) => disableAccount(pool, id, now()),
@@ -123,8 +132,7 @@ if (import.meta.main) {
     const push = argv[0] === "push:test" ? webPushSender(loadConfig(process.env).vapid) : undefined;
     process.exitCode = await runAdmin({ argv, pool, log: (line) => console.log(line), now: () => new Date(), push });
   } catch (error) {
-    const detail = error instanceof ConfigError ? error.message : error instanceof Error ? error.name : "erreur inconnue";
-    console.error(`Échec : ${detail}`);
+    console.error(`Échec : ${describeError(error)}`);
     process.exitCode = 1;
   } finally {
     await pool?.end();

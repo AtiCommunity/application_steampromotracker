@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { createInvite } from "../src/accounts/invites.ts";
 import { disableAccount } from "../src/accounts/accounts.ts";
+import { SteamKeyRejected } from "../src/steam/errors.ts";
 import { testApp, BASE } from "./helpers/app.ts";
 import { testDb } from "./helpers/db.ts";
 import { callbackQuery, fakeSteam, STEAMID } from "./helpers/openid.ts";
@@ -148,4 +149,12 @@ test.each([
   for (let i = 0; i < 10; i++) expect((await send()).statusCode).not.toBe(429);
   const last = await send();
   expect([last.statusCode, last.json()]).toEqual([429, { error: "too_many_requests" }]);
+});
+
+test("clé du serveur refusée pendant la lecture du nom : l'inscription continue, la cause est journalisée", async () => {
+  const { app, logs } = await testApp(db.pool, {
+    fetch: fakeSteam().fetch, http: { getJson: async () => { throw new SteamKeyRejected("clé refusée"); } } });
+  const back = await callback(app, (await startLogin(app)).state);
+  expect([back.statusCode, back.headers.location]).toEqual([302, "/?inscription=1"]);
+  expect(logs.join("")).toContain("SteamKeyRejected");
 });
