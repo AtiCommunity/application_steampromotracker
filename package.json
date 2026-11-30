@@ -1,0 +1,11 @@
+{
+  "name": "soldes-steam",
+  "private": true,
+  "type": "module",
+  "workspaces": ["server"],
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "test": "npm run test --workspaces",
+    "typecheck": "npm run typecheck --workspaces"
+  }
+}
