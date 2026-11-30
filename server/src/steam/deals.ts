@@ -49,7 +49,15 @@ export function parseDeal(item: unknown): Deal | null {
 export async function fetchDeals(
   http: JsonGetter,
   key: string,
-  options: { country?: string; language?: string; minDiscount?: number; pageSize?: number; maxItems?: number } = {},
+  options: {
+    country?: string;
+    language?: string;
+    minDiscount?: number;
+    pageSize?: number;
+    maxItems?: number;
+    /** Appelé pour chaque article reçu et écarté ; sert au rapport d'essai. */
+    onDiscard?: (reason: "unreadable" | "belowThreshold") => void;
+  } = {},
 ): Promise<Deal[]> {
   const { country = "FR", language = "french", minDiscount = 50, pageSize = 500, maxItems = 2000 } = options;
   if (!Number.isInteger(minDiscount) || minDiscount < 50 || minDiscount > 100) {
@@ -75,8 +83,12 @@ export async function fetchDeals(
     received += items.length;
     for (const item of items) {
       const deal = parseDeal(item);
-      if (!deal) continue;
+      if (!deal) {
+        options.onDiscard?.("unreadable");
+        continue;
+      }
       readable++;
+      if (deal.discountPct < minDiscount) options.onDiscard?.("belowThreshold");
       // Le seuil est revérifié ici : Steam filtre sur une offre, pas forcément celle retenue.
       if (deal.discountPct >= minDiscount && !deals.has(deal.appid) && deals.size < maxItems) {
         deals.set(deal.appid, deal);

@@ -84,13 +84,17 @@ export async function runCheck(options: {
   const { country, minDiscount } = chosen;
   const started = Date.now();
   try {
-    const deals = await fetchDeals(http, serverKey, { country, minDiscount });
+    const discarded = { unreadable: 0, belowThreshold: 0 };
+    const deals = await fetchDeals(http, serverKey, {
+      country, minDiscount, onDiscard: (reason) => discarded[reason]++ });
     const library = await resolveLibrary(http, serverKey, testKey || null, steamid);
     const dealInfos = await fetchGameInfo(http, serverKey, deals.map((d) => d.appid), { country });
-    const summary = summarize(deals, library, dealInfos, minDiscount);
+    // Le seuil est appliqué par fetchDeals : le compte utile est celui de ce qu'il a écarté.
+    const summary = { ...summarize(deals, library, dealInfos, minDiscount), belowThreshold: discarded.belowThreshold };
 
     log(`Pays ${country}, remise d'au moins ${minDiscount} %`);
     for (const [name, count] of Object.entries(summary)) log(`  ${name} : ${count}`);
+    log(`Articles écartés car illisibles : ${discarded.unreadable}`);
     if (library.personalKeyInvalid) log("La clé personnelle est refusée par Steam.");
     if (library.games === null) {
       log("Bibliothèque inaccessible : aucun candidat ne peut être proposé.");

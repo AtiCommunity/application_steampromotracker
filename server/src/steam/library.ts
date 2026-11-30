@@ -11,11 +11,14 @@ const unknownFormat = () => new SteamFormatError("réponse de bibliothèque au f
 function readGame(value: unknown): OwnedGame {
   const game = asObject(value);
   const appid = asCount(game?.["appid"]);
-  const playtimeMinutes = asCount(game?.["playtime_forever"]);
+  // Sans identifiant, un jeu possédé serait proposé comme non possédé : on refuse tout.
+  if (appid === null) throw unknownFormat();
   const name = game?.["name"];
-  // Un jeu possédé illisible serait ensuite proposé comme non possédé : on refuse tout.
-  if (appid === null || playtimeMinutes === null || typeof name !== "string") throw unknownFormat();
-  return { appid, name, playtimeMinutes };
+  return {
+    appid,
+    name: typeof name === "string" ? name : "",
+    playtimeMinutes: asCount(game?.["playtime_forever"]) ?? 0,
+  };
 }
 
 export async function fetchLibrary(http: JsonGetter, key: string, steamid: string): Promise<OwnedGame[] | null> {
@@ -27,6 +30,10 @@ export async function fetchLibrary(http: JsonGetter, key: string, steamid: strin
   const games = response["games"];
   if (count === 0 && games === undefined) return [];
   if (!Array.isArray(games)) throw unknownFormat();
+  // Un temps de jeu absent partout signale un changement de format, pas des jeux jamais lancés.
+  if (games.length > 0 && games.every((g) => asCount(asObject(g)?.["playtime_forever"]) === null)) {
+    throw unknownFormat();
+  }
   return games.map(readGame);
 }
 

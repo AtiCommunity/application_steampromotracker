@@ -2,7 +2,18 @@
 
 ## Lancer le rapport
 
-Après avoir mis à jour le code sur le VPS, construit l'image et saisi `STEAM_SERVER_KEY` et `STEAM_TEST_ID` (voir plus bas) :
+1. Mettre à jour le code sur le VPS.
+
+   Avec un clone Git, dans son dossier. Les captures faites sur le VPS sont maintenant dans la branche : écartez d'abord vos copies non suivies, sinon Git refuse la mise à jour.
+
+       mkdir -p ~/captures-sauvegarde
+       mv server/test/fixtures/real/*.json ~/captures-sauvegarde/
+       git switch feat/essai-steam-ts
+       git pull --ff-only
+
+   Avec un ZIP, copiez-le sous un **nouveau** nom de dossier (par exemple `soldes-steam-2`) et travaillez dedans. Une copie `scp -r` vers un dossier existant se range à l'intérieur, et Docker reconstruirait l'ancien code.
+
+2. Saisir `STEAM_SERVER_KEY` et `STEAM_TEST_ID` (voir plus bas), puis :
 
     docker compose build steam
     docker compose run --rm steam

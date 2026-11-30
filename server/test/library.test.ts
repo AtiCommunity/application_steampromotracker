@@ -71,3 +71,18 @@ test("capture réelle library_public.json", async () => {
   expect(games).toHaveLength(5);
   expect(games![0]).toEqual({ appid: 10, name: "Counter-Strike", playtimeMinutes: 15 });
 });
+
+test("nom ou temps de jeu absent : le jeu reste compté comme possédé", async () => {
+  const games = await fetchLibrary(
+    { getJson: async () => ({ response: { game_count: 2, games: [{ appid: 7 }, { appid: 620, name: "Portal 2", playtime_forever: 9 }] } }) },
+    "k", "76500000000000001");
+  expect(games).toEqual([
+    { appid: 7, name: "", playtimeMinutes: 0 },
+    { appid: 620, name: "Portal 2", playtimeMinutes: 9 },
+  ]);
+});
+
+test("aucun temps de jeu dans toute la bibliothèque : format inconnu", async () => {
+  const http = { getJson: async () => ({ response: { game_count: 1, games: [{ appid: 7, name: "A" }] } }) };
+  await expect(fetchLibrary(http, "k", "76500000000000001")).rejects.toThrow("format inconnu");
+});

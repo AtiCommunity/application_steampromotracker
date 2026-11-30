@@ -75,3 +75,21 @@ test("panne de Steam : message et code 1", async () => {
   const { code, text } = await run([], ENV, { getJson: async () => { throw new SteamUnavailable("Steam indisponible"); } });
   expect([code, text.includes("Steam indisponible")]).toEqual([1, true]);
 });
+
+test("le rapport compte ce que le contrôle local a écarté", async () => {
+  const offer = (discount_pct: number) => ({ final_price_in_cents: "999", original_price_in_cents: "3999",
+    discount_pct, formatted_final_price: "9,99€" });
+  const base = steam({});
+  const http: JsonGetter = { async getJson(url, params) {
+    if (url.includes("GetOwnedGames") || url.includes("GetItems")) return base.getJson(url, params);
+    return { response: { metadata: { total_matching_records: 3 }, store_items: [
+      { appid: 1, name: "A", best_purchase_option: offer(75) },
+      { appid: 2, name: "B", best_purchase_option: offer(40) },
+      { appid: 3, name: "C" },
+    ] } };
+  } };
+  const { text } = await run([], ENV, http);
+  expect(text).toContain("deals : 1");
+  expect(text).toContain("belowThreshold : 1");
+  expect(text).toContain("Articles écartés car illisibles : 1");
+});
