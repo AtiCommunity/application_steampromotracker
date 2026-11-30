@@ -1,12 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { deleteAccount } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
+import { COUNTRIES } from "../collect/catalog-cache.ts";
+import { keyContext } from "../security/contexts.ts";
 import { requireAccount } from "../security/guard.ts";
 import { encryptSecret } from "../security/secrets.ts";
 import { COOKIE_OPTIONS, SESSION_COOKIE } from "../security/sessions.ts";
-
-/** Pays vérifiés pendant l'essai, avec la langue des textes demandés à Steam. */
-export const COUNTRIES = { FR: "french", US: "english" } as const;
 
 const patchBody = {
   type: "object",
@@ -31,8 +30,6 @@ interface Patch {
   minDiscount?: number;
   locale?: string;
 }
-
-export const keyContext = (accountId: number) => `steam-key:${accountId}`;
 
 export function meRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool, config } = deps;
