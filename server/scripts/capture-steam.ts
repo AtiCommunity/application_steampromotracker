@@ -10,20 +10,11 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { SteamError } from "../src/steam/errors.ts";
 import { SteamHttp, type JsonGetter } from "../src/steam/http.ts";
+import {
+  DEALS_URL, ITEMS_URL, LIBRARY_URL, dealsParams, itemsParams, libraryParams,
+} from "../src/steam/requests.ts";
 
-const API = "https://api.steampowered.com";
-const DEALS_URL = `${API}/IStoreQueryService/Query/v1/`;
-const LIBRARY_URL = `${API}/IPlayerService/GetOwnedGames/v1/`;
-const ITEMS_URL = `${API}/IStoreBrowseService/GetItems/v1/`;
 const USAGE = "Usage : node scripts/capture-steam.ts --case public|private --dlc-appid <id>";
-const DATA_REQUEST = {
-  include_assets: true,
-  include_reviews: true,
-  include_tag_count: 20,
-  include_basic_info: true,
-  include_all_purchase_options: true,
-};
-
 class SecretFound extends Error {}
 
 /** Réduit une bibliothèque à cinq jeux ; toute autre réponse reste telle quelle. */
@@ -53,26 +44,6 @@ export function save(path: string, data: unknown, secrets: string[]): void {
   );
   if (found) throw new SecretFound(`${basename(path)} contient une clé ou le SteamID : rien n'est écrit`);
   writeFileSync(path, `${text}\n`, "utf8");
-}
-
-const context = (country: string) => ({ language: "french", country_code: country });
-
-function dealsParams(key: string, country: string, minDiscount: number): Record<string, string> {
-  const query = {
-    query: {
-      start: 0,
-      count: 50,
-      sort: 21,
-      filters: {
-        released_only: true,
-        type_filters: { include_games: true },
-        price_filters: { min_discount_percent: minDiscount },
-      },
-    },
-    context: context(country),
-    data_request: DATA_REQUEST,
-  };
-  return { key, input_json: JSON.stringify(query) };
 }
 
 // La forme de la réponse n'est pas encore vérifiée : deux emplacements possibles.
@@ -159,19 +130,15 @@ export async function runCapture(options: {
     }
   }
 
-  const library = (name: string, key: string) =>
-    capture(name, LIBRARY_URL, {
-      key,
-      steamid,
-      include_appinfo: "1",
-      include_played_free_games: "1",
-      format: "json",
-    });
+  const library = (name: string, key: string) => capture(name, LIBRARY_URL, libraryParams(key, steamid));
+  const french = { country: "FR", language: "french" };
+  const firstPage = (country: string, minDiscount: number) =>
+    dealsParams(serverKey, { ...french, country, minDiscount, start: 0, count: 50 });
 
   if (chosen.caseName === "public") {
-    const deals = await capture("deals_FR.json", DEALS_URL, dealsParams(serverKey, "FR", 50));
-    await capture("deals_US.json", DEALS_URL, dealsParams(serverKey, "US", 50));
-    await capture("deals_FR_70.json", DEALS_URL, dealsParams(serverKey, "FR", 70));
+    const deals = await capture("deals_FR.json", DEALS_URL, firstPage("FR", 50));
+    await capture("deals_US.json", DEALS_URL, firstPage("US", 50));
+    await capture("deals_FR_70.json", DEALS_URL, firstPage("FR", 70));
     const owned = await library("library_public.json", serverKey);
     if (owned && !showsGames(owned)) {
       warn("library_public.json", "aucun jeu lu ; vérifiez que « Détails des jeux » est Public.");
@@ -180,12 +147,7 @@ export async function runCapture(options: {
     if (games.length < 5) {
       fail("items_FR.json", "cinq identifiants introuvables dans deals_FR.json");
     } else {
-      const request = {
-        ids: [...games, chosen.dlcAppid].map((appid) => ({ appid })),
-        context: context("FR"),
-        data_request: DATA_REQUEST,
-      };
-      await capture("items_FR.json", ITEMS_URL, { key: serverKey, input_json: JSON.stringify(request) });
+      await capture("items_FR.json", ITEMS_URL, itemsParams(serverKey, [...games, chosen.dlcAppid], french));
     }
   } else {
     const hidden = await library("library_private_server_key.json", serverKey);
