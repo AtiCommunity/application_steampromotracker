@@ -1,0 +1,85 @@
+import type { FastifyInstance } from "fastify";
+import { deleteAccount } from "../accounts/accounts.ts";
+import type { Deps } from "../app.ts";
+import { requireAccount } from "../security/guard.ts";
+import { encryptSecret } from "../security/secrets.ts";
+import { COOKIE_OPTIONS, SESSION_COOKIE } from "../security/sessions.ts";
+
+/** Pays vérifiés pendant l'essai, avec la langue des textes demandés à Steam. */
+export const COUNTRIES = { FR: "french", US: "english" } as const;
+
+const patchBody = {
+  type: "object",
+  minProperties: 1,
+  additionalProperties: false,
+  properties: {
+    country: { type: "string", enum: Object.keys(COUNTRIES) },
+    minDiscount: { type: "integer", minimum: 50, maximum: 100 },
+    locale: { type: "string", enum: ["fr", "en"] },
+  },
+};
+
+const keyBody = {
+  type: "object",
+  required: ["key"],
+  additionalProperties: false,
+  properties: { key: { type: "string", maxLength: 100 } },
+};
+
+interface Patch {
+  country?: string;
+  minDiscount?: number;
+  locale?: string;
+}
+
+export const keyContext = (accountId: number) => `steam-key:${accountId}`;
+
+export function meRoutes(app: FastifyInstance, deps: Deps): void {
+  const { pool, config } = deps;
+  const signedIn = requireAccount(deps);
+
+  async function profile(id: number) {
+    const { rows } = await pool.query(
+      `SELECT steamid, persona_name AS "personaName", country, min_discount AS "minDiscount", locale,
+              personal_key IS NOT NULL AS "hasPersonalKey", personal_key_invalid AS "personalKeyInvalid"
+       FROM accounts WHERE id = $1`, [id]);
+    return rows[0];
+  }
+
+  app.get("/api/me", { preHandler: signedIn }, async (request) => profile(request.account!.id));
+
+  app.patch<{ Body: Patch }>("/api/me", { preHandler: signedIn, schema: { body: patchBody } }, async (request) => {
+    const { country = null, minDiscount = null, locale = null } = request.body;
+    await pool.query(
+      `UPDATE accounts SET country = COALESCE($2, country), min_discount = COALESCE($3, min_discount),
+       locale = COALESCE($4, locale) WHERE id = $1`,
+      [request.account!.id, country, minDiscount, locale]);
+    return profile(request.account!.id);
+  });
+
+  app.put<{ Body: { key: string } }>(
+    "/api/me/steam-key", { preHandler: signedIn, schema: { body: keyBody } },
+    async (request, reply) => {
+      const key = request.body.key.replace(/\s/g, "");
+      if (!/^[0-9a-fA-F]{32}$/.test(key)) return reply.code(400).send({ error: "invalid_key_format" });
+      const { id } = request.account!;
+      await pool.query("UPDATE accounts SET personal_key = $2, personal_key_invalid = false WHERE id = $1",
+        [id, encryptSecret(key, config.encryptionKey, keyContext(id))]);
+      // Un compte sans aucune liste attend sans doute cette clé pour sa première collecte.
+      const { rowCount } = await pool.query("SELECT 1 FROM collections WHERE account_id = $1 LIMIT 1", [id]);
+      if (rowCount === 0) deps.collectSoon(id);
+      return profile(id);
+    });
+
+  app.delete("/api/me/steam-key", { preHandler: signedIn }, async (request) => {
+    await pool.query("UPDATE accounts SET personal_key = NULL, personal_key_invalid = false WHERE id = $1",
+      [request.account!.id]);
+    return profile(request.account!.id);
+  });
+
+  app.delete("/api/me", { preHandler: signedIn }, async (request, reply) => {
+    await deleteAccount(pool, request.account!.id);
+    reply.clearCookie(SESSION_COOKIE, COOKIE_OPTIONS);
+    return { ok: true };
+  });
+}

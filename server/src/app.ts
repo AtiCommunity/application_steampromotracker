@@ -5,6 +5,7 @@ import type pg from "pg";
 import type { Config } from "./config.ts";
 import type { PushSender } from "./push/send.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { meRoutes } from "./routes/me.ts";
 import { sameOriginGuard } from "./security/guard.ts";
 import type { FetchLike, JsonGetter } from "./steam/http.ts";
 
@@ -67,6 +68,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   });
 
   authRoutes(app, deps);
+  meRoutes(app, deps);
 
   return app;
 }
