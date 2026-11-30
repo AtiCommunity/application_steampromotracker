@@ -9,10 +9,10 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 
 ## État
 
-- Plan 1, branche `feat/essai-steam-ts` : tâches 1 et 2 terminées (cinq captures, compte de l'utilisateur ; décision : continuer). Tâches 3 à 6 en cours.
+- Plan 1, branche `feat/essai-steam-ts` : tâches 1 et 2 terminées (cinq captures, compte de l'utilisateur ; décision : continuer). Tâches 3 à 5 terminées. Tâche 6 : le rapport est écrit ; restent son lancement sur le VPS par l'utilisateur et le compte rendu dans `docs/essai-steam.md`.
 - À vérifier avant d'ouvrir à d'autres : bibliothèque publique et privée d'un autre compte.
 - Exécution choisie : directe (`superpowers:executing-plans`).
-- La tâche 2 est un point d'arrêt : les captures attendent que l'utilisateur lance le script avec ses clés.
+- Les commandes qui appellent Steam sont lancées par l'utilisateur, avec ses clés.
 - Les plans 2 à 5 (serveur, application web, notifications, finition et déploiement) ne sont pas écrits. Les rédiger avec `superpowers:writing-plans`, un à la fois, après la réussite de l'étape précédente.
 - L'ancien code Python (abandonné pour le tout TypeScript) reste dans l'historique : commit `f292c1c`.
 

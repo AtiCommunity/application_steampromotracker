@@ -1,5 +1,19 @@
 # Essai Steam
 
+## Lancer le rapport
+
+Après avoir mis à jour le code sur le VPS, construit l'image et saisi `STEAM_SERVER_KEY` et `STEAM_TEST_ID` (voir plus bas) :
+
+    docker compose build steam
+    docker compose run --rm steam
+    docker compose run --rm steam node scripts/check-steam.ts
+    docker compose run --rm steam node scripts/check-steam.ts --min-discount 70
+    docker compose run --rm steam node scripts/check-steam.ts --country US
+
+Le rapport n'écrit aucun fichier et n'affiche ni la clé ni le SteamID. Il affiche des nombres, trois exemples de prix et d'images, et la durée. Les exemples sont des jeux en promotion, pas des jeux de votre bibliothèque.
+
+Attendu : `belowThreshold : 0`, au moins 50 `candidates` à 50 %, des prix en euros en FR et en dollars aux US. `--country` accepte aussi GB, CH ou CA.
+
 ## Lancer la capture (sur le VPS, avec Docker)
 
 Rien d'autre que Docker et Docker Compose n'est à installer sur le VPS : Node.js et les dépendances restent dans le conteneur. Les mêmes commandes valent sur un PC Linux avec Docker.
@@ -9,10 +23,9 @@ Les clés ne vont que dans le terminal du VPS. Ne les collez ni dans la conversa
 ### À préparer
 
 1. Une **nouvelle** clé du serveur : https://steamcommunity.com/dev/apikey. Si vous révoquez l'ancienne, mettez aussi à jour la tâche planifiée « Promos Steam ».
-2. Un second compte Steam, avec l'accord de son titulaire, et sa propre clé d'API. Steam peut refuser une clé à un compte « limité ».
-3. Le SteamID64 de ce second compte (17 chiffres).
-4. L'identifiant d'une extension (DLC) : le nombre dans l'adresse de sa page, `store.steampowered.com/app/<id>/`.
-5. Sur le VPS, vérifiez que `docker compose version` répond.
+2. Le SteamID64 du compte testé (17 chiffres). Pour les essais d'un autre compte : l'accord de son titulaire et, pour le cas privé, sa propre clé d'API. Steam peut refuser une clé à un compte « limité ».
+3. L'identifiant d'une extension (DLC) : le nombre seul. Dans `store.steampowered.com/app/4520360/…`, c'est `4520360`.
+4. Sur le VPS, vérifiez que `docker compose version` répond.
 
 ### Copier le projet sur le VPS
 
@@ -43,19 +56,23 @@ Dans `bash`, une ligne à la fois ; rien ne s'affiche pendant la saisie :
     read -rs STEAM_TEST_ID && export STEAM_TEST_ID
     read -rs STEAM_TEST_KEY && export STEAM_TEST_KEY
 
+La troisième variable ne sert qu'au cas privé d'un autre compte.
+
 Docker Compose transmet ces variables au conteneur sans les écrire dans l'image ni dans le projet. Ne créez pas de fichier `.env` pour elles. Elles disparaissent du terminal à sa fermeture, ou avec `unset STEAM_SERVER_KEY STEAM_TEST_ID STEAM_TEST_KEY`.
 
 ### Capturer
 
-1. Second compte : régler « Détails des jeux » sur **Public** (paramètres de confidentialité du profil).
-2. `docker compose run --rm --user "$(id -u):$(id -g)" steam node scripts/capture-steam.ts --case public --dlc-appid <id>`
-3. Régler « Détails des jeux » sur **Privé**. Le changement peut prendre quelques minutes.
-4. La même commande avec `--case private`.
-5. Remettre le réglage d'origine.
+Avec « Détails des jeux » sur **Public** (paramètres de confidentialité du profil), en remplaçant `4520360` par l'extension choisie :
+
+    docker compose run --rm --user "$(id -u):$(id -g)" steam node scripts/capture-steam.ts --case public --dlc-appid 4520360
+
+Résultat attendu : cinq fichiers dans `server/test/fixtures/real/`.
+
+Cas privé, seulement avec un second compte : régler « Détails des jeux » sur **Privé** (le changement peut prendre quelques minutes), lancer la même commande avec `--case private` (deux fichiers de plus), puis remettre le réglage d'origine.
 
 L'option `--user` fait écrire les fichiers avec votre utilisateur. Avec `sudo`, les variables sont effacées par défaut : commencez alors la commande par `sudo --preserve-env=STEAM_SERVER_KEY,STEAM_TEST_ID,STEAM_TEST_KEY docker compose run …`.
 
-Résultat attendu : sept fichiers dans `server/test/fixtures/real/`. Le script n'écrit aucun fichier contenant une clé ou le SteamID. Les bibliothèques lisibles sont réduites à cinq jeux (identifiant, nom et temps de jeu) : vérifiez avec le titulaire qu'il accepte leur partage.
+Le script n'écrit aucun fichier contenant une clé ou le SteamID. Les bibliothèques lisibles sont réduites à cinq jeux (identifiant, nom et temps de jeu) : vérifiez avec le titulaire qu'il accepte leur partage.
 
 En cas de ligne `ÉCHEC`, copiez-la telle quelle : elle ne contient pas de clé.
 

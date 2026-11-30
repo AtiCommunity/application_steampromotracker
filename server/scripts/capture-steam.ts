@@ -13,6 +13,7 @@ import { SteamHttp, type JsonGetter } from "../src/steam/http.ts";
 import {
   DEALS_URL, ITEMS_URL, LIBRARY_URL, dealsParams, itemsParams, libraryParams,
 } from "../src/steam/requests.ts";
+import { readSteamEnv } from "./steam-env.ts";
 
 const USAGE = "Usage : node scripts/capture-steam.ts --case public|private --dlc-appid <id>";
 class SecretFound extends Error {}
@@ -83,21 +84,12 @@ export async function runCapture(options: {
     log(USAGE);
     return 2;
   }
-  const value = (name: string) => (env[name] ?? "").trim();
-  const needed = ["STEAM_SERVER_KEY", "STEAM_TEST_ID"];
-  if (chosen.caseName === "private") needed.push("STEAM_TEST_KEY");
-  const missing = needed.filter((name) => value(name) === "");
-  if (missing.length > 0) {
-    log(`Variables d'environnement manquantes : ${missing.join(", ")}`);
+  const read = readSteamEnv(env, { needTestKey: chosen.caseName === "private" });
+  if ("problem" in read) {
+    log(read.problem);
     return 2;
   }
-  const serverKey = value("STEAM_SERVER_KEY");
-  const steamid = value("STEAM_TEST_ID");
-  const testKey = value("STEAM_TEST_KEY");
-  if (!/^\d{17}$/.test(steamid)) {
-    log("STEAM_TEST_ID doit être le SteamID64 du second compte : 17 chiffres, sans autre caractère.");
-    return 2;
-  }
+  const { serverKey, steamid, testKey } = read;
   if (chosen.caseName === "private" && testKey === serverKey) {
     log("STEAM_TEST_KEY doit être la clé du second compte, différente de STEAM_SERVER_KEY.");
     return 2;
