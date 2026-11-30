@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { deleteAccount, disableAccount } from "../src/accounts/accounts.ts";
 import { CatalogCache } from "../src/collect/catalog-cache.ts";
 import { collectForAccount, type FailureReason } from "../src/collect/collect.ts";
@@ -204,4 +204,16 @@ test("compte supprimé puis Steam en panne : échec propre", async () => {
   api.fail("library");
   expect(await run(id)).toEqual({ status: "failed", reason: "steam_unavailable" });
   expect(await failures()).toEqual([]);
+});
+
+test("erreur interne : son nom est journalisé, jamais son message", async () => {
+  const { api, run } = world([1]);
+  api.onCall = async () => { throw new RangeError(`détail ${STEAMID}`); };
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await run(await account())).toEqual({ status: "failed", reason: "internal" });
+    const printed = spy.mock.calls.flat().join(" ");
+    expect(printed).toContain("RangeError");
+    expect(printed).not.toContain(STEAMID);
+  } finally { spy.mockRestore(); }
 });

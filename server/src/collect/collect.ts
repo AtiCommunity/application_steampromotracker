@@ -154,6 +154,8 @@ export async function collectForAccount(deps: CollectDeps, accountId: number): P
     return await collect(deps, rows[0]);
   } catch (error) {
     const reason = reasonOf(error);
+    // Sans le nom, une panne interne serait impossible à diagnostiquer ; le message reste tu.
+    if (reason === "internal") console.error(`collecte du compte ${accountId} : ${(error as Error)?.name}`);
     // Rien à noter si le compte a disparu entre-temps.
     await deps.pool.query(
       "INSERT INTO collection_failures (account_id, failed_at, reason) SELECT id, $2, $3 FROM accounts WHERE id = $1",
