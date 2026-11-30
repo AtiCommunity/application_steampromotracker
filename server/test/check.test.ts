@@ -35,7 +35,7 @@ function steam(owned: Record<string, unknown>): JsonGetter {
           assets: { asset_url_format: "a/${FILENAME}", header: "h.jpg" } })) } };
     }
     return { response: { metadata: { total_matching_records: 2 }, store_items: [1, 2].map((appid) => ({
-      appid, name: `Jeu ${appid}`, best_purchase_option: { final_price_in_cents: "999",
+      appid, name: `Jeu ${appid}`, success: 1, type: 0, best_purchase_option: { final_price_in_cents: "999",
         original_price_in_cents: "3999", discount_pct: 75, formatted_final_price: "9,99€" } })) } };
   } };
 }
@@ -83,8 +83,8 @@ test("le rapport compte ce que le contrôle local a écarté", async () => {
   const http: JsonGetter = { async getJson(url, params) {
     if (url.includes("GetOwnedGames") || url.includes("GetItems")) return base.getJson(url, params);
     return { response: { metadata: { total_matching_records: 3 }, store_items: [
-      { appid: 1, name: "A", best_purchase_option: offer(75) },
-      { appid: 2, name: "B", best_purchase_option: offer(40) },
+      { appid: 1, name: "A", success: 1, type: 0, best_purchase_option: offer(75) },
+      { appid: 2, name: "B", success: 1, type: 0, best_purchase_option: offer(40) },
       { appid: 3, name: "C" },
     ] } };
   } };

@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { fetchDeals, parseDeal } from "../src/steam/deals.ts";
+import { fetchCatalog, fetchDeals, parseDeal } from "../src/steam/deals.ts";
 import { SteamFormatError } from "../src/steam/errors.ts";
 import type { JsonGetter } from "../src/steam/http.ts";
 
-const item = (appid: number, pct = 75) => ({ appid, name: `Jeu ${appid}`, best_purchase_option: {
+const item = (appid: number, pct = 75) => ({ appid, name: `Jeu ${appid}`, success: 1, type: 0, best_purchase_option: {
   final_price_in_cents: "999", original_price_in_cents: "3999", discount_pct: pct,
   formatted_final_price: "9,99€", active_discounts: [{ discount_end_date: 1796000000 }] } });
 
@@ -44,14 +44,37 @@ test("pages qui se chevauchent : aucun doublon", async () => {
   expect(await ids(fetchDeals(http, "k", { pageSize: 2 }))).toEqual([1, 2, 3]);
 });
 
-test("arrêt sur une page vide même si le total ment", async () => {
-  const http = pages(999999, [item(1)]);
-  await fetchDeals(http, "k", { pageSize: 1 });
-  expect(http.calls).toBe(2);
+test.each([[undefined], [[]]])("une page vide avant la fin est une erreur (%j)", async (empty) => {
+  const first = Array.from({ length: 500 }, (_, i) => item(i + 1));
+  let calls = 0;
+  const http: JsonGetter = { getJson: async () => ({ response: {
+    metadata: { total_matching_records: 1000 }, store_items: calls++ === 0 ? first : empty } }) };
+  await expect(fetchDeals(http, "k")).rejects.toThrow("liste de promos tronquée");
 });
 
-test("maxItems", async () => {
-  expect(await fetchDeals(pages(3, [item(1), item(2), item(3)]), "k", { maxItems: 2 })).toHaveLength(2);
+test("un total qui baisse un peu pendant la lecture est admis", async () => {
+  const first = Array.from({ length: 990 }, (_, i) => item(i + 1));
+  expect(await fetchDeals(pages(1000, first, []), "k")).toHaveLength(990);
+});
+
+test("au-delà du plafond de sécurité : erreur, pas de liste coupée", async () => {
+  await expect(fetchDeals(pages(101, [item(1)]), "k", { maxItems: 100 })).rejects.toBeInstanceOf(SteamFormatError);
+});
+
+test("le catalogue porte la promo et les détails", async () => {
+  const body = JSON.parse(readFileSync(new URL("fixtures/real/deals_FR.json", import.meta.url), "utf8"));
+  body.response.metadata.total_matching_records = 50;
+  const catalog = await fetchCatalog({ getJson: async () => body }, "k");
+  expect(catalog).toHaveLength(50);
+  expect(catalog.every((e) => e.info.appid === e.deal.appid && e.info.isGame
+    && e.info.tagIds.length > 0 && e.info.imageUrl !== null)).toBe(true);
+});
+
+test("un article sans détails lisibles est écarté et compté", async () => {
+  const seen: string[] = [];
+  const catalog = await fetchCatalog(pages(2, [{ ...item(1), success: 15 }, item(2)]), "k",
+    { onDiscard: (reason) => seen.push(reason) });
+  expect([catalog.map((e) => e.deal.appid), seen]).toEqual([[2], ["unreadable"]]);
 });
 
 test("aucun résultat annoncé : liste vide", async () => {
@@ -79,7 +102,7 @@ test.each(["deals_FR.json", "deals_US.json", "deals_FR_70.json"])("capture réel
 const offer = (extra: Record<string, unknown>, pct: number | undefined, cents: number, included = 1) => ({
   final_price_in_cents: String(cents), original_price_in_cents: "1499", discount_pct: pct,
   formatted_final_price: `${cents}`, included_game_count: included, ...extra });
-const bundled = (options: unknown[]) => ({ appid: 7, name: "Jeu en lot",
+const bundled = (options: unknown[]) => ({ appid: 7, name: "Jeu en lot", success: 1, type: 0,
   best_purchase_option: offer({ bundleid: 1 }, 61, 411, 2), purchase_options: options });
 
 test("meilleure offre en lot : on retient le jeu seul le moins cher", () => {

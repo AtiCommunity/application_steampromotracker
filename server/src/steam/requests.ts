@@ -2,6 +2,7 @@
 const API = "https://api.steampowered.com";
 export const DEALS_URL = `${API}/IStoreQueryService/Query/v1/`;
 export const LIBRARY_URL = `${API}/IPlayerService/GetOwnedGames/v1/`;
+export const PLAYERS_URL = `${API}/ISteamUser/GetPlayerSummaries/v2/`;
 export const ITEMS_URL = `${API}/IStoreBrowseService/GetItems/v1/`;
 
 const DATA_REQUEST = {
@@ -50,4 +51,8 @@ export function itemsParams(
     data_request: DATA_REQUEST,
   };
   return { key, input_json: JSON.stringify(request) };
+}
+
+export function playersParams(key: string, steamid: string): Record<string, string> {
+  return { key, steamids: steamid, format: "json" };
 }

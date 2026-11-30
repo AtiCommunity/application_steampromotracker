@@ -1,10 +1,11 @@
 import { SteamFormatError } from "./errors.ts";
 import type { JsonGetter } from "./http.ts";
-import type { Deal } from "./models.ts";
+import { parseGameInfo } from "./details.ts";
+import type { CatalogEntry, Deal } from "./models.ts";
 import { DEALS_URL, dealsParams } from "./requests.ts";
 import { asCount, asObject, type JsonObject } from "./values.ts";
 
-export type { Deal } from "./models.ts";
+export type { CatalogEntry, Deal } from "./models.ts";
 
 function readOffer(offer: JsonObject): Omit<Deal, "appid" | "name"> | null {
   const finalCents = asCount(offer["final_price_in_cents"]);
@@ -23,7 +24,7 @@ function readOffer(offer: JsonObject): Omit<Deal, "appid" | "name"> | null {
 
 // La « meilleure offre » de Steam peut être un lot de plusieurs jeux : on retient
 // alors l'offre du jeu seul la moins chère.
-function gameOffer(item: JsonObject): Omit<Deal, "appid" | "name"> | null {
+export function gameOffer(item: JsonObject): Omit<Deal, "appid" | "name"> | null {
   const best = asObject(item["best_purchase_option"]);
   if (!best) return null;
   if (!("bundleid" in best)) return readOffer(best);
@@ -46,32 +47,37 @@ export function parseDeal(item: unknown): Deal | null {
   return offer ? { appid, name, ...offer } : null;
 }
 
-export async function fetchDeals(
-  http: JsonGetter,
-  key: string,
-  options: {
-    country?: string;
-    language?: string;
-    minDiscount?: number;
-    pageSize?: number;
-    maxItems?: number;
-    /** Appelé pour chaque article reçu et écarté ; sert au rapport d'essai. */
-    onDiscard?: (reason: "unreadable" | "belowThreshold") => void;
-  } = {},
-): Promise<Deal[]> {
-  const { country = "FR", language = "french", minDiscount = 50, pageSize = 500, maxItems = 2000 } = options;
+export interface CatalogOptions {
+  country?: string;
+  language?: string;
+  minDiscount?: number;
+  pageSize?: number;
+  /** Garde-fou : au-delà, la lecture échoue plutôt que de rendre une liste coupée. */
+  maxItems?: number;
+  /** Appelé pour chaque article reçu et écarté ; sert au rapport d'essai. */
+  onDiscard?: (reason: "unreadable" | "belowThreshold") => void;
+}
+
+// Des promos peuvent finir pendant la lecture : un léger écart au total est normal.
+const TOTAL_TOLERANCE = 0.98;
+
+/** Toutes les promos, avec les détails que la même réponse porte déjà. */
+export async function fetchCatalog(http: JsonGetter, key: string, options: CatalogOptions = {}): Promise<CatalogEntry[]> {
+  const { country = "FR", language = "french", minDiscount = 50, pageSize = 500, maxItems = 100_000 } = options;
   if (!Number.isInteger(minDiscount) || minDiscount < 50 || minDiscount > 100) {
     throw new RangeError("le seuil de remise doit être un entier de 50 à 100");
   }
-  const deals = new Map<number, Deal>();
+  const catalog = new Map<number, CatalogEntry>();
   let start = 0;
-  let received = 0;
+  let total = 0;
   let readable = 0;
-  while (deals.size < maxItems) {
+  do {
     const params = dealsParams(key, { country, language, minDiscount, start, count: pageSize });
     const response = asObject((await http.getJson(DEALS_URL, params))["response"]);
-    const total = asCount(asObject(response?.["metadata"])?.["total_matching_records"]);
-    if (!response || total === null) throw new SteamFormatError("réponse de promos au format inconnu");
+    const announced = asCount(asObject(response?.["metadata"])?.["total_matching_records"]);
+    if (!response || announced === null) throw new SteamFormatError("réponse de promos au format inconnu");
+    total = announced;
+    if (total > maxItems) throw new SteamFormatError("Steam annonce plus de promos que le plafond de sécurité");
     const items = response["store_items"];
     if (items !== undefined && !Array.isArray(items)) {
       throw new SteamFormatError("liste de promos au format inconnu");
@@ -80,24 +86,27 @@ export async function fetchDeals(
       throw new SteamFormatError("des promos sont annoncées mais la liste est absente");
     }
     if (!items || items.length === 0) break;
-    received += items.length;
     for (const item of items) {
       const deal = parseDeal(item);
-      if (!deal) {
+      const info = deal && parseGameInfo(item);
+      if (!deal || !info) {
         options.onDiscard?.("unreadable");
         continue;
       }
       readable++;
-      if (deal.discountPct < minDiscount) options.onDiscard?.("belowThreshold");
       // Le seuil est revérifié ici : Steam filtre sur une offre, pas forcément celle retenue.
-      if (deal.discountPct >= minDiscount && !deals.has(deal.appid) && deals.size < maxItems) {
-        deals.set(deal.appid, deal);
-      }
+      if (deal.discountPct < minDiscount) options.onDiscard?.("belowThreshold");
+      else if (!catalog.has(deal.appid)) catalog.set(deal.appid, { deal, info });
     }
     // Avancer du nombre reçu : Steam peut rendre moins d'articles que demandé.
     start += items.length;
-    if (start >= total) break;
-  }
-  if (received > 0 && readable === 0) throw new SteamFormatError("aucun article de promo n'est lisible");
-  return [...deals.values()];
+    if (start > maxItems) throw new SteamFormatError("Steam envoie plus de promos que le plafond de sécurité");
+  } while (start < total);
+  if (start < total * TOTAL_TOLERANCE) throw new SteamFormatError("liste de promos tronquée");
+  if (start > 0 && readable === 0) throw new SteamFormatError("aucun article de promo n'est lisible");
+  return [...catalog.values()];
+}
+
+export async function fetchDeals(http: JsonGetter, key: string, options: CatalogOptions = {}): Promise<Deal[]> {
+  return (await fetchCatalog(http, key, options)).map((entry) => entry.deal);
 }

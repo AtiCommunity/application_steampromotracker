@@ -29,3 +29,8 @@ export interface GameInfo {
   readonly imageUrl: string | null;
   readonly isGame: boolean;
 }
+
+export interface CatalogEntry {
+  readonly deal: Deal;
+  readonly info: GameInfo;
+}
