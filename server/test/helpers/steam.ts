@@ -26,6 +26,8 @@ export class FakeSteamApi implements JsonGetter {
   offers = new Map<number, "ended" | "discounted">();
   failure: { stage: Stage; error: SteamError } | null = null;
   pageSize = 500;
+  /** Étiquettes et avis propres à un jeu, à la place de ceux de tous les autres. */
+  profiles = new Map<number, { tag: number; percent: number; reviews: number }>();
   calls: { url: string; key: string; ids: number[] }[] = [];
   onCall: (url: string) => Promise<void> = async () => {};
 
@@ -41,6 +43,13 @@ export class FakeSteamApi implements JsonGetter {
     if (this.failure?.stage === stage) throw this.failure.error;
   }
 
+  #profiled(base: ReturnType<typeof item>) {
+    const profile = this.profiles.get(base.appid);
+    if (!profile) return base;
+    return { ...base, tagids: [profile.tag],
+      reviews: { summary_filtered: { review_count: profile.reviews, percent_positive: profile.percent } } };
+  }
+
   async getJson(url: string, params: Record<string, string>): Promise<Record<string, unknown>> {
     const input = params["input_json"] ? JSON.parse(params["input_json"]) : null;
     const ids: number[] = input?.ids?.map((i: { appid: number }) => i.appid) ?? [];
@@ -52,7 +61,7 @@ export class FakeSteamApi implements JsonGetter {
       this.#check(start === 0 ? "catalog" : "page2");
       const page = [...this.deals].slice(start, start + this.pageSize);
       return { response: { metadata: { total_matching_records: this.deals.size },
-        store_items: page.map(([appid, pct]) => item(appid, pct)) } };
+        store_items: page.map(([appid, pct]) => this.#profiled(item(appid, pct))) } };
     }
     if (url === LIBRARY_URL) {
       this.#check("library");

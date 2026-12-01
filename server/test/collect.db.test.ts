@@ -5,7 +5,7 @@ import { CatalogCache } from "../src/collect/catalog-cache.ts";
 import { collectForAccount, type FailureReason } from "../src/collect/collect.ts";
 import { encryptSecret } from "../src/security/secrets.ts";
 import { SteamFormatError, SteamKeyRejected, type SteamError } from "../src/steam/errors.ts";
-import { DEALS_URL, LIBRARY_URL } from "../src/steam/requests.ts";
+import { DEALS_URL, ITEMS_URL, LIBRARY_URL } from "../src/steam/requests.ts";
 import { testDb } from "./helpers/db.ts";
 import { FakeSteamApi, type Stage } from "./helpers/steam.ts";
 
@@ -48,7 +48,7 @@ test("première collecte : 50 jeux au plus, ni possédé ni sous le seuil, aucun
   await db.pool.query("UPDATE accounts SET min_discount = 70");
   for (let appid = 1; appid <= 55; appid++) api.deals.set(appid, 75);
   expect((await run(id)).status).toBe("ok");
-  const rows = await games(id);
+  const rows = (await games(id)).filter((r) => r.for_you !== false);
   expect(rows).toHaveLength(50);
   expect(rows.every((r) => r.discount_pct >= 70 && r.appid !== 900 && !r.is_new)).toBe(true);
   expect(rows.map((r) => r.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
@@ -220,4 +220,92 @@ test("erreur interne : son nom est journalisé, jamais son message", async () =>
     expect(printed).toContain("RangeError");
     expect(printed).not.toContain(STEAMID);
   } finally { spy.mockRestore(); }
+});
+
+const forYou = <T extends { for_you: boolean }>(rows: T[]) => rows.filter((r) => r.for_you);
+/** Excellent, mais d'un genre jamais joué : hors des 50 de « Pour vous ». */
+const HIDDEN_GEM = { tag: 2, percent: 99, reviews: 100_000 };
+
+/** Une collecte écrite comme le faisait l'ancienne version, sans les colonnes nouvelles. */
+async function oldCollection(accountId: number, appids: number[]) {
+  const { rows: [c] } = await db.pool.query(
+    `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount,
+       library_read_at, library_stale) VALUES ($1, $2, '2026-11-30', 'FR', 50, $2, false) RETURNING id`,
+    [accountId, new Date("2026-11-30T10:00:00Z")]);
+  for (const [index, appid] of appids.entries()) {
+    await db.pool.query(
+      `INSERT INTO collection_games (collection_id, appid, rank, name, discount_pct, final_cents,
+         original_cents, formatted_price, ends_at, image_url, review_percent, review_count, is_new)
+       VALUES ($1, $2, $3, 'Ancien', 60, 400, 1000, '4,00€', NULL, NULL, 80, 100, false)`,
+      [c.id, appid, index + 1]);
+  }
+}
+
+test("un très bon jeu hors des 50 est gardé en mieux notés", async () => {
+  const { api, run } = world();
+  api.deals.set(99, 60);
+  api.profiles.set(99, HIDDEN_GEM);
+  const id = await account();
+  await run(id);
+  const rows = await games(id);
+  expect(rows.find((r) => r.appid === 99)).toMatchObject({ for_you: false, top_rated: true, top_discount: true });
+  expect(forYou(rows).map((r) => r.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+  expect(rows.map((r) => r.rank)).toEqual(rows.map((_, i) => i + 1));
+  expect(rows.filter((r) => r.top_rated)).toHaveLength(30);
+  expect(rows.filter((r) => r.top_discount)).toHaveLength(30);
+  expect((await db.pool.query("SELECT ranked FROM collections")).rows[0].ranked).toBe(true);
+});
+
+test("aucune catégorie ne contient un jeu possédé ou sous le seuil", async () => {
+  const { api, run } = world([1, 2, 3, 900]);
+  api.deals.set(3, 55);
+  api.profiles.set(900, HIDDEN_GEM);
+  api.profiles.set(3, HIDDEN_GEM);
+  const id = await account();
+  await db.pool.query("UPDATE accounts SET min_discount = 60");
+  await run(id);
+  expect((await games(id)).map((r) => r.appid).sort()).toEqual([1, 2]);
+});
+
+test("les catégories ne coûtent aucun appel de plus à Steam", async () => {
+  const { api, run } = world();
+  await run(await account());
+  expect(api.calls.map((c) => c.url)).toEqual([DEALS_URL, LIBRARY_URL, ITEMS_URL]);
+});
+
+test("après une collecte sans classement, les jeux des seuls classements ne sont pas nouveaux", async () => {
+  const { api, run } = world();
+  api.deals.set(99, 60);
+  api.profiles.set(99, HIDDEN_GEM);
+  const id = await account();
+  // « Pour vous » d'alors : tous les jeux actuels sauf le 60.
+  await oldCollection(id, Array.from({ length: 49 }, (_, i) => i + 11));
+  await run(id);
+  const latest = (await games(id)).slice(49);
+  expect(latest.find((r) => r.appid === 99)).toMatchObject({ for_you: false, is_new: false });
+  expect(latest.filter((r) => r.is_new).map((r) => r.appid)).toEqual([60]);
+});
+
+test("entre deux collectes classées, un nouveau venu d'un classement est nouveau", async () => {
+  const { api, run, nextDay } = world();
+  const id = await account();
+  await run(id);
+  nextDay();
+  api.deals.set(99, 60);
+  api.profiles.set(99, HIDDEN_GEM);
+  await run(id);
+  expect((await games(id)).filter((r) => r.is_new)).toMatchObject([{ appid: 99, for_you: false }]);
+});
+
+test("une offre d'un seul classement sortie du catalogue est vérifiée et marquée terminée", async () => {
+  const { api, run, nextDay } = world();
+  api.deals.set(99, 60);
+  api.profiles.set(99, HIDDEN_GEM);
+  const id = await account();
+  await run(id);
+  nextDay();
+  api.deals.delete(99);
+  api.offers.set(99, "ended");
+  await run(id);
+  expect((await games(id)).filter((r) => r.ended_at)).toMatchObject([{ appid: 99, for_you: false }]);
 });

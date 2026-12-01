@@ -4,7 +4,7 @@ import type { FailureReason } from "../api.ts";
 import { transaction } from "../db/pool.ts";
 import { keyContext } from "../security/contexts.ts";
 import { decryptSecret } from "../security/secrets.ts";
-import { selectGames } from "../selection/rank.ts";
+import { selectCategories, selectGames } from "../selection/rank.ts";
 import { parisDate, weekStart } from "../selection/week.ts";
 import { fetchGameInfo } from "../steam/details.ts";
 import { SteamError, SteamFormatError, SteamKeyRejected } from "../steam/errors.ts";
@@ -88,6 +88,19 @@ async function endedOffers(deps: CollectDeps, account: Account, catalog: Catalog
   return missing.filter((appid) => statuses.get(appid) === "ended");
 }
 
+/** Une ligne par jeu : « Pour vous » dans son ordre, puis les venus des seuls classements. */
+function categorized(selected: CatalogEntry[], topRated: CatalogEntry[], topDiscount: CatalogEntry[]) {
+  const ids = (entries: CatalogEntry[]) => new Set(entries.map((e) => e.deal.appid));
+  const [mine, rated, discounted] = [ids(selected), ids(topRated), ids(topDiscount)];
+  const all = new Map([...selected, ...topRated, ...topDiscount].map((e) => [e.deal.appid, e]));
+  return [...all.values()].map((entry) => ({
+    ...entry,
+    forYou: mine.has(entry.deal.appid),
+    topRated: rated.has(entry.deal.appid),
+    topDiscount: discounted.has(entry.deal.appid),
+  }));
+}
+
 async function collect(deps: CollectDeps, account: Account): Promise<CollectResult> {
   const { country } = account;
   const catalog = await deps.catalog.get(country);
@@ -98,6 +111,9 @@ async function collect(deps: CollectDeps, account: Account): Promise<CollectResu
   const selected = selectGames({
     catalog, owned: library.games, ownedInfos: [...ownedInfos.values()], minDiscount: account.min_discount,
   });
+  const { topRated, topDiscount } = selectCategories(
+    { catalog, owned: library.games, minDiscount: account.min_discount });
+  const rows = categorized(selected, topRated, topDiscount);
   const since = new Date(deps.now().getTime() - VERIFY_DAYS * 86_400_000);
   const ended = await endedOffers(deps, account, catalog, since);
 
@@ -109,7 +125,7 @@ async function collect(deps: CollectDeps, account: Account): Promise<CollectResu
     if (alive.rowCount === 0) return { status: "skipped" };
 
     const previous = await client.query(
-      "SELECT id FROM collections WHERE account_id = $1 ORDER BY collected_at DESC, id DESC LIMIT 1", [account.id]);
+      "SELECT id, ranked FROM collections WHERE account_id = $1 ORDER BY collected_at DESC, id DESC LIMIT 1", [account.id]);
     const seen = new Set<number>();
     if (previous.rows[0]) {
       const games = await client.query(
@@ -119,16 +135,19 @@ async function collect(deps: CollectDeps, account: Account): Promise<CollectResu
 
     const { rows: [created] } = await client.query(
       `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount,
-         library_read_at, library_stale) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+         library_read_at, library_stale, ranked) VALUES ($1, $2, $3, $4, $5, $6, $7, true) RETURNING id`,
       [account.id, now, weekStart(parisDate(now)), country, account.min_discount, library.readAt, library.stale]);
-    for (const [index, { deal, info }] of selected.entries()) {
+    for (const [index, { deal, info, forYou, topRated, topDiscount }] of rows.entries()) {
+      // Après une collecte sans classement, presque tous les jeux des classements paraîtraient nouveaux.
+      const isNew = previous.rows[0] !== undefined && !seen.has(deal.appid) && (forYou || previous.rows[0].ranked);
       await client.query(
         `INSERT INTO collection_games (collection_id, appid, rank, name, discount_pct, final_cents,
-           original_cents, formatted_price, ends_at, image_url, review_percent, review_count, is_new)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+           original_cents, formatted_price, ends_at, image_url, review_percent, review_count, is_new,
+           for_you, top_rated, top_discount)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
         [created.id, deal.appid, index + 1, deal.name, deal.discountPct, deal.finalCents, deal.originalCents,
-          deal.formattedPrice, deal.endsAt, info.imageUrl, info.reviewPercent, info.reviewCount,
-          previous.rows[0] !== undefined && !seen.has(deal.appid)]);
+          deal.formattedPrice, deal.endsAt, info.imageUrl, info.reviewPercent, info.reviewCount, isNew,
+          forYou, topRated, topDiscount]);
     }
     if (!library.stale) {
       await client.query(
