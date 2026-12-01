@@ -158,3 +158,10 @@ test("les essais de navigateur : à la demande, sans port, avec l'image de la ve
 test("construire sans préciser de cible ne choisit pas l'image des essais de navigateur", () => {
   for (const name of ["server", "caddy", "db"]) expect(services()[name]).not.toContain("e2e");
 });
+
+test("les étapes qui construisent l'interface reçoivent les règles de classement partagées", () => {
+  for (const name of ["web-build", "e2e"]) {
+    const found = read("Dockerfile").split(/^FROM /m).find((s) => s.split("\n")[0]!.endsWith(` AS ${name}`))!;
+    expect(found).toContain("server/src/selection/ranking-rules.ts");
+  }
+});

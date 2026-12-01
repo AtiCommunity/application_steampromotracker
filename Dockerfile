@@ -14,6 +14,8 @@ RUN npm ci
 COPY web web
 # Les types partagés de l'API.
 COPY server/src/api.ts server/src/
+# Les règles de classement, communes au serveur et à l'interface.
+COPY server/src/selection/ranking-rules.ts server/src/selection/
 RUN npm run build -w @soldes/web
 
 FROM base AS server
@@ -37,6 +39,7 @@ COPY web/package.json web/
 RUN npm ci
 COPY web web
 COPY server/src/api.ts server/src/content-policy.ts server/src/
+COPY server/src/selection/ranking-rules.ts server/src/selection/
 # La construction et les rapports s'écrivent dans « web ».
 RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web && chown -R pwuser /app/web
 USER pwuser
