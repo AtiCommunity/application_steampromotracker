@@ -28,8 +28,8 @@ async function setup() {
 }
 
 const addCollection = (id: number) => db.pool.query(
-  `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount, library_read_at, library_stale)
-   VALUES ($1, now(), '2026-11-30', 'FR', 50, now(), false)`, [id]);
+  `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
+   VALUES ($1, now(), '2026-11-30', 'FR', now(), false)`, [id]);
 const row = async (id: number) => (await db.pool.query("SELECT * FROM accounts WHERE id = $1", [id])).rows[0];
 
 test("valeurs par défaut ; sans session, 401", async () => {
@@ -66,8 +66,7 @@ test("changer seuil, pays et langue ne modifie aucune collection existante", asy
   expect(response.json()).toMatchObject({ country: "US", minDiscount: 100, locale: "en" });
   await call(me, "PATCH", "/api/me", { minDiscount: 70 });
   expect(await row(me.id)).toMatchObject({ country: "US", min_discount: 70, locale: "en" });
-  expect((await db.pool.query("SELECT country, min_discount FROM collections")).rows)
-    .toEqual([{ country: "FR", min_discount: 50 }]);
+  expect((await db.pool.query("SELECT country FROM collections")).rows).toEqual([{ country: "FR" }]);
 });
 
 test("la clé n'est jamais renvoyée ni stockée en clair", async () => {

@@ -1,5 +1,6 @@
 /** Recherche, filtres et tri d'une semaine. La liste reçue n'est jamais modifiée. */
 import type { Game } from "../../../server/src/api.ts";
+import { plain } from "../../../server/src/selection/search-text.ts";
 
 export interface GameQuery {
   search: string;
@@ -9,8 +10,6 @@ export interface GameQuery {
 }
 
 export const DEFAULT_QUERY: GameQuery = { search: "", onlyNew: false, hideEnded: false, sort: "recommended" };
-
-const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 const ORDERS: Record<Exclude<GameQuery["sort"], "recommended">, (a: Game, b: Game) => number> = {
   discount: (a, b) => b.discountPct - a.discountPct,

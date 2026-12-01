@@ -30,16 +30,57 @@ CREATE TABLE libraries (
   read_at timestamptz NOT NULL
 );
 
+-- Catalogue partagé : collecté par le serveur seul, une fois par journée de collecte et par pays.
+CREATE TABLE catalog_runs (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  country text NOT NULL,
+  week_start date NOT NULL,
+  collected_at timestamptz NOT NULL
+);
+CREATE INDEX ON catalog_runs (country, week_start, id);
+
+-- Étiquettes, avis et image d'un jeu, communs à tous les comptes.
+CREATE TABLE game_infos (
+  appid int PRIMARY KEY,
+  tag_ids int[] NOT NULL,
+  review_percent int,
+  review_count int NOT NULL,
+  image_url text,
+  is_game boolean NOT NULL,
+  read_at timestamptz NOT NULL
+);
+
+-- Un jeu par pays et par semaine : dernier état, meilleure remise de la semaine, première apparition.
+CREATE TABLE catalog_games (
+  country text NOT NULL,
+  week_start date NOT NULL,
+  appid int NOT NULL,
+  name text NOT NULL,
+  search_name text NOT NULL,
+  discount_pct int NOT NULL,
+  best_discount_pct int NOT NULL,
+  final_cents int NOT NULL,
+  original_cents int NOT NULL,
+  formatted_price text NOT NULL,
+  ends_at timestamptz,
+  first_run_id bigint NOT NULL REFERENCES catalog_runs (id),
+  last_run_id bigint NOT NULL REFERENCES catalog_runs (id),
+  first_seen_at timestamptz NOT NULL,
+  ended_at timestamptz,
+  PRIMARY KEY (country, week_start, appid)
+);
+CREATE INDEX ON catalog_games (country, week_start, discount_pct);
+CREATE INDEX ON catalog_games (country, week_start, search_name text_pattern_ops);
+
+-- Le classement d'un compte : ses sélections de la semaine, sans prix ni nom (ils sont dans le catalogue).
 CREATE TABLE collections (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   account_id bigint NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
   collected_at timestamptz NOT NULL,
   week_start date NOT NULL,
   country text NOT NULL,
-  min_discount int NOT NULL,
   library_read_at timestamptz NOT NULL,
-  library_stale boolean NOT NULL,
-  ranked boolean NOT NULL DEFAULT false
+  library_stale boolean NOT NULL
 );
 CREATE INDEX ON collections (account_id, collected_at);
 
@@ -47,20 +88,9 @@ CREATE TABLE collection_games (
   collection_id bigint NOT NULL REFERENCES collections (id) ON DELETE CASCADE,
   appid int NOT NULL,
   rank int NOT NULL,
-  name text NOT NULL,
-  discount_pct int NOT NULL,
-  final_cents int NOT NULL,
-  original_cents int NOT NULL,
-  formatted_price text NOT NULL,
-  ends_at timestamptz,
-  image_url text,
-  review_percent int,
-  review_count int NOT NULL,
-  is_new boolean NOT NULL,
-  ended_at timestamptz,
-  for_you boolean NOT NULL DEFAULT true,
-  top_rated boolean NOT NULL DEFAULT false,
-  top_discount boolean NOT NULL DEFAULT false,
+  for_you boolean NOT NULL,
+  top_rated boolean NOT NULL,
+  top_discount boolean NOT NULL,
   PRIMARY KEY (collection_id, appid)
 );
 

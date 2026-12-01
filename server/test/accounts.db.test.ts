@@ -39,8 +39,8 @@ async function populated() {
   await db.pool.query(`INSERT INTO push_subscriptions (account_id, session_hash, endpoint, p256dh, auth, created_at)
     SELECT account_id, token_hash, 'https://x', 'p', 'a', now() FROM sessions`);
   await db.pool.query(`INSERT INTO libraries VALUES ($1, '[]', now())`, [id]);
-  await db.pool.query(`INSERT INTO collections (account_id, collected_at, week_start, country, min_discount, library_read_at, library_stale)
-    VALUES ($1, now(), '2026-11-30', 'FR', 50, now(), false)`, [id]);
+  await db.pool.query(`INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
+    VALUES ($1, now(), '2026-11-30', 'FR', now(), false)`, [id]);
   await db.pool.query("INSERT INTO collection_failures (account_id, failed_at, reason) VALUES ($1, now(), 'internal')", [id]);
   return { id, token };
 }

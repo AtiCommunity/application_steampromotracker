@@ -15,8 +15,8 @@ test("migrer deux fois ne change rien : un seul fichier, les tables attendues", 
   const tables = await db.pool.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1");
   expect(tables.rows.map((r) => r.table_name)).toEqual([
-    "accounts", "collection_failures", "collection_games", "collections", "libraries", "openid_nonces",
-    "push_subscriptions", "schema_migrations", "sessions", "settings"]);
+    "accounts", "catalog_games", "catalog_runs", "collection_failures", "collection_games", "collections",
+    "game_infos", "libraries", "openid_nonces", "push_subscriptions", "schema_migrations", "sessions", "settings"]);
 });
 
 test("une base d'une version précédente fait échouer migrate, sans rien modifier", async () => {

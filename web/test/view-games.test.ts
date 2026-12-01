@@ -42,3 +42,8 @@ test("les prix de deux pays ne se comparent pas", () => {
   expect(canSortByPrice([...GAMES, game({ appid: 9, country: "US" })])).toBe(false);
   expect(canSortByPrice([])).toBe(true);
 });
+
+test("la recherche utilise la règle du serveur : ni casse ni accents", () => {
+  const games = [game({ appid: 7, name: "Épée d'Éden" }), game({ appid: 8, name: "Autre" })];
+  expect(viewGames(games, { ...DEFAULT_QUERY, search: "EPEE" }).map((g) => g.name)).toEqual(["Épée d'Éden"]);
+});

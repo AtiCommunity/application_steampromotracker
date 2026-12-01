@@ -11,8 +11,8 @@ const at = (iso: string) => new Date(iso);
 const account = async (steamid: string) =>
   (await db.pool.query("INSERT INTO accounts (steamid) VALUES ($1) RETURNING id", [steamid])).rows[0].id as number;
 const success = (id: number, when: Date) => db.pool.query(
-  `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount, library_read_at, library_stale)
-   VALUES ($1, $2, '2026-11-30', 'FR', 50, $2, false)`, [id, when]);
+  `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
+   VALUES ($1, $2, '2026-11-30', 'FR', $2, false)`, [id, when]);
 const failure = (id: number, when: Date) => db.pool.query(
   "INSERT INTO collection_failures (account_id, failed_at, reason) VALUES ($1, $2, 'internal')", [id, when]);
 
