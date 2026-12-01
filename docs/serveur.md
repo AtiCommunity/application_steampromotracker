@@ -83,7 +83,7 @@ Si `ENCRYPTION_KEY` est définitivement perdue : mettez-en une nouvelle dans `.e
 
     docker compose exec server node src/admin.ts invite:create
 
-Le code, valable 7 jours et utilisable une fois, n'est affiché qu'à ce moment. Ouvrez le site, **Se connecter avec Steam**, puis saisissez-le. La première liste arrive en une minute environ ; touchez **Actualiser l'affichage**. Suivez la collecte et sa durée :
+Le code, valable 7 jours et utilisable une fois, n'est affiché qu'à ce moment. Ouvrez le site, **Se connecter avec Steam**, puis saisissez-le. La première liste arrive en une minute environ : l'écran se met à jour seul pendant trois minutes, ensuite touchez **Actualiser**. Suivez la collecte et sa durée :
 
     docker compose logs -f server
 
@@ -91,20 +91,75 @@ Autres commandes (`docker compose exec server node src/admin.ts …`) : `invite:
 
 ## 6. Essais à faire
 
-La page actuelle est provisoire : l'application complète viendra ensuite.
+Les essais automatiques utilisent une fausse API et simulent les notifications : ce qui suit ne peut être vérifié que sur de vrais appareils.
+
+Sur le serveur, une fois :
 
 - [ ] HTTPS valide, sans avertissement.
-- [ ] Connexion Steam, puis inscription avec un code.
-- [ ] Première collecte : noter sa durée ; les images s'affichent. Elle lit désormais **toutes** les promos (environ 9 000, soit sans doute une à deux minutes ; la lecture au-delà de 2 000 n'a jamais été essayée). En cas d'échec, notez la ligne du journal.
+- [ ] Première collecte d'un compte : noter sa durée ; les images s'affichent. En cas d'échec, notez la ligne du journal.
 - [ ] Comparer cinq jeux (prix et remise) avec la boutique Steam.
-- [ ] Sur Android, Windows et Omarchy : se connecter, **Activer les notifications**, **Envoyer une notification de test**.
+- [ ] Collecte planifiée de 5 h (heure de Paris) : une ligne « ok » dans le journal.
+- [ ] `docker compose restart` : les données sont toujours là et le journal ne montre pas de seconde collecte.
+
+Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en disposez) :
+
+- [ ] Affichage : liste, fiche d'un jeu, historique, paramètres ; aucun défilement horizontal, rien de coupé.
+- [ ] Installation (bouton dans **Paramètres**, ou menu du navigateur), puis ouverture depuis l'icône.
+- [ ] **Connexion Steam dans l'application installée** : le passage par Steam doit revenir dans l'application, connecté. S'il s'ouvre ailleurs ou ne revient pas, notez le navigateur et ce qui s'est passé.
+- [ ] Hors connexion : après une visite, coupez le réseau et rouvrez ; la semaine s'affiche avec « Hors connexion ».
+- [ ] Déconnexion hors connexion : plus aucun jeu à l'écran, même après réouverture.
+- [ ] **Activer les notifications**, **Envoyer une notification de test**, puis l'appui sur la notification ouvre l'application.
 - [ ] Même test page fermée (sur PC, navigateur en marche) : fermez la page sur l'appareil, puis lancez sur le VPS la commande ci-dessous, avec le numéro donné par `account:list`.
 
       docker compose exec server node src/admin.ts push:test <numéro>
 
-- [ ] `docker compose restart` : les données sont toujours là et le journal ne montre pas de seconde collecte.
-
 Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonnement aux notifications échoue : essayez avec Firefox ou Chrome et notez le résultat.
+
+### Navigateurs
+
+Ne remplir qu'avec des essais réellement faits.
+
+| Navigateur | Application | Remarque |
+| --- | --- | --- |
+| Chrome sous Linux, dans l'atelier | essayé (automatique) | Fausse API, notifications simulées |
+| Chrome ou Edge sous Windows | non essayé | |
+| Chrome sous Android | non essayé | La page provisoire y avait reçu des notifications |
+| Samsung Internet | non essayé | |
+| Firefox (Linux, Windows) | non essayé | Moteur de Playwright absent de l'atelier |
+| Navigateur d'Omarchy (Chromium) | non essayé | |
+| Safari (macOS, iPhone, iPad), WebKit | non essayé | Moteur de Playwright absent de l'atelier |
+
+### Essais de navigateur automatiques
+
+Ils utilisent une fausse API : ni Steam, ni votre base, ni vos clés. La première construction télécharge une image volumineuse (plusieurs gigaoctets avec ses trois navigateurs) ; elle n'a pas encore pu être construite ni essayée.
+
+    docker compose --profile e2e run --rm --build e2e
+
+Pour libérer la place ensuite : `docker image rm soldes-steam-navigateurs`.
+
+## Passer de la page provisoire à l'application
+
+L'application est sur la branche `feat/application-web`. La base et le fichier `.env` ne changent pas.
+
+Si vous attendez encore la ligne d'une collecte planifiée dans le journal, relevez-la **avant** : reconstruire le serveur efface son journal.
+
+    docker compose logs -t server | grep "collecte du compte"
+
+Puis :
+
+    git fetch
+    git switch feat/application-web
+    git pull --ff-only
+    docker compose run --rm --build tests
+    docker compose --profile tests rm -sf db-test
+    docker compose up -d --build
+
+Sur un appareil qui utilisait la page provisoire : rechargez **deux fois**, puis dans **Paramètres**, envoyez une notification de test **sans réactiver**. Si le bouton **Activer les notifications** est proposé à la place, notez-le : l'abonnement n'a pas été conservé.
+
+Revenir à la version précédente :
+
+    git switch feat/serveur
+    docker compose up -d --build
 
 ## Mettre à jour
 

@@ -40,7 +40,7 @@ test("l'adresse ?jeu= ouvre la fiche dès le premier chargement, avec tout son c
   expect(panel.textContent).toContain("92 % d'avis positifs");
   expect(panel.textContent).toContain("Fin prévue le 8 décembre");
   expect(inside.getByText("Nouveau")).toBeTruthy();
-  expect(panel.textContent).toContain("Prix relevé le 1 décembre");
+  expect(panel.textContent).toContain("Prix relevé le 1er décembre");
   const link = inside.getByRole("link", { name: "Voir sur Steam" });
   expect(link.getAttribute("href")).toBe("https://store.steampowered.com/app/10/");
   expect(link.getAttribute("target")).toBe("_blank");

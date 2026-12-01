@@ -44,7 +44,7 @@ test("image absente ou en erreur : le nom la remplace", async () => {
 test("collecte en échec : l'ancienne liste reste, avec la date de la dernière réussite", async () => {
   renderApp(appDeps(routes({ "GET /api/weeks": ok(weeks({ lastFailure: { at: LAST, reason: "steam_unavailable" } })) })));
   expect(await screen.findByText(/Steam ne répondait pas/)).toBeTruthy();
-  expect(screen.getByText(/dernière liste reçue le 1 décembre/)).toBeTruthy();
+  expect(screen.getByText(/dernière liste reçue le 1er décembre/)).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "Jeu 10" })).toBeTruthy();
 });
 
@@ -95,7 +95,7 @@ test("hors connexion : la liste de l'appareil, avec sa date", async () => {
   context.deps.store.saveWeek(week(), LAST);
   renderApp(context);
   expect(await screen.findByRole("heading", { name: "Jeu 10" })).toBeTruthy();
-  expect(screen.getByText(/Données enregistrées sur cet appareil le 1 décembre/)).toBeTruthy();
+  expect(screen.getByText(/Données enregistrées sur cet appareil le 1er décembre/)).toBeTruthy();
 });
 
 test("semaine jamais chargée et pas de réseau : message", async () => {
