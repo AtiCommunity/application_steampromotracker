@@ -17,13 +17,13 @@ const catalogRun = (week: string, at: string, appids: number[], options: Paramet
 
 async function collection(
   account: number, collectedAt: string, week: string, appids: number[],
-  options: { country?: string; stale?: boolean } = {},
+  options: { country?: string; stale?: boolean; taste?: boolean } = {},
 ) {
-  const { country = "FR", stale = false } = options;
+  const { country = "FR", stale = false, taste = true } = options;
   const { rows } = await db.pool.query(
-    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
-     VALUES ($1, $2, $3, $4, '2026-11-01T00:00:00Z', $5) RETURNING id`,
-    [account, collectedAt, week, country, stale]);
+    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
+     VALUES ($1, $2, $3, $4, '2026-11-01T00:00:00Z', $5, $6) RETURNING id`,
+    [account, collectedAt, week, country, stale, taste]);
   for (const [index, appid] of appids.entries()) {
     await db.pool.query(
       "INSERT INTO collection_games (collection_id, appid, rank, for_you, top_rated, top_discount) VALUES ($1, $2, $3, true, false, false)",
@@ -100,7 +100,7 @@ test("un compte ne voit jamais les données d'un autre", async () => {
   expect((await get("/api/weeks", me.cookies)).body)
     .toEqual({ weeks: [], minDiscount: 50, lastSuccessAt: null, lastFailure: null, libraryWarning: null });
   expect((await get("/api/weeks/2026-11-30", me.cookies)).body)
-    .toEqual({ weekStart: "2026-11-30", ranked: true, minDiscount: 50, hidden: 0, games: [], gifts: [] });
+    .toEqual({ weekStart: "2026-11-30", ranked: true, minDiscount: 50, hidden: 0, games: [], gifts: [], taste: true });
 });
 
 test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-99-99"])(
@@ -114,8 +114,8 @@ type Mark = { appid: number; forYou?: boolean; topRated?: boolean; topDiscount?:
 /** Une collecte classée, écrite ligne par ligne dans l'ordre donné. */
 async function ranked(account: number, collectedAt: string, marks: Mark[]) {
   const { rows } = await db.pool.query(
-    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
-     VALUES ($1, $2, '2026-11-30', 'FR', $2, false) RETURNING id`, [account, collectedAt]);
+    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
+     VALUES ($1, $2, '2026-11-30', 'FR', $2, false, true) RETURNING id`, [account, collectedAt]);
   for (const [index, m] of marks.entries()) {
     await db.pool.query(
       `INSERT INTO collection_games (collection_id, appid, rank, for_you, top_rated, top_discount)
@@ -269,4 +269,15 @@ test("la limite ne touche ni /api/health ni les fichiers de l'application", asyn
     expect((await app.inject({ url: "/api/health" })).statusCode).toBe(200);
     expect((await app.inject({ url: "/" })).statusCode).toBe(200);
   }
+});
+
+test("`taste` est celui de la dernière collection de la semaine ; vrai sans collection", async () => {
+  const me = await user("1");
+  await catalogRun("2026-11-30", "2026-12-01T04:00:00Z", [1]);
+  expect((await get("/api/weeks/2026-11-30", me.cookies)).body.taste).toBe(true);
+  await collection(me.id, "2026-11-30T04:00:00Z", "2026-11-30", [1], { taste: true });
+  await collection(me.id, "2026-12-01T04:00:00Z", "2026-11-30", [1], { taste: false });
+  expect((await get("/api/weeks/2026-11-30", me.cookies)).body.taste).toBe(false);
+  await collection(me.id, "2026-12-02T04:00:00Z", "2026-11-30", [1], { taste: true });
+  expect((await get("/api/weeks/2026-11-30", me.cookies)).body.taste).toBe(true);
 });

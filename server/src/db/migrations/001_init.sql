@@ -80,7 +80,9 @@ CREATE TABLE collections (
   week_start date NOT NULL,
   country text NOT NULL,
   library_read_at timestamptz NOT NULL,
-  library_stale boolean NOT NULL
+  library_stale boolean NOT NULL,
+  -- Faux : « Pour vous » suit les avis, faute de temps de jeu ou d'étiquettes pour deviner les goûts.
+  taste boolean NOT NULL
 );
 CREATE INDEX ON collections (account_id, collected_at);
 

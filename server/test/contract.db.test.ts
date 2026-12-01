@@ -11,7 +11,7 @@ const PROFILE: Record<keyof Profile, true> = {
 };
 const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, minDiscount: true, lastSuccessAt: true, lastFailure: true, libraryWarning: true };
 const SUMMARY: Record<keyof WeekSummary, true> = { weekStart: true, count: true };
-const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, ranked: true, minDiscount: true, hidden: true, games: true, gifts: true };
+const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, ranked: true, minDiscount: true, hidden: true, games: true, gifts: true, taste: true };
 const GAME: Record<keyof Game, true> = {
   appid: true, name: true, discountPct: true, finalCents: true, originalCents: true, formattedPrice: true,
   country: true, imageUrl: true, reviewPercent: true, reviewCount: true, isNew: true, endedAt: true,
@@ -36,8 +36,8 @@ test("les réponses de l'API ont exactement la forme des types partagés", async
      SELECT 'FR', '2026-11-30', a, 'Jeu', 'jeu', 60, 60, 400, 1000, '4,00€', '2026-12-07T18:00:00Z', $1, $1, now()
      FROM unnest(ARRAY[7, 8]) AS a`, [run]);
   const collection = (await db.pool.query(
-    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
-     VALUES ($1, '2026-12-01T04:00:00Z', '2026-11-30', 'FR', '2026-11-01T00:00:00Z', true) RETURNING id`, [id])).rows[0].id;
+    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
+     VALUES ($1, '2026-12-01T04:00:00Z', '2026-11-30', 'FR', '2026-11-01T00:00:00Z', true, true) RETURNING id`, [id])).rows[0].id;
   await db.pool.query(
     "INSERT INTO collection_games (collection_id, appid, rank, for_you, top_rated, top_discount) VALUES ($1, 7, 1, true, false, false)", [collection]);
   await db.pool.query(

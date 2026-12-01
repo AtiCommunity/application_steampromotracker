@@ -219,6 +219,8 @@ test("un très bon jeu hors des 50 est gardé en mieux notés", async () => {
   const { api, run } = world();
   api.deals.set(99, 60);
   api.profiles.set(99, HIDDEN_GEM);
+  // Cinquante-cinq jeux de l'étiquette du jeu possédé : le genre joué remplit « Pour vous », pas le très bon jeu.
+  for (let appid = 56; appid <= 60; appid++) api.profiles.set(appid, { tag: 3, percent: 80, reviews: 1000 + appid });
   const id = await account();
   await run(id);
   const rows = await games(id);
@@ -248,4 +250,18 @@ test("un second classement le même jour ne rappelle ni le catalogue ni les dét
   api.calls.length = 0;
   await run(id);
   expect(api.calls.map((c) => c.url)).toEqual([LIBRARY_URL]);
+});
+
+test("collections.taste : faux pour une bibliothèque vide, vrai quand le temps de jeu parle", async () => {
+  const { api, run, nextDay } = world([1, 2, 3]);
+  const id = await account();
+  api.owned = [];
+  await run(id);
+  nextDay();
+  // Le jeu possédé a l'étiquette 1, que le jeu 1 est seul à porter dans le catalogue : les goûts parlent.
+  for (const appid of [2, 3]) api.profiles.set(appid, { tag: 2, percent: 80, reviews: 100 });
+  api.owned = [{ appid: 900, name: "Possédé", playtime_forever: 600 }];
+  await run(id);
+  expect((await db.pool.query("SELECT taste FROM collections ORDER BY id")).rows)
+    .toEqual([{ taste: false }, { taste: true }]);
 });

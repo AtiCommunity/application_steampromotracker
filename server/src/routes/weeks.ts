@@ -119,6 +119,9 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
            ${GAME_JOINS}
          ORDER BY m.place NULLS LAST, l.age, l.rank`, [id, day]);
       const minDiscount = await minDiscountOf(id);
+      const { rows: [last] } = await pool.query(
+        `SELECT taste FROM collections WHERE account_id = $1 AND week_start = $2
+         ORDER BY collected_at DESC, id DESC LIMIT 1`, [id, day]);
       const shown = rows.filter((game) => game.discountPct >= minDiscount);
       // « À offrir » : les jeux de la dernière bibliothèque lue qui sont en promo dans le pays du compte.
       const { rows: gifts } = await pool.query(
@@ -137,6 +140,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
         hidden: rows.length - shown.length,
         games: shown.map(withStoreUrl),
         gifts: gifts.map(withStoreUrl),
+        taste: last?.taste ?? true,
       };
     });
 

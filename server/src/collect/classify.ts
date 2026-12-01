@@ -101,7 +101,7 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
   if (catalog.length === 0) throw new SteamFormatError("aucune promo reçue");
   const library = await readLibrary(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
-  const selected = selectGames({
+  const { games: selected, byTaste } = selectGames({
     catalog, owned: library.games, ownedInfos, minDiscount: COLLECT_MIN_DISCOUNT,
   });
   const { topRated, topDiscount } = selectCategories(
@@ -114,9 +114,9 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
       "SELECT 1 FROM accounts WHERE id = $1 AND disabled_at IS NULL FOR UPDATE", [account.id]);
     if (alive.rowCount === 0) return { status: "skipped" };
     const { rows: [created] } = await client.query(
-      `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [account.id, deps.now(), run.weekStart, country, library.readAt, library.stale]);
+      `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [account.id, deps.now(), run.weekStart, country, library.readAt, library.stale, byTaste]);
     if (rows.length > 0) {
       await client.query(
         `INSERT INTO collection_games (collection_id, appid, rank, for_you, top_rated, top_discount)

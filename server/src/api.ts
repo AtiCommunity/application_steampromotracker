@@ -66,6 +66,8 @@ export interface WeekResponse {
   games: Game[];
   /** « À offrir » : jeux de la bibliothèque du compte en promo cette semaine, dès sa remise minimale. */
   gifts: Game[];
+  /** Faux : « Pour vous » suit les avis, faute de temps de jeu pour deviner les goûts. Vrai sans collection. */
+  taste: boolean;
 }
 
 export type AllSort = "discount" | "price" | "reviews" | "name";

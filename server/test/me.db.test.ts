@@ -28,8 +28,8 @@ async function setup() {
 }
 
 const addCollection = (id: number) => db.pool.query(
-  `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
-   VALUES ($1, now(), '2026-11-30', 'FR', now(), false)`, [id]);
+  `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
+   VALUES ($1, now(), '2026-11-30', 'FR', now(), false, true)`, [id]);
 const row = async (id: number) => (await db.pool.query("SELECT * FROM accounts WHERE id = $1", [id])).rows[0];
 
 test("valeurs par défaut ; sans session, 401", async () => {
