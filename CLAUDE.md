@@ -13,7 +13,7 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 ## État
 
 - Version 1.0.0 (plan 5, `docs/superpowers/plans/2026-12-01-soldes-steam-web-5-barre-et-release.md`, branche `feat/barre-navigation`) : barre de navigation, nom « Steam Promo Tracker », logo Prisme. Conception : `docs/superpowers/specs/2026-12-01-soldes-steam-barre-navigation-design.md`. Préparée en Pull Request vers `main` : la fusion et l'étiquette `v1.0.0` attendent la validation de l'utilisateur. Essais sur le VPS et sur de vrais appareils à faire (`docs/serveur.md`, « Passer à la version 1.0 »).
-- La remise minimale filtre aussi l'affichage de toutes les semaines : `docs/superpowers/specs/2026-12-01-soldes-steam-seuil-affichage-design.md`.
+- La remise minimale est un filtre des listes, enregistré sur le compte, qui s'applique à toutes les semaines ; la collecte part toujours de 50 % : `docs/superpowers/specs/2026-12-01-soldes-steam-filtre-remise-design.md` (remplace `…-seuil-affichage-design.md`).
 - Les noms de dossiers, de paquets, de la base, des volumes Docker, les adresses et les clés de stockage gardent « soldes » : les renommer ferait perdre des données.
 - Plan 4 (catégories de la semaine) : tâches 1 à 10 faites. Essayé dans l'atelier avec Chrome et une fausse API seulement. Restent : Docker, Firefox et WebKit, vraies images et vrais appareils, durée de la nouvelle collecte (`docs/serveur.md`, « Passer aux catégories » et section 6).
 - Plan 3 (application React, `web/`) : tâches 1 à 13 faites. Essayée dans l'atelier avec Chrome et une fausse API seulement. Restent : Docker (images non constructibles dans l'atelier, dont `e2e`), Firefox et WebKit, vrais appareils (liste dans `docs/serveur.md`, section 6). Le VPS suit encore `feat/serveur`.

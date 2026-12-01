@@ -23,6 +23,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
 
   app.get("/api/weeks", { preHandler: signedIn }, async (request) => {
     const id = request.account!.id;
+    const minDiscount = await minDiscountOf(id);
     // Chaque jeu est jugé sur son dernier relevé de la semaine. Une semaine entièrement masquée reste.
     const weeks = await pool.query(
       `WITH latest AS (
@@ -31,7 +32,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
          WHERE c.account_id = $1 ORDER BY c.week_start, g.appid, c.collected_at DESC, c.id DESC
        )
        SELECT week_start AS "weekStart", count(*) FILTER (WHERE discount_pct >= $2) AS count
-       FROM latest GROUP BY week_start ORDER BY week_start DESC`, [id, await minDiscountOf(id)]);
+       FROM latest GROUP BY week_start ORDER BY week_start DESC`, [id, minDiscount]);
     const { rows: [latest] } = await pool.query(
       `SELECT collected_at, library_read_at, library_stale FROM collections
        WHERE account_id = $1 ORDER BY collected_at DESC, id DESC LIMIT 1`, [id]);
@@ -40,6 +41,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
        WHERE account_id = $1 ORDER BY failed_at DESC, id DESC LIMIT 1`, [id]);
     return {
       weeks: weeks.rows,
+      minDiscount,
       lastSuccessAt: latest?.collected_at ?? null,
       lastFailure: failure && (!latest || failure.at > latest.collected_at) ? failure : null,
       libraryWarning: latest?.library_stale ? { readAt: latest.library_read_at } : null,

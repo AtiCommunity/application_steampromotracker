@@ -19,6 +19,8 @@ export function History({ deps, profile, t, onExpired }: ViewProps) {
   }, [deps, onExpired]);
 
   const list = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data.weeks : null;
+  // La valeur qu'a appliquée le serveur, pas celle que l'appareil a gardée.
+  const minDiscount = (weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data.minDiscount : undefined) ?? profile.minDiscount;
   return (
     <div className="page">
       <h1>{t("nav.history")}</h1>
@@ -26,6 +28,7 @@ export function History({ deps, profile, t, onExpired }: ViewProps) {
       {weeks?.kind === "saved" && <p className="muted">{t("week.saved", { date: formatDate(weeks.savedAt, profile.locale) })}</p>}
       {weeks?.kind === "missing" && <p className="notice notice-error" role="alert">{t(`error.${weeks.error}`)}</p>}
       {list?.length === 0 && <p>{t("history.empty")}</p>}
+      {minDiscount > 50 && list && list.length > 0 && <p className="muted">{t("history.filtered", { min: minDiscount })}</p>}
       <ul className="history">
         {list?.map((week) => (
           <li key={week.weekStart}>

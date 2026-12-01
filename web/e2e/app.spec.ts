@@ -464,3 +464,27 @@ for (const width of [390, 900]) {
     expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(47);
   });
 }
+
+test("le filtre de remise : l'accueil, une catégorie et l'historique suivent, et le clavier garde sa place", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  const filter = page.getByRole("combobox", { name: "Remise" });
+  await expect(page.locator("a.tile-row")).toHaveCount(8);
+  await filter.focus();
+  await filter.selectOption("80");
+  // Seuls restent les jeux à 80 % et plus (85 % et 90 %).
+  await expect(page.locator("a.tile-row")).toHaveCount(2);
+  await expect(filter).toBeFocused();
+  await filter.selectOption("90");
+  await expect(page.locator("a.tile-row")).toHaveCount(1);
+  await expect(filter).toBeFocused();
+  // L'accueil porte le même filtre ; la valeur est celle du compte.
+  await page.goto("/");
+  await expect(page.getByRole("combobox", { name: "Remise" })).toHaveValue("90");
+  await page.goto("/historique");
+  await expect(page.getByText("Nombres filtrés : remise de 90 % et plus.")).toBeVisible();
+  await page.goto("/parametres");
+  await expect(page.getByRole("heading", { level: 1, name: "Paramètres" })).toBeVisible();
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+});

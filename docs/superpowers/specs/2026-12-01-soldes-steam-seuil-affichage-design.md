@@ -1,6 +1,6 @@
 # La remise minimale filtre l'affichage
 
-Validé le 2026-12-01 (« go »). Remplace, pour la remise minimale seulement, la règle « le changement s'applique aux collectes suivantes sans modifier l'historique » de la conception du 2026-11-30.
+Validé le 2026-12-01 (« go »). **Remplacé le même jour par `2026-12-01-soldes-steam-filtre-remise-design.md`** : le réglage n'est plus dans les paramètres et la collecte part toujours de 50 %. Remplace, pour la remise minimale seulement, la règle « le changement s'applique aux collectes suivantes sans modifier l'historique » de la conception du 2026-11-30.
 
 ## Pourquoi
 

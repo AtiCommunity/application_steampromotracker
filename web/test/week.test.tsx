@@ -258,15 +258,15 @@ test("passer de large à étroit déplace les catégories sans perdre la recherc
   expect(field.value).toBe("Jeu 1");
 });
 
-test("tous les jeux sous la remise minimale : la semaine le dit et mène aux paramètres", async () => {
+test("tous les jeux sous la remise : la liste le dit, avec le filtre pour la baisser", async () => {
   show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok({ ...week("2026-11-30", []), minDiscount: 80, hidden: 3 }) })), "/");
-  expect(await screen.findByText("Aucun jeu de cette semaine n'atteint votre remise minimale de 80 %.")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Modifier la remise minimale" }).getAttribute("href")).toBe("/parametres");
+  expect(await screen.findByText("Aucun jeu de cette semaine n'atteint une remise de 80 %.")).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Remise" })).toBeTruthy();
   expect(screen.queryByText("Aucun jeu cette semaine.")).toBeNull();
 });
 
 test("une semaine vraiment vide, ou une copie ancienne sans ces champs, garde son message", async () => {
   show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok({ weekStart: "2026-11-30", ranked: true, games: [] }) })), "/");
   expect(await screen.findByText("Aucun jeu cette semaine.")).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "Modifier la remise minimale" })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "Remise" })).toBeNull();
 });

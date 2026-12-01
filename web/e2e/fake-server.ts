@@ -20,9 +20,9 @@ const TYPES: Record<string, string> = {
 const PUBLIC_KEY = Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 1)]).toString("base64url");
 
 const scenario = (request: IncomingMessage) => /(?:^|; )scenario=(\w+)/.exec(request.headers.cookie ?? "")?.[1];
-const choose = (value: string) => ({ "set-cookie": `scenario=${value}; Path=/; HttpOnly; SameSite=Lax` });
+const choose = (value: string): Record<string, string> => ({ "set-cookie": `scenario=${value}; Path=/; HttpOnly; SameSite=Lax` });
 
-function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
+function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string | string[]> = {}) {
   response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...headers });
   response.end(JSON.stringify(body));
 }
@@ -36,8 +36,12 @@ async function body(request: IncomingMessage): Promise<Record<string, unknown>> 
 
 // La langue choisie est gardée dans un cookie : chaque navigateur d'essai reste indépendant.
 const profileOf = (request: IncomingMessage, change: Partial<Profile> = {}): Profile => ({
-  ...PROFILE, locale: /(?:^|; )langue=en/.test(request.headers.cookie ?? "") ? "en" : "fr", ...change,
+  ...PROFILE, locale: /(?:^|; )langue=en/.test(request.headers.cookie ?? "") ? "en" : "fr",
+  minDiscount: minDiscountOf(request), ...change,
 });
+
+/** La remise du filtre, gardée dans un cookie comme la langue : chaque navigateur d'essai reste indépendant. */
+const minDiscountOf = (request: IncomingMessage) => Number(/(?:^|; )remise=(\d+)/.exec(request.headers.cookie ?? "")?.[1] ?? 50);
 
 async function api(request: IncomingMessage, response: ServerResponse, path: string) {
   const route = `${request.method} ${path}`;
@@ -53,13 +57,20 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   if (route === "GET /api/me") return send(response, 200, profileOf(request));
   if (route === "PATCH /api/me") {
     const change = (await body(request)) as Partial<Profile>;
-    return send(response, 200, profileOf(request, change),
-      change.locale ? { "set-cookie": `langue=${change.locale}; Path=/` } : {});
+    const cookies = [
+      ...(change.locale ? [`langue=${change.locale}; Path=/`] : []),
+      ...(change.minDiscount ? [`remise=${change.minDiscount}; Path=/`] : []),
+    ];
+    return send(response, 200, profileOf(request, change), cookies.length > 0 ? { "set-cookie": cookies } : {});
   }
   if (route === "DELETE /api/me") return send(response, 200, { ok: true }, choose("deconnecte"));
-  if (route === "GET /api/weeks") return send(response, 200, WEEKS);
+  if (route === "GET /api/weeks") return send(response, 200, { ...WEEKS, minDiscount: minDiscountOf(request) });
   const week = request.method === "GET" ? WEEK[path.replace("/api/weeks/", "")] : undefined;
-  if (week) return send(response, 200, week);
+  if (week) {
+    const minDiscount = minDiscountOf(request);
+    const games = week.games.filter((game) => game.discountPct >= minDiscount);
+    return send(response, 200, { ...week, minDiscount, hidden: week.games.length - games.length, games });
+  }
   if (path === "/api/push/subscription") return send(response, 200, { ok: true });
   if (route === "POST /api/push/test") return send(response, 200, { result: "sent" } satisfies PushTestResult);
   return refuse(response, 404, "not_found");

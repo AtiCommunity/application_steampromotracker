@@ -1,6 +1,6 @@
 # La remise minimale devient un filtre des listes
 
-Choix « C » du 2026-12-01 ; document à valider avant de coder. Remplace la conception « seuil d'affichage » du même jour, et, pour la remise minimale, les règles de la conception du 2026-11-30.
+Choix « C » du 2026-12-01, validé (« go »). Remplace la conception « seuil d'affichage » du même jour, et, pour la remise minimale, les règles de la conception du 2026-11-30.
 
 ## Intention
 

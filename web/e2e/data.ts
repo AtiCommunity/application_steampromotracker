@@ -34,7 +34,7 @@ const games: Game[] = OFFERS.map(([discountPct, finalCents, reviewPercent], inde
 
 export const WEEKS: WeeksResponse = {
   weeks: [{ weekStart: "2026-11-30", count: games.length }, { weekStart: "2026-11-23", count: 3 }],
-  lastSuccessAt: COLLECTED, lastFailure: null, libraryWarning: null,
+  minDiscount: 50, lastSuccessAt: COLLECTED, lastFailure: null, libraryWarning: null,
 };
 
 export const WEEK: Record<string, WeekResponse> = {

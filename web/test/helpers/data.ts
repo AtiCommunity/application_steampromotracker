@@ -16,7 +16,7 @@ export const game = (over: Partial<Game> = {}): Game => {
 };
 
 export const weeks = (over: Partial<WeeksResponse> = {}): WeeksResponse => ({
-  weeks: [{ weekStart: "2026-11-30", count: 2 }], lastSuccessAt: "2026-12-01T04:00:00.000Z",
+  weeks: [{ weekStart: "2026-11-30", count: 2 }], minDiscount: 50, lastSuccessAt: "2026-12-01T04:00:00.000Z",
   lastFailure: null, libraryWarning: null, ...over,
 });
 

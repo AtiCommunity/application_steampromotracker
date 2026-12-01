@@ -9,7 +9,7 @@ const PROFILE: Record<keyof Profile, true> = {
   steamid: true, personaName: true, country: true, minDiscount: true, locale: true,
   hasPersonalKey: true, personalKeyInvalid: true,
 };
-const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, lastSuccessAt: true, lastFailure: true, libraryWarning: true };
+const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, minDiscount: true, lastSuccessAt: true, lastFailure: true, libraryWarning: true };
 const SUMMARY: Record<keyof WeekSummary, true> = { weekStart: true, count: true };
 const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, ranked: true, minDiscount: true, hidden: true, games: true };
 const GAME: Record<keyof Game, true> = {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameDetails } from "../../components/GameDetails.tsx";
+import type { Discount } from "../../components/DiscountFilter.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Toolbar } from "../../components/Toolbar.tsx";
 import { categoryGames, rankedFromKept, type Category } from "../../data/categories.ts";
@@ -12,8 +13,9 @@ const VARIANTS: Record<Category, RowVariant> = {
 };
 
 /** La liste détaillée d'une catégorie. Montée à neuf par catégorie : recherche et filtres repartent à zéro. */
-export function CategoryView({ week, category, locale, t, selected, preview, onOpen }: {
+export function CategoryView({ week, category, locale, t, selected, preview, discount, onOpen }: {
   week: WeekResponse; category: Category; locale: Locale; t: Translate; selected: number | null;
+  discount: Discount;
   /** Grand écran : un aperçu reste à côté de la liste. */
   preview: boolean;
   onOpen(appid: number): void;
@@ -27,39 +29,50 @@ export function CategoryView({ week, category, locale, t, selected, preview, onO
   const looked = preview ? shown.find((g) => g.appid === selected) ?? shown[0] : undefined;
   const current = preview ? looked?.appid : selected;
   const ranking = category === "topRated" || category === "discounts";
-  const note = ranking && rankedFromKept(week) && <p className="muted">{t("category.fromKept")}</p>;
+  const note = ranking && games.length > 0 && rankedFromKept(week) && <p className="muted">{t("category.fromKept")}</p>;
+  const hides = week.hidden > 0 && <p className="muted">{t("filters.discountHides")}</p>;
 
-  if (games.length === 0) {
-    return <>{note}<p>{t(category === "news" ? "category.noNews" : "category.empty")}</p></>;
+  let body;
+  if (week.games.length === 0) {
+    body = <p>{t("week.belowMinimum", { min: week.minDiscount })}</p>;
+  } else if (games.length === 0) {
+    body = <><p>{t(category === "news" ? "category.noNews" : "category.empty")}</p>{hides}</>;
+  } else if (shown.length === 0) {
+    body = (
+      <>
+        <p>{t("filters.none")}</p>
+        {hides}
+        <button type="button" className="button button-quiet" onClick={() => setQuery(DEFAULT_QUERY)}>
+          {t("filters.clear")}
+        </button>
+      </>
+    );
+  } else {
+    body = (
+      <div className={looked ? "split" : undefined}>
+        <ul className="rows">
+          {shown.map((item) => (
+            <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
+              // La place dans le classement, pas dans la liste cherchée ou retriée.
+              position={category === "topRated" ? games.indexOf(item) + 1 : undefined}
+              locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
+          ))}
+        </ul>
+        {looked && (
+          <aside className="preview" aria-label={t("preview.label")}>
+            <GameDetails game={looked} locale={locale} t={t} headingId="preview-title" />
+          </aside>
+        )}
+      </div>
+    );
   }
+  // La même barre dans tous les cas : le filtre garde sa place, et le clavier avec lui.
   return (
     <>
       {note}
-      <Toolbar query={query} priceSort={priceSort} showOnlyNew={category !== "news"} t={t} onChange={setQuery} />
-      {shown.length === 0 ? (
-        <>
-          <p>{t("filters.none")}</p>
-          <button type="button" className="button button-quiet" onClick={() => setQuery(DEFAULT_QUERY)}>
-            {t("filters.clear")}
-          </button>
-        </>
-      ) : (
-        <div className={looked ? "split" : undefined}>
-          <ul className="rows">
-            {shown.map((item) => (
-              <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
-                // La place dans le classement, pas dans la liste cherchée ou retriée.
-                position={category === "topRated" ? games.indexOf(item) + 1 : undefined}
-                locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
-            ))}
-          </ul>
-          {looked && (
-            <aside className="preview" aria-label={t("preview.label")}>
-              <GameDetails game={looked} locale={locale} t={t} headingId="preview-title" />
-            </aside>
-          )}
-        </div>
-      )}
+      <Toolbar query={query} priceSort={priceSort} showOnlyNew={category !== "news"} discount={discount}
+        discountOnly={games.length === 0} t={t} onChange={setQuery} />
+      {body}
     </>
   );
 }

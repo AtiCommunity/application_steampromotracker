@@ -60,35 +60,12 @@ test("pays et devise : seule la propriété country est envoyée", async () => {
   expect(bodies(context, "PATCH /api/me")).toEqual([{ country: "US" }]);
 });
 
-test("remise minimale : seule la propriété minDiscount est envoyée", async () => {
-  const context = await settings({ "PATCH /api/me": ok(profile({ minDiscount: 70 })) });
-  const field = screen.getByRole("spinbutton", { name: "Remise minimale (%)" });
-  await context.user.clear(field);
-  await context.user.type(field, "70{Enter}");
-  await waitFor(() => expect(bodies(context, "PATCH /api/me")).toEqual([{ minDiscount: 70 }]));
-  expect(await screen.findByText("Préférence enregistrée.")).toBeTruthy();
-});
-
-test.each(["49", "101", "55.5", ""])("remise refusée « %s » : aucun appel, et un message", async (value) => {
-  const context = await settings();
-  const field = screen.getByRole("spinbutton", { name: "Remise minimale (%)" });
-  await context.user.clear(field);
-  if (value) await context.user.type(field, value);
-  await context.user.click(button("Enregistrer la remise"));
-  expect(screen.getByText("Indiquez un nombre entier entre 50 et 100.")).toBeTruthy();
-  expect(context.api.names()).not.toContain("PATCH /api/me");
-});
-
 test("échec d'une préférence : un message, et l'ancienne valeur revient", async () => {
   const context = await settings({ "PATCH /api/me": fail("internal", 500) });
   const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
   await context.user.selectOptions(select, "US");
   expect(await section("Préférences").findByRole("alert")).toBeTruthy();
   expect(select.value).toBe("FR");
-  const field = screen.getByRole("spinbutton", { name: "Remise minimale (%)" }) as HTMLInputElement;
-  await context.user.clear(field);
-  await context.user.type(field, "80{Enter}");
-  await waitFor(() => expect(field.value).toBe("50"));
 });
 
 test("session expirée pendant un réglage : retour à l'écran de connexion", async () => {
@@ -245,7 +222,7 @@ test("hors connexion : les actions du serveur sont désactivées et expliquées,
   context.deps.store.saveProfile(profile({ hasPersonalKey: true }));
   renderApp(context, "/parametres");
   await screen.findByRole("heading", { level: 1, name: "Paramètres" });
-  for (const name of ["Enregistrer la clé", "Retirer la clé", "Enregistrer la remise", "Activer les notifications", "Supprimer mon compte"]) {
+  for (const name of ["Enregistrer la clé", "Retirer la clé", "Activer les notifications", "Supprimer mon compte"]) {
     expect((await screen.findByRole("button", { name }) as HTMLButtonElement).disabled, name).toBe(true);
   }
   for (const name of ["Langue", "Pays et devise"]) {
@@ -274,9 +251,9 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
   expect(prompt).toHaveBeenCalledTimes(1);
 });
 
-test("les paramètres disent que la remise minimale filtre tout de suite, et pas le pays", async () => {
+test("les paramètres disent que le pays vaut pour les collectes suivantes et où se règle la remise", async () => {
   renderApp(appDeps({ "GET /api/me": ok(profile()) }), "/parametres");
-  const intro = (await screen.findByText(/filtre tout de suite les listes affichées, historique compris/)).textContent!;
+  const intro = (await screen.findByText(/La remise minimale se règle dans les listes/)).textContent!;
   expect(intro).toContain("Le pays s'applique aux collectes suivantes.");
-  expect(intro).not.toContain("Les listes déjà reçues ne changent pas.");
+  expect(intro).toContain("avec la recherche et le tri");
 });

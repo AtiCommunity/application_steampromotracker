@@ -25,6 +25,8 @@ export interface WeekSummary {
 
 export interface WeeksResponse {
   weeks: WeekSummary[];
+  /** La remise minimale du compte, appliquée aux nombres de jeux de `weeks`. */
+  minDiscount: number;
   lastSuccessAt: string | null;
   lastFailure: { at: string; reason: FailureReason } | null;
   libraryWarning: { readAt: string } | null;

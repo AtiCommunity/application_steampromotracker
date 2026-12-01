@@ -124,10 +124,14 @@ Pour la barre de navigation (version 1.0) :
 - [ ] Application installée sur un téléphone à encoche : rien ne passe sous l'encoche, avant et après défilement.
 - [ ] Le nouveau nom et la nouvelle icône apparaissent (onglet, application installée, notification de test).
 
-Pour la remise minimale :
+Pour le filtre **Remise** (il n'est plus dans **Paramètres**) :
 
-- [ ] Monter le seuil dans **Paramètres**, revenir à la Semaine : les jeux sous le seuil ont disparu, l'historique compte moins de jeux.
-- [ ] Le rebaisser : ils reviennent.
+- [ ] Sur l'accueil de la Semaine puis dans un onglet, choisir « 80 % et plus » : les jeux sous 80 % disparaissent, le filtre reste choisi au clavier (Tab, flèches).
+- [ ] L'historique compte moins de jeux et une ligne dit que les nombres sont filtrés ; remettre « 50 % et plus » : tout revient.
+- [ ] Avec un deuxième appareil connecté au même compte : après un rechargement, il montre la même remise.
+- [ ] Un filtre qui masque tout le dit sur l'accueil et dans les onglets, et peut être baissé depuis la même place.
+- [ ] Hors connexion, le filtre est grisé.
+- [ ] Un compte qui avait réglé la remise avant la 1.0 la retrouve dans le filtre ; à la collecte suivante, « Pour vous » est composé à partir de 50 %.
 
 Pour les catégories, après la première collecte qui suit leur installation :
 

@@ -41,20 +41,20 @@ const snapshot = async () => (await Promise.all(["collections", "collection_game
   .map(async (t) => JSON.stringify((await db.pool.query(`SELECT * FROM ${t} ORDER BY 1, 2`)).rows)))).join();
 const failures = async () => (await db.pool.query("SELECT reason FROM collection_failures")).rows.map((r) => r.reason);
 
-test("première collecte : 50 jeux au plus, ni possédé ni sous le seuil, aucune nouveauté", async () => {
+test("première collecte : 50 jeux au plus, aucun possédé ni nouveau, dès 50 % quel que soit le filtre du compte", async () => {
   const { api, run } = world();
   api.deals.set(900, 90);
   const id = await account();
   await db.pool.query("UPDATE accounts SET min_discount = 70");
-  for (let appid = 1; appid <= 55; appid++) api.deals.set(appid, 75);
+  for (let appid = 1; appid <= 60; appid++) api.deals.set(appid, 55);
   expect((await run(id)).status).toBe("ok");
   const rows = (await games(id)).filter((r) => r.for_you !== false);
   expect(rows).toHaveLength(50);
-  expect(rows.every((r) => r.discount_pct >= 70 && r.appid !== 900 && !r.is_new)).toBe(true);
+  expect(rows.every((r) => r.discount_pct === 55 && r.appid !== 900 && !r.is_new)).toBe(true);
   expect(rows.map((r) => r.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
   const { rows: [collection] } = await db.pool.query("SELECT * FROM collections");
   expect(collection).toMatchObject(
-    { week_start: "2026-11-30", country: "FR", min_discount: 70, library_stale: false });
+    { week_start: "2026-11-30", country: "FR", min_discount: 50, library_stale: false });
 });
 
 test("deuxième collecte : seuls les absents de la précédente sont nouveaux", async () => {
@@ -256,7 +256,7 @@ test("un très bon jeu hors des 50 est gardé en mieux notés", async () => {
   expect((await db.pool.query("SELECT ranked FROM collections")).rows[0].ranked).toBe(true);
 });
 
-test("aucune catégorie ne contient un jeu possédé ou sous le seuil", async () => {
+test("aucune catégorie ne contient un jeu possédé ; le filtre du compte n'écarte rien à la collecte", async () => {
   const { api, run } = world([1, 2, 3, 900]);
   api.deals.set(3, 55);
   api.profiles.set(900, HIDDEN_GEM);
@@ -264,7 +264,7 @@ test("aucune catégorie ne contient un jeu possédé ou sous le seuil", async ()
   const id = await account();
   await db.pool.query("UPDATE accounts SET min_discount = 60");
   await run(id);
-  expect((await games(id)).map((r) => r.appid).sort()).toEqual([1, 2]);
+  expect((await games(id)).map((r) => r.appid).sort()).toEqual([1, 2, 3]);
 });
 
 test("les catégories ne coûtent aucun appel de plus à Steam", async () => {

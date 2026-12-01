@@ -65,11 +65,11 @@ test.each([
   expect(screen.getByRole("searchbox", { name: "Rechercher un jeu" })).toBeTruthy();
 });
 
-test("une section vide n'est pas affichée ; ni recherche ni filtres sur l'accueil", async () => {
+test("une section vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
   await show([game({ appid: 1 })]);
   expect(titles()).toEqual(["Pour vous"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
-  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
 });
 
 test("semaine toute terminée : le dire, et mener à « Pour vous »", async () => {

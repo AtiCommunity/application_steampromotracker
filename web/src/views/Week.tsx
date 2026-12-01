@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import type { Profile } from "../../../server/src/api.ts";
+import type { ClientError } from "../api/client.ts";
+import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
-import { Link } from "../components/Link.tsx";
 import { Notices } from "../components/Notices.tsx";
 import type { Category } from "../data/categories.ts";
 import { weekNotices } from "../data/notices.ts";
@@ -15,13 +17,15 @@ import { Home } from "./week/Home.tsx";
 
 export function Week({ weekStart: requested, category, game, ...props }:
   ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
-  const { profile, t } = props;
-  const { weeks, weekStart, week, refresh } = useWeek(requested, props);
+  const { profile, t, deps, offline, onProfile, onExpired } = props;
+  const { weeks, weekStart, week, refresh, reload } = useWeek(requested, props);
   const [refreshing, setRefreshing] = useState(false);
 
   const data = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data : null;
   const shownWeek = week?.kind === "fresh" || week?.kind === "saved" ? week.data : null;
   const games = shownWeek?.games ?? null;
+  // Une copie gardée sur l'appareil avant ce filtre n'a pas « hidden ».
+  const hidden = shownWeek?.hidden ?? 0;
   const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
   const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !games ? weeks.error : null;
 
@@ -42,6 +46,24 @@ export function Week({ weekStart: requested, category, game, ...props }:
   // Parcourir l'aperçu ne remplit pas l'historique.
   const open = (appid: number) =>
     go({ name: "week", weekStart: requested, category, game: appid }, { replace: preview });
+
+  // La remise est enregistrée sur le compte, puis la semaine relue : le serveur applique le filtre.
+  const applied = shownWeek?.minDiscount ?? profile.minDiscount;
+  const [choice, setChoice] = useState<number | null>(null);
+  const [choiceError, setChoiceError] = useState<ClientError | null>(null);
+  async function chooseDiscount(value: number) {
+    if (choice !== null || value === applied) return;
+    setChoice(value);
+    setChoiceError(null);
+    const result = await deps.api<Profile>("PATCH", "/api/me", { minDiscount: value });
+    if (result.ok) {
+      onProfile(result.data);
+      await reload();
+    } else if (result.error === "not_signed_in") onExpired();
+    else setChoiceError(result.error);
+    setChoice(null);
+  }
+  const discount: Discount = { value: choice ?? applied, busy: choice !== null, disabled: offline, onChange: (v) => void chooseDiscount(v) };
 
   async function update() {
     setRefreshing(true);
@@ -68,16 +90,17 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
       {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
-      {/* Une copie gardée sur l'appareil avant ce filtre n'a pas « hidden ». */}
-      {games?.length === 0 && (shownWeek && shownWeek.hidden > 0 ? (
-        <>
-          <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p>
-          <Link to={{ name: "settings" }} className="button button-quiet">{t("week.changeMinimum")}</Link>
-        </>
-      ) : <p>{t("week.empty")}</p>)}
-      {games && games.length > 0 && shownWeek && category !== null && (
+      {choiceError && <p className="notice notice-error" role="alert">{t(`error.${choiceError}`)}</p>}
+      {/* Sur l'accueil, le filtre est seul ; dans une catégorie, il est dans la barre de recherche. */}
+      {shownWeek && category === null && (games!.length > 0 || hidden > 0) && (
+        <div className="toolbar toolbar-single"><DiscountFilter discount={discount} t={t} /></div>
+      )}
+      {games?.length === 0 && (category === null || hidden === 0) && (
+        hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek!.minDiscount })}</p> : <p>{t("week.empty")}</p>
+      )}
+      {shownWeek && category !== null && (games!.length > 0 || hidden > 0) && (
         <CategoryView key={category} week={shownWeek} category={category} locale={profile.locale} t={t}
-          selected={game} preview={preview} onOpen={open} />
+          selected={game} preview={preview} discount={discount} onOpen={open} />
       )}
       {games && games.length > 0 && shownWeek && category === null && (
         <Home week={shownWeek} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />

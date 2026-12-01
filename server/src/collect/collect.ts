@@ -12,7 +12,7 @@ import type { JsonGetter } from "../steam/http.ts";
 import { resolveLibrary } from "../steam/library.ts";
 import type { CatalogEntry, OwnedGame } from "../steam/models.ts";
 import { fetchOfferStatuses } from "../steam/offers.ts";
-import { COUNTRIES, type CatalogCache, type Country } from "./catalog-cache.ts";
+import { COLLECT_MIN_DISCOUNT, COUNTRIES, type CatalogCache, type Country } from "./catalog-cache.ts";
 
 export type { FailureReason };
 
@@ -34,7 +34,6 @@ interface Account {
   id: number;
   steamid: string;
   country: Country;
-  min_discount: number;
   personal_key: Buffer | null;
 }
 
@@ -109,10 +108,10 @@ async function collect(deps: CollectDeps, account: Account): Promise<CollectResu
   const ownedInfos = await fetchGameInfo(deps.http, deps.serverKey, library.games.map((g) => g.appid),
     { country, language: COUNTRIES[country] });
   const selected = selectGames({
-    catalog, owned: library.games, ownedInfos: [...ownedInfos.values()], minDiscount: account.min_discount,
+    catalog, owned: library.games, ownedInfos: [...ownedInfos.values()], minDiscount: COLLECT_MIN_DISCOUNT,
   });
   const { topRated, topDiscount } = selectCategories(
-    { catalog, owned: library.games, minDiscount: account.min_discount });
+    { catalog, owned: library.games, minDiscount: COLLECT_MIN_DISCOUNT });
   const rows = categorized(selected, topRated, topDiscount);
   const since = new Date(deps.now().getTime() - VERIFY_DAYS * 86_400_000);
   const ended = await endedOffers(deps, account, catalog, since);
@@ -136,7 +135,7 @@ async function collect(deps: CollectDeps, account: Account): Promise<CollectResu
     const { rows: [created] } = await client.query(
       `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount,
          library_read_at, library_stale, ranked) VALUES ($1, $2, $3, $4, $5, $6, $7, true) RETURNING id`,
-      [account.id, now, weekStart(parisDate(now)), country, account.min_discount, library.readAt, library.stale]);
+      [account.id, now, weekStart(parisDate(now)), country, COLLECT_MIN_DISCOUNT, library.readAt, library.stale]);
     for (const [index, { deal, info, forYou, topRated, topDiscount }] of rows.entries()) {
       // Après une collecte sans classement, presque tous les jeux des classements paraîtraient nouveaux.
       const isNew = previous.rows[0] !== undefined && !seen.has(deal.appid) && (forYou || previous.rows[0].ranked);
@@ -166,7 +165,7 @@ async function collect(deps: CollectDeps, account: Account): Promise<CollectResu
 
 export async function collectForAccount(deps: CollectDeps, accountId: number): Promise<CollectResult> {
   const { rows } = await deps.pool.query(
-    `SELECT id, steamid, country, min_discount, personal_key FROM accounts
+    `SELECT id, steamid, country, personal_key FROM accounts
      WHERE id = $1 AND disabled_at IS NULL`, [accountId]);
   if (!rows[0]) return { status: "skipped" };
   try {

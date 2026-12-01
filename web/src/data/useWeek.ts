@@ -69,5 +69,5 @@ export function useWeek(requested: string | null, { deps, onExpired, onProfile }
     if (profile.ok) onProfile(profile.data);
   }, [deps, load, onProfile]);
 
-  return { ...state, refresh };
+  return { ...state, refresh, reload: load };
 }
