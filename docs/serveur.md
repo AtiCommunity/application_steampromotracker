@@ -174,6 +174,8 @@ Revenir à la version précédente :
 
 Les catégories (**Pour vous**, **Mieux notés**, **Grosses remises**, **Nouveautés**) sont sur la branche `feat/categories-semaine`. Le fichier `.env` ne change pas. La base reçoit trois colonnes au démarrage.
 
+Cette section part de l'application, branche `feat/application-web` : le retour décrit plus bas y revient. Vérifiez avec `git branch --show-current`. Si la réponse est `feat/serveur`, suivez d'abord « Passer de la page provisoire à l'application » et vérifiez que l'application fonctionne ; sinon, un retour vous mènerait à une version jamais lancée sur votre VPS.
+
 1. Notez la ligne de la dernière collecte (sa durée servira de comparaison, et reconstruire le serveur efface son journal) :
 
        docker compose logs -t server | grep "collecte du compte"

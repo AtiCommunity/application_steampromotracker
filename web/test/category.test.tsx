@@ -182,3 +182,13 @@ test.each([[1440], [390]])("%s px : un jeu présent deux fois sur l'accueil, fer
   await waitFor(() => expect(document.querySelector(".sheet")).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(twice[1]));
 });
+
+test("en « Mieux notés », le numéro reste la place dans le classement, malgré la recherche ou le tri", async () => {
+  const { user } = await show("/?categorie=mieux-notes");
+  const places = () => screen.getAllByRole("listitem").map((li) =>
+    `${li.querySelector("h3")!.textContent} : ${li.querySelector(".row-position")!.textContent}`);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Trier" }), "discount");
+  expect(places()).toEqual(["Jeu 1 : 2", "Jeu 2 : 1"]);
+  await user.type(search(), "jeu 1");
+  expect(places()).toEqual(["Jeu 1 : 2"]);
+});

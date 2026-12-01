@@ -46,9 +46,10 @@ export function CategoryView({ week, category, locale, t, selected, preview, onO
       ) : (
         <div className={looked ? "split" : undefined}>
           <ul className="rows">
-            {shown.map((item, index) => (
+            {shown.map((item) => (
               <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
-                position={category === "topRated" ? index + 1 : undefined}
+                // La place dans le classement, pas dans la liste cherchée ou retriée.
+                position={category === "topRated" ? games.indexOf(item) + 1 : undefined}
                 locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
             ))}
           </ul>

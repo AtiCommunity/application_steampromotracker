@@ -176,3 +176,11 @@ test("le guide fait sauvegarder la base avant de passer aux catégories, et dit 
   expect(section).toContain("git switch feat/categories-semaine");
   expect(section.slice(start)).toMatch(/git switch feat\/application-web\n +git pull --ff-only\n +docker compose up -d --build/);
 });
+
+test("le passage aux catégories dit d'abord de quelle version il part, car le retour y mène", () => {
+  const section = read("docs/serveur.md").split(/^## /m).find((s) => s.startsWith("Passer aux catégories")) ?? "";
+  const first = section.slice(0, section.indexOf("1. "));
+  expect(first).toContain("git branch --show-current");
+  expect(first).toContain("feat/application-web");
+  expect(first).toContain("Passer de la page provisoire à l'application");
+});
