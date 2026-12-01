@@ -5,8 +5,10 @@ import type { Installer } from "./device/install.ts";
 import { translator } from "./i18n/index.ts";
 import { useRoute } from "./router.ts";
 import { expireSession, startSession, type SessionDeps, type SessionState } from "./session/session.ts";
+import { History } from "./views/History.tsx";
 import { SignedOut } from "./views/SignedOut.tsx";
 import type { ViewProps } from "./views/types.ts";
+import { Week } from "./views/Week.tsx";
 
 export interface AppDeps extends SessionDeps {
   installer: Installer | null;
@@ -68,7 +70,9 @@ export function App({ deps }: { deps: AppDeps }) {
   };
   return (
     <Shell route={route} t={t} offline={view.offline}>
-      <h1>{t(route.name === "week" ? "nav.week" : route.name === "history" ? "nav.history" : "nav.settings")}</h1>
+      {route.name === "week" && <Week {...view} weekStart={route.weekStart} game={route.game} />}
+      {route.name === "history" && <History {...view} />}
+      {route.name === "settings" && <h1>{t("nav.settings")}</h1>}
     </Shell>
   );
 }

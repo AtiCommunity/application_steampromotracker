@@ -1,0 +1,68 @@
+import { useState } from "react";
+import { GameTile } from "../components/GameTile.tsx";
+import { Notices } from "../components/Notices.tsx";
+import { Toolbar } from "../components/Toolbar.tsx";
+import { weekNotices } from "../data/notices.ts";
+import { useWeek } from "../data/useWeek.ts";
+import { canSortByPrice, DEFAULT_QUERY, viewGames, type GameQuery } from "../data/view-games.ts";
+import { formatDate, formatWeek } from "../format.ts";
+import { go } from "../router.ts";
+import type { ViewProps } from "./types.ts";
+
+export function Week({ weekStart: requested, game, ...props }:
+  ViewProps & { weekStart: string | null; game: number | null }) {
+  const { profile, t } = props;
+  const { weeks, weekStart, week, refresh } = useWeek(requested, props);
+  const [query, setQuery] = useState<GameQuery>(DEFAULT_QUERY);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const data = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data : null;
+  const games = week?.kind === "fresh" || week?.kind === "saved" ? week.data.games : null;
+  const priceSort = canSortByPrice(games ?? []);
+  if (games && !priceSort && query.sort === "price") setQuery({ ...query, sort: "recommended" });
+  const shown = games ? viewGames(games, query) : [];
+  const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
+  const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !games ? weeks.error : null;
+
+  async function update() {
+    setRefreshing(true);
+    await refresh();
+    setRefreshing(false);
+  }
+
+  return (
+    <>
+      <header className="view-header">
+        <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
+        <button type="button" className="button button-quiet" onClick={() => void update()} disabled={refreshing}>
+          {t("action.refresh")}
+        </button>
+      </header>
+      {savedAt && <p className="muted">{t("week.saved", { date: formatDate(savedAt, profile.locale) })}</p>}
+      {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
+      {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
+      {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
+      {games?.length === 0 && <p>{t("week.empty")}</p>}
+      {games && games.length > 0 && (
+        <>
+          <Toolbar query={query} priceSort={priceSort} t={t} onChange={setQuery} />
+          {shown.length === 0 ? (
+            <>
+              <p>{t("filters.none")}</p>
+              <button type="button" className="button button-quiet" onClick={() => setQuery(DEFAULT_QUERY)}>
+                {t("filters.clear")}
+              </button>
+            </>
+          ) : (
+            <ul className="grid">
+              {shown.map((item) => (
+                <GameTile key={item.appid} game={item} locale={profile.locale} t={t} selected={item.appid === game}
+                  onOpen={(appid) => go({ name: "week", weekStart: requested, game: appid })} />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </>
+  );
+}

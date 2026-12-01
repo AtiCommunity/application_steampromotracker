@@ -1,0 +1,41 @@
+import { useEffect, useState } from "react";
+import type { WeeksResponse } from "../../../server/src/api.ts";
+import { Link } from "../components/Link.tsx";
+import { loadWeeks, type Loaded } from "../data/load.ts";
+import { formatDate, formatWeek } from "../format.ts";
+import type { ViewProps } from "./types.ts";
+
+export function History({ deps, profile, t, onExpired }: ViewProps) {
+  const [weeks, setWeeks] = useState<Loaded<WeeksResponse> | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void loadWeeks(deps).then((result) => {
+      if (!current) return;
+      if (result.kind === "expired") onExpired();
+      else setWeeks(result);
+    });
+    return () => { current = false; };
+  }, [deps, onExpired]);
+
+  const list = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data.weeks : null;
+  return (
+    <>
+      <h1>{t("nav.history")}</h1>
+      {weeks === null && <p className="loading" role="status">{t("app.loading")}</p>}
+      {weeks?.kind === "saved" && <p className="muted">{t("week.saved", { date: formatDate(weeks.savedAt, profile.locale) })}</p>}
+      {weeks?.kind === "missing" && <p className="notice notice-error" role="alert">{t(`error.${weeks.error}`)}</p>}
+      {list?.length === 0 && <p>{t("history.empty")}</p>}
+      <ul className="history">
+        {list?.map((week) => (
+          <li key={week.weekStart}>
+            <Link to={{ name: "week", weekStart: week.weekStart, game: null }}>
+              <span>{formatWeek(week.weekStart, profile.locale)}</span>
+              <span className="muted">{t("history.games", { count: week.count })}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
