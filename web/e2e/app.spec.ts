@@ -424,3 +424,43 @@ test("à 1920 px, le contenu et l'intérieur des barres tiennent en 1200 px, cen
     expect(Math.abs(box.x - (1920 - box.x - box.width))).toBeLessThanOrEqual(1);
   }
 });
+
+type Cdp = Awaited<ReturnType<import("@playwright/test").BrowserContext["newCDPSession"]>>;
+const notch = (session: Cdp, top: number) =>
+  session.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top, bottom: top ? 34 : 0 } } as never);
+
+for (const top of [0, 47]) {
+  test(`au clavier après défilement, le logo atteint reste visible (encoche : ${top} px)`, async ({ page, context, baseURL, browserName }) => {
+    test.skip(browserName !== "chromium", "L'encoche ne se simule qu'avec Chromium.");
+    await page.setViewportSize({ width: 390, height: 600 });
+    await notch(await context.newCDPSession(page), top);
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.getByRole("navigation", MAIN).getByRole("link").first().focus();
+    await page.keyboard.press("Shift+Tab");
+    const brand = page.getByRole("link", { name: "Steam Promo Tracker" });
+    await expect(brand).toBeFocused();
+    expect((await brand.boundingBox())!.y).toBeGreaterThanOrEqual(top - 0.5);
+  });
+}
+
+for (const width of [390, 900]) {
+  test(`${width} px avec une encoche : le bouton « Fermer » de la fiche reste dessous, même après défilement`, async ({ page, context, baseURL, browserName }) => {
+    test.skip(browserName !== "chromium", "L'encoche ne se simule qu'avec Chromium.");
+    await page.setViewportSize({ width, height: 500 });
+    await notch(await context.newCDPSession(page), 47);
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await page.locator("a.tile").first().click();
+    const sheet = page.locator(".sheet");
+    await sheet.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    const close = page.locator(".sheet-close");
+    expect((await close.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+    await sheet.evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    expect((await close.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+    // Le contenu de la fiche qui défile ne paraît pas sous l'encoche.
+    expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+  });
+}

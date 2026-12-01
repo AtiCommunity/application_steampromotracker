@@ -229,3 +229,14 @@ test("l'image de test reçoit les documents que les tests lisent", () => {
     expect(copied.match(/^RUN chmod -R a\+rX .*$/m)![0], name).toContain(`/app/${name}`);
   }
 });
+
+test("tant que la 1.0 n'est pas fusionnée, le guide le dit avant chaque commande qui mène à main", () => {
+  const sections = read("docs/serveur.md").split(/^## /m).filter((s) => s.includes("git switch main"));
+  expect(sections.length).toBeGreaterThanOrEqual(3);
+  for (const section of sections) {
+    const title = section.split("\n")[0]!;
+    const warning = section.indexOf("`main` ne contient pas encore l'application");
+    expect(warning, title).toBeGreaterThan(-1);
+    expect(warning, title).toBeLessThan(section.indexOf("git switch main"));
+  }
+});

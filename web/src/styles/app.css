@@ -54,6 +54,8 @@ div.notice > :last-child { margin-bottom: 0; }
   position: sticky; z-index: 2; top: calc(var(--encoche) - var(--rang-marque));
   background: var(--barre); border-bottom: 1px solid var(--surface-haute);
 }
+/* La marque atteinte au clavier fait revenir toute la barre. */
+.topbar:has(.brand:focus-visible) { top: var(--encoche); }
 .topbar-in { display: flex; flex-direction: column; }
 .brand { display: flex; align-items: center; gap: 0.625rem; height: var(--rang-marque); padding: 0 0.75rem; color: var(--texte); font-size: 1.0625rem; text-decoration: none; white-space: nowrap; }
 .nav { display: flex; }
@@ -120,7 +122,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .history a:hover { background: var(--surface-haute); }
 
 /* Fiche d'un jeu : plein écran, puis panneau superposé, puis panneau à côté de la grille. */
-.sheet { position: fixed; z-index: 20; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); animation: sheet-in 160ms ease-out; padding-bottom: env(safe-area-inset-bottom); }
+.sheet { position: fixed; z-index: 20; inset: var(--encoche) 0 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); animation: sheet-in 160ms ease-out; padding-bottom: env(safe-area-inset-bottom); }
 .sheet-close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem 0.5rem 0.75rem 0; background: var(--surface); }
 .sheet .art { clear: both; }
 .sheet-body { padding: 0.75rem 1rem 1.5rem; }
@@ -128,7 +130,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .sheet-store { display: inline-flex; align-items: center; text-decoration: none; margin-top: 0.5rem; }
 @keyframes sheet-in { from { transform: translateX(2rem); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (min-width: 700px) {
-  .sheet { inset: 0 0 0 auto; width: min(24rem, 100%); border-left: 1px solid var(--surface-haute); }
+  .sheet { inset: var(--encoche) 0 0 auto; width: min(24rem, 100%); border-left: 1px solid var(--surface-haute); }
 }
 @media (min-width: 1100px) {
   .week-open .week-list { margin-right: 24rem; }

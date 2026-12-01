@@ -16,14 +16,16 @@ Les clés et mots de passe ne vont que dans le fichier `.env` du VPS. Ne les col
 
 ## 2. Récupérer le code
 
+Tant que la 1.0 n'est pas fusionnée, `main` ne contient pas encore l'application : pour l'essayer, remplacez `main` par `feat/barre-navigation` dans les commandes ci-dessous.
+
+Sur un serveur déjà installé, ne suivez pas cette section : suivez « Passer à la version 1.0 ».
+
 Le dépôt a été renommé. Dans un clone existant, indiquez la nouvelle adresse :
 
     git remote set-url origin git@github.com:AtiCommunity/application_steampromotracker.git
     git fetch
     git switch main
     git pull --ff-only
-
-Pour mettre à jour un serveur déjà installé, suivez plutôt « Passer à la version 1.0 ».
 
 Si Git refuse à cause de captures non suivies dans `server/test/fixtures/real/`, déplacez-les d'abord :
 
@@ -274,7 +276,7 @@ Pour reprendre ensuite les mises à jour, replacez-vous sur une branche avec `gi
 
 ## Mettre à jour
 
-Les versions publiées sont sur `main` :
+Les versions publiées sont sur `main`. Tant que la 1.0 n'est pas fusionnée, `main` ne contient pas encore l'application : suivez plutôt « Passer à la version 1.0 ».
 
     git switch main
     git pull --ff-only
