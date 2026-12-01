@@ -24,7 +24,8 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
   const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !games ? weeks.error : null;
 
-  const modal = !useMediaQuery("(min-width: 700px)");
+  const wide = useMediaQuery("(min-width: 700px)");
+  const modal = !wide;
   const selected = game === null ? null : games?.find((item) => item.appid === game) ?? null;
   // Une adresse qui désigne un jeu absent de la semaine perd son paramètre.
   const unknown = game !== null && games !== null && selected === null
@@ -47,16 +48,21 @@ export function Week({ weekStart: requested, category, game, ...props }:
     setRefreshing(false);
   }
 
+  const tabs = <CategoryTabs weekStart={requested} current={category} t={t} />;
+
   return (
     <div className={sheetGame ? "week week-open" : "week"}>
       <div className="week-list" inert={sheetGame !== null && modal}>
+      {/* Grand écran : les catégories forment une seconde barre, au-dessus du titre. */}
+      {wide && <div className="tabs-bar">{tabs}</div>}
+      <div className="page">
       <header className="view-header">
         <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
         <button type="button" className="button button-quiet" onClick={() => void update()} disabled={refreshing}>
           {t("action.refresh")}
         </button>
       </header>
-      <CategoryTabs weekStart={requested} current={category} t={t} />
+      {!wide && tabs}
       {savedAt && <p className="muted">{t("week.saved", { date: formatDate(savedAt, profile.locale) })}</p>}
       {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
@@ -69,6 +75,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {games && games.length > 0 && shownWeek && category === null && (
         <Home week={shownWeek} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />
       )}
+      </div>
       </div>
       {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} />}
     </div>

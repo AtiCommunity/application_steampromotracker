@@ -20,7 +20,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export function Settings(props: ViewProps) {
   const { deps, t, offline, onSession } = props;
   return (
-    <>
+    <div className="page">
       <h1>{t("nav.settings")}</h1>
       {offline && <p className="notice" role="status">{t("settings.offline")}</p>}
       <div className="settings">
@@ -36,6 +36,6 @@ export function Settings(props: ViewProps) {
           return null;
         }} />
       </div>
-    </>
+    </div>
   );
 }

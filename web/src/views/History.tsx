@@ -20,7 +20,7 @@ export function History({ deps, profile, t, onExpired }: ViewProps) {
 
   const list = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data.weeks : null;
   return (
-    <>
+    <div className="page">
       <h1>{t("nav.history")}</h1>
       {weeks === null && <p className="loading" role="status">{t("app.loading")}</p>}
       {weeks?.kind === "saved" && <p className="muted">{t("week.saved", { date: formatDate(weeks.savedAt, profile.locale) })}</p>}
@@ -36,6 +36,6 @@ export function History({ deps, profile, t, onExpired }: ViewProps) {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }

@@ -297,3 +297,130 @@ for (const [locale, nav] of [["fr-FR", MAIN], ["en-GB", MAIN]] as const) {
     await noSideScroll(page);
   });
 }
+
+const TABS = { name: "Catégories" };
+const stuckBottom = (page: import("@playwright/test").Page, width: number) =>
+  page.locator(width >= 700 ? ".tabs-bar" : "nav.nav").evaluate((e) => e.getBoundingClientRect().bottom);
+
+for (const width of [900, 1440]) {
+  test(`${width} px : la bande des catégories fait la largeur de la fenêtre et reste en haut`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 600 });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+    const band = (await page.locator(".tabs-bar").boundingBox())!;
+    expect(band.x).toBe(0);
+    expect(band.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+    // Le texte du premier onglet tombe sous le début du titre.
+    const first = page.getByRole("navigation", TABS).getByRole("link").first();
+    const text = await first.evaluate((e) => e.getBoundingClientRect().x + parseFloat(getComputedStyle(e).paddingLeft));
+    const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(Math.abs(text - title.x)).toBeLessThanOrEqual(1);
+    expect(band.y + band.height).toBeLessThanOrEqual(title.y);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    expect(Math.abs((await page.locator(".tabs-bar").boundingBox())!.y)).toBeLessThanOrEqual(0.5);
+    // Atteindre un onglet de la bande collée ne fait pas bouger la page.
+    const before = await page.evaluate(() => scrollY);
+    await first.focus();
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+    await noSideScroll(page);
+  });
+}
+
+test("1440 px : après défilement, l'aperçu commence sous la bande", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
+  await expect(preview).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 300));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(150);
+  expect((await preview.boundingBox())!.y).toBeGreaterThanOrEqual(await stuckBottom(page, 1440));
+});
+
+test("sur téléphone, les catégories défilent avec la page", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  await expect(page.locator("a.tile-row").first()).toBeVisible();
+  await expect(page.locator(".tabs-bar")).toHaveCount(0);
+  const before = (await page.getByRole("navigation", TABS).boundingBox())!.y;
+  await page.evaluate(() => window.scrollTo(0, 200));
+  expect((await page.getByRole("navigation", TABS).boundingBox())!.y).toBeCloseTo(before - 200, 0);
+  // Atteindre un lien de la barre collée ne fait pas bouger la page.
+  const y = await page.evaluate(() => scrollY);
+  await page.getByRole("navigation", MAIN).getByRole("link").first().focus();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+});
+
+for (const width of [390, 900]) {
+  test(`${width} px : en remontant au clavier, rien d'actif ne se cache sous la barre collée`, async ({ page, context, baseURL, browserName }) => {
+    await page.setViewportSize({ width, height: 500 });
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    const rows = page.locator("a.tile-row");
+    await expect(rows.first()).toBeVisible();
+    await rows.last().focus();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const key = browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab";
+    for (let i = (await rows.count()) - 2; i >= 0; i--) {
+      await page.keyboard.press(key);
+      await expect(rows.nth(i)).toBeFocused();
+      expect((await rows.nth(i).boundingBox())!.y).toBeGreaterThanOrEqual(await stuckBottom(page, width) - 0.5);
+    }
+  });
+
+  test(`${width} px : la fiche et son bouton « Fermer » passent au-dessus des barres`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 600 });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await page.locator("a.tile").nth(2).click();
+    await page.locator(".sheet").evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    const close = page.locator(".sheet-close");
+    expect(await close.evaluate((e) => {
+      const box = e.getBoundingClientRect();
+      return [[box.left + 2, box.top + 2], [box.right - 2, box.bottom - 2]]
+        .every(([x, y]) => e.contains(document.elementFromPoint(x!, y!)));
+    })).toBe(true);
+  });
+}
+
+test("de large à étroit et retour : la recherche et le jeu ouvert restent", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  const field = page.getByRole("searchbox", { name: "Rechercher un jeu" });
+  await field.fill("phare");
+  await page.locator("a.tile-row").first().click();
+  await expect(page.locator(".sheet")).toBeVisible();
+  for (const width of [600, 900]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect(page.getByRole("navigation", TABS)).toHaveCount(1);
+    await expect(page.locator(".sheet")).toBeVisible();
+    await expect(field).toHaveValue("phare");
+    await expect(page).toHaveURL(/jeu=\d+/);
+    await noSideScroll(page);
+  }
+});
+
+test("à 1920 px, le contenu et l'intérieur des barres tiennent en 1200 px, centrés", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  for (const selector of [".topbar-in", ".tabs-bar .tabs", ".week-list .page"]) {
+    const box = (await page.locator(selector).boundingBox())!;
+    expect(box.width, selector).toBeLessThanOrEqual(1200);
+    expect(Math.abs(box.x - (1920 - box.x - box.width)), selector).toBeLessThanOrEqual(1);
+  }
+  for (const path of ["/historique", "/parametres"]) {
+    await page.goto(path);
+    const box = (await page.locator("main .page").first().boundingBox())!;
+    expect(box.width).toBeLessThanOrEqual(1200);
+    expect(Math.abs(box.x - (1920 - box.x - box.width))).toBeLessThanOrEqual(1);
+  }
+});

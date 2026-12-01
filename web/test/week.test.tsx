@@ -4,7 +4,7 @@ import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, profile, week, weeks } from "./helpers/data.ts";
 import { expired, fakeApi, offline, ok, type Answer } from "./helpers/fake-api.ts";
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const LAST = "2026-12-01T04:00:00.000Z";
 const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
@@ -215,4 +215,45 @@ test("un jeu inconnu dans l'adresse est retiré sans quitter l'onglet", async ()
   renderApp(appDeps(routes()), "/?categorie=pour-vous&jeu=999");
   await screen.findByRole("heading", { name: "Jeu 10" });
   await waitFor(() => expect(location.search).toBe("?categorie=pour-vous"));
+});
+
+/** Simule une fenêtre dont la largeur change pendant l'essai. */
+function resizable(initial: number) {
+  let pixels = initial;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    media: query,
+    get matches() { return pixels >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity); },
+    addEventListener(_: string, listener: () => void) { listeners.add(listener); },
+    removeEventListener(_: string, listener: () => void) { listeners.delete(listener); },
+  }));
+  return (next: number) => act(() => { pixels = next; for (const listener of [...listeners]) listener(); });
+}
+const follows = (first: Element, then: Element) =>
+  Boolean(first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+test.each([[900, "avant"], [390, "après"]])("à %i px, une seule rangée de catégories, %s le titre", async (pixels, place) => {
+  resizable(pixels);
+  show(appDeps(routes()), "/");
+  const title = await screen.findByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" });
+  const tabs = screen.getAllByRole("navigation", { name: "Catégories" });
+  expect(tabs).toHaveLength(1);
+  expect(follows(tabs[0]!, title)).toBe(place === "avant");
+  expect(tabs[0]!.closest(".tabs-bar") !== null).toBe(place === "avant");
+  // La bande court sur toute la fenêtre : elle n'est pas dans la colonne centrée.
+  expect(tabs[0]!.closest(".page") !== null).toBe(place === "après");
+});
+
+test("passer de large à étroit déplace les catégories sans perdre la recherche", async () => {
+  const resize = resizable(900);
+  const { user } = show(appDeps(routes()));
+  await screen.findByRole("heading", { name: "Jeu 10" });
+  const field = screen.getByRole("searchbox", { name: "Rechercher un jeu" }) as HTMLInputElement;
+  await user.type(field, "Jeu 1");
+  resize(600);
+  expect(screen.getAllByRole("navigation", { name: "Catégories" })).toHaveLength(1);
+  expect(screen.getByRole("searchbox", { name: "Rechercher un jeu" })).toBe(field);
+  resize(900);
+  expect(screen.getByRole("searchbox", { name: "Rechercher un jeu" })).toBe(field);
+  expect(field.value).toBe("Jeu 1");
 });

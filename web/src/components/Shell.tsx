@@ -28,7 +28,7 @@ export function Shell({ route, t, offline, children }:
         </div>
       </header>
       <main className="main">
-        {offline && <p className="banner" role="status">{t("banner.offline")}</p>}
+        {offline && <div className="page page-banner"><p className="banner" role="status">{t("banner.offline")}</p></div>}
         {children}
       </main>
       <footer className="footer">{t("app.unaffiliated")}</footer>
