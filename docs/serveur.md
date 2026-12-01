@@ -125,7 +125,7 @@ Une sauvegarde automatique est prévue plus tard. En attendant, à la main (le f
 
 Les parenthèses limitent `umask 077` à cette commande. Une ancienne version de ce guide le laissait actif dans le terminal : si vous l'aviez lancée, des fichiers reçus ensuite par `git pull` dans ce terminal peuvent être illisibles pour les autres comptes. Pour les corriger, lancez ceci puis fermez ce terminal :
 
-    chmod -R a+rX server deploy package.json package-lock.json
+    chmod -R a+rX server web deploy package.json package-lock.json
 
 ## Avant d'ouvrir à d'autres personnes
 

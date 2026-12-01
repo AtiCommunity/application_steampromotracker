@@ -96,17 +96,7 @@ test("la déconnexion met fin aux alertes", async () => {
   expect(await rows()).toEqual([]);
 });
 
-test("page d'essai servie avec une politique de contenu stricte, sans script en ligne", async () => {
+test("les réponses de l'API ne sont jamais gardées en copie", async () => {
   const { app } = await setup();
-  const page = await app.inject("/");
-  expect(page.statusCode).toBe(200);
-  expect(page.headers["content-security-policy"]).toContain("default-src 'self'");
-  expect(page.headers["content-security-policy"]).not.toContain("unsafe");
-  expect(page.headers["x-content-type-options"]).toBe("nosniff");
-  expect(page.body).toContain('lang="fr"');
-  expect(page.body).not.toMatch(/<script(?![^>]*\bsrc=)|\son\w+=|style=/);
-  for (const file of ["/app.js", "/sw.js", "/manifest.webmanifest", "/style.css"]) {
-    expect([file, (await app.inject(file)).statusCode]).toEqual([file, 200]);
-  }
   expect((await app.inject("/api/push/public-key")).headers["cache-control"]).toBe("no-store");
 });

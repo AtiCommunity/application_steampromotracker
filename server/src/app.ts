@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import type pg from "pg";
 import type { Config } from "./config.ts";
+import { CONTENT_POLICY } from "./content-policy.ts";
 import type { PushSender } from "./push/send.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { meRoutes } from "./routes/me.ts";
@@ -21,6 +22,7 @@ export interface Deps {
   push: PushSender;
   collectSoon(accountId: number): void;
   now(): Date;
+  webRoot?: string;
   logStream?: { write(line: string): void };
 }
 
@@ -30,10 +32,10 @@ const pathOf = (url: string) => url.split("?")[0]!;
 // La première ligne d'une pile reprend le message, qui peut contenir une donnée secrète.
 const frames = (error: Error) => (error.stack ?? "").split("\n").filter((l) => l.startsWith("    at ")).join("\n");
 
-const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
-// Seules les images des jeux viennent d'ailleurs (adresse écrite dans steam/details.ts).
-const CONTENT_POLICY = "default-src 'self'; img-src 'self' https://shared.akamai.steamstatic.com; "
-  + "base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+// L'application construite, à côté du serveur (dans l'image comme dans le dépôt).
+const WEB_ROOT = fileURLToPath(new URL("../../web/dist/", import.meta.url));
+// Les adresses de l'application, une à une : toute autre adresse reste introuvable.
+const WEB_PAGES = ["/historique", "/parametres", "/semaines/:week"];
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const app = Fastify({
@@ -72,8 +74,13 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     reply.header("referrer-policy", "no-referrer");
     // Les réponses de l'API sont propres à un compte : aucune copie ne doit être gardée.
     if (request.url.startsWith("/api/")) reply.header("cache-control", "no-store");
+    // Les fichiers sous /assets/ portent une empreinte dans leur nom : leur contenu ne change jamais.
+    else if (request.url.startsWith("/assets/") && reply.statusCode < 400) {
+      reply.header("cache-control", "public, max-age=31536000, immutable");
+    } else reply.header("cache-control", "no-cache");
   });
-  await app.register(staticFiles, { root: PUBLIC });
+  await app.register(staticFiles, { root: deps.webRoot ?? WEB_ROOT, cacheControl: false });
+  for (const page of WEB_PAGES) app.get(page, (_request, reply) => reply.sendFile("index.html"));
 
   app.get("/api/health", async (_request, reply) => {
     try {

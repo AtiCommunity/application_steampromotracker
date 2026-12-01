@@ -3,6 +3,7 @@
 !package.json
 !package-lock.json
 !server
+!web
 !deploy
 !docs/serveur.md
 !Dockerfile
@@ -10,6 +11,9 @@
 !.gitignore
 !.dockerignore
 **/node_modules
+web/dist
+**/test-results
+**/playwright-report
 **/.env*
 **/.venv
 **/__pycache__

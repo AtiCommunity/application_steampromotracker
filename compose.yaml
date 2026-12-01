@@ -101,6 +101,8 @@ services:
       target: test
     image: soldes-steam-essai
     profiles: [tests]
+    # La racine : les tests couvrent le serveur et l'application web.
+    working_dir: /app
     command: ["sh", "-c", "npm run test:all && npm run typecheck"]
     environment:
       TEST_DATABASE_URL: postgres://postgres@db-test:5432/postgres

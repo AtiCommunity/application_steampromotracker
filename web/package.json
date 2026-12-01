@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run",
+    "build": "vite build && node build/check-dist.ts dist",
+    "test": "vitest run --configLoader runner",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

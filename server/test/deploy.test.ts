@@ -101,3 +101,42 @@ test("les images restent lisibles même si les fichiers de la machine ne le sont
     expect(stage.indexOf("chmod -R a+rX")).toBeLessThan(stage.indexOf("\nUSER node"));
   }
 });
+
+const stage = (name: string) =>
+  read("Dockerfile").split(/^FROM /m).find((s) => s.split("\n")[0]!.endsWith(` AS ${name}`))!;
+
+test("l'application web est construite dans son étape, puis seul le résultat entre dans le serveur", () => {
+  expect(stage("web-build")).toContain("npm run build -w @soldes/web");
+  const server = stage("server");
+  expect(server).toContain("COPY --from=web-build /app/web/dist web/dist");
+  expect(server).not.toContain("web/src");
+  expect(server).not.toContain("server/public");
+  expect(server).toContain("--omit=dev");
+  expect(server).toMatch(/^USER node$/m);
+  // Après la copie : les fichiers publics gardent les droits de la machine.
+  expect(server.indexOf("chmod -R a+rX")).toBeGreaterThan(server.indexOf("--from=web-build"));
+  expect(server).toMatch(/^RUN chmod -R a\+rX .*\/app\/web\b/m);
+  expect(stage("test")).toMatch(/^RUN chmod -R a\+rX .*\/app\/web\b/m);
+});
+
+test("Docker reçoit les sources du web, jamais une construction ou des rapports de la machine", () => {
+  const rules = read(".dockerignore").split("\n");
+  expect(rules).toContain("!web");
+  for (const excluded of ["web/dist", "**/test-results", "**/playwright-report"]) expect(rules).toContain(excluded);
+  expect(read(".gitignore").split("\n")).toEqual(expect.arrayContaining(["test-results/", "playwright-report/"]));
+});
+
+test("les tests de la composition couvrent les deux ateliers", () => {
+  expect(services()["tests"]).toContain("working_dir: /app");
+  expect(services()["steam"]).not.toContain("working_dir");
+  expect(stage("test")).toContain('CMD ["sh", "-c", "cd /app && npm test && npm run typecheck"]');
+});
+
+test("le guide répare aussi les droits des fichiers du web", () => {
+  expect(read("docs/serveur.md")).toContain("chmod -R a+rX server web deploy package.json package-lock.json");
+});
+
+test("les tests du web démarrent sans écrire à côté de la configuration (utilisateur « node » dans l'image)", () => {
+  const { scripts } = JSON.parse(read("web/package.json"));
+  expect(scripts.test).toContain("--configLoader runner");
+});
