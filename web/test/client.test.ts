@@ -18,15 +18,15 @@ test("sans corps, aucun en-tête de type (Fastify refuse un corps JSON vide)", a
 
 test("avec un corps, il part en JSON", async () => {
   const { api, seen } = respond('{"ok":true}');
-  await api("POST", "/api/signup", { code: "abc" });
-  expect(seen[0]![1]).toEqual({ method: "POST", headers: { "content-type": "application/json" }, body: '{"code":"abc"}',
+  await api("POST", "/api/x", { name: "abc" });
+  expect(seen[0]![1]).toEqual({ method: "POST", headers: { "content-type": "application/json" }, body: '{"name":"abc"}',
     signal: expect.any(AbortSignal) });
 });
 
 test("réussite, refus connu et statut", async () => {
   expect(await respond('{"a":1}').api("GET", "/x")).toEqual({ ok: true, data: { a: 1 } });
-  expect(await respond('{"error":"invalid_code"}', 400).api("GET", "/x"))
-    .toEqual({ ok: false, error: "invalid_code", status: 400 });
+  expect(await respond('{"error":"invalid_request"}', 400).api("GET", "/x"))
+    .toEqual({ ok: false, error: "invalid_request", status: 400 });
 });
 
 test("réseau coupé : offline", async () => {

@@ -1,7 +1,7 @@
 /**
  * Faux serveur des essais de navigateur : l'application construite et une API en mémoire.
  * Il applique la politique de contenu du vrai serveur et ne joint jamais Steam.
- * Le cookie « scenario » choisit l'état : deconnecte (défaut), inscription ou connecte.
+ * Le cookie « scenario » choisit l'état : deconnecte (défaut) ou connecte.
  */
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -46,10 +46,10 @@ const minDiscountOf = (request: IncomingMessage) => Number(/(?:^|; )remise=(\d+)
 async function api(request: IncomingMessage, response: ServerResponse, path: string) {
   const route = `${request.method} ${path}`;
   if (route === "GET /api/auth/steam/start") {
-    response.writeHead(302, { location: "/?inscription=1", ...choose("inscription") });
+    // Un SteamID inconnu crée le compte au retour de Steam : la session s'ouvre sans autre étape.
+    response.writeHead(302, { location: "/", ...choose("connecte") });
     return response.end();
   }
-  if (route === "POST /api/signup") return send(response, 200, { ok: true }, choose("connecte"));
   if (route === "POST /api/logout") return send(response, 200, { ok: true }, choose("deconnecte"));
   if (route === "GET /api/push/public-key") return send(response, 200, { publicKey: PUBLIC_KEY });
   if (scenario(request) !== "connecte") return refuse(response, 401, "not_signed_in");

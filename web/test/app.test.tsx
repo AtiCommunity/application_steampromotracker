@@ -19,23 +19,12 @@ test("déconnecté : connexion avec Steam et mention de non-affiliation", async 
   expect(document.documentElement.lang).toBe("fr");
 });
 
-test("code refusé : message, champ conservé", async () => {
-  const context = appDeps({ "GET /api/me": expired, "POST /api/signup": fail("invalid_code") });
-  const { user } = renderApp(context, "/?inscription=1");
-  await user.type(await screen.findByLabelText("Code d'invitation"), "mauvais");
-  await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
-  expect((await screen.findByRole("alert")).textContent).toContain("Code refusé");
-  expect((screen.getByLabelText("Code d'invitation") as HTMLInputElement).value).toBe("mauvais");
-});
-
-test("inscription réussie : l'application s'ouvre à la racine", async () => {
-  const context = appDeps({ "GET /api/me": [expired, ok(profile())], "POST /api/signup": ok({ ok: true }), ...DATA });
-  const { user } = renderApp(context, "/?inscription=1");
-  await user.type(await screen.findByLabelText("Code d'invitation"), "bon-code");
-  await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
-  await screen.findByRole("navigation", MAIN);
-  expect(context.api.calls.find((c) => c.route === "POST /api/signup")?.body).toEqual({ code: "bon-code" });
-  expect(location.pathname + location.search).toBe("/");
+test("l'écran de connexion ne propose que Steam, même avec l'ancienne adresse ?inscription=1", async () => {
+  renderApp(appDeps({ "GET /api/me": expired }), "/?inscription=1");
+  const link = await screen.findByRole("link", { name: "Se connecter avec Steam" });
+  expect(link.className).not.toContain("quiet");
+  expect(screen.queryByLabelText("Code d'invitation")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Créer mon compte" })).toBeNull();
 });
 
 test.each([

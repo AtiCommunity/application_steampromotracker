@@ -7,7 +7,7 @@ import { sameOwner, type DeviceStore } from "../device/store.ts";
 export type SignedOutNotice = "steam_failed" | "account_disabled" | "expired" | "logout_pending" | "account_deleted";
 
 export type SessionState =
-  | { kind: "signedOut"; signup: boolean; notice: SignedOutNotice | null }
+  | { kind: "signedOut"; notice: SignedOutNotice | null }
   | { kind: "signedIn"; profile: Profile; offline: boolean }
   | { kind: "unreachable" };
 
@@ -17,8 +17,7 @@ export interface SessionDeps {
   push: PushDevice;
 }
 
-const signedOut = (notice: SignedOutNotice | null = null, signup = false): SessionState =>
-  ({ kind: "signedOut", signup, notice });
+const signedOut = (notice: SignedOutNotice | null = null): SessionState => ({ kind: "signedOut", notice });
 
 const ERRORS: Record<string, SignedOutNotice> = { connexion: "steam_failed", compte: "account_disabled" };
 
@@ -46,8 +45,7 @@ export async function startSession(deps: SessionDeps, search: string): Promise<S
   }
   if (result.error === "not_signed_in") {
     deps.store.wipe();
-    const params = new URLSearchParams(search);
-    return signedOut(ERRORS[params.get("erreur") ?? ""] ?? null, params.has("inscription"));
+    return signedOut(ERRORS[new URLSearchParams(search).get("erreur") ?? ""] ?? null);
   }
   const saved = deps.store.profile();
   return saved ? { kind: "signedIn", profile: saved, offline: true } : { kind: "unreachable" };

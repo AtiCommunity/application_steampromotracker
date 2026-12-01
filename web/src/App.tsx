@@ -47,7 +47,7 @@ export function App({ deps }: { deps: AppDeps }) {
       if (mine !== turn.current) return;
     }
     // Les paramètres du retour de Steam ne servent qu'une fois.
-    if (next.kind === "signedIn" && /[?&](inscription|erreur)=/.test(location.search)) {
+    if (next.kind === "signedIn" && /[?&]erreur=/.test(location.search)) {
       history.replaceState(null, "", location.pathname);
     }
     show(next);
@@ -75,7 +75,7 @@ export function App({ deps }: { deps: AppDeps }) {
         show(null);
         void start();
       } else {
-        onSession({ kind: "signedOut", signup: false, notice: null });
+        onSession({ kind: "signedOut", notice: null });
       }
     };
     window.addEventListener("storage", changed);
@@ -103,10 +103,7 @@ export function App({ deps }: { deps: AppDeps }) {
     );
   }
   if (state.kind === "signedOut") {
-    return <SignedOut deps={deps} t={t} state={state} onSignedUp={() => {
-      history.replaceState(null, "", "/");
-      void start();
-    }} />;
+    return <SignedOut deps={deps} t={t} state={state} />;
   }
 
   const view: ViewProps = {

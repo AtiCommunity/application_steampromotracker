@@ -14,8 +14,6 @@ for (const size of SIZES) {
       await page.goto("/");
       await noSideScroll(page);
       await page.getByRole("link", { name: "Se connecter avec Steam" }).click();
-      await page.getByLabel("Code d'invitation").fill("code-d-essai");
-      await page.getByRole("button", { name: "Créer mon compte" }).click();
 
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
       await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
