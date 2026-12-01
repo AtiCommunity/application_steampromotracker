@@ -2,6 +2,7 @@
 import type pg from "pg";
 import type { Country } from "../api.ts";
 import { transaction } from "../db/pool.ts";
+import { quality } from "../selection/ranking-rules.ts";
 import { plain } from "../selection/search-text.ts";
 import { parisDate, weekStart } from "../selection/week.ts";
 import type { CatalogEntry, GameInfo } from "../steam/models.ts";
@@ -32,15 +33,16 @@ const byAppid = <T>(items: readonly T[], appid: (item: T) => number): T[] =>
 async function upsertInfos(db: Queryable, infos: readonly GameInfo[], now: Date): Promise<void> {
   if (infos.length === 0) return;
   await db.query(
-    `INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, image_url, is_game, read_at)
-     SELECT x.appid, x.tags::int[], x.percent, x.count, x.image, x.is_game, $7
-     FROM unnest($1::int[], $2::text[], $3::int[], $4::int[], $5::text[], $6::boolean[])
-       AS x(appid, tags, percent, count, image, is_game)
+    `INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, quality, image_url, is_game, read_at)
+     SELECT x.appid, x.tags::int[], x.percent, x.count, x.quality, x.image, x.is_game, $8
+     FROM unnest($1::int[], $2::text[], $3::int[], $4::int[], $5::float4[], $6::text[], $7::boolean[])
+       AS x(appid, tags, percent, count, quality, image, is_game)
      ON CONFLICT (appid) DO UPDATE SET tag_ids = EXCLUDED.tag_ids, review_percent = EXCLUDED.review_percent,
-       review_count = EXCLUDED.review_count, image_url = EXCLUDED.image_url, is_game = EXCLUDED.is_game,
+       review_count = EXCLUDED.review_count, quality = EXCLUDED.quality, image_url = EXCLUDED.image_url, is_game = EXCLUDED.is_game,
        read_at = EXCLUDED.read_at`,
     [infos.map((i) => i.appid), infos.map((i) => `{${i.tagIds.join(",")}}`), infos.map((i) => i.reviewPercent),
-      infos.map((i) => i.reviewCount), infos.map((i) => i.imageUrl), infos.map((i) => i.isGame), now]);
+      infos.map((i) => i.reviewCount), infos.map((i) => quality(i.reviewPercent, i.reviewCount)),
+      infos.map((i) => i.imageUrl), infos.map((i) => i.isGame), now]);
 }
 
 export async function saveInfos(pool: pg.Pool, infos: Iterable<GameInfo>, now: Date): Promise<void> {

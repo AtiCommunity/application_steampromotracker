@@ -3,9 +3,10 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Deps } from "../app.ts";
 import { requireAccount } from "../security/guard.ts";
 import { SESSION_COOKIE } from "../security/sessions.ts";
+import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking-rules.ts";
 import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
-import type { AllSort } from "../api.ts";
+import type { Game, ListCategory, ListSort, WeekResponse } from "../api.ts";
 
 function isMonday(day: string): boolean {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
@@ -34,8 +35,36 @@ const PAGE_SIZE = 50;
 const MAX_SEARCH = 100;
 const MAX_OFFSET = 10_000_000;
 
-/** Tris de « Tout » : chacun est total, le nom puis l'identifiant départagent. */
-const ORDERS: Record<AllSort, string> = {
+const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
+const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
+/** Jeux de chaque catégorie montrés sur l'accueil de la semaine. */
+const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
+
+/** Un jeu de la bibliothèque la plus récente du compte. */
+const OWNED = `EXISTS (SELECT 1 FROM libraries lib CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)
+  WHERE lib.account_id = a.id AND (owned.game->>'appid')::int = cg.appid)`;
+
+/** Ce qui fait chaque catégorie : ses jeux (`where`, `join`) et son ordre « recommandé » (les promos finies à la fin). */
+const RULES: Record<ListCategory, { join?: string; where?: string; order: string; owned: boolean }> = {
+  forYou: {
+    join: "JOIN account_scores s ON s.account_id = a.id AND s.week_start = cg.week_start AND s.appid = cg.appid",
+    order: "s.score DESC, cg.discount_pct DESC, cg.appid", owned: false,
+  },
+  topRated: { where: "i.quality > 0", order: "i.quality DESC, cg.discount_pct DESC, cg.appid", owned: false },
+  discounts: {
+    where: `i.review_count >= ${DISCOUNT_MIN_REVIEWS} AND i.review_percent >= ${DISCOUNT_MIN_PERCENT}`,
+    order: "cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
+  },
+  news: {
+    where: "(cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id)",
+    order: "cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
+  },
+  gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
+  all: { order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: false },
+};
+
+/** Tris au choix : chacun est total, le nom puis l'identifiant départagent. */
+const ORDERS: Record<Exclude<ListSort, "recommended">, string> = {
   discount: "cg.discount_pct DESC, cg.search_name, cg.appid",
   price: "cg.final_cents, cg.search_name, cg.appid",
   reviews: "i.review_percent DESC NULLS LAST, i.review_count DESC, cg.search_name, cg.appid",
@@ -76,16 +105,11 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     const minDiscount = await minDiscountOf(id);
     // Chaque jeu est compté une fois par semaine, à son état actuel du catalogue. Une semaine entièrement masquée reste.
     const weeks = await pool.query(
-      `WITH weeks AS (
-         SELECT DISTINCT week_start FROM collections WHERE account_id = $1
-       ), picked AS (
-         SELECT DISTINCT ON (c.week_start, g.appid) c.week_start, c.country, g.appid
-         FROM collections c JOIN collection_games g ON g.collection_id = c.id
-         WHERE c.account_id = $1 ORDER BY c.week_start, g.appid, c.collected_at DESC, c.id DESC
-       )
-       SELECT w.week_start AS "weekStart", count(cg.appid) FILTER (WHERE cg.discount_pct >= $2) AS count
-       FROM weeks w LEFT JOIN picked p ON p.week_start = w.week_start
-         LEFT JOIN catalog_games cg ON cg.country = p.country AND cg.week_start = p.week_start AND cg.appid = p.appid
+      `SELECT w.week_start AS "weekStart", count(cg.appid) AS count
+       FROM (SELECT DISTINCT week_start FROM collections WHERE account_id = $1) w
+         JOIN accounts a ON a.id = $1
+         LEFT JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = w.week_start
+           AND cg.discount_pct >= $2 AND NOT ${OWNED}
        GROUP BY w.week_start ORDER BY w.week_start DESC`, [id, minDiscount]);
     const { rows: [latest] } = await pool.query(
       `SELECT collected_at, library_read_at, library_stale FROM collections
@@ -102,86 +126,61 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     };
   });
 
+  /** Une page d'une catégorie : le catalogue de la semaine au pays du compte, filtré et classé par le serveur. */
+  async function listGames(id: number, day: string, minDiscount: number, category: ListCategory, options: {
+    search?: string; sort?: ListSort; offset?: number; limit?: number; activeOnly?: boolean; withTotal?: boolean;
+  }): Promise<{ total: number | null; games: Game[] }> {
+    const { search = "", sort = "recommended", offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true } = options;
+    const rule = RULES[category];
+    const pattern = `%${likeEscaped(plain(search.trim()))}%`;
+    const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort];
+    const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
+       ${GAME_JOINS} ${rule.join ?? ""}
+       WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
+         AND ${rule.owned ? "" : "NOT "}${OWNED}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+    const [page, count] = await Promise.all([
+      pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
+        [id, day, minDiscount, pattern, offset]),
+      withTotal ? pool.query(`SELECT count(*)::int AS total ${from}`, [id, day, minDiscount, pattern]) : null,
+    ]);
+    return { total: count ? count.rows[0].total as number : null, games: await named(id, page.rows) as Game[] };
+  }
+
   app.get<{ Params: { weekStart: string } }>(
     "/api/weeks/:weekStart", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
       if (!isMonday(day)) return reply.code(400).send({ error: "invalid_request" });
       const id = request.account!.id;
-      // Les sélections du compte sur la semaine : en tête « Pour vous », chaque jeu à la place de sa dernière
-      // entrée dans cette sélection ; les autres ensuite. L'état de chaque jeu est celui du catalogue.
-      const { rows } = await pool.query(
-        `WITH week AS (
-           SELECT id, country, row_number() OVER (ORDER BY collected_at DESC, id DESC) AS age
-           FROM collections WHERE account_id = $1 AND week_start = $2
-         ), seen AS (
-           SELECT g.appid, g.rank, g.for_you, g.top_rated, g.top_discount, w.country, w.age
-           FROM collection_games g JOIN week w ON w.id = g.collection_id
-         ), latest AS (
-           SELECT DISTINCT ON (appid) * FROM seen ORDER BY appid, age
-         ), marks AS (
-           SELECT appid, bool_or(for_you) AS for_you, bool_or(top_rated) AS top_rated,
-             bool_or(top_discount) AS top_discount, min(ARRAY[age, rank]) FILTER (WHERE for_you) AS place
-           FROM seen GROUP BY appid
-         )
-         SELECT ${GAME_COLUMNS}, m.for_you AS "forYou", m.top_rated AS "topRated", m.top_discount AS "topDiscount"
-         FROM latest l JOIN marks m USING (appid)
-           JOIN catalog_games cg ON cg.country = l.country AND cg.week_start = $2 AND cg.appid = l.appid
-           ${GAME_JOINS}
-         ORDER BY m.place NULLS LAST, l.age, l.rank`, [id, day]);
       const minDiscount = await minDiscountOf(id);
       const { rows: [last] } = await pool.query(
         `SELECT taste FROM collections WHERE account_id = $1 AND week_start = $2
          ORDER BY collected_at DESC, id DESC LIMIT 1`, [id, day]);
-      const shown = rows.filter((game) => game.discountPct >= minDiscount);
-      // « À offrir » : les jeux de la dernière bibliothèque lue qui sont en promo dans le pays du compte.
-      const { rows: gifts } = await pool.query(
-        `SELECT ${GAME_COLUMNS}, false AS "forYou", false AS "topRated", false AS "topDiscount"
-         FROM accounts a JOIN libraries lib ON lib.account_id = a.id
-           CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)
-           JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
-             AND cg.appid = (owned.game->>'appid')::int
-           ${GAME_JOINS}
-         WHERE a.id = $1 AND cg.ended_at IS NULL AND cg.discount_pct >= $3
-         ORDER BY cg.discount_pct DESC, cg.name, cg.appid`, [id, day, minDiscount]);
-      return {
-        weekStart: day,
-        ranked: true,
-        minDiscount,
-        hidden: rows.length - shown.length,
-        games: await named(id, shown),
-        gifts: await named(id, gifts),
-        taste: last?.taste ?? true,
-      };
+      // Les jeux que le filtre garde, et ceux qu'il masque ; les jeux du compte n'en font pas partie.
+      const { rows: [counts] } = await pool.query(
+        `SELECT count(*) FILTER (WHERE cg.discount_pct >= $3)::int AS total,
+                count(*) FILTER (WHERE cg.discount_pct < $3)::int AS hidden
+         FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
+         WHERE a.id = $1 AND NOT ${OWNED}`, [id, day, minDiscount]);
+      const leads = Object.fromEntries(await Promise.all(Object.entries(LEADS).map(async ([category, limit]) =>
+        [category, (await listGames(id, day, minDiscount, category as ListCategory,
+          { limit, activeOnly: true, withTotal: false })).games]))) as WeekResponse["leads"];
+      return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true, leads } satisfies WeekResponse;
     });
 
-  app.get<{ Params: { weekStart: string }; Querystring: { search?: unknown; sort?: unknown; offset?: unknown } }>(
-    "/api/weeks/:weekStart/all", reading,
+  app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; sort?: unknown; offset?: unknown } }>(
+    "/api/weeks/:weekStart/games", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
-      const { search = "", sort = "discount", offset = "0" } = request.query;
+      const { category = "all", search = "", sort = "recommended", offset = "0" } = request.query;
       if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH || search.includes("\u0000")
-        || typeof sort !== "string" || !Object.hasOwn(ORDERS, sort)
+        || typeof category !== "string" || !CATEGORIES.includes(category as ListCategory)
+        || typeof sort !== "string" || !SORTS.includes(sort as ListSort)
         || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET) {
         return reply.code(400).send({ error: "invalid_request" });
       }
       const id = request.account!.id;
-      const minDiscount = await minDiscountOf(id);
-      const pattern = `%${likeEscaped(plain(search.trim()))}%`;
-      // Le catalogue du pays du compte, sans les jeux de sa dernière bibliothèque.
-      const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
-         ${GAME_JOINS}
-         WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-           AND NOT EXISTS (
-             SELECT 1 FROM libraries lib CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)
-             WHERE lib.account_id = a.id AND (owned.game->>'appid')::int = cg.appid)`;
-      const [page, count] = await Promise.all([
-        pool.query(
-          `SELECT ${GAME_COLUMNS}, false AS "forYou", false AS "topRated", false AS "topDiscount" ${from}
-           ORDER BY ${ORDERS[sort as AllSort]} LIMIT ${PAGE_SIZE} OFFSET $5`,
-          [id, day, minDiscount, pattern, Number(offset)]),
-        pool.query(`SELECT count(*) AS total ${from}`, [id, day, minDiscount, pattern]),
-      ]);
-      return { total: count.rows[0].total as number, games: await named(id, page.rows) };
+      return listGames(id, day, await minDiscountOf(id), category as ListCategory,
+        { search, sort: sort as ListSort, offset: Number(offset) });
     });
 }

@@ -60,12 +60,12 @@ async function diagnosed(steamid: string, owned: unknown[], forYou: number[] | n
   const id = (await db.pool.query("INSERT INTO accounts (steamid) VALUES ($1) RETURNING id", [steamid])).rows[0].id as number;
   await db.pool.query("INSERT INTO libraries (account_id, games, read_at) VALUES ($1, $2, now())", [id, JSON.stringify(owned)]);
   if (forYou) {
-    const c = (await db.pool.query(
+    await db.pool.query(
       `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
-       VALUES ($1, now(), '2026-11-30', 'FR', now(), false, $2) RETURNING id`, [id, taste])).rows[0].id;
+       VALUES ($1, now(), '2026-11-30', 'FR', now(), false, $2)`, [id, taste]);
     for (const [rank, appid] of forYou.entries()) {
-      await db.pool.query(`INSERT INTO collection_games (collection_id, appid, rank, for_you, top_rated, top_discount)
-        VALUES ($1, $2, $3, true, false, false)`, [c, appid, rank + 1]);
+      await db.pool.query("INSERT INTO account_scores (account_id, week_start, appid, score) VALUES ($1, '2026-11-30', $2, $3)",
+        [id, appid, 1 - rank / 100]);
     }
   }
   return id;
@@ -79,8 +79,8 @@ test("diagnose:foryou : possédés, joués, taille de « Pour vous », goûts, r
   const { code, lines, text } = await run("diagnose:foryou");
   expect(code).toBe(0);
   expect(lines).toEqual([
-    `compte ${a} : 2 jeux possédés, 1 avec du temps de jeu, « Pour vous » : 4 jeux, goûts : oui`,
-    `compte ${b} : 0 jeux possédés, 0 avec du temps de jeu, « Pour vous » : 3 jeux, goûts : non`,
+    `compte ${a} : 2 jeux possédés, 1 avec du temps de jeu, « Pour vous » (les 50 premiers) : 4 jeux, goûts : oui`,
+    `compte ${b} : 0 jeux possédés, 0 avec du temps de jeu, « Pour vous » (les 50 premiers) : 3 jeux, goûts : non`,
     `compte ${c} : aucune liste`,
     `comptes ${a} et ${b} : 2 jeux communs sur 3`,
   ]);

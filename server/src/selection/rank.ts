@@ -1,6 +1,6 @@
 /** Choix et ordre des jeux proposés : goûts déduits du temps de jeu, puis avis. */
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
-import { byDiscount, byRating, CATEGORY_LIMIT, isDiscountPick, isRated, quality, type Ranked } from "./ranking-rules.ts";
+import { quality } from "./ranking-rules.ts";
 
 /** Part des goûts dans le score de « Pour vous » ; le reste est la qualité des avis. */
 const AFFINITY_SHARE = 0.9;
@@ -32,47 +32,25 @@ function tagWeights(
   return { weights, byTaste: top > 0 };
 }
 
-/** Jeux seuls, remise suffisante, jamais un jeu possédé : valable pour toutes les catégories. */
-function eligible(catalog: readonly CatalogEntry[], owned: readonly OwnedGame[], minDiscount: number): CatalogEntry[] {
-  const mine = new Set(owned.map((g) => g.appid));
-  return catalog.filter((e) => e.info.isGame && e.deal.discountPct >= minDiscount && !mine.has(e.deal.appid));
-}
-
-/** `byTaste` faux : rien n'a permis de deviner des goûts, la liste suit les avis seuls. */
-export function selectGames(options: {
+/**
+ * Le score « Pour vous » de chaque jeu du catalogue que le compte ne possède pas. `byTaste` faux : rien n'a
+ * permis de deviner des goûts, le score suit les avis seuls.
+ */
+export function scoreGames(options: {
   catalog: readonly CatalogEntry[];
   owned: readonly OwnedGame[];
   ownedInfos: readonly GameInfo[];
-  minDiscount: number;
-  limit?: number;
-}): { games: CatalogEntry[]; byTaste: boolean } {
-  const { catalog, owned, ownedInfos, minDiscount, limit = 50 } = options;
+}): { scores: Map<number, number>; byTaste: boolean } {
+  const { catalog, owned, ownedInfos } = options;
   const { weights, byTaste } = tagWeights(catalog, owned, ownedInfos);
   const affinity = ({ tagIds }: GameInfo) =>
     tagIds.length === 0 ? 0 : tagIds.reduce((sum, t) => sum + (weights.get(t) ?? 0), 0) / tagIds.length;
-  const score = (e: CatalogEntry) => {
+  const mine = new Set(owned.map((g) => g.appid));
+  const scores = new Map<number, number>();
+  for (const e of catalog) {
+    if (!e.info.isGame || mine.has(e.deal.appid)) continue;
     const rating = quality(e.info.reviewPercent, e.info.reviewCount);
-    return byTaste ? AFFINITY_SHARE * affinity(e.info) + (1 - AFFINITY_SHARE) * rating : rating;
-  };
-  const games = eligible(catalog, owned, minDiscount)
-    .map((e) => ({ e, score: score(e) }))
-    .sort((a, b) => b.score - a.score || b.e.deal.discountPct - a.e.deal.discountPct || a.e.deal.appid - b.e.deal.appid)
-    .slice(0, limit)
-    .map((scored) => scored.e);
-  return { games, byTaste };
-}
-
-/** « Mieux notés » et « Grosses remises » : choisis parmi toutes les promos, sans tenir compte des goûts. */
-export function selectCategories(options: {
-  catalog: readonly CatalogEntry[];
-  owned: readonly OwnedGame[];
-  minDiscount: number;
-}): { topRated: CatalogEntry[]; topDiscount: CatalogEntry[] } {
-  const games = eligible(options.catalog, options.owned, options.minDiscount).map((entry) => ({
-    entry, appid: entry.deal.appid, discountPct: entry.deal.discountPct,
-    reviewPercent: entry.info.reviewPercent, reviewCount: entry.info.reviewCount,
-  }));
-  const best = (keep: (g: Ranked) => boolean, compare: (a: Ranked, b: Ranked) => number) =>
-    games.filter(keep).sort(compare).slice(0, CATEGORY_LIMIT).map((g) => g.entry);
-  return { topRated: best(isRated, byRating), topDiscount: best(isDiscountPick, byDiscount) };
+    scores.set(e.deal.appid, byTaste ? AFFINITY_SHARE * affinity(e.info) + (1 - AFFINITY_SHARE) * rating : rating);
+  }
+  return { scores, byTaste };
 }

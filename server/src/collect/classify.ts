@@ -4,14 +4,14 @@ import type { FailureReason } from "../api.ts";
 import { transaction } from "../db/pool.ts";
 import { keyContext } from "../security/contexts.ts";
 import { decryptSecret } from "../security/secrets.ts";
-import { selectCategories, selectGames } from "../selection/rank.ts";
+import { scoreGames } from "../selection/rank.ts";
 import { loadInfos, loadOnSale, missingInfos, saveInfos } from "../catalog/store.ts";
 import { fetchGameInfo } from "../steam/details.ts";
 import { SteamError, SteamFormatError, SteamKeyRejected } from "../steam/errors.ts";
 import type { JsonGetter } from "../steam/http.ts";
 import { resolveLibrary } from "../steam/library.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
-import { COUNTRIES, SELECTION_MIN_DISCOUNT, type Country } from "../catalog/constants.ts";
+import { COUNTRIES, type Country } from "../catalog/constants.ts";
 import type { CatalogCollector } from "./catalog-collector.ts";
 
 export type { FailureReason };
@@ -82,18 +82,6 @@ async function ownedInfosOf(deps: ClassifyDeps, account: Account, owned: readonl
 }
 
 /** Une ligne par jeu : « Pour vous » dans son ordre, puis les venus des seuls classements. */
-function categorized(selected: CatalogEntry[], topRated: CatalogEntry[], topDiscount: CatalogEntry[]) {
-  const ids = (entries: CatalogEntry[]) => new Set(entries.map((e) => e.deal.appid));
-  const [mine, rated, discounted] = [ids(selected), ids(topRated), ids(topDiscount)];
-  const all = new Map([...selected, ...topRated, ...topDiscount].map((e) => [e.deal.appid, e]));
-  return [...all.values()].map((entry) => ({
-    appid: entry.deal.appid,
-    forYou: mine.has(entry.deal.appid),
-    topRated: rated.has(entry.deal.appid),
-    topDiscount: discounted.has(entry.deal.appid),
-  }));
-}
-
 async function classify(deps: ClassifyDeps, account: Account): Promise<CollectResult> {
   const { country } = account;
   const run = await deps.catalog.ensure(country);
@@ -101,12 +89,7 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
   if (catalog.length === 0) throw new SteamFormatError("aucune promo reçue");
   const library = await readLibrary(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
-  const { games: selected, byTaste } = selectGames({
-    catalog, owned: library.games, ownedInfos, minDiscount: SELECTION_MIN_DISCOUNT,
-  });
-  const { topRated, topDiscount } = selectCategories(
-    { catalog, owned: library.games, minDiscount: SELECTION_MIN_DISCOUNT });
-  const rows = categorized(selected, topRated, topDiscount);
+  const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos });
 
   return transaction<CollectResult>(deps.pool, async (client) => {
     // Verrou : le compte a pu être désactivé ou supprimé pendant les appels à Steam.
@@ -117,14 +100,14 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
       `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
       [account.id, deps.now(), run.weekStart, country, library.readAt, library.stale, byTaste]);
-    if (rows.length > 0) {
+    // Seul le dernier classement de la semaine est gardé : les précédents n'ont plus d'usage.
+    await client.query("DELETE FROM account_scores WHERE account_id = $1 AND week_start = $2", [account.id, run.weekStart]);
+    const appids = [...scores.keys()];
+    if (appids.length > 0) {
       await client.query(
-        `INSERT INTO collection_games (collection_id, appid, rank, for_you, top_rated, top_discount)
-         SELECT $1, x.appid, x.rank, x.for_you, x.top_rated, x.top_discount
-         FROM unnest($2::int[], $3::int[], $4::boolean[], $5::boolean[], $6::boolean[])
-           AS x(appid, rank, for_you, top_rated, top_discount)`,
-        [created.id, rows.map((r) => r.appid), rows.map((_, i) => i + 1), rows.map((r) => r.forYou),
-          rows.map((r) => r.topRated), rows.map((r) => r.topDiscount)]);
+        `INSERT INTO account_scores (account_id, week_start, appid, score)
+         SELECT $1, $2, x.appid, x.score FROM unnest($3::int[], $4::float4[]) AS x(appid, score)`,
+        [account.id, run.weekStart, appids, appids.map((appid) => scores.get(appid))]);
     }
     if (!library.stale) {
       await client.query(

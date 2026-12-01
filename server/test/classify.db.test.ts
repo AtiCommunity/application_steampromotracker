@@ -37,24 +37,23 @@ function world(appids = Array.from({ length: 60 }, (_, i) => i + 1)) {
   return { api, clock, nextDay, reads, run: (id: number) => classifyAccount(deps, id) };
 }
 
+/** Les scores « Pour vous » du compte, du meilleur au moins bon. */
 const games = async (accountId: number) => (await db.pool.query(
-  `SELECT c.id AS collection, g.* FROM collection_games g JOIN collections c ON c.id = g.collection_id
-   WHERE c.account_id = $1 ORDER BY c.id, g.rank`, [accountId])).rows;
-const snapshot = async () => (await Promise.all(["collections", "collection_games", "libraries"]
+  "SELECT * FROM account_scores WHERE account_id = $1 ORDER BY score DESC, appid", [accountId])).rows;
+const snapshot = async () => (await Promise.all(["collections", "account_scores", "libraries"]
   .map(async (t) => JSON.stringify((await db.pool.query(`SELECT * FROM ${t} ORDER BY 1, 2`)).rows)))).join();
 const failures = async () => (await db.pool.query("SELECT reason FROM collection_failures")).rows.map((r) => r.reason);
 
-test("classement : 50 jeux au plus, aucun possédé, dès 50 % quel que soit le filtre du compte", async () => {
+test("classement : tout le catalogue est noté, sans limite de nombre ni de remise, aucun jeu possédé", async () => {
   const { api, run } = world();
   api.deals.set(900, 90);
   const id = await account();
   await db.pool.query("UPDATE accounts SET min_discount = 70");
-  for (let appid = 1; appid <= 60; appid++) api.deals.set(appid, 55);
+  for (let appid = 1; appid <= 60; appid++) api.deals.set(appid, 5);
   expect((await run(id)).status).toBe("ok");
-  const rows = (await games(id)).filter((r) => r.for_you);
-  expect(rows).toHaveLength(50);
+  const rows = await games(id);
+  expect(rows).toHaveLength(60);
   expect(rows.every((r) => r.appid !== 900)).toBe(true);
-  expect(rows.map((r) => r.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
   const { rows: [collection] } = await db.pool.query("SELECT * FROM collections");
   expect(collection).toMatchObject({ week_start: "2026-11-30", country: "FR", library_stale: false });
 });
@@ -211,27 +210,19 @@ test("erreur interne : son nom est journalisé, jamais son message", async () =>
   } finally { spy.mockRestore(); }
 });
 
-const forYou = <T extends { for_you: boolean }>(rows: T[]) => rows.filter((r) => r.for_you);
-/** Excellent, mais d'un genre jamais joué : hors des 50 de « Pour vous ». */
+/** Excellent, mais d'un genre jamais joué. */
 const HIDDEN_GEM = { tag: 2, percent: 99, reviews: 100_000 };
 
-test("un très bon jeu hors des 50 est gardé en mieux notés", async () => {
-  const { api, run } = world();
-  api.deals.set(99, 60);
-  api.profiles.set(99, HIDDEN_GEM);
-  // Cinquante-cinq jeux de l'étiquette du jeu possédé : le genre joué remplit « Pour vous », pas le très bon jeu.
-  for (let appid = 56; appid <= 60; appid++) api.profiles.set(appid, { tag: 3, percent: 80, reviews: 1000 + appid });
+test("un second classement de la même semaine remplace le premier au lieu de s'y ajouter", async () => {
+  const { api, run } = world([1, 2, 3]);
   const id = await account();
   await run(id);
-  const rows = await games(id);
-  expect(rows.find((r) => r.appid === 99)).toMatchObject({ for_you: false, top_rated: true, top_discount: true });
-  expect(forYou(rows).map((r) => r.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
-  expect(rows.map((r) => r.rank)).toEqual(rows.map((_, i) => i + 1));
-  expect(rows.filter((r) => r.top_rated)).toHaveLength(30);
-  expect(rows.filter((r) => r.top_discount)).toHaveLength(30);
+  api.owned = [{ appid: 2, name: "Jeu 2", playtime_forever: 5 }];
+  await run(id);
+  expect((await games(id)).map((r) => r.appid).sort()).toEqual([1, 3]);
 });
 
-test("aucune catégorie ne contient un jeu possédé ; le filtre du compte n'écarte rien au classement", async () => {
+test("aucun jeu possédé n'est noté, quelle que soit la remise du compte", async () => {
   const { api, run } = world([1, 2, 3, 900]);
   api.deals.set(3, 55);
   api.profiles.set(900, HIDDEN_GEM);

@@ -54,6 +54,8 @@ CREATE TABLE game_infos (
   tag_ids int[] NOT NULL,
   review_percent int,
   review_count int NOT NULL,
+  -- Borne basse de Wilson des avis (ranking-rules.ts), calculée à l'enregistrement : « Mieux notés » la trie.
+  quality real NOT NULL,
   image_url text,
   is_game boolean NOT NULL,
   read_at timestamptz NOT NULL
@@ -95,14 +97,13 @@ CREATE TABLE collections (
 );
 CREATE INDEX ON collections (account_id, collected_at);
 
-CREATE TABLE collection_games (
-  collection_id bigint NOT NULL REFERENCES collections (id) ON DELETE CASCADE,
+-- Le score « Pour vous » de chaque jeu en promo de la semaine pour un compte : celui de sa dernière collecte.
+CREATE TABLE account_scores (
+  account_id bigint NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  week_start date NOT NULL,
   appid int NOT NULL,
-  rank int NOT NULL,
-  for_you boolean NOT NULL,
-  top_rated boolean NOT NULL,
-  top_discount boolean NOT NULL,
-  PRIMARY KEY (collection_id, appid)
+  score real NOT NULL,
+  PRIMARY KEY (account_id, week_start, appid)
 );
 
 CREATE TABLE collection_failures (

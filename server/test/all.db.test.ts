@@ -13,7 +13,7 @@ beforeEach(async () => {
 const WEEK = "2026-11-30";
 const AT = "2026-11-30T10:00:00Z";
 const all = (url: string, cookies: Record<string, string> = {}) => testApp(db.pool).then(async ({ app }) => {
-  const response = await app.inject({ url: `/api/weeks/${WEEK}/all${url}`, cookies });
+  const response = await app.inject({ url: `/api/weeks/${WEEK}/games?category=all${url.replace(/^\?/, "&")}`, cookies });
   return { status: response.statusCode, body: response.json() };
 });
 const ids = (body: { games: { appid: number }[] }) => body.games.map((g) => g.appid);
@@ -48,7 +48,6 @@ test("un jeu rendu garde la forme d'un jeu de l'application", async () => {
     appid: 1, name: "Jeu 1", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
     country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, endedAt: null, endsAt: null,
     collectedAt: "2026-11-30T10:00:00.000Z", storeUrl: "https://store.steampowered.com/app/1/",
-    forYou: false, topRated: false, topDiscount: false,
   });
 });
 
@@ -137,7 +136,7 @@ test("sans session : 401 not_signed_in", async () => {
 test("semaine inconnue : liste vide, total 0 ; date invalide : 400", async () => {
   const me = await seedUser(db.pool, "1");
   const { app } = await testApp(db.pool);
-  const get = async (day: string) => app.inject({ url: `/api/weeks/${day}/all`, cookies: me.cookies });
+  const get = async (day: string) => app.inject({ url: `/api/weeks/${day}/games?category=all`, cookies: me.cookies });
   const unknown = await get("2026-01-05");
   expect([unknown.statusCode, unknown.json()]).toEqual([200, { total: 0, games: [] }]);
   expect((await get("2026-01-06")).statusCode).toBe(400);

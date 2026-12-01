@@ -47,35 +47,33 @@ export interface Game {
   tags: string[];
   /** Apparu au dernier relevé du catalogue de la semaine, qui en avait déjà eu un. */
   isNew: boolean;
-  /** Catégories où le jeu est entré lors d'au moins une collecte de la semaine. */
-  forYou: boolean;
-  topRated: boolean;
-  topDiscount: boolean;
   endedAt: string | null;
   endsAt: string | null;
   collectedAt: string;
   storeUrl: string;
 }
 
+/** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
+export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all";
+/** « recommended » : l'ordre propre à la catégorie. */
+export type ListSort = "recommended" | "discount" | "price" | "reviews" | "name";
+
 export interface WeekResponse {
   weekStart: string;
-  /** Toujours vrai : conservé pour les versions de l'application qui le lisent encore. */
-  ranked: boolean;
-  /** La remise minimale du compte, appliquée à `games`. */
+  /** La remise minimale du compte, appliquée à toutes les listes. */
   minDiscount: number;
-  /** Jeux de la semaine masqués parce que leur dernier relevé est sous ce seuil. */
+  /** Jeux de la semaine (hors les siens) que la remise minimale garde. */
+  total: number;
+  /** Jeux de la semaine (hors les siens) que la remise minimale masque. */
   hidden: number;
-  games: Game[];
-  /** « À offrir » : jeux de la bibliothèque du compte en promo cette semaine, dès sa remise minimale. */
-  gifts: Game[];
   /** Faux : « Pour vous » suit les avis, faute de temps de jeu pour deviner les goûts. Vrai sans collection. */
   taste: boolean;
+  /** Les premiers jeux en cours de chaque catégorie, pour l'accueil. */
+  leads: Record<"forYou" | "topRated" | "discounts" | "news", Game[]>;
 }
 
-export type AllSort = "discount" | "price" | "reviews" | "name";
-
-/** Une page de « Tout » : le catalogue de la semaine, sans les jeux du compte. */
-export interface AllResponse {
+/** Une page d'une catégorie. */
+export interface ListResponse {
   /** Nombre de jeux correspondant à la recherche, toutes pages confondues. */
   total: number;
   games: Game[];

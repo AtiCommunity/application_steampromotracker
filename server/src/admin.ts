@@ -14,7 +14,7 @@ import { randomToken } from "./security/secrets.ts";
 
 const USAGE = `Usage : node src/admin.ts <commande>
   account:list   account:disable <id>   account:enable <id>
-  diagnose:foryou   (taille et recouvrement des listes « Pour vous », sans appel à Steam)
+  diagnose:foryou   (les 50 premiers jeux de « Pour vous » : taille et recouvrement entre comptes, sans appel à Steam)
   push:test <id du compte>   (notification de test à tous ses appareils)
   key:reset --confirm   (ENCRYPTION_KEY perdue : efface les clés personnelles)
   secrets      (lignes à ajouter à .env : ne les affichez pas, redirigez-les)`;
@@ -54,21 +54,23 @@ async function diagnoseForYou(pool: pg.Pool, log: (line: string) => void) {
     `SELECT a.id, coalesce(jsonb_array_length(l.games), 0)::int AS owned,
        coalesce((SELECT count(*) FROM jsonb_array_elements(l.games) g
                  WHERE (g->>'playtimeMinutes')::numeric > 0), 0)::int AS played,
-       c.id AS collection, c.taste
+       c.week_start, c.taste
      FROM accounts a
      LEFT JOIN libraries l ON l.account_id = a.id
-     LEFT JOIN LATERAL (SELECT id, taste FROM collections WHERE account_id = a.id ORDER BY collected_at DESC, id DESC LIMIT 1) c ON true
+     LEFT JOIN LATERAL (SELECT week_start, taste FROM collections WHERE account_id = a.id ORDER BY collected_at DESC, id DESC LIMIT 1) c ON true
      WHERE a.disabled_at IS NULL ORDER BY a.id`);
   const lists = new Map<number, Set<number>>();
   for (const r of rows) {
-    if (r.collection === null) {
+    if (r.week_start === null) {
       log(`compte ${r.id} : aucune liste`);
       continue;
     }
-    const games = await pool.query("SELECT appid FROM collection_games WHERE collection_id = $1 AND for_you", [r.collection]);
+    const games = await pool.query(
+      "SELECT appid FROM account_scores WHERE account_id = $1 AND week_start = $2 ORDER BY score DESC, appid LIMIT 50",
+      [r.id, r.week_start]);
     const set = new Set<number>(games.rows.map((g) => Number(g.appid)));
     lists.set(r.id, set);
-    log(`compte ${r.id} : ${r.owned} jeux possédés, ${r.played} avec du temps de jeu, « Pour vous » : ${set.size} jeux, goûts : ${r.taste ? "oui" : "non"}`);
+    log(`compte ${r.id} : ${r.owned} jeux possédés, ${r.played} avec du temps de jeu, « Pour vous » (les 50 premiers) : ${set.size} jeux, goûts : ${r.taste ? "oui" : "non"}`);
   }
   const ids = [...lists.keys()];
   for (const [i, a] of ids.entries()) {

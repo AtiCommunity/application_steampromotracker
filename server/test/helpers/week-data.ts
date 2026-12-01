@@ -1,6 +1,7 @@
 /** Données de catalogue, de comptes et de bibliothèques pour les essais de lecture des semaines. */
 import type pg from "pg";
 import { createSession, SESSION_COOKIE } from "../../src/security/sessions.ts";
+import { quality } from "../../src/selection/ranking-rules.ts";
 import { plain } from "../../src/selection/search-text.ts";
 
 export async function seedUser(pool: pg.Pool, steamid: string, country = "FR") {
@@ -23,9 +24,9 @@ export async function seedCatalogRun(pool: pg.Pool, week: string, at: string, ap
   for (const appid of appids) {
     const game: SeedGame = { name: `Jeu ${appid}`, discount, finalCents: 400, reviewPercent: 90, reviewCount: 12, ...each(appid) };
     await pool.query(
-      `INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, image_url, is_game, read_at)
-       VALUES ($1, '{}', $2, $3, NULL, true, $4) ON CONFLICT DO NOTHING`,
-      [appid, game.reviewPercent, game.reviewCount, at]);
+      `INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, quality, image_url, is_game, read_at)
+       VALUES ($1, '{}', $2, $3, $5, NULL, true, $4) ON CONFLICT DO NOTHING`,
+      [appid, game.reviewPercent, game.reviewCount, at, quality(game.reviewPercent, game.reviewCount)]);
     await pool.query(
       `INSERT INTO catalog_games (country, week_start, appid, name, search_name, discount_pct, best_discount_pct,
          final_cents, original_cents, formatted_price, ends_at, first_run_id, last_run_id, first_seen_at)

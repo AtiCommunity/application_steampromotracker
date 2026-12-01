@@ -9,6 +9,3 @@ export type { Country };
  * d'affichage, pas un critère de collecte.
  */
 export const COLLECT_MIN_DISCOUNT = 1;
-
-/** Les sélections (« Pour vous », « Mieux notés », « Grosses remises ») restent réservées aux vraies remises. */
-export const SELECTION_MIN_DISCOUNT = 50;
