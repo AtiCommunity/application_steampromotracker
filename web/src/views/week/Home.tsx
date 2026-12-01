@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
@@ -13,6 +13,15 @@ const SECTIONS: { category: Category; title: MessageKey; count: number }[] = [
   { category: "discounts", title: "category.discounts.title", count: 5 },
   { category: "news", title: "category.news", count: 10 },
 ];
+
+/**
+ * La liste ouverte commence en haut. Après le changement d'adresse : avant lui, le navigateur
+ * retiendrait le haut de page pour l'accueil, et le retour ne rendrait plus la position quittée.
+ */
+function startAtTop(event: MouseEvent) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  queueMicrotask(() => { document.documentElement.scrollTop = 0; });
+}
 
 /** L'accueil de la semaine : un aperçu de chaque catégorie, sans les promos terminées. */
 export function Home({ week, weekStart, locale, t, selected, onOpen }: {
@@ -57,7 +66,9 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
           <section key={category} className={`home-section home-section-${category}`} aria-labelledby={heading}>
             <header>
               <h2 id={heading}>{t(title)}</h2>
-              <Link to={to(category)} aria-label={t("home.seeAllOf", { category: t(title) })}>{t("home.seeAll")}</Link>
+              <Link to={to(category)} aria-label={t("home.seeAllOf", { category: t(title) })} onClick={startAtTop}>
+                {t("home.seeAll")}
+              </Link>
             </header>
             {(category === "topRated" || category === "discounts") && rankedFromKept(week) &&
               <p className="muted">{t("category.fromKept")}</p>}

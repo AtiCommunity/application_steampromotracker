@@ -82,11 +82,9 @@ div.notice > :last-child { margin-bottom: 0; }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; color: var(--texte-doux); }
 .check input { width: 1.125rem; height: 1.125rem; min-height: 0; accent-color: var(--accent); }
 
-.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.875rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
-.grid > li { display: flex; min-width: 0; }
 .tile { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-radius: 3px; overflow: hidden; color: inherit; text-decoration: none; }
 .tile:hover, .tile[aria-current="true"] { background: var(--surface-haute); }
-.tile[aria-current="true"] { outline: 2px solid var(--accent); }
+.tile[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
 .art { display: block; width: 100%; height: auto; aspect-ratio: 460 / 215; object-fit: cover; }
 .art-missing { display: flex; align-items: center; justify-content: center; padding: 0.75rem; text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--texte-doux); background: var(--surface-haute); overflow: hidden; }
 .tile-body { padding: 0.625rem 0.75rem 0.5rem; }
@@ -143,3 +141,74 @@ div.notice > :last-child { margin-bottom: 0; }
   color: var(--texte-doux); text-decoration: none; border-bottom: 3px solid transparent; }
 .tabs a[aria-current="page"] { color: var(--texte); border-bottom-color: var(--accent); }
 .tabs a:focus-visible { outline-offset: -3px; }
+
+/* Listes en lignes. Quand la place manque, le prix passe sous le nom. */
+.rows, .home-lead, .home-cards { list-style: none; margin: 0; padding: 0; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; align-content: start; }
+.rows > li, .home-lead > li, .home-cards > li { display: flex; min-width: 0; }
+.tile-row .price { position: relative; }
+.tile-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.5rem 0.625rem; }
+.tile-row .art { flex: none; width: 4.5rem; }
+.tile-row .art-missing { padding: 0.125rem; font-size: 0.625rem; line-height: 1.2; }
+.row-position { flex: none; width: 1.5rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--texte-doux); }
+.row-body { flex: 1 1 8rem; min-width: 0; }
+.row-body h3 { overflow-wrap: anywhere; }
+.tile-row .price { flex: none; align-self: center; margin: 0 0 0 auto; }
+.tile-row-discount .price strong { justify-content: center; min-width: 5.5rem; font-size: 1.5rem; }
+@media (min-width: 700px) {
+  .tile-row .art { width: 7.5rem; }
+  .tile-row-rating .row-body .tile-meta > span:first-child { color: var(--accent); font-weight: 700; }
+}
+
+/* Accueil. Téléphone d'abord : tout l'un sous l'autre, les nouveautés défilent dans leur rangée. */
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+.home-section > header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.375rem; }
+.home-section h2 { margin: 0; }
+.home-section > header a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; font-weight: 700; text-decoration: none; }
+.home-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
+.feature h3 { font-size: 1.25rem; font-weight: 800; }
+/* « relative » : les textes pour lecteurs d'écran (en absolu) restent dans la rangée et n'élargissent pas la page. */
+.home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem; margin: -0.25rem; }
+.home-cards > li { flex: 0 0 14.5rem; }
+@media (max-width: 699.98px) {
+  .home-section-topRated li:nth-child(n + 4), .home-section-discounts li:nth-child(n + 4) { display: none; }
+  .home .row-count { display: none; }
+}
+@media (min-width: 700px) {
+  .home-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
+  .home-cards > li:nth-child(n + 5) { display: none; }
+}
+@media (min-width: 900px) {
+  /* Le premier jeu en grand, les cinq suivants à côté. */
+  .home-lead { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.375rem 0.75rem; }
+  .home-lead > li { grid-column: 2; }
+  .home-lead > li.feature { grid-column: 1; grid-row: 1 / span 5; }
+  /* Lignes voisines, comme sur la maquette : le nom sur une ligne, le prix réduit et empilé.
+     La colonne garde ainsi la hauteur du grand jeu. Le prix d'origine reste lu à voix haute. */
+  .home-lead .tile-row { flex-wrap: nowrap; }
+  .home-lead .tile-row .art { width: 5.5rem; }
+  .home-lead .row-body { flex-basis: 0; }
+  .home-lead .row-body h3, .home-lead .row-body .tile-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .home-lead .row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .home-lead .row-body .badge { flex: none; }
+  .home-lead .tile-row .price { flex-direction: column-reverse; align-items: flex-end; background: transparent; }
+  .home-lead .tile-row .price strong { padding: 0 0.25rem; font-size: 0.875rem; }
+  .home-lead .tile-row .price-values { min-width: 0; padding: 0; }
+  .home-lead .tile-row .price s { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 1100px) {
+  .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1.25rem; }
+  .home-section-forYou, .home-section-news { grid-column: 1 / -1; }
+  .home-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Colonne voisine étroite : sans les vignettes, le prix reste à côté du nom et la colonne
+   garde à peu près la hauteur du grand jeu. */
+@media (min-width: 900px) and (max-width: 1279.98px) {
+  .home-lead .tile-row .art { display: none; }
+}
+
+/* Onglet sur grand écran : la liste et, à droite, l'aperçu du jeu qui reste en vue. */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
+.preview { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
+.preview .sheet-body .price { width: fit-content; margin: 1rem 0; }

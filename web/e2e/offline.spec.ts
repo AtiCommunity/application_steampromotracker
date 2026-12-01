@@ -11,7 +11,7 @@ async function visitThenCut(page: Page, context: BrowserContext) {
   const server = await startFakeServer(0);
   await signedIn(context, server.url);
   await page.goto(server.url);
-  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
@@ -27,13 +27,23 @@ test("après une visite, la semaine s'ouvre sans serveur, avec « Hors connexion
   await page.reload();
   await expect(page.getByText(/Hors connexion/).first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+});
+
+test("hors connexion, un onglet de catégorie s'ouvre avec les données gardées", async ({ page, context }) => {
+  await visitThenCut(page, context);
+  await page.reload();
+  await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Pour vous" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await page.reload();
+  await expect(page).toHaveURL(/categorie=pour-vous/);
   await expect(page.getByRole("listitem")).toHaveCount(8);
 });
 
 test("se déconnecter sans serveur efface tout de l'appareil, même après rechargement", async ({ page, context }) => {
   await visitThenCut(page, context);
   await page.reload();
-  await page.getByRole("navigation").getByRole("link", { name: "Paramètres" }).click();
+  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Paramètres" }).click();
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
   await page.goto(new URL("/", page.url()).href);

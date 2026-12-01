@@ -45,7 +45,7 @@ test("sans les notifications : une explication, et le reste fonctionne", async (
   await page.goto("/parametres");
   await expect(page.getByText(/Ce navigateur ne propose pas les notifications web/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Activer les notifications" })).toHaveCount(0);
-  await page.getByRole("navigation").getByRole("link", { name: "Semaine" }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Semaine" }).click();
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
   expect(problems).toEqual([]);
 });

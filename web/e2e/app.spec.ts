@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { localImages, noSideScroll, signedIn, SIZES, watchProblems } from "./helpers.ts";
 
+const MAIN = { name: /^(Navigation principale|Main navigation)$/ };
+
 test.beforeEach(({ context }) => localImages(context));
 
 for (const size of SIZES) {
@@ -16,10 +18,10 @@ for (const size of SIZES) {
       await page.getByRole("button", { name: "Créer mon compte" }).click();
 
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
-      await expect(page.getByRole("listitem")).toHaveCount(8);
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
       await noSideScroll(page);
 
-      const nav = (await page.getByRole("navigation").boundingBox())!;
+      const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
       if (size.width < 700) {
         expect(nav.y + nav.height).toBeGreaterThanOrEqual(size.height - 1);
         expect(nav.width).toBeGreaterThanOrEqual(size.width - 1);
@@ -38,10 +40,10 @@ for (const size of SIZES) {
       await expect(sheet).toHaveCount(0);
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
 
-      await page.getByRole("navigation").getByRole("link", { name: "Historique" }).click();
+      await page.getByRole("navigation", MAIN).getByRole("link", { name: "Historique" }).click();
       await expect(page.getByRole("link", { name: /Semaine du 23 novembre 2026/ })).toBeVisible();
       await noSideScroll(page);
-      await page.getByRole("navigation").getByRole("link", { name: "Paramètres" }).click();
+      await page.getByRole("navigation", MAIN).getByRole("link", { name: "Paramètres" }).click();
       await expect(page.getByRole("heading", { level: 2, name: "Compte Steam" })).toBeVisible();
       await noSideScroll(page);
       await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -49,10 +51,106 @@ for (const size of SIZES) {
       expect(problems).toEqual([]);
     });
 
+    test("accueil : chaque section montre ce que la largeur permet", async ({ page, context, baseURL }) => {
+      const problems = await watchProblems(page);
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      const section = (name: string) => page.getByRole("region", { name });
+      await expect(section("Nouveautés")).toBeVisible();
+      const visible = (name: string) => section(name).getByRole("listitem").filter({ visible: true });
+      await expect(visible("Pour vous")).toHaveCount(6);
+      await expect(visible("Mieux notés")).toHaveCount(size.width < 700 ? 3 : 5);
+      await expect(visible("Grosses remises")).toHaveCount(size.width < 700 ? 3 : 5);
+      await expect(section("Mieux notés").locator(".row-count").first())
+        .toBeVisible({ visible: size.width >= 700 });
+      const cards = section("Nouveautés").locator(".home-cards");
+      if (size.width < 700) {
+        // Les cartes défilent dans leur rangée, pas la page.
+        expect(await cards.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+      } else {
+        await expect(visible("Nouveautés")).toHaveCount(size.width >= 1100 ? 4 : 5);
+        expect(await cards.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+      }
+      // Le grand jeu de « Pour vous » est à côté des autres sur PC, au-dessus sur téléphone.
+      const feature = (await section("Pour vous").locator("li.feature").boundingBox())!;
+      const next = (await section("Pour vous").locator("a.tile-row").first().boundingBox())!;
+      if (size.width >= 900) expect(next.x).toBeGreaterThanOrEqual(feature.x + feature.width);
+      else expect(next.y).toBeGreaterThanOrEqual(feature.y + feature.height);
+      await noSideScroll(page);
+      expect(problems).toEqual([]);
+    });
+
+    test("onglets : liste, aperçu ou fiche selon la largeur", async ({ page, context, baseURL }) => {
+      const problems = await watchProblems(page);
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      const tabs = page.getByRole("navigation", { name: "Catégories" });
+      await tabs.getByRole("link", { name: "Mieux notés" }).click();
+      await expect(page).toHaveURL(/categorie=mieux-notes/);
+      await expect(page.getByRole("listitem")).toHaveCount(7);
+      await noSideScroll(page);
+      const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
+      const row = page.locator("a.tile-row").nth(1);
+      const name = (await row.getByRole("heading").textContent())!;
+      // Chaque ligne tient dans la fenêtre, avec son prix.
+      const box = (await row.boundingBox())!;
+      const price = (await row.locator(".price").boundingBox())!;
+      expect(price.x + price.width).toBeLessThanOrEqual(box.x + box.width + 1);
+      await row.click();
+      if (size.width >= 1100) {
+        await expect(preview.getByRole("heading", { name })).toBeVisible();
+        await expect(page.locator(".sheet")).toHaveCount(0);
+        const list = (await page.locator("ul.rows").boundingBox())!;
+        const side = (await preview.boundingBox())!;
+        expect(side.x).toBeGreaterThanOrEqual(list.x + list.width);
+        expect(side.x + side.width).toBeLessThanOrEqual(size.width);
+      } else {
+        await expect(preview).toHaveCount(0);
+        await expect(page.locator(".sheet").getByRole("heading", { name })).toBeVisible();
+        await page.goBack();
+        await expect(page.locator(".sheet")).toHaveCount(0);
+        await expect(page).toHaveURL(/categorie=mieux-notes$/);
+        await expect(row).toBeFocused();
+      }
+      await noSideScroll(page);
+      await page.goBack();
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      expect(problems).toEqual([]);
+    });
+
+    test("au clavier : un onglet, puis un jeu de sa liste", async ({ page, context, baseURL, browserName }) => {
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      const key = browserName === "webkit" ? "Alt+Tab" : "Tab";
+      const reach = async (target: ReturnType<typeof page.locator>) => {
+        for (let i = 0; i < 40 && !(await target.evaluate((e) => e === document.activeElement)); i++) {
+          await page.keyboard.press(key);
+        }
+        await expect(target).toBeFocused();
+      };
+      const discounts = page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Remises" });
+      await reach(discounts);
+      await page.keyboard.press("Enter");
+      await expect(discounts).toHaveAttribute("aria-current", "page");
+      const row = page.locator("a.tile-row").nth(1);
+      await reach(row);
+      await page.keyboard.press("Enter");
+      if (size.width >= 1100) {
+        await expect(row).toHaveAttribute("aria-current", "true");
+        await expect(row).toBeFocused();
+      } else {
+        await expect(page.locator(".sheet")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".sheet")).toHaveCount(0);
+        await expect(row).toBeFocused();
+      }
+    });
+
     test("au clavier : atteindre un jeu, ouvrir sa fiche, la fermer", async ({ page, context, baseURL, browserName }) => {
       await signedIn(context, baseURL!);
       await page.goto("/");
-      await expect(page.getByRole("listitem")).toHaveCount(8);
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
       const tile = page.locator("a.tile").first();
       // Safari ne parcourt les liens qu'avec la touche Option.
       const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
@@ -79,7 +177,7 @@ test("la police vient du site et elle est bien chargée", async ({ page, context
   page.on("request", (request) => { if (request.resourceType() === "font") fonts.push(new URL(request.url()).origin); });
   await signedIn(context, baseURL!);
   await page.goto("/");
-  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
     return [...document.fonts].filter((f) => f.status === "loaded" && f.family.includes("Figtree")).length;
@@ -93,7 +191,48 @@ test("en anglais, les prix et les dates suivent la langue", async ({ page, conte
   await page.goto("/parametres");
   await page.getByRole("combobox", { name: "Langue" }).selectOption("en");
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
-  await page.getByRole("navigation").getByRole("link", { name: "Week" }).click();
+  await page.getByRole("navigation", MAIN).getByRole("link", { name: "Week" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /November 30, 2026/ })).toBeVisible();
   await expect(page.locator("a.tile").first()).toContainText("€19.96");
+});
+
+for (const width of [900, 1100, 1279, 1280, 1440]) {
+  test(`${width} px : le grand jeu de « Pour vous » n'a pas de vide entre son nom et son prix`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    const feature = page.locator("li.feature");
+    await expect(feature).toBeVisible();
+    const body = (await feature.locator(".tile-body").boundingBox())!;
+    const price = (await feature.locator(".price").boundingBox())!;
+    expect(price.y - (body.y + body.height)).toBeLessThanOrEqual(48);
+    // Le visuel garde le format des images de Steam : pas de recadrage.
+    const art = (await feature.locator(".art").boundingBox())!;
+    expect(art.width / art.height).toBeCloseTo(460 / 215, 1);
+  });
+}
+
+test("sur téléphone, l'onglet ouvert est toujours visible dans sa rangée", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signedIn(context, baseURL!);
+  const tabs = page.getByRole("navigation", { name: "Catégories" });
+  const shown = async (name: string) => {
+    const link = tabs.getByRole("link", { name });
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(link).toBeInViewport({ ratio: 0.99 });  // aux arrondis de pixels près
+  };
+  await page.goto("/?categorie=nouveautes");
+  await shown("Nouveautés");
+  await noSideScroll(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Tout voir : Grosses remises" }).click();
+  await shown("Remises");
+  // « Tout voir », touché plus bas dans l'accueil, ouvre la liste à son début.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // Le retour rend la position quittée sur l'accueil.
+  await page.goBack();
+  await expect(page.getByRole("region", { name: "Grosses remises" })).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await tabs.getByRole("link", { name: "Accueil" }).scrollIntoViewIfNeeded();
+  await shown("Accueil");
 });
