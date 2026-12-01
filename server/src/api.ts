@@ -57,6 +57,8 @@ export interface Game {
 export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all";
 /** « recommended » : l'ordre propre à la catégorie. */
 export type ListSort = "recommended" | "discount" | "price" | "reviews" | "name";
+/** Sens d'un tri choisi ; sans sens, chaque tri a le sien (remise et avis : décroissant, prix et nom : croissant). */
+export type ListDirection = "asc" | "desc";
 
 export interface WeekResponse {
   weekStart: string;

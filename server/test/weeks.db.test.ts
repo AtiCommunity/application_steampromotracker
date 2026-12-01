@@ -137,7 +137,7 @@ test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-
   });
 
 test.each([
-  "&category=autre", "&sort=prix", "&offset=-1", "&offset=1.5", "&offset=abc", "&offset=99999999",
+  "&category=autre", "&sort=prix", "&sort=name&dir=up", "&sort=name&dir=", "&offset=-1", "&offset=1.5", "&offset=abc", "&offset=99999999",
   `&search=${"a".repeat(101)}`, "&search=a%00b",
 ])("liste : requête refusée %s", async (query) => {
   const me = await user("1");
@@ -181,6 +181,11 @@ test("tris : remise, prix, avis, nom, chacun total", async () => {
   expect(await sorted("price")).toEqual([2, 3, 1]);
   expect(await sorted("reviews")).toEqual([2, 1, 3]);
   expect(await sorted("name")).toEqual([2, 1, 3]);
+  // Le sens se choisit ; les jeux sans avis restent en dernier dans les deux sens.
+  expect(await sorted("discount&dir=asc")).toEqual([2, 1, 3]);
+  expect(await sorted("price&dir=desc")).toEqual([1, 3, 2]);
+  expect(await sorted("name&dir=desc")).toEqual([3, 1, 2]);
+  expect(await sorted("reviews&dir=asc")).toEqual([1, 2, 3]);
 });
 
 test("« Mieux notés » : seuls les jeux bien notés, du mieux noté au moins bien noté", async () => {

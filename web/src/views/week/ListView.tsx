@@ -1,8 +1,8 @@
-import type { Game, ListCategory, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
+import type { Game, ListCategory, ListDirection, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { DiscountFilter, type Discount } from "../../components/DiscountFilter.tsx";
 import { GameDetails } from "../../components/GameDetails.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
-import { DEFAULT_LIST_QUERY, type ListQuery, type ListState } from "../../data/useList.ts";
+import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, type ListQuery, type ListState } from "../../data/useList.ts";
 import { formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
 
@@ -44,8 +44,19 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
           disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
         <label className="toolbar-sort">
           <span>{t("filters.sort")}</span>
-          <select value={shown.sort} disabled={frozen} onChange={(e) => onQuery({ ...query, sort: e.target.value as ListSort })}>
+          <select value={shown.sort} disabled={frozen} onChange={(e) => {
+            const sort = e.target.value as ListSort;
+            onQuery({ ...query, sort, direction: NATURAL_DIRECTION[sort] });
+          }}>
             {SORTS.map((sort) => <option key={sort} value={sort}>{t(`filters.sort.${sort}`)}</option>)}
+          </select>
+        </label>
+        <label className="toolbar-sort">
+          <span>{t("filters.direction")}</span>
+          <select value={shown.direction} disabled={frozen || shown.sort === "recommended"}
+            onChange={(e) => onQuery({ ...query, direction: e.target.value as ListDirection })}>
+            <option value="asc">{t("filters.direction.asc")}</option>
+            <option value="desc">{t("filters.direction.desc")}</option>
           </select>
         </label>
         <DiscountFilter discount={discount} t={t} />

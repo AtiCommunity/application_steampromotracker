@@ -12,8 +12,8 @@ const SLUGS: Record<ListCategory, string> = {
   forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout",
 };
 const ADDRESS = "/api/weeks/2026-11-30/games";
-const url = (offset = 0, { category = "all", search = "", sort = "recommended" } = {}) =>
-  `GET ${ADDRESS}?${new URLSearchParams({ category, search, sort, offset: String(offset) })}`;
+const url = (offset = 0, { category = "all", search = "", sort = "recommended", dir = "" } = {}) =>
+  `GET ${ADDRESS}?${new URLSearchParams({ category, search, sort, ...(dir ? { dir } : {}), offset: String(offset) })}`;
 const games = (from: number, count: number, over: Partial<Game> = {}): Game[] =>
   Array.from({ length: count }, (_, i) => game({ appid: from + i, ...over }));
 const results = (from: number, count: number, total: number): ApiResult<ListResponse> => ok(page(games(from, count), total));
@@ -77,13 +77,13 @@ test("une ligne : nom, deux prix, remise ; en « Mieux notés », la place et le
 test("en « Mieux notés », plus de numéro dès qu'une recherche ou un tri change l'ordre", async () => {
   const context = appDeps(routes({
     [url(0, { category: "topRated" })]: ok(page(games(1, 3))),
-    [url(0, { category: "topRated", sort: "price" })]: ok(page(games(1, 3))),
+    [url(0, { category: "topRated", sort: "price", dir: "asc" })]: ok(page(games(1, 3))),
   }));
   const { user } = await show(context, "topRated");
   await screen.findByRole("heading", { name: "Jeu 1" });
   expect(document.querySelectorAll(".row-position")).toHaveLength(3);
   await user.selectOptions(sortBox(), "price");
-  await waitFor(() => expect(calls(context)).toContain(url(0, { category: "topRated", sort: "price" })));
+  await waitFor(() => expect(calls(context)).toContain(url(0, { category: "topRated", sort: "price", dir: "asc" })));
   await waitFor(() => expect(document.querySelectorAll(".row-position")).toHaveLength(0));
 });
 
@@ -114,8 +114,26 @@ test("recherche et tri repartent à zéro d'un onglet à l'autre", async () => {
   expect(sortBox().value).toBe("recommended");
 });
 
+test("le sens du tri se choisit ; chaque tri prend d'abord le sien", async () => {
+  const context = appDeps(routes({
+    [url(0, { sort: "price", dir: "asc" })]: results(300, 3, 3),
+    [url(0, { sort: "price", dir: "desc" })]: results(400, 3, 3),
+  }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  const direction = screen.getByRole("combobox", { name: "Sens" }) as HTMLSelectElement;
+  // L'ordre de la catégorie n'a pas de sens à choisir.
+  expect(direction.disabled).toBe(true);
+  await user.selectOptions(sortBox(), "price");
+  await waitFor(() => expect(names()).toEqual(["Jeu 300", "Jeu 301", "Jeu 302"]));
+  expect(direction.disabled).toBe(false);
+  expect(direction.value).toBe("asc");
+  await user.selectOptions(direction, "desc");
+  await waitFor(() => expect(names()).toEqual(["Jeu 400", "Jeu 401", "Jeu 402"]));
+});
+
 test("le tri se fait côté serveur et repart de la première page", async () => {
-  const context = appDeps(routes({ [url(0, { sort: "price" })]: results(300, 3, 3) }));
+  const context = appDeps(routes({ [url(0, { sort: "price", dir: "asc" })]: results(300, 3, 3) }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
   await user.selectOptions(sortBox(), "price");

@@ -1,6 +1,6 @@
 /** Une catégorie de la semaine : lue page par page sur le serveur, et gardée sur l'appareil pour la lecture hors connexion. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Game, ListCategory, ListResponse, ListSort } from "../../../server/src/api.ts";
+import type { Game, ListCategory, ListDirection, ListResponse, ListSort } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import { sameOwner } from "../device/store.ts";
 import type { ViewProps } from "../views/types.ts";
@@ -10,9 +10,16 @@ export const SEARCH_DELAY_MS = 300;
 export interface ListQuery {
   search: string;
   sort: ListSort;
+  /** Sans effet pour l'ordre de la catégorie. */
+  direction: ListDirection;
 }
 
-export const DEFAULT_LIST_QUERY: ListQuery = { search: "", sort: "recommended" };
+/** Le sens que chaque tri prend d'abord : la plus forte remise, le mieux noté, le prix et le nom les plus bas. */
+export const NATURAL_DIRECTION: Record<ListSort, ListDirection> = {
+  recommended: "desc", discount: "desc", price: "asc", reviews: "desc", name: "asc",
+};
+
+export const DEFAULT_LIST_QUERY: ListQuery = { search: "", sort: "recommended", direction: "desc" };
 const isDefault = (query: ListQuery) => query.search === "" && query.sort === DEFAULT_LIST_QUERY.sort;
 
 export interface ListState {
@@ -60,14 +67,16 @@ export function useList(
 
   const fetchPage = useCallback(async (offset: number, mine: number) => {
     const unchanged = sameOwner(deps.store);
-    const params = new URLSearchParams({ category: category!, search, sort: query.sort, offset: String(offset) });
+    const params = new URLSearchParams({ category: category!, search, sort: query.sort });
+    if (query.sort !== "recommended") params.set("dir", query.direction);
+    params.set("offset", String(offset));
     const result = await deps.api<ListResponse>("GET", `/api/weeks/${weekStart}/games?${params}`);
     // Une réponse arrivée après un changement de recherche, de tri, de remise, de catégorie ou de semaine est ignorée.
     if (mine !== turn.current || !unchanged()) return;
     if (result.ok) {
       const all = offset === 0 ? result.data.games : [...games.current, ...result.data.games];
       setState({ games: all, total: result.data.total, error: null, loading: false, savedAt: null });
-      if (isDefault({ search, sort: query.sort })) {
+      if (isDefault({ search, sort: query.sort, direction: query.direction })) {
         deps.store.saveList(weekStart!, category!, {
           minDiscount: appliedDiscount, games: all, total: result.data.total }, deps.now().toISOString());
       }
@@ -77,7 +86,7 @@ export function useList(
       if (kept) setState({ games: kept.data.games, total: kept.data.total, error: null, loading: false, savedAt: kept.savedAt });
       else setState((previous) => ({ ...previous, error: result.error, loading: false }));
     }
-  }, [deps, weekStart, category, search, query.sort, appliedDiscount, onExpired, keptCopy]);
+  }, [deps, weekStart, category, search, query.sort, query.direction, appliedDiscount, onExpired, keptCopy]);
 
   // Tout changement de ce qui est demandé repart de la première page.
   useEffect(() => {
@@ -92,7 +101,7 @@ export function useList(
     setState({ ...EMPTY, loading: true });
     void fetchPage(0, mine);
     return () => { turn.current++; };
-  }, [weekStart, category, search, query.sort, appliedDiscount, offline, retry, fetchPage, keptCopy]);
+  }, [weekStart, category, search, query.sort, query.direction, appliedDiscount, offline, retry, fetchPage, keptCopy]);
 
   const more = useCallback(() => {
     if (state.loading || state.total === null || state.games.length >= state.total) return;

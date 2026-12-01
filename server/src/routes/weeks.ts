@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from "../security/sessions.ts";
 import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking-rules.ts";
 import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
-import type { Game, ListCategory, ListSort, WeekResponse } from "../api.ts";
+import type { Game, ListCategory, ListDirection, ListSort, WeekResponse } from "../api.ts";
 
 function isMonday(day: string): boolean {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
@@ -64,12 +64,15 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
 };
 
 /** Tris au choix : chacun est total, le nom puis l'identifiant départagent. */
-const ORDERS: Record<Exclude<ListSort, "recommended">, string> = {
-  discount: "cg.discount_pct DESC, cg.search_name, cg.appid",
-  price: "cg.final_cents, cg.search_name, cg.appid",
-  reviews: "i.review_percent DESC NULLS LAST, i.review_count DESC, cg.search_name, cg.appid",
-  name: "cg.search_name, cg.appid",
+const ORDERS: Record<Exclude<ListSort, "recommended">, (direction: ListDirection) => string> = {
+  discount: (d) => `cg.discount_pct ${d}, cg.search_name, cg.appid`,
+  price: (d) => `cg.final_cents ${d}, cg.search_name, cg.appid`,
+  // Sans avis : toujours en dernier.
+  reviews: (d) => `i.review_percent ${d} NULLS LAST, i.review_count ${d}, cg.search_name, cg.appid`,
+  name: (d) => `cg.search_name ${d}, cg.appid`,
 };
+const NATURAL: Record<Exclude<ListSort, "recommended">, ListDirection> = { discount: "desc", price: "asc", reviews: "desc", name: "asc" };
+const DIRECTIONS: readonly ListDirection[] = ["asc", "desc"];
 
 const likeEscaped = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
@@ -128,12 +131,12 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
 
   /** Une page d'une catégorie : le catalogue de la semaine au pays du compte, filtré et classé par le serveur. */
   async function listGames(id: number, day: string, minDiscount: number, category: ListCategory, options: {
-    search?: string; sort?: ListSort; offset?: number; limit?: number; activeOnly?: boolean; withTotal?: boolean;
+    search?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number; activeOnly?: boolean; withTotal?: boolean;
   }): Promise<{ total: number | null; games: Game[] }> {
-    const { search = "", sort = "recommended", offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true } = options;
+    const { search = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true } = options;
     const rule = RULES[category];
     const pattern = `%${likeEscaped(plain(search.trim()))}%`;
-    const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort];
+    const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
     const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
        ${GAME_JOINS} ${rule.join ?? ""}
        WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
@@ -168,19 +171,20 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true, leads } satisfies WeekResponse;
     });
 
-  app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; sort?: unknown; offset?: unknown } }>(
+  app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; sort?: unknown; dir?: unknown; offset?: unknown } }>(
     "/api/weeks/:weekStart/games", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
-      const { category = "all", search = "", sort = "recommended", offset = "0" } = request.query;
+      const { category = "all", search = "", sort = "recommended", dir, offset = "0" } = request.query;
       if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH || search.includes("\u0000")
         || typeof category !== "string" || !CATEGORIES.includes(category as ListCategory)
         || typeof sort !== "string" || !SORTS.includes(sort as ListSort)
+        || (dir !== undefined && (typeof dir !== "string" || !DIRECTIONS.includes(dir as ListDirection)))
         || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET) {
         return reply.code(400).send({ error: "invalid_request" });
       }
       const id = request.account!.id;
       return listGames(id, day, await minDiscountOf(id), category as ListCategory,
-        { search, sort: sort as ListSort, offset: Number(offset) });
+        { search, sort: sort as ListSort, direction: dir as ListDirection | undefined, offset: Number(offset) });
     });
 }
