@@ -1,0 +1,36 @@
+import { expect, test } from "vitest";
+import type { ApiErrorCode, FailureReason } from "../../server/src/api.ts";
+import { en } from "../src/i18n/en.ts";
+import { fr, type MessageKey } from "../src/i18n/fr.ts";
+import { translator } from "../src/i18n/index.ts";
+
+const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+test("les deux dictionnaires ont les mêmes clés, sans texte vide, avec les mêmes paramètres", () => {
+  expect(Object.keys(en).sort()).toEqual(Object.keys(fr).sort());
+  for (const key of Object.keys(fr) as MessageKey[]) {
+    expect(fr[key].trim(), key).not.toBe("");
+    expect(en[key].trim(), key).not.toBe("");
+    expect(holes(en[key]), key).toEqual(holes(fr[key]));
+  }
+});
+
+const ERRORS: Record<ApiErrorCode | "offline" | "unreachable", true> = {
+  invalid_request: true, too_many_requests: true, internal: true, not_signed_in: true, bad_origin: true,
+  not_found: true, signup_expired: true, invalid_code: true, invalid_key_format: true,
+  unsupported_push_service: true, unknown_subscription: true, offline: true, unreachable: true,
+};
+const FAILURES: Record<FailureReason, true> = {
+  steam_unavailable: true, steam_key_rejected: true, steam_format: true, library_inaccessible: true, internal: true,
+};
+
+test("chaque code d'erreur et chaque raison d'échec a son message", () => {
+  for (const code of Object.keys(ERRORS)) expect(fr).toHaveProperty([`error.${code}`]);
+  for (const reason of Object.keys(FAILURES)) expect(fr).toHaveProperty([`failure.${reason}`]);
+});
+
+test("les paramètres sont remplacés ; un paramètre manquant reste visible", () => {
+  const t = translator("fr");
+  expect(t("week.title", { date: "30 novembre 2026" })).toBe("Semaine du 30 novembre 2026");
+  expect(t("week.title")).toBe("Semaine du {date}");
+});
