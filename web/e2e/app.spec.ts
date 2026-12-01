@@ -62,6 +62,11 @@ for (const size of SIZES) {
       await expect(tile).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page.locator(".sheet")).toBeVisible();
+      // Le bouton de fermeture ne colle pas au visuel du jeu.
+      await page.locator(".sheet").evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+      const close = (await page.locator(".sheet-close").boundingBox())!;
+      const art = (await page.locator(".sheet .art").boundingBox())!;
+      expect(art.y - (close.y + close.height)).toBeGreaterThanOrEqual(12);
       await page.keyboard.press("Escape");
       await expect(page.locator(".sheet")).toHaveCount(0);
       await expect(tile).toBeFocused();

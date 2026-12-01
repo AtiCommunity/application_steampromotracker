@@ -109,7 +109,7 @@ div.notice > :last-child { margin-bottom: 0; }
 
 /* Fiche d'un jeu : plein écran, puis panneau superposé, puis panneau à côté de la grille. */
 .sheet { position: fixed; z-index: 20; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); animation: sheet-in 160ms ease-out; padding-bottom: env(safe-area-inset-bottom); }
-.sheet-close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem 0.5rem 0 0; background: var(--surface); }
+.sheet-close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem 0.5rem 0.75rem 0; background: var(--surface); }
 .sheet .art { clear: both; }
 .sheet-body { padding: 0.75rem 1rem 1.5rem; }
 .sheet-body .price { width: fit-content; margin: 1rem 0; }
