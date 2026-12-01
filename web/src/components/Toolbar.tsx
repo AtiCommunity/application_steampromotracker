@@ -1,8 +1,8 @@
 import type { GameQuery } from "../data/view-games.ts";
 import type { Translate } from "../i18n/index.ts";
 
-export function Toolbar({ query, priceSort, t, onChange }: {
-  query: GameQuery; priceSort: boolean; t: Translate; onChange(query: GameQuery): void;
+export function Toolbar({ query, priceSort, showOnlyNew = true, t, onChange }: {
+  query: GameQuery; priceSort: boolean; showOnlyNew?: boolean; t: Translate; onChange(query: GameQuery): void;
 }) {
   const sorts = (["recommended", "discount", "price", "reviews"] as const).filter((s) => priceSort || s !== "price");
   return (
@@ -15,10 +15,12 @@ export function Toolbar({ query, priceSort, t, onChange }: {
           {sorts.map((sort) => <option key={sort} value={sort}>{t(`filters.sort.${sort}`)}</option>)}
         </select>
       </label>
-      <label className="check">
-        <input type="checkbox" checked={query.onlyNew} onChange={(e) => onChange({ ...query, onlyNew: e.target.checked })} />
-        {t("filters.onlyNew")}
-      </label>
+      {showOnlyNew && (
+        <label className="check">
+          <input type="checkbox" checked={query.onlyNew} onChange={(e) => onChange({ ...query, onlyNew: e.target.checked })} />
+          {t("filters.onlyNew")}
+        </label>
+      )}
       <label className="check">
         <input type="checkbox" checked={query.hideEnded} onChange={(e) => onChange({ ...query, hideEnded: e.target.checked })} />
         {t("filters.hideEnded")}

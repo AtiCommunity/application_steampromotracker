@@ -10,10 +10,13 @@ const LAST = "2026-12-01T04:00:00.000Z";
 const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
   "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()), ...over,
 });
+const TAB = "/?categorie=pour-vous";
+/** La liste détaillée, où se trouvent la recherche et les filtres. */
+const show = (context: ReturnType<typeof appDeps>, url = TAB) => renderApp(context, url);
 const names = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 
 test("la semaine la plus récente, avec pour chaque jeu son nom, sa remise et ses deux prix", async () => {
-  renderApp(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [
+  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [
     game({ appid: 10, isNew: true }), game({ appid: 20, endedAt: LAST, reviewPercent: null }),
   ])) })));
   expect(await screen.findByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeTruthy();
@@ -26,11 +29,11 @@ test("la semaine la plus récente, avec pour chaque jeu son nom, sa remise et se
   expect(within(first!).getByText("Nouveau")).toBeTruthy();
   expect(second!.textContent).toContain("Terminée");
   expect(second!.textContent).toContain("Aucun avis");
-  expect(within(first!).getByRole("link").getAttribute("href")).toBe("/?jeu=10");
+  expect(within(first!).getByRole("link").getAttribute("href")).toBe("/?categorie=pour-vous&jeu=10");
 });
 
 test("image absente ou en erreur : le nom la remplace", async () => {
-  renderApp(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [
+  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [
     game({ appid: 10 }), game({ appid: 20, imageUrl: null }),
   ])) })));
   await screen.findByRole("heading", { name: "Jeu 10" });
@@ -42,14 +45,14 @@ test("image absente ou en erreur : le nom la remplace", async () => {
 });
 
 test("collecte en échec : l'ancienne liste reste, avec la date de la dernière réussite", async () => {
-  renderApp(appDeps(routes({ "GET /api/weeks": ok(weeks({ lastFailure: { at: LAST, reason: "steam_unavailable" } })) })));
+  show(appDeps(routes({ "GET /api/weeks": ok(weeks({ lastFailure: { at: LAST, reason: "steam_unavailable" } })) })));
   expect(await screen.findByText(/Steam ne répondait pas/)).toBeTruthy();
   expect(screen.getByText(/dernière liste reçue le 1er décembre/)).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "Jeu 10" })).toBeTruthy();
 });
 
 test("bibliothèque inaccessible : explication et lien vers les paramètres", async () => {
-  renderApp(appDeps(routes({ "GET /api/weeks": ok(weeks({
+  show(appDeps(routes({ "GET /api/weeks": ok(weeks({
     weeks: [], lastSuccessAt: null, lastFailure: { at: LAST, reason: "library_inaccessible" },
   })) })));
   expect(await screen.findByText(/Détails des jeux/)).toBeTruthy();
@@ -57,7 +60,7 @@ test("bibliothèque inaccessible : explication et lien vers les paramètres", as
 });
 
 test("filtres sans résultat : message et remise à zéro", async () => {
-  const { user } = renderApp(appDeps(routes()));
+  const { user } = show(appDeps(routes()));
   await screen.findByRole("heading", { name: "Jeu 10" });
   await user.type(screen.getByRole("searchbox", { name: "Rechercher un jeu" }), "zzz");
   expect(screen.getByText("Aucun jeu ne correspond.")).toBeTruthy();
@@ -68,7 +71,7 @@ test("filtres sans résultat : message et remise à zéro", async () => {
 });
 
 test("semaine sans jeu : message", async () => {
-  renderApp(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [])) })));
+  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [])) })));
   expect(await screen.findByText("Aucun jeu cette semaine.")).toBeTruthy();
 });
 
@@ -78,11 +81,11 @@ test("deux devises dans la semaine : pas de tri par prix", async () => {
     "GET /api/weeks": ok(weeks({ weeks: [{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 2 }] })),
     "GET /api/weeks/2026-11-23": ok(mixed),
   }));
-  const { user } = renderApp(context);
+  const { user } = show(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
   const sort = () => screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
   await user.selectOptions(sort(), "price");
-  act(() => { history.pushState(null, "", "/semaines/2026-11-23"); window.dispatchEvent(new PopStateEvent("popstate")); });
+  act(() => { history.pushState(null, "", "/semaines/2026-11-23?categorie=pour-vous"); window.dispatchEvent(new PopStateEvent("popstate")); });
   await screen.findByRole("heading", { name: "Jeu 2" });
   expect([...sort().options].map((o) => o.value)).toEqual(["recommended", "discount", "reviews"]);
   expect(sort().value).toBe("recommended");
@@ -93,7 +96,7 @@ test("hors connexion : la liste de l'appareil, avec sa date", async () => {
   context.deps.store.saveProfile(profile());
   context.deps.store.saveWeeks(weeks(), LAST);
   context.deps.store.saveWeek(week(), LAST);
-  renderApp(context);
+  show(context);
   expect(await screen.findByRole("heading", { name: "Jeu 10" })).toBeTruthy();
   expect(screen.getByText(/Données enregistrées sur cet appareil le 1er décembre/)).toBeTruthy();
 });
@@ -102,13 +105,13 @@ test("semaine jamais chargée et pas de réseau : message", async () => {
   const context = appDeps({ "GET /api/me": offline, "GET /api/weeks": offline, "GET /api/weeks/2026-11-02": offline });
   context.deps.store.saveProfile(profile());
   context.deps.store.saveWeeks(weeks(), LAST);
-  renderApp(context, "/semaines/2026-11-02");
+  show(context, "/semaines/2026-11-02");
   expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
 });
 
 test("session expirée pendant l'usage : retour à la connexion, appareil vidé", async () => {
   const context = appDeps(routes({ "GET /api/weeks": expired }));
-  renderApp(context);
+  show(context);
   expect(await screen.findByText(/session est terminée/)).toBeTruthy();
   expect(context.deps.store.profile()).toBeNull();
 });
@@ -117,7 +120,7 @@ test("Actualiser recharge la liste et le profil", async () => {
   const context = appDeps(routes({
     "GET /api/me": [ok(profile()), ok(profile({ hasPersonalKey: true, personalKeyInvalid: true }))],
   }));
-  const { user } = renderApp(context);
+  const { user } = show(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
   await user.click(screen.getByRole("button", { name: "Actualiser" }));
   expect(await screen.findByText(/clé personnelle est refusée/)).toBeTruthy();
@@ -131,7 +134,7 @@ const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 test("première collecte : revérification toutes les 5 s, arrêtée à l'arrivée de la liste", async () => {
   vi.useFakeTimers();
   const context = appDeps(routes({ "GET /api/weeks": [NOTHING, NOTHING, ok(weeks())] }));
-  renderApp(context);
+  show(context);
   await advance(0);
   expect(screen.getByText(/Première collecte en cours/)).toBeTruthy();
   expect(asked(context.api)).toBe(1);
@@ -146,7 +149,7 @@ test("première collecte : revérification toutes les 5 s, arrêtée à l'arriv�
 test("première collecte : abandon après 3 minutes, le bouton reste ; aucune minuterie après le départ", async () => {
   vi.useFakeTimers();
   const context = appDeps(routes({ "GET /api/weeks": NOTHING }));
-  const { unmount } = renderApp(context);
+  const { unmount } = show(context);
   await advance(0);
   // Pas à pas : React ne rejoue ses effets qu'à la sortie de chaque `act`.
   for (let step = 0; step < 40; step++) await advance(5000);
@@ -165,7 +168,7 @@ test("au retour au premier plan, la liste est rechargée si elle a plus de 5 min
   const context = appDeps(routes());
   let now = new Date("2026-12-01T10:00:00Z");
   context.deps.now = () => now;
-  renderApp(context);
+  show(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
   const comeBack = () => act(() => { document.dispatchEvent(new Event("visibilitychange")); });
   now = new Date("2026-12-01T10:04:00Z");
@@ -198,7 +201,8 @@ test("cinq onglets, l'ouvert annoncé ; changer d'onglet change l'adresse sans r
 });
 
 test("sur une semaine passée, les onglets et les jeux gardent la semaine", async () => {
-  renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER), "GET /api/weeks/2026-11-23": ok(week("2026-11-23")) })),
+  renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER),
+    "GET /api/weeks/2026-11-23": ok(week("2026-11-23", [game({ appid: 10, topDiscount: true })])) })),
     "/semaines/2026-11-23?categorie=remises");
   await screen.findByRole("heading", { name: "Jeu 10" });
   expect(tab("Accueil").getAttribute("href")).toBe("/semaines/2026-11-23");

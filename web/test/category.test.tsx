@@ -1,0 +1,116 @@
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import type { Game } from "../../server/src/api.ts";
+import { appDeps, renderApp } from "./helpers/app.tsx";
+import { game, profile, week, weeks } from "./helpers/data.ts";
+import { ok } from "./helpers/fake-api.ts";
+
+afterEach(cleanup);
+
+const ENDED = "2026-12-01T04:00:00.000Z";
+const MIX: Game[] = [
+  game({ appid: 1, topRated: true, reviewPercent: 85, reviewCount: 900, isNew: true }),
+  game({ appid: 2, topRated: true, reviewPercent: 98, reviewCount: 12_500, topDiscount: true, discountPct: 60 }),
+  game({ appid: 3, forYou: false, topDiscount: true, discountPct: 90 }),
+  game({ appid: 4, topDiscount: true, discountPct: 95, endedAt: ENDED }),
+];
+
+async function show(url: string, games: Game[] = MIX, ranked = true) {
+  const context = appDeps({
+    "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", games, ranked)),
+  });
+  const view = renderApp(context, url);
+  await screen.findByRole("navigation", { name: "Catégories" });
+  // Les onglets précèdent la semaine : attendre la fin du chargement.
+  await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
+  return view;
+}
+const names = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+const tab = (name: string) => within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name });
+const search = () => screen.getByRole("searchbox", { name: "Rechercher un jeu" }) as HTMLInputElement;
+const KEPT = "Classé parmi les jeux enregistrés cette semaine-là.";
+
+test.each([
+  ["pour-vous", ["Jeu 1", "Jeu 2", "Jeu 4"]],
+  ["mieux-notes", ["Jeu 2", "Jeu 1"]],
+  ["remises", ["Jeu 3", "Jeu 2", "Jeu 4"]],
+  ["nouveautes", ["Jeu 1"]],
+])("l'onglet %s montre ses jeux dans l'ordre de la catégorie", async (slug, expected) => {
+  await show(`/?categorie=${slug}`);
+  expect(names()).toEqual(expected);
+  const sort = screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
+  expect(sort.options[sort.selectedIndex]!.textContent).toBe("Ordre de la catégorie");
+});
+
+test("une ligne : nom, état, deux prix, remise ; en « Mieux notés », la place et le nombre d'avis", async () => {
+  await show("/?categorie=mieux-notes");
+  const [first, second] = screen.getAllByRole("listitem");
+  expect(first!.querySelector(".row-position")!.textContent).toBe("1");
+  expect(second!.querySelector(".row-position")!.textContent).toBe("2");
+  expect(first!.textContent).toContain("98 % d'avis positifs");
+  expect(first!.querySelector(".row-count")!.textContent!.replace(/\s/g, " ")).toBe("12 500 avis");
+  expect(first!.textContent).toContain("-60 %");
+  expect(first!.textContent).toContain("4,99€");
+  expect(first!.querySelector("s")).toBeTruthy();
+  expect(within(second!).getByText("Nouveau")).toBeTruthy();
+});
+
+test("la recherche porte sur la catégorie ouverte ; elle repart à zéro d'un onglet à l'autre", async () => {
+  const { user } = await show("/?categorie=remises");
+  await user.type(search(), "jeu 1");
+  expect(screen.getByText("Aucun jeu ne correspond.")).toBeTruthy();
+  await user.click(tab("Pour vous"));
+  expect(search().value).toBe("");
+  expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 4"]);
+});
+
+test("ouvrir puis fermer une fiche garde la recherche", async () => {
+  const { user } = await show("/?categorie=remises");
+  await user.type(search(), "jeu 3");
+  await user.click(document.querySelector<HTMLElement>("a[data-appid='3']")!);
+  expect(location.search).toBe("?categorie=remises&jeu=3");
+  expect(search().value).toBe("jeu 3");
+});
+
+test("pas de « Nouveaux seulement » dans Nouveautés", async () => {
+  await show("/?categorie=nouveautes");
+  expect(screen.queryByRole("checkbox", { name: "Nouveaux seulement" })).toBeNull();
+  expect(screen.getByRole("checkbox", { name: "Masquer les terminées" })).toBeTruthy();
+});
+
+test.each([
+  ["nouveautes", "Aucune nouveauté cette semaine."],
+  ["mieux-notes", "Aucun jeu ne remplit les critères de cette catégorie cette semaine."],
+  ["remises", "Aucun jeu ne remplit les critères de cette catégorie cette semaine."],
+])("l'onglet vide %s dit pourquoi", async (slug, text) => {
+  await show(`/?categorie=${slug}`, [game({ appid: 1 })]);
+  expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.queryByRole("searchbox")).toBeNull();
+});
+
+test("semaine sans classement : la mention, dans les deux classements seulement", async () => {
+  const { user } = await show("/?categorie=mieux-notes", [game({ appid: 1 })], false);
+  expect(screen.getByText(KEPT)).toBeTruthy();
+  expect(names()).toEqual(["Jeu 1"]);
+  await user.click(tab("Remises"));
+  expect(screen.getByText(KEPT)).toBeTruthy();
+  await user.click(tab("Pour vous"));
+  expect(screen.queryByText(KEPT)).toBeNull();
+  await user.click(tab("Nouveautés"));
+  expect(screen.queryByText(KEPT)).toBeNull();
+});
+
+test("semaine classée : pas de mention", async () => {
+  await show("/?categorie=mieux-notes");
+  expect(screen.queryByText(KEPT)).toBeNull();
+});
+
+test("le clic donne le focus au lien avant d'ouvrir", async () => {
+  await show("/?categorie=pour-vous");
+  const link = document.querySelector<HTMLAnchorElement>("a[data-appid='2']")!;
+  // Safari ne donne pas le focus à un lien cliqué : un clic simple, sans les événements de souris.
+  act(() => { link.click(); });
+  expect(location.search).toBe("?categorie=pour-vous&jeu=2");
+  expect(document.activeElement === link || document.querySelector(".sheet")!.contains(document.activeElement)).toBe(true);
+});

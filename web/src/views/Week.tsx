@@ -3,28 +3,24 @@ import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { GameTile } from "../components/GameTile.tsx";
 import { Notices } from "../components/Notices.tsx";
-import { Toolbar } from "../components/Toolbar.tsx";
 import type { Category } from "../data/categories.ts";
 import { weekNotices } from "../data/notices.ts";
 import { useWeek } from "../data/useWeek.ts";
-import { canSortByPrice, DEFAULT_QUERY, viewGames, type GameQuery } from "../data/view-games.ts";
 import { formatDate, formatWeek } from "../format.ts";
 import { closeGame, go } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { ViewProps } from "./types.ts";
+import { CategoryView } from "./week/CategoryView.tsx";
 
 export function Week({ weekStart: requested, category, game, ...props }:
   ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
   const { profile, t } = props;
   const { weeks, weekStart, week, refresh } = useWeek(requested, props);
-  const [query, setQuery] = useState<GameQuery>(DEFAULT_QUERY);
   const [refreshing, setRefreshing] = useState(false);
 
   const data = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data : null;
-  const games = week?.kind === "fresh" || week?.kind === "saved" ? week.data.games : null;
-  const priceSort = canSortByPrice(games ?? []);
-  if (games && !priceSort && query.sort === "price") setQuery({ ...query, sort: "recommended" });
-  const shown = games ? viewGames(games, query) : [];
+  const shownWeek = week?.kind === "fresh" || week?.kind === "saved" ? week.data : null;
+  const games = shownWeek?.games ?? null;
   const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
   const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !games ? weeks.error : null;
 
@@ -37,6 +33,8 @@ export function Week({ weekStart: requested, category, game, ...props }:
     if (unknown) go({ name: "week", weekStart: requested, category, game: null }, { replace: true });
   }, [unknown, requested, category]);
   const close = useCallback(() => closeGame(), []);
+
+  const open = (appid: number) => go({ name: "week", weekStart: requested, category, game: appid });
 
   async function update() {
     setRefreshing(true);
@@ -59,25 +57,17 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
       {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
       {games?.length === 0 && <p>{t("week.empty")}</p>}
-      {games && games.length > 0 && (
-        <>
-          <Toolbar query={query} priceSort={priceSort} t={t} onChange={setQuery} />
-          {shown.length === 0 ? (
-            <>
-              <p>{t("filters.none")}</p>
-              <button type="button" className="button button-quiet" onClick={() => setQuery(DEFAULT_QUERY)}>
-                {t("filters.clear")}
-              </button>
-            </>
-          ) : (
-            <ul className="grid">
-              {shown.map((item) => (
-                <GameTile key={item.appid} game={item} locale={profile.locale} t={t} selected={item.appid === game}
-                  onOpen={(appid) => go({ name: "week", weekStart: requested, category, game: appid })} />
-              ))}
-            </ul>
-          )}
-        </>
+      {games && games.length > 0 && shownWeek && category !== null && (
+        <CategoryView key={category} week={shownWeek} category={category} locale={profile.locale} t={t}
+          selected={game} onOpen={open} />
+      )}
+      {games && games.length > 0 && category === null && (
+        <ul className="grid">
+          {games.map((item) => (
+            <GameTile key={item.appid} game={item} locale={profile.locale} t={t} selected={item.appid === game}
+              onOpen={open} />
+          ))}
+        </ul>
       )}
       </div>
       {selected && <GameSheet game={selected} locale={profile.locale} t={t} modal={modal} onClose={close} />}
