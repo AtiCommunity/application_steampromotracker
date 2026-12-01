@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
+import { GameDetails } from "../../components/GameDetails.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Toolbar } from "../../components/Toolbar.tsx";
 import { categoryGames, rankedFromKept, type Category } from "../../data/categories.ts";
@@ -11,8 +12,10 @@ const VARIANTS: Record<Category, RowVariant> = {
 };
 
 /** La liste détaillée d'une catégorie. Montée à neuf par catégorie : recherche et filtres repartent à zéro. */
-export function CategoryView({ week, category, locale, t, selected, onOpen }: {
+export function CategoryView({ week, category, locale, t, selected, preview, onOpen }: {
   week: WeekResponse; category: Category; locale: Locale; t: Translate; selected: number | null;
+  /** Grand écran : un aperçu reste à côté de la liste. */
+  preview: boolean;
   onOpen(appid: number): void;
 }) {
   const [query, setQuery] = useState<GameQuery>(DEFAULT_QUERY);
@@ -20,6 +23,9 @@ export function CategoryView({ week, category, locale, t, selected, onOpen }: {
   const priceSort = canSortByPrice(games);
   if (!priceSort && query.sort === "price") setQuery({ ...query, sort: "recommended" });
   const shown = viewGames(games, query);
+  // L'aperçu suit le jeu choisi tant qu'il est dans la liste affichée, sinon le premier.
+  const looked = preview ? shown.find((g) => g.appid === selected) ?? shown[0] : undefined;
+  const current = preview ? looked?.appid : selected;
   const ranking = category === "topRated" || category === "discounts";
   const note = ranking && rankedFromKept(week) && <p className="muted">{t("category.fromKept")}</p>;
 
@@ -38,13 +44,20 @@ export function CategoryView({ week, category, locale, t, selected, onOpen }: {
           </button>
         </>
       ) : (
-        <ul className="rows">
-          {shown.map((item, index) => (
-            <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
-              position={category === "topRated" ? index + 1 : undefined}
-              locale={locale} t={t} selected={item.appid === selected} onOpen={onOpen} />
-          ))}
-        </ul>
+        <div className={looked ? "split" : undefined}>
+          <ul className="rows">
+            {shown.map((item, index) => (
+              <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
+                position={category === "topRated" ? index + 1 : undefined}
+                locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
+            ))}
+          </ul>
+          {looked && (
+            <aside className="preview" aria-label={t("preview.label")}>
+              <GameDetails game={looked} locale={locale} t={t} headingId="preview-title" />
+            </aside>
+          )}
+        </div>
       )}
     </>
   );

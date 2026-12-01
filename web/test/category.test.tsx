@@ -1,11 +1,11 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Game } from "../../server/src/api.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, profile, week, weeks } from "./helpers/data.ts";
 import { ok } from "./helpers/fake-api.ts";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const ENDED = "2026-12-01T04:00:00.000Z";
 const MIX: Game[] = [
@@ -113,4 +113,72 @@ test("le clic donne le focus au lien avant d'ouvrir", async () => {
   act(() => { link.click(); });
   expect(location.search).toBe("?categorie=pour-vous&jeu=2");
   expect(document.activeElement === link || document.querySelector(".sheet")!.contains(document.activeElement)).toBe(true);
+});
+
+/** Simule la largeur de la fenêtre. */
+function width(pixels: number) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    media: query, matches: pixels >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity),
+    addEventListener() {}, removeEventListener() {},
+  }));
+}
+const preview = () => screen.queryByRole("complementary", { name: "Aperçu du jeu" });
+const previewed = () => within(preview()!).getByRole("heading", { level: 2 }).textContent;
+const link = (appid: number) => document.querySelector<HTMLAnchorElement>(`a[data-appid="${appid}"]`)!;
+
+test("grand écran : le premier jeu en aperçu sans toucher à l'adresse, puis le jeu choisi sans nouvelle entrée", async () => {
+  width(1440);
+  const { user } = await show("/?categorie=remises");
+  expect(previewed()).toBe("Jeu 3");
+  expect(link(3).getAttribute("aria-current")).toBe("true");
+  expect(location.search).toBe("?categorie=remises");
+  expect(within(preview()!).queryByRole("button", { name: "Fermer" })).toBeNull();
+  expect(within(preview()!).getByRole("link", { name: "Voir sur Steam" })).toBeTruthy();
+  const length = history.length;
+  await user.click(link(2));
+  expect(previewed()).toBe("Jeu 2");
+  expect(location.search).toBe("?categorie=remises&jeu=2");
+  expect(history.length).toBe(length);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.querySelector(".sheet")).toBeNull();
+});
+
+test("grand écran : un jeu masqué par la recherche laisse la place au premier affiché ; liste vide, pas d'aperçu", async () => {
+  width(1440);
+  const { user } = await show("/?categorie=remises&jeu=3");
+  await user.type(search(), "jeu 2");
+  expect(previewed()).toBe("Jeu 2");
+  await user.type(search(), "zzz");
+  expect(preview()).toBeNull();
+  expect(screen.getByText("Aucun jeu ne correspond.")).toBeTruthy();
+});
+
+test("grand écran : un jeu d'une autre catégorie dans l'adresse n'est pas mis en aperçu", async () => {
+  width(1440);
+  await show("/?categorie=mieux-notes&jeu=3");
+  expect(previewed()).toBe("Jeu 2");
+  expect(document.querySelector(".sheet")).toBeNull();
+});
+
+test("sous 1100 px, et sur l'accueil à toutes les largeurs : la fiche, sans aperçu", async () => {
+  width(900);
+  await show("/?categorie=remises&jeu=3");
+  expect(preview()).toBeNull();
+  expect(document.querySelector(".sheet")).toBeTruthy();
+  cleanup();
+  width(1440);
+  await show("/?jeu=3");
+  expect(preview()).toBeNull();
+  expect(document.querySelector(".sheet")).toBeTruthy();
+});
+
+test.each([[1440], [390]])("%s px : un jeu présent deux fois sur l'accueil, fermer rend le focus au lien utilisé", async (pixels) => {
+  width(pixels);
+  const { user } = await show("/", [game({ appid: 1, topRated: true }), game({ appid: 2, topRated: true })]);
+  const twice = [...document.querySelectorAll<HTMLAnchorElement>('a[data-appid="2"]')];
+  expect(twice).toHaveLength(2);
+  await user.click(twice[1]!);
+  await user.click(screen.getByRole("button", { name: "Fermer" }));
+  await waitFor(() => expect(document.querySelector(".sheet")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(twice[1]));
 });

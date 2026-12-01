@@ -65,6 +65,7 @@ export const fr = {
   "game.new": "Nouveau",
   "game.ended": "Terminée",
   "action.close": "Fermer",
+  "preview.label": "Aperçu du jeu",
   "sheet.endsAt": "Fin prévue le {date}.",
   "sheet.endedOn": "Terminée le {date}.",
   "sheet.collectedAt": "Prix relevé le {date}.",

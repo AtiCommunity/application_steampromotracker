@@ -1,9 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Game, Locale } from "../../../server/src/api.ts";
-import { formatDate } from "../format.ts";
 import type { Translate } from "../i18n/index.ts";
-import { GameArt } from "./GameArt.tsx";
-import { PriceBlock } from "./PriceBlock.tsx";
+import { GameDetails } from "./GameDetails.tsx";
 
 export function GameSheet({ game, locale, t, modal, onClose }: {
   game: Game; locale: Locale; t: Translate; modal: boolean; onClose(): void;
@@ -12,10 +10,19 @@ export function GameSheet({ game, locale, t, modal, onClose }: {
   const appid = useRef(game.appid);
   appid.current = game.appid;
 
-  // En quittant la fiche, le focus revient à la tuile du jeu affiché en dernier.
+  // Le lien d'où l'on vient, relevé avant que la fiche ne prenne le focus : un même jeu peut en avoir deux.
+  const opener = useRef<HTMLElement | null>(null);
+  const focused = document.activeElement;
+  if (focused instanceof HTMLAnchorElement && focused.dataset["appid"] === String(game.appid)) opener.current = focused;
+
+  // En quittant la fiche, le focus revient à ce lien, sinon au premier lien du jeu affiché en dernier.
   // Déclaré en premier : à la fermeture, il passe après la levée d'`inert` ci-dessous.
   useEffect(() => () => {
-    queueMicrotask(() => document.querySelector<HTMLElement>(`a.tile[data-appid="${appid.current}"]`)?.focus());
+    queueMicrotask(() => {
+      const from = opener.current;
+      const same = from?.isConnected && from.dataset["appid"] === String(appid.current);
+      (same ? from : document.querySelector<HTMLElement>(`a.tile[data-appid="${appid.current}"]`))?.focus();
+    });
   }, []);
 
   // Plein écran : le focus entre dans la fiche et la navigation derrière devient inactive.
@@ -39,21 +46,7 @@ export function GameSheet({ game, locale, t, modal, onClose }: {
       <button ref={closeButton} type="button" className="button button-quiet sheet-close" onClick={onClose}>
         {t("action.close")}
       </button>
-      <GameArt key={game.appid} src={game.imageUrl} name={game.name} />
-      <div className="sheet-body">
-        <h2 id="sheet-title">{game.name}</h2>
-        <p className="tile-meta">
-          <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
-          {game.isNew && !game.endedAt && <span className="badge">{t("game.new")}</span>}
-          {game.endedAt && <span className="badge badge-ended">{t("game.ended")}</span>}
-        </p>
-        <PriceBlock game={game} locale={locale} t={t} />
-        {game.endedAt
-          ? <p>{t("sheet.endedOn", { date: formatDate(game.endedAt, locale) })}</p>
-          : game.endsAt && <p>{t("sheet.endsAt", { date: formatDate(game.endsAt, locale) })}</p>}
-        <p className="muted">{t("sheet.collectedAt", { date: formatDate(game.collectedAt, locale) })}</p>
-        <a className="button sheet-store" href={game.storeUrl} target="_blank" rel="noopener noreferrer">{t("sheet.store")}</a>
-      </div>
+      <GameDetails game={game} locale={locale} t={t} headingId="sheet-title" />
     </Box>
   );
 }

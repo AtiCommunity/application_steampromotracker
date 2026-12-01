@@ -32,9 +32,14 @@ export function Week({ weekStart: requested, category, game, ...props }:
   useEffect(() => {
     if (unknown) go({ name: "week", weekStart: requested, category, game: null }, { replace: true });
   }, [unknown, requested, category]);
+  // Dans une catégorie, un grand écran montre le jeu à côté de la liste : pas de fiche par-dessus.
+  const preview = useMediaQuery("(min-width: 1100px)") && category !== null;
+  const sheetGame = preview ? null : selected;
   const close = useCallback(() => closeGame(), []);
 
-  const open = (appid: number) => go({ name: "week", weekStart: requested, category, game: appid });
+  // Parcourir l'aperçu ne remplit pas l'historique.
+  const open = (appid: number) =>
+    go({ name: "week", weekStart: requested, category, game: appid }, { replace: preview });
 
   async function update() {
     setRefreshing(true);
@@ -43,8 +48,8 @@ export function Week({ weekStart: requested, category, game, ...props }:
   }
 
   return (
-    <div className={selected ? "week week-open" : "week"}>
-      <div className="week-list" inert={selected !== null && modal}>
+    <div className={sheetGame ? "week week-open" : "week"}>
+      <div className="week-list" inert={sheetGame !== null && modal}>
       <header className="view-header">
         <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
         <button type="button" className="button button-quiet" onClick={() => void update()} disabled={refreshing}>
@@ -59,13 +64,13 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {games?.length === 0 && <p>{t("week.empty")}</p>}
       {games && games.length > 0 && shownWeek && category !== null && (
         <CategoryView key={category} week={shownWeek} category={category} locale={profile.locale} t={t}
-          selected={game} onOpen={open} />
+          selected={game} preview={preview} onOpen={open} />
       )}
       {games && games.length > 0 && shownWeek && category === null && (
         <Home week={shownWeek} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />
       )}
       </div>
-      {selected && <GameSheet game={selected} locale={profile.locale} t={t} modal={modal} onClose={close} />}
+      {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} />}
     </div>
   );
 }
