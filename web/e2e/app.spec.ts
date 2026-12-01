@@ -486,3 +486,30 @@ test("le filtre de remise : l'accueil, une catégorie et l'historique suivent, e
   await expect(page.getByRole("heading", { level: 1, name: "Paramètres" })).toBeVisible();
   await expect(page.getByRole("spinbutton")).toHaveCount(0);
 });
+
+test("« À offrir » montre les jeux possédés en promo", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=a-offrir");
+  await expect(page.locator("a.tile-row")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 3, name: "Jeu d'essai : déjà possédé A" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Remise" }).selectOption("70");
+  await expect(page.locator("a.tile-row")).toHaveCount(1);
+});
+
+test("« Tout » : recherche, « Afficher plus » sans nombre, jusqu'à la fin de la liste", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=tout");
+  await expect(page.locator("a.tile-row")).toHaveCount(50);
+  await expect(page.getByText("Jeux : 120")).toBeVisible();
+  const more = page.getByRole("button", { name: "Afficher plus" });
+  await expect(more).toHaveText("Afficher plus");
+  await more.click();
+  await expect(page.locator("a.tile-row")).toHaveCount(100);
+  await more.click();
+  await expect(page.locator("a.tile-row")).toHaveCount(120);
+  await expect(more).toHaveCount(0);
+  // La recherche ignore casse et accents, côté serveur.
+  await page.getByRole("searchbox", { name: "Rechercher un jeu" }).fill("EPOPEE");
+  await expect(page.getByText("Jeux : 12")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(12);
+});

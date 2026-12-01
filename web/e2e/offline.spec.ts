@@ -40,6 +40,14 @@ test("hors connexion, un onglet de catégorie s'ouvre avec les données gardées
   await expect(page.getByRole("listitem")).toHaveCount(8);
 });
 
+test("hors connexion, « Tout » le dit et ne montre aucun jeu du catalogue", async ({ page, context }) => {
+  await visitThenCut(page, context);
+  await page.reload();
+  await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Tout" }).click();
+  await expect(page.getByText("Cette liste demande une connexion.")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(0);
+});
+
 test("se déconnecter sans serveur efface tout de l'appareil, même après rechargement", async ({ page, context }) => {
   await visitThenCut(page, context);
   await page.reload();

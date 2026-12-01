@@ -85,7 +85,7 @@ Si `ENCRYPTION_KEY` est définitivement perdue : mettez-en une nouvelle dans `.e
 
 ## 5. Créer votre compte
 
-Ouvrez le site et touchez **Se connecter avec Steam** : la première connexion crée votre compte, sans code ni autre étape. Il n'y a aucun plafond d'inscriptions : chaque compte demande à Steam, avec la clé du serveur, sa bibliothèque à chaque collecte. Surveillez le nombre de comptes avec `account:list`. La première liste arrive en une minute environ : l'écran se met à jour seul pendant trois minutes, ensuite touchez **Actualiser**. Suivez la collecte et sa durée :
+Ouvrez le site et touchez **Se connecter avec Steam** : la première connexion crée votre compte, sans code ni autre étape. Il n'y a aucun plafond d'inscriptions. Le serveur relève seul, avec sa clé, le catalogue des promotions : une fois toutes les 5 heures (heure de Paris) et par pays, pour les seuls pays des comptes actifs. Chaque compte est ensuite classé à partir de ce catalogue ; il ne demande à Steam que sa bibliothèque, avec la clé du serveur, ou avec sa clé personnelle si elle est privée. Surveillez le nombre de comptes avec `account:list`. La première liste arrive en une minute environ : l'écran se met à jour seul pendant trois minutes, ensuite touchez **Actualiser**. Suivez les relevés du catalogue (`catalogue FR`) et les classements (`classement du compte`), avec leur durée :
 
     docker compose logs -f server
 
@@ -98,9 +98,9 @@ Les essais automatiques utilisent une fausse API et simulent les notifications :
 Sur le serveur, une fois :
 
 - [ ] HTTPS valide, sans avertissement.
-- [ ] Première collecte d'un compte : noter sa durée ; les images s'affichent. En cas d'échec, notez la ligne du journal.
+- [ ] Premier relevé du catalogue puis premier classement d'un compte : noter leurs durées (lignes `catalogue FR` et `classement du compte`) ; les images s'affichent. En cas d'échec, notez la ligne du journal.
 - [ ] Comparer cinq jeux (prix et remise) avec la boutique Steam.
-- [ ] Collecte planifiée de 5 h (heure de Paris) : une ligne « ok » dans le journal.
+- [ ] Passage planifié de 5 h (heure de Paris) : une ligne `catalogue FR` puis une ligne « ok » par compte dans le journal.
 - [ ] `docker compose restart` : les données sont toujours là et le journal ne montre pas de seconde collecte.
 
 Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en disposez) :
@@ -139,6 +139,14 @@ Pour les catégories, après la première collecte qui suit leur installation :
 - [ ] Sur un écran d'au moins 1100 px de large : dans un onglet, choisir un jeu l'affiche à droite.
 - [ ] Les vraies images des jeux ne sont ni déformées ni rognées, y compris le grand jeu de l'accueil.
 - [ ] Hors connexion, après une visite : passer d'un onglet à l'autre fonctionne.
+
+Pour **À offrir** et **Tout** (après le premier classement de votre compte) :
+
+- [ ] **À offrir** montre vos jeux possédés qui sont en promo ; le filtre de remise s'applique. Comparer deux jeux avec la boutique.
+- [ ] **Tout** montre 50 jeux et « Jeux : N » ; **Afficher plus** (sans nombre) ajoute la suite et disparaît à la fin. Aucun de vos jeux n'y figure.
+- [ ] La recherche ignore majuscules et accents (« epopee » trouve « Épopée ») ; `100%` et `a_b` se cherchent tels quels.
+- [ ] Hors connexion, **Tout** le dit ; les autres onglets restent consultables.
+- [ ] Actualiser plus de 60 fois dans la minute affiche « Trop d'essais : attendez une minute ».
 
 Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonnement aux notifications échoue : essayez avec Firefox ou Chrome et notez le résultat.
 
@@ -278,7 +286,7 @@ La version 1.0 réunit tout ce qui précède : application, catégories, barre d
        docker compose ps
        docker compose logs --tail 50 server
 
-Rechargez ensuite l'application **deux fois** sur chaque appareil, envoyez une notification de test **sans réactiver**, puis faites les essais de la section 6. Après la recréation de la base, aucune liste n'existe avant la première collecte du compte : elle part une minute après la première connexion.
+Rechargez ensuite l'application **deux fois** sur chaque appareil, envoyez une notification de test **sans réactiver**, puis faites les essais de la section 6. Après la recréation de la base, aucune liste n'existe avant le premier relevé du catalogue et le premier classement du compte : ils partent une minute après la première connexion. Suivez-les avec `docker compose logs -t server | grep -E "catalogue|classement du compte"`.
 
 **Application déjà installée** : son nouveau nom et sa nouvelle icône peuvent tarder, ou demander de la désinstaller puis de la réinstaller. Dans ce cas, il faut se reconnecter et **réactiver les notifications**.
 
@@ -312,6 +320,15 @@ Une sauvegarde automatique est prévue plus tard. En attendant, à la main (le f
 Les parenthèses limitent `umask 077` à cette commande. Une ancienne version de ce guide le laissait actif dans le terminal : si vous l'aviez lancée, des fichiers reçus ensuite par `git pull` dans ce terminal peuvent être illisibles pour les autres comptes. Pour les corriger, lancez ceci puis fermez ce terminal :
 
     chmod -R a+rX server web deploy package.json package-lock.json
+
+## Surveiller le volume de la base
+
+Le catalogue et les classements sont conservés **sans limite** pour l'instant : la base ne fait que grossir. Relevez sa taille de temps en temps (lecture seule, rien n'est modifié) :
+
+    docker compose exec db psql -U soldes -d soldes -c "SELECT pg_size_pretty(pg_database_size('soldes')) AS base"
+    docker compose exec db psql -U soldes -d soldes -c "SELECT relname AS table, pg_size_pretty(pg_total_relation_size(oid)) AS taille FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY pg_total_relation_size(oid) DESC LIMIT 6"
+
+Notez les chiffres avec la date : s'ils grossissent vite, il faudra décider d'une durée de conservation.
 
 ## Avant d'ouvrir à d'autres personnes
 

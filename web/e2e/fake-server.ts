@@ -7,9 +7,9 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { ApiErrorCode, Profile, PushTestResult } from "../../server/src/api.ts";
+import type { ApiErrorCode, Game, Profile, PushTestResult } from "../../server/src/api.ts";
 import { CONTENT_POLICY } from "../../server/src/content-policy.ts";
-import { PROFILE, WEEK, WEEKS } from "./data.ts";
+import { CATALOG, PROFILE, WEEK, WEEKS } from "./data.ts";
 
 const ROOT = resolve(fileURLToPath(new URL("../dist/", import.meta.url)));
 const TYPES: Record<string, string> = {
@@ -43,6 +43,23 @@ const profileOf = (request: IncomingMessage, change: Partial<Profile> = {}): Pro
 /** La remise du filtre, gardée dans un cookie comme la langue : chaque navigateur d'essai reste indépendant. */
 const minDiscountOf = (request: IncomingMessage) => Number(/(?:^|; )remise=(\d+)/.exec(request.headers.cookie ?? "")?.[1] ?? 50);
 
+const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const SORTS: Record<string, (a: Game, b: Game) => number> = {
+  discount: (a, b) => b.discountPct - a.discountPct, price: (a, b) => a.finalCents - b.finalCents,
+  reviews: (a, b) => (b.reviewPercent ?? -1) - (a.reviewPercent ?? -1), name: (a, b) => plain(a.name).localeCompare(plain(b.name)),
+};
+
+/** Une page de « Tout » : recherche sans accents ni casse, tri, 50 jeux au plus. */
+function catalogPage(request: IncomingMessage) {
+  const query = new URL(request.url ?? "/", "http://127.0.0.1").searchParams;
+  const search = plain(query.get("search") ?? "");
+  const sort = SORTS[query.get("sort") ?? "discount"] ?? SORTS["discount"]!;
+  const found = CATALOG.filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(search))
+    .sort((a, b) => sort(a, b) || a.appid - b.appid);
+  const offset = Number(query.get("offset") ?? 0);
+  return { total: found.length, games: found.slice(offset, offset + 50) };
+}
+
 async function api(request: IncomingMessage, response: ServerResponse, path: string) {
   const route = `${request.method} ${path}`;
   if (route === "GET /api/auth/steam/start") {
@@ -65,11 +82,14 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   }
   if (route === "DELETE /api/me") return send(response, 200, { ok: true }, choose("deconnecte"));
   if (route === "GET /api/weeks") return send(response, 200, { ...WEEKS, minDiscount: minDiscountOf(request) });
+  const all = request.method === "GET" ? /^\/api\/weeks\/(\d{4}-\d\d-\d\d)\/all$/.exec(path) : null;
+  if (all) return send(response, 200, catalogPage(request));
   const week = request.method === "GET" ? WEEK[path.replace("/api/weeks/", "")] : undefined;
   if (week) {
     const minDiscount = minDiscountOf(request);
     const games = week.games.filter((game) => game.discountPct >= minDiscount);
-    return send(response, 200, { ...week, minDiscount, hidden: week.games.length - games.length, games });
+    const gifts = week.gifts.filter((game) => game.discountPct >= minDiscount);
+    return send(response, 200, { ...week, minDiscount, hidden: week.games.length - games.length, games, gifts });
   }
   if (path === "/api/push/subscription") return send(response, 200, { ok: true });
   if (route === "POST /api/push/test") return send(response, 200, { result: "sent" } satisfies PushTestResult);

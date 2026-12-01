@@ -6,8 +6,9 @@ Première version publiée.
 
 - Application web installable (React) et serveur (Node.js, PostgreSQL) à lancer avec Docker Compose.
 - Connexion avec Steam, sans code d'invitation : la première connexion crée le compte (aucun plafond d'inscriptions) ; clé d'API personnelle facultative.
-- Collecte quotidienne des promotions d'au moins 50 %, rangées par semaine, avec historique.
-- Catégories **Pour vous**, **Mieux notés**, **Grosses remises** et **Nouveautés** ; recherche, tri, filtres et aperçu sur grand écran.
+- Catalogue des promotions d'au moins 50 % **collecté par le serveur seul**, avec sa clé, une fois par cycle de 5 heures et par pays (seuls les pays des comptes actifs). Chaque compte est ensuite classé à partir de ce catalogue stocké ; sa clé personnelle ne sert qu'à lire une bibliothèque privée. Les semaines sont rangées avec historique, conservé sans limite pour l'instant.
+- Catégories **Pour vous**, **Mieux notés**, **Grosses remises**, **Nouveautés**, **À offrir** (vos jeux possédés en promo) et **Tout** (le catalogue de la semaine sans vos jeux, recherche sans casse ni accents, tri, bouton « Afficher plus », jamais gardé hors connexion) ; recherche, tri, filtres et aperçu sur grand écran.
+- Les trois lectures (semaines, une semaine, « Tout ») sont limitées à 60 par minute et par session.
 - Le filtre **Remise** (50 à 90 % et plus) se choisit dans les listes, avec la recherche et le tri ; il est enregistré sur le compte, filtre aussi l'historique et ne supprime rien. La collecte part toujours de 50 %.
 - Notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là, et aucun horaire ne se règle.
 - Consultation hors connexion, français et anglais.

@@ -6,8 +6,8 @@ Application indépendante, non affiliée à Valve. Steam est une marque de Valve
 
 ## Ce qu'elle fait
 
-- Chaque jour, une collecte des promotions d'au moins 50 %, rangées par semaine, avec un historique.
-- Une sélection **Pour vous** d'après votre bibliothèque, et les catégories **Mieux notés**, **Grosses remises** et **Nouveautés**.
+- Le serveur relève lui-même, avec sa clé, le catalogue des promotions d'au moins 50 % (une fois toutes les 5 heures, par pays), rangées par semaine, avec un historique.
+- Une sélection **Pour vous** d'après votre bibliothèque, et les catégories **Mieux notés**, **Grosses remises**, **Nouveautés**, **À offrir** (vos jeux en promo) et **Tout** (tout le catalogue, avec recherche et « Afficher plus »). Votre clé d'API personnelle ne sert qu'à lire une bibliothèque privée.
 - Des notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là.
 - La dernière semaine consultée reste lisible hors connexion.
 - Connexion avec Steam : la première connexion crée le compte. Interface en français ou en anglais.

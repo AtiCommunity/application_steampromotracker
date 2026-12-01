@@ -32,13 +32,28 @@ const games: Game[] = OFFERS.map(([discountPct, finalCents, reviewPercent], inde
   storeUrl: `https://store.steampowered.com/app/${1000 + index}/`,
 }));
 
+/** Jeux que le compte possède et qui sont en promo : « À offrir ». */
+const gifts: Game[] = [
+  { ...games[0]!, appid: 3000, name: "Jeu d'essai : déjà possédé A", discountPct: 80, forYou: false, topRated: false, topDiscount: false, isNew: false,
+    storeUrl: "https://store.steampowered.com/app/3000/" },
+  { ...games[1]!, appid: 3001, name: "Jeu d'essai : déjà possédé B", discountPct: 60, forYou: false, topRated: false, topDiscount: false, isNew: false,
+    storeUrl: "https://store.steampowered.com/app/3001/" },
+];
+
+/** Le catalogue de la semaine pour « Tout » : 120 jeux, dont 12 « Épopée ». */
+export const CATALOG: Game[] = Array.from({ length: 120 }, (_, i) => ({
+  ...games[i % games.length]!, appid: 5000 + i, forYou: false, topRated: false, topDiscount: false, isNew: false, endedAt: null,
+  name: i % 10 === 0 ? `Épopée du catalogue ${i}` : `Jeu du catalogue ${i}`,
+  discountPct: 50 + (i % 5) * 10, storeUrl: `https://store.steampowered.com/app/${5000 + i}/`,
+}));
+
 export const WEEKS: WeeksResponse = {
   weeks: [{ weekStart: "2026-11-30", count: games.length }, { weekStart: "2026-11-23", count: 3 }],
   minDiscount: 50, lastSuccessAt: COLLECTED, lastFailure: null, libraryWarning: null,
 };
 
 export const WEEK: Record<string, WeekResponse> = {
-  "2026-11-30": { weekStart: "2026-11-30", ranked: true, minDiscount: 50, hidden: 0, games, gifts: [] },
+  "2026-11-30": { weekStart: "2026-11-30", ranked: true, minDiscount: 50, hidden: 0, games, gifts },
   // Semaine d'avant les catégories : tout relève de « Pour vous ».
   "2026-11-23": { weekStart: "2026-11-23", ranked: false, minDiscount: 50, hidden: 0,
     games: games.slice(0, 3).map((g) => ({ ...g, topRated: false, topDiscount: false })), gifts: [] },
