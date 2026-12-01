@@ -15,10 +15,10 @@ const MIX: Game[] = [
   game({ appid: 4, topDiscount: true, discountPct: 95, endedAt: ENDED }),
 ];
 
-async function show(url: string, games: Game[] = MIX, ranked = true, gifts: Game[] = []) {
+async function show(url: string, games: Game[] = MIX, ranked = true, gifts: Game[] = [], taste?: boolean) {
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
-    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", games, ranked, gifts)),
+    "GET /api/weeks/2026-11-30": ok(taste === undefined ? week("2026-11-30", games, ranked, gifts) : { ...week("2026-11-30", games, ranked, gifts), taste }),
   });
   const view = renderApp(context, url);
   await screen.findByRole("navigation", { name: "Catégories" });
@@ -211,4 +211,21 @@ test("un jeu à offrir s'ouvre par son adresse", async () => {
   // La ligne de la liste et la fiche ouverte : l'adresse n'a pas été vidée de son jeu.
   expect((await screen.findAllByRole("heading", { name: "Jeu 7" })).length).toBeGreaterThan(1);
   expect(location.search).toContain("jeu=7");
+});
+
+const NO_TASTE = "Pas assez de temps de jeu pour deviner vos goûts : cette liste suit les avis.";
+
+test("« Pour vous » explique quand la liste ne repose pas sur les goûts", async () => {
+  await show("/?categorie=pour-vous", MIX, true, [], false);
+  expect(screen.getByText(NO_TASTE)).toBeTruthy();
+});
+
+test("« Pour vous » ne dit rien quand les goûts parlent", async () => {
+  await show("/?categorie=pour-vous", MIX, true, [], true);
+  expect(screen.queryByText(NO_TASTE)).toBeNull();
+});
+
+test("le message des goûts ne s'affiche pas dans les autres catégories", async () => {
+  await show("/?categorie=mieux-notes", MIX, true, [], false);
+  expect(screen.queryByText(NO_TASTE)).toBeNull();
 });

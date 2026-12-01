@@ -39,6 +39,7 @@ export const fr = {
   "category.gifts": "À offrir",
   "category.all": "Tout",
   "category.noGifts": "Aucun de vos jeux n'est en promo cette semaine.",
+  "category.noTaste": "Pas assez de temps de jeu pour deviner vos goûts : cette liste suit les avis.",
   "home.seeAll": "Tout voir",
   "home.seeAllOf": "Tout voir : {category}",
   "home.allEnded": "Toutes les promos de cette semaine sont terminées.",

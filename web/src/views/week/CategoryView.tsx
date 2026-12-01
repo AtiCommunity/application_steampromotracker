@@ -32,6 +32,7 @@ export function CategoryView({ week, category, locale, t, selected, preview, dis
   const current = preview ? looked?.appid : selected;
   const ranking = category === "topRated" || category === "discounts";
   const note = ranking && games.length > 0 && rankedFromKept(week) && <p className="muted">{t("category.fromKept")}</p>;
+  const noTaste = category === "forYou" && week.taste === false && <p className="muted">{t("category.noTaste")}</p>;
   const hides = week.hidden > 0 && <p className="muted">{t("filters.discountHides")}</p>;
 
   let body;
@@ -72,6 +73,7 @@ export function CategoryView({ week, category, locale, t, selected, preview, dis
   return (
     <>
       {note}
+      {noTaste}
       <Toolbar query={query} priceSort={priceSort} showOnlyNew={category !== "news"} discount={discount}
         discountOnly={games.length === 0} t={t} onChange={setQuery} />
       {body}
