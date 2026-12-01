@@ -140,3 +140,21 @@ test("les tests du web démarrent sans écrire à côté de la configuration (ut
   const { scripts } = JSON.parse(read("web/package.json"));
   expect(scripts.test).toContain("--configLoader runner");
 });
+
+test("les essais de navigateur : à la demande, sans port, avec l'image de la version de Playwright installée", () => {
+  const service = services()["e2e"]!;
+  expect(service).toContain("profiles: [e2e]");
+  expect(service).toContain("target: e2e");
+  expect(service).toContain("init: true");
+  expect(service).toContain("ipc: host");
+  expect(service).not.toContain("ports:");
+  const version = JSON.parse(read("web/package.json")).devDependencies["@playwright/test"];
+  expect(read("Dockerfile")).toContain(`FROM mcr.microsoft.com/playwright:v${version}-noble AS e2e`);
+  const e2e = stage("e2e") ?? read("Dockerfile").split(/^FROM /m).find((s) => s.includes(" AS e2e"))!;
+  expect(e2e).toMatch(/^USER pwuser$/m);
+  expect(e2e).toContain("server/src/content-policy.ts");
+});
+
+test("construire sans préciser de cible ne choisit pas l'image des essais de navigateur", () => {
+  for (const name of ["server", "caddy", "db"]) expect(services()[name]).not.toContain("e2e");
+});

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "e2e": "npm run build && playwright test",
     "build": "vite build && node build/check-dist.ts dist",
     "test": "vitest run --configLoader runner",
     "typecheck": "tsc -p tsconfig.json"

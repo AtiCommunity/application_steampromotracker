@@ -1,5 +1,5 @@
 # Rien d'autre que Docker n'est à installer sur la machine.
-# Cibles : « server » (l'application) et « test » (tests et essai Steam) ; « web-build » construit l'interface.
+# Cibles : « server » (l'application) et « test » (tests et essai Steam) ; « web-build » construit l'interface, « e2e » l'essaie dans les navigateurs.
 FROM node:26-slim AS base
 # HOME inscriptible quel que soit l'utilisateur choisi au lancement.
 ENV HOME=/tmp NPM_CONFIG_UPDATE_NOTIFIER=false
@@ -26,6 +26,21 @@ RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web
 WORKDIR /app/server
 USER node
 CMD ["node", "src/main.ts"]
+
+# Essais dans les navigateurs, à la demande. L'image fournit Chromium, Firefox, WebKit et son Node.
+FROM mcr.microsoft.com/playwright:v1.65.1-noble AS e2e
+ENV HOME=/tmp NPM_CONFIG_UPDATE_NOTIFIER=false
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY server/package.json server/
+COPY web/package.json web/
+RUN npm ci
+COPY web web
+COPY server/src/api.ts server/src/content-policy.ts server/src/
+# La construction et les rapports s'écrivent dans « web ».
+RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web && chown -R pwuser /app/web
+USER pwuser
+CMD ["npm", "run", "e2e", "-w", "@soldes/web"]
 
 FROM base AS test
 RUN npm ci

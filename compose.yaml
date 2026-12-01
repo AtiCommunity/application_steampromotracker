@@ -112,6 +112,18 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  # Essais dans les navigateurs, contre une fausse API : ni base, ni clé, ni port publié.
+  e2e:
+    build:
+      context: .
+      target: e2e
+    image: soldes-steam-navigateurs
+    profiles: [e2e]
+    init: true
+    ipc: host
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   pgdata:
   caddy_data:
