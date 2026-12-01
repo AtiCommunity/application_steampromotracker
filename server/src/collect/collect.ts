@@ -1,5 +1,6 @@
 /** Collecte d'un compte : tous les appels à Steam d'abord, puis une seule écriture. */
 import type pg from "pg";
+import type { FailureReason } from "../api.ts";
 import { transaction } from "../db/pool.ts";
 import { keyContext } from "../security/contexts.ts";
 import { decryptSecret } from "../security/secrets.ts";
@@ -13,8 +14,7 @@ import type { CatalogEntry, OwnedGame } from "../steam/models.ts";
 import { fetchOfferStatuses } from "../steam/offers.ts";
 import { COUNTRIES, type CatalogCache, type Country } from "./catalog-cache.ts";
 
-export type FailureReason =
-  "steam_unavailable" | "steam_key_rejected" | "steam_format" | "library_inaccessible" | "internal";
+export type { FailureReason };
 
 export type CollectResult =
   | { status: "ok"; collectionId: number }

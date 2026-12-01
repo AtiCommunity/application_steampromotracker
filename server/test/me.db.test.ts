@@ -130,3 +130,13 @@ test("supprimer son compte efface tout et retire le cookie", async () => {
   expect((await db.pool.query("SELECT id FROM accounts")).rows).toEqual([{ id: other.id }]);
   expect((await call(me, "GET", "/api/me")).statusCode).toBe(401);
 });
+
+test("l'enregistrement d'une clé personnelle est limité à cinq par minute", async () => {
+  const { call } = await setup();
+  const me = await user("9");
+  const statuses: number[] = [];
+  for (let i = 0; i < 5; i++) statuses.push((await call(me, "PUT", "/api/me/steam-key", { key: KEY })).statusCode);
+  const sixth = await call(me, "PUT", "/api/me/steam-key", { key: KEY });
+  expect(statuses).toEqual([200, 200, 200, 200, 200]);
+  expect([sixth.statusCode, sixth.json()]).toEqual([429, { error: "too_many_requests" }]);
+});

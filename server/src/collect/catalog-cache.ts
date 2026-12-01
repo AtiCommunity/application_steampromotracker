@@ -1,11 +1,12 @@
+import type { Country } from "../api.ts";
 import { lastDue } from "../selection/week.ts";
 import { fetchCatalog } from "../steam/deals.ts";
 import type { JsonGetter } from "../steam/http.ts";
 import type { CatalogEntry } from "../steam/models.ts";
 
 /** Pays vérifiés pendant l'essai, avec la langue des textes demandés à Steam. */
-export const COUNTRIES = { FR: "french", US: "english" } as const;
-export type Country = keyof typeof COUNTRIES;
+export const COUNTRIES = { FR: "french", US: "english" } as const satisfies Record<Country, string>;
+export type { Country };
 
 /** La liste des promos est la même pour tous : une lecture par pays et par journée de collecte. */
 export class CatalogCache {

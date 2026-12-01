@@ -55,7 +55,8 @@ export function meRoutes(app: FastifyInstance, deps: Deps): void {
   });
 
   app.put<{ Body: { key: string } }>(
-    "/api/me/steam-key", { preHandler: signedIn, schema: { body: keyBody } },
+    "/api/me/steam-key",
+    { config: { rateLimit: { max: 5, timeWindow: "1 minute" } }, preHandler: signedIn, schema: { body: keyBody } },
     async (request, reply) => {
       const key = request.body.key.replace(/\s/g, "");
       if (!/^[0-9a-fA-F]{32}$/.test(key)) return reply.code(400).send({ error: "invalid_key_format" });
