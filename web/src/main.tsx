@@ -19,3 +19,6 @@ const deps: AppDeps = {
 };
 
 createRoot(document.getElementById("root")!).render(<App deps={deps} />);
+
+// Dès le démarrage : sans lui, pas d'ouverture hors connexion. En développement, il échoue sans effet.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
