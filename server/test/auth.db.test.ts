@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { createInvite } from "../src/accounts/invites.ts";
 import { disableAccount } from "../src/accounts/accounts.ts";
 import { SteamKeyRejected } from "../src/steam/errors.ts";
 import { testApp, BASE } from "./helpers/app.ts";
@@ -9,7 +8,7 @@ import { callbackQuery, fakeSteam, STEAMID } from "./helpers/openid.ts";
 let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
-beforeEach(async () => { await db.pool.query("TRUNCATE accounts, invites, signups, openid_nonces CASCADE"); });
+beforeEach(async () => { await db.pool.query("TRUNCATE accounts, openid_nonces CASCADE"); });
 
 const http = { getJson: async () => ({ response: { players: [{ personaname: "Joueur" }] } }) };
 const setup = () => testApp(db.pool, { fetch: fakeSteam().fetch, http });
@@ -63,39 +62,22 @@ test("compte connu : session ; recharger l'adresse de retour est refusé sans se
   expect(logs.join("")).not.toContain("openid.sig");
 });
 
-test("compte inconnu : rien n'est créé avant un code valide", async () => {
+test("compte inconnu : le compte est créé, la session ouverte et la première collecte demandée", async () => {
   const { app, collected } = await setup();
   const { state } = await startLogin(app);
   const back = await callback(app, state);
-  expect(back.headers.location).toBe("/?inscription=1");
-  expect(cookieOf(back, "__Host-session")).toBeUndefined();
-  expect(await count("accounts")).toBe(0);
-  const signup = { "__Host-signup": cookieOf(back, "__Host-signup")! };
-
-  const none = await post(app, "/api/signup", {}, { code: "AAAA" });
-  expect([none.statusCode, none.json()]).toEqual([400, { error: "signup_expired" }]);
-  const wrong = await post(app, "/api/signup", signup, { code: "AAAA" });
-  expect([wrong.statusCode, wrong.json()]).toEqual([400, { error: "invalid_code" }]);
-
-  const { code } = await createInvite(db.pool, { days: 7 }, new Date());
-  const ok = await post(app, "/api/signup", signup, { code });
-  expect(ok.statusCode).toBe(200);
-  expect(cookieOf(ok, "__Host-session")).toBeTruthy();
+  expect([back.statusCode, back.headers.location]).toEqual([302, "/"]);
+  expect(cookieOf(back, "__Host-session")).toBeTruthy();
   const { rows } = await db.pool.query("SELECT id, persona_name FROM accounts");
   expect(rows).toEqual([{ id: expect.any(Number), persona_name: "Joueur" }]);
   expect(collected).toEqual([rows[0].id]);
-  expect(await count("signups")).toBe(0);
+  expect(await count("sessions")).toBe(1);
 });
 
-test("inscription en attente expirée après 10 minutes", async () => {
-  let now = new Date();
-  const { app } = await testApp(db.pool, { fetch: fakeSteam().fetch, http, now: () => now });
-  const { state } = await startLogin(app);
-  const back = await callback(app, state);
-  now = new Date(now.getTime() + 11 * 60_000);
-  const { code } = await createInvite(db.pool, { days: 7 }, now);
-  const late = await post(app, "/api/signup", { "__Host-signup": cookieOf(back, "__Host-signup")! }, { code });
-  expect(late.json()).toEqual({ error: "signup_expired" });
+test("il n'y a plus d'inscription par code : /api/signup n'existe pas", async () => {
+  const { app } = await setup();
+  const response = await post(app, "/api/signup", {}, { code: "AAAA" });
+  expect(response.statusCode).toBe(404);
 });
 
 test("compte désactivé : pas de session", async () => {
@@ -141,20 +123,20 @@ test("déconnexion : la session ne vaut plus rien", async () => {
 });
 
 test.each([
-  ["GET", "/api/auth/steam/start"], ["GET", "/api/auth/steam/callback"], ["POST", "/api/signup"],
+  ["GET", "/api/auth/steam/start"], ["GET", "/api/auth/steam/callback"],
 ] as const)("11e requête en une minute → 429 : %s %s", async (method, url) => {
   const { app } = await setup();
-  const send = () => app.inject({ method, url, headers: { origin: BASE },
-    ...(method === "POST" ? { payload: { code: "A" } } : {}) });
+  const send = () => app.inject({ method, url, headers: { origin: BASE } });
   for (let i = 0; i < 10; i++) expect((await send()).statusCode).not.toBe(429);
   const last = await send();
   expect([last.statusCode, last.json()]).toEqual([429, { error: "too_many_requests" }]);
 });
 
-test("clé du serveur refusée pendant la lecture du nom : l'inscription continue, la cause est journalisée", async () => {
+test("clé du serveur refusée pendant la lecture du nom : le compte est créé sans nom, la cause est journalisée", async () => {
   const { app, logs } = await testApp(db.pool, {
     fetch: fakeSteam().fetch, http: { getJson: async () => { throw new SteamKeyRejected("clé refusée"); } } });
   const back = await callback(app, (await startLogin(app)).state);
-  expect([back.statusCode, back.headers.location]).toEqual([302, "/?inscription=1"]);
+  expect([back.statusCode, back.headers.location]).toEqual([302, "/"]);
+  expect((await db.pool.query("SELECT persona_name FROM accounts")).rows).toEqual([{ persona_name: null }]);
   expect(logs.join("")).toContain("SteamKeyRejected");
 });

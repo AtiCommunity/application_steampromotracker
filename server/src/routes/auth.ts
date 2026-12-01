@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { findAccount, registerWithInvite } from "../accounts/accounts.ts";
+import { createAccount, findAccount } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
 import { loginUrl, verifyCallback } from "../auth/openid.ts";
 import { transaction } from "../db/pool.ts";
@@ -9,7 +9,6 @@ import { COOKIE_OPTIONS, createSession, destroySession, SESSION_COOKIE } from ".
 import { fetchPersonaName } from "../steam/profile.ts";
 
 const STATE_COOKIE = "__Host-state";
-const SIGNUP_COOKIE = "__Host-signup";
 const SHORT_SECONDS = 600;
 const shortCookie = { ...COOKIE_OPTIONS, maxAge: SHORT_SECONDS };
 const limited = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
@@ -69,54 +68,23 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
       return reply.redirect("/");
     }
 
-    // Inconnu : on retient seulement, 10 minutes, que Steam l'a authentifié.
-    // Le nom est facultatif : même une clé du serveur refusée n'arrête pas l'inscription.
+    // Inconnu : la connexion Steam réussie crée le compte. Le nom est facultatif :
+    // même une clé du serveur refusée n'arrête pas la création.
     const name = await fetchPersonaName(deps.http, config.steamServerKey, result.steamid)
       .catch((error: unknown) => {
         request.log.error({ errorName: (error as Error)?.name }, "nom du compte illisible");
         return null;
       });
-    const token = randomToken();
-    await pool.query("DELETE FROM signups WHERE expires_at <= $1", [deps.now()]);
-    await pool.query("INSERT INTO signups (token_hash, steamid, persona_name, expires_at) VALUES ($1, $2, $3, $4)",
-      [hashToken(token), result.steamid, name, new Date(deps.now().getTime() + SHORT_SECONDS * 1000)]);
-    reply.setCookie(SIGNUP_COOKIE, token, shortCookie);
-    return reply.redirect("/?inscription=1");
+    const id = await createAccount(pool, { steamid: result.steamid, personaName: name }, deps.now());
+    await openSession(request, reply, id);
+    deps.collectSoon(id);
+    return reply.redirect("/");
   });
-
-  const signupBody = {
-    type: "object",
-    required: ["code"],
-    additionalProperties: false,
-    properties: { code: { type: "string", maxLength: 64 } },
-  } as const;
-
-  app.post<{ Body: { code: string } }>(
-    "/api/signup", { ...limited, schema: { body: signupBody } },
-    async (request, reply) => {
-      const token = request.cookies[SIGNUP_COOKIE];
-      const { rows } = token
-        ? await pool.query("SELECT steamid, persona_name FROM signups WHERE token_hash = $1 AND expires_at > $2",
-          [hashToken(token), deps.now()])
-        : { rows: [] };
-      if (!token || !rows[0]) return reply.code(400).send({ error: "signup_expired" });
-
-      const registration = await registerWithInvite(
-        pool, { steamid: rows[0].steamid, personaName: rows[0].persona_name, code: request.body.code }, deps.now());
-      if (!registration.ok) return reply.code(400).send({ error: "invalid_code" });
-
-      await pool.query("DELETE FROM signups WHERE token_hash = $1", [hashToken(token)]);
-      reply.clearCookie(SIGNUP_COOKIE, COOKIE_OPTIONS);
-      await openSession(request, reply, registration.accountId);
-      deps.collectSoon(registration.accountId);
-      return { ok: true };
-    });
 
   app.post("/api/logout", async (request, reply) => {
     const token = request.cookies[SESSION_COOKIE];
     if (token) await destroySession(pool, token);
     reply.clearCookie(SESSION_COOKIE, COOKIE_OPTIONS);
-    reply.clearCookie(SIGNUP_COOKIE, COOKIE_OPTIONS);
     return { ok: true };
   });
 }

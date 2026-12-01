@@ -70,4 +70,4 @@ export type PushTestResult = { result: "sent" | "gone" | "failed" };
 
 export type ApiErrorCode =
   | "invalid_request" | "too_many_requests" | "internal" | "not_signed_in" | "bad_origin" | "not_found"
-  | "signup_expired" | "invalid_code" | "invalid_key_format" | "unsupported_push_service" | "unknown_subscription";
+  | "invalid_key_format" | "unsupported_push_service" | "unknown_subscription";
