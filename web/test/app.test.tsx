@@ -57,7 +57,7 @@ test("connecté : trois liens, la page active signalée, la langue du profil app
   const week_ = await screen.findByRole("link", { name: "Week" });
   expect(week_.getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("navigation", MAIN).querySelectorAll("a")).toHaveLength(3);
-  await waitFor(() => expect(document.documentElement.lang).toBe("en"));
+  expect(document.documentElement.lang).toBe("en");
   await user.click(screen.getByRole("link", { name: "History" }));
   expect(location.pathname).toBe("/historique");
   expect(screen.getByRole("link", { name: "History" }).getAttribute("aria-current")).toBe("page");
@@ -69,7 +69,6 @@ test("hors connexion : bandeau, puis retour à la normale quand le réseau revie
   context.deps.store.saveProfile(profile());
   renderApp(context);
   expect(await screen.findByText("Hors connexion")).toBeTruthy();
-  await act(async () => {});
   window.dispatchEvent(new Event("online"));
   await waitFor(() => expect(screen.queryByText("Hors connexion")).toBeNull());
 });

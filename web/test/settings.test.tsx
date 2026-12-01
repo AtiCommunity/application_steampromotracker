@@ -269,8 +269,6 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
   expect(await screen.findByText(
     "Si votre navigateur le permet, installez l'application depuis son menu (« Installer » ou « Ajouter à l'écran d'accueil »). Elle fonctionne aussi dans un onglet.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Installer" })).toBeNull();
-  // L'abonnement de React doit être en place avant l'annonce.
-  await act(async () => {});
   act(() => { available = true; notify(); });
   await user.click(screen.getByRole("button", { name: "Installer" }));
   expect(prompt).toHaveBeenCalledTimes(1);
