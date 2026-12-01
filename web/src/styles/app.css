@@ -136,3 +136,10 @@ div.notice > :last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Les onglets défilent dans leur boîte quand la place manque ; la page, jamais. */
+.tabs { display: flex; gap: 0.25rem; overflow-x: auto; margin: 0 0 1rem; border-bottom: 1px solid var(--surface-haute); }
+.tabs a { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem;
+  color: var(--texte-doux); text-decoration: none; border-bottom: 3px solid transparent; }
+.tabs a[aria-current="page"] { color: var(--texte); border-bottom-color: var(--accent); }
+.tabs a:focus-visible { outline-offset: -3px; }

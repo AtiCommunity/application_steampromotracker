@@ -7,6 +7,7 @@ import { expired, fail, hold, offline, ok } from "./helpers/fake-api.ts";
 afterEach(cleanup);
 
 const DATA = { "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()) };
+const MAIN = { name: /^(Navigation principale|Main navigation)$/ };
 const NOTICE = "Application indépendante, non affiliée à Valve.";
 
 test("déconnecté : connexion avec Steam et mention de non-affiliation", async () => {
@@ -32,7 +33,7 @@ test("inscription réussie : l'application s'ouvre à la racine", async () => {
   const { user } = renderApp(context, "/?inscription=1");
   await user.type(await screen.findByLabelText("Code d'invitation"), "bon-code");
   await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
-  await screen.findByRole("navigation");
+  await screen.findByRole("navigation", MAIN);
   expect(context.api.calls.find((c) => c.route === "POST /api/signup")?.body).toEqual({ code: "bon-code" });
   expect(location.pathname + location.search).toBe("/");
 });
@@ -55,8 +56,8 @@ test("connecté : trois liens, la page active signalée, la langue du profil app
   const { user } = renderApp(appDeps({ "GET /api/me": ok(profile({ locale: "en" })), ...DATA }));
   const week_ = await screen.findByRole("link", { name: "Week" });
   expect(week_.getAttribute("aria-current")).toBe("page");
-  expect(screen.getByRole("navigation").querySelectorAll("a")).toHaveLength(3);
-  expect(document.documentElement.lang).toBe("en");
+  expect(screen.getByRole("navigation", MAIN).querySelectorAll("a")).toHaveLength(3);
+  await waitFor(() => expect(document.documentElement.lang).toBe("en"));
   await user.click(screen.getByRole("link", { name: "History" }));
   expect(location.pathname).toBe("/historique");
   expect(screen.getByRole("link", { name: "History" }).getAttribute("aria-current")).toBe("page");
@@ -68,6 +69,7 @@ test("hors connexion : bandeau, puis retour à la normale quand le réseau revie
   context.deps.store.saveProfile(profile());
   renderApp(context);
   expect(await screen.findByText("Hors connexion")).toBeTruthy();
+  await act(async () => {});
   window.dispatchEvent(new Event("online"));
   await waitFor(() => expect(screen.queryByText("Hors connexion")).toBeNull());
 });
@@ -105,7 +107,7 @@ test("une vérification de session en vol ne reconnecte pas après la déconnexi
   await user.click(leave);
   await signInLink();
   await act(async () => { slow.release(); });
-  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
   expect(context.deps.store.profile()).toBeNull();
 });
 
@@ -115,7 +117,7 @@ test("la déconnexion quitte l'écran sans attendre le serveur", async () => {
   const { user } = renderApp(context, "/parametres");
   await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   expect(await signInLink()).toBeTruthy();
-  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
 });
 
 test("une préférence enregistrée après la déconnexion n'écrit rien", async () => {
@@ -129,18 +131,18 @@ test("une préférence enregistrée après la déconnexion n'écrit rien", async
   await user.click(screen.getByRole("button", { name: "Se déconnecter" }));
   await signInLink();
   await act(async () => { slow.release(); });
-  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
   expect(context.deps.store.profile()).toBeNull();
 });
 
 test("déconnexion dans un autre onglet : celui-ci revient à la connexion", async () => {
   const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
   renderApp(context);
-  await screen.findByRole("navigation");
+  await screen.findByRole("navigation", MAIN);
   context.deps.store.wipe();
   await otherTab();
   expect(await signInLink()).toBeTruthy();
-  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
 });
 
 test("autre compte dans un autre onglet : celui-ci repart sur le nouveau compte", async () => {
@@ -155,8 +157,8 @@ test("autre compte dans un autre onglet : celui-ci repart sur le nouveau compte"
 test("un événement de stockage sans changement de compte ne touche à rien", async () => {
   const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
   renderApp(context);
-  await screen.findByRole("navigation");
+  await screen.findByRole("navigation", MAIN);
   await otherTab();
-  expect(screen.getByRole("navigation")).toBeTruthy();
+  expect(screen.getByRole("navigation", MAIN)).toBeTruthy();
   expect(context.api.names().filter((n) => n === "GET /api/me")).toHaveLength(1);
 });

@@ -7,8 +7,11 @@ import { PriceBlock } from "./PriceBlock.tsx";
 export function GameTile({ game, locale, t, selected = false, onOpen }: {
   game: Game; locale: Locale; t: Translate; selected?: boolean; onOpen(appid: number): void;
 }) {
-  const here = parseRoute(location.pathname, "");
-  const href = routeUrl({ name: "week", weekStart: here.name === "week" ? here.weekStart : null, game: game.appid });
+  // La semaine et l'onglet ouverts font partie du lien.
+  const here = parseRoute(location.pathname, location.search);
+  const href = routeUrl(here.name === "week"
+    ? { ...here, game: game.appid }
+    : { name: "week", weekStart: null, category: null, game: game.appid });
   return (
     <li>
       <a className="tile" href={href} data-appid={game.appid} aria-current={selected ? "true" : undefined}

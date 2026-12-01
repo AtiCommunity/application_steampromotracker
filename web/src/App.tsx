@@ -113,7 +113,7 @@ export function App({ deps }: { deps: AppDeps }) {
   };
   return (
     <Shell route={route} t={t} offline={view.offline}>
-      {route.name === "week" && <Week {...view} weekStart={route.weekStart} game={route.game} />}
+      {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game} />}
       {route.name === "history" && <History {...view} />}
       {route.name === "settings" && <Settings {...view} />}
     </Shell>

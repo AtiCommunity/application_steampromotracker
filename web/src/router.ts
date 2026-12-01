@@ -1,25 +1,37 @@
 /** Les adresses de l'application, et la navigation avec l'historique du navigateur. */
 import { useCallback, useSyncExternalStore } from "react";
+import { CATEGORIES, type Category } from "./data/categories.ts";
 
 export type Route =
-  | { name: "week"; weekStart: string | null; game: number | null }
+  /** `category` null : l'accueil de la semaine. */
+  | { name: "week"; weekStart: string | null; category: Category | null; game: number | null }
   | { name: "history" }
   | { name: "settings" };
+
+const SLUGS: Record<Category, string> = {
+  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes",
+};
 
 export function parseRoute(path: string, search: string): Route {
   if (path === "/historique") return { name: "history" };
   if (path === "/parametres") return { name: "settings" };
   const weekStart = /^\/semaines\/(\d{4}-\d\d-\d\d)$/.exec(path)?.[1] ?? null;
   const known = path === "/" || weekStart !== null;
-  const game = known ? Number(new URLSearchParams(search).get("jeu")) : 0;
-  return { name: "week", weekStart, game: Number.isSafeInteger(game) && game > 0 ? game : null };
+  const query = new URLSearchParams(known ? search : "");
+  const slug = query.get("categorie");
+  const category = CATEGORIES.find((c) => SLUGS[c] === slug) ?? null;
+  const game = Number(query.get("jeu"));
+  return { name: "week", weekStart, category, game: Number.isSafeInteger(game) && game > 0 ? game : null };
 }
 
 export function routeUrl(route: Route): string {
   if (route.name === "history") return "/historique";
   if (route.name === "settings") return "/parametres";
   const path = route.weekStart ? `/semaines/${route.weekStart}` : "/";
-  return route.game ? `${path}?jeu=${route.game}` : path;
+  const query = new URLSearchParams();
+  if (route.category) query.set("categorie", SLUGS[route.category]);
+  if (route.game) query.set("jeu", String(route.game));
+  return query.size > 0 ? `${path}?${query}` : path;
 }
 
 const CHANGED = "soldes:adresse";

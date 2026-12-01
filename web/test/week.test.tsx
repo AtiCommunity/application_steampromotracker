@@ -175,3 +175,40 @@ test("au retour au premier plan, la liste est rechargée si elle a plus de 5 min
   await comeBack();
   await waitFor(() => expect(asked(context.api)).toBe(2));
 });
+
+const tabs = () => within(screen.getByRole("navigation", { name: "Catégories" }));
+const tab = (name: string) => tabs().getByRole("link", { name });
+const back = async () => { await act(async () => { history.back(); }); };
+const OLDER = weeks({ weeks: [{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 2 }] });
+
+test("cinq onglets, l'ouvert annoncé ; changer d'onglet change l'adresse sans redemander la semaine", async () => {
+  const context = appDeps(routes());
+  const { user } = renderApp(context);
+  await screen.findByRole("heading", { name: "Jeu 10" });
+  expect(tabs().getAllByRole("link").map((l) => l.textContent))
+    .toEqual(["Accueil", "Pour vous", "Mieux notés", "Remises", "Nouveautés"]);
+  expect(tab("Accueil").getAttribute("aria-current")).toBe("page");
+  await user.click(tab("Remises"));
+  expect(location.pathname + location.search).toBe("/?categorie=remises");
+  expect(tab("Remises").getAttribute("aria-current")).toBe("page");
+  expect(tab("Accueil").hasAttribute("aria-current")).toBe(false);
+  expect(context.api.names().filter((n) => n === "GET /api/weeks/2026-11-30")).toHaveLength(1);
+  await back();
+  await waitFor(() => expect(tab("Accueil").getAttribute("aria-current")).toBe("page"));
+});
+
+test("sur une semaine passée, les onglets et les jeux gardent la semaine", async () => {
+  renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER), "GET /api/weeks/2026-11-23": ok(week("2026-11-23")) })),
+    "/semaines/2026-11-23?categorie=remises");
+  await screen.findByRole("heading", { name: "Jeu 10" });
+  expect(tab("Accueil").getAttribute("href")).toBe("/semaines/2026-11-23");
+  expect(tab("Nouveautés").getAttribute("href")).toBe("/semaines/2026-11-23?categorie=nouveautes");
+  expect(document.querySelector("a[data-appid='10']")!.getAttribute("href"))
+    .toBe("/semaines/2026-11-23?categorie=remises&jeu=10");
+});
+
+test("un jeu inconnu dans l'adresse est retiré sans quitter l'onglet", async () => {
+  renderApp(appDeps(routes()), "/?categorie=pour-vous&jeu=999");
+  await screen.findByRole("heading", { name: "Jeu 10" });
+  await waitFor(() => expect(location.search).toBe("?categorie=pour-vous"));
+});

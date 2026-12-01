@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { GameTile } from "../components/GameTile.tsx";
 import { Notices } from "../components/Notices.tsx";
 import { Toolbar } from "../components/Toolbar.tsx";
+import type { Category } from "../data/categories.ts";
 import { weekNotices } from "../data/notices.ts";
 import { useWeek } from "../data/useWeek.ts";
 import { canSortByPrice, DEFAULT_QUERY, viewGames, type GameQuery } from "../data/view-games.ts";
@@ -11,8 +13,8 @@ import { closeGame, go } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { ViewProps } from "./types.ts";
 
-export function Week({ weekStart: requested, game, ...props }:
-  ViewProps & { weekStart: string | null; game: number | null }) {
+export function Week({ weekStart: requested, category, game, ...props }:
+  ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
   const { profile, t } = props;
   const { weeks, weekStart, week, refresh } = useWeek(requested, props);
   const [query, setQuery] = useState<GameQuery>(DEFAULT_QUERY);
@@ -32,8 +34,8 @@ export function Week({ weekStart: requested, game, ...props }:
   const unknown = game !== null && games !== null && selected === null
     && (requested === null || ((week?.kind === "fresh" || week?.kind === "saved") && week.data.weekStart === requested));
   useEffect(() => {
-    if (unknown) go({ name: "week", weekStart: requested, game: null }, { replace: true });
-  }, [unknown, requested]);
+    if (unknown) go({ name: "week", weekStart: requested, category, game: null }, { replace: true });
+  }, [unknown, requested, category]);
   const close = useCallback(() => closeGame(), []);
 
   async function update() {
@@ -51,6 +53,7 @@ export function Week({ weekStart: requested, game, ...props }:
           {t("action.refresh")}
         </button>
       </header>
+      <CategoryTabs weekStart={requested} current={category} t={t} />
       {savedAt && <p className="muted">{t("week.saved", { date: formatDate(savedAt, profile.locale) })}</p>}
       {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
@@ -70,7 +73,7 @@ export function Week({ weekStart: requested, game, ...props }:
             <ul className="grid">
               {shown.map((item) => (
                 <GameTile key={item.appid} game={item} locale={profile.locale} t={t} selected={item.appid === game}
-                  onOpen={(appid) => go({ name: "week", weekStart: requested, game: appid })} />
+                  onOpen={(appid) => go({ name: "week", weekStart: requested, category, game: appid })} />
               ))}
             </ul>
           )}

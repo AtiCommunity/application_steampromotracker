@@ -4,7 +4,7 @@ import type { Route } from "../router.ts";
 import { Link } from "./Link.tsx";
 
 const ITEMS: { to: Route; label: MessageKey; icon: string }[] = [
-  { to: { name: "week", weekStart: null, game: null }, label: "nav.week",
+  { to: { name: "week", weekStart: null, category: null, game: null }, label: "nav.week",
     icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
   { to: { name: "history" }, label: "nav.history", icon: "M12 4a8 8 0 1 0 8 8 8 8 0 0 0-8-8zM12 8v4l3 2" },
   { to: { name: "settings" }, label: "nav.settings",
