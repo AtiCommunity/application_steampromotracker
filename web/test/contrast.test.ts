@@ -17,7 +17,7 @@ function ratio(a: string, b: string) {
 
 test("les couleurs sont celles de la direction visuelle", () => {
   expect(tokens).toEqual({
-    fond: "#18212d", surface: "#212d3c", "surface-haute": "#2c3d52", texte: "#e3e9f0", "texte-doux": "#a9b8c9",
+    fond: "#18212d", surface: "#212d3c", "surface-haute": "#2c3d52", barre: "#101822", texte: "#e3e9f0", "texte-doux": "#a9b8c9",
     accent: "#6cc4f5", "sur-accent": "#06202f", "remise-fond": "#3d5a22", "remise-texte": "#d2f07c", alerte: "#ff9d8a",
   });
 });
@@ -25,7 +25,7 @@ test("les couleurs sont celles de la direction visuelle", () => {
 const PAIRS = [
   ...["texte", "texte-doux", "accent"].flatMap((f) => ["fond", "surface", "surface-haute"].map((b) => [f, b])),
   ["alerte", "fond"], ["alerte", "surface"], ["sur-accent", "accent"], ["remise-texte", "remise-fond"],
-  ["remise-texte", "fond"],
+  ["remise-texte", "fond"], ["texte", "barre"], ["texte-doux", "barre"],
 ] as [string, string][];
 
 test.each(PAIRS)("%s sur %s reste lisible (WCAG 4,5)", (front, back) => {

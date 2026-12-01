@@ -36,7 +36,6 @@ export function Settings(props: ViewProps) {
           return null;
         }} />
       </div>
-      <p className="muted settings-notice">{t("app.unaffiliated")}</p>
     </>
   );
 }

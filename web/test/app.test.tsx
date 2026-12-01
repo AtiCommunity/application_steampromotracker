@@ -170,3 +170,26 @@ test.each([
   const title = await screen.findByRole("heading", { level: 1, name: "Steam Promo Tracker" });
   expect(title.querySelector('img[src="/icon.svg"]')?.getAttribute("alt")).toBe("");
 });
+
+test("barre en haut : la marque mène à la semaine en cours, la page courante est signalée", async () => {
+  const { user } = renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }));
+  const nav = await screen.findByRole("navigation", MAIN);
+  const brand = screen.getByRole("link", { name: "Steam Promo Tracker" });
+  expect(brand.getAttribute("href")).toBe("/");
+  expect(brand.closest("header")!.contains(nav)).toBe(true);
+  await user.click(screen.getByRole("link", { name: "Historique" }));
+  expect(screen.getByRole("link", { name: "Historique" }).getAttribute("aria-current")).toBe("page");
+  expect(brand.getAttribute("aria-current")).toBeNull();
+  await user.click(brand);
+  expect(location.pathname + location.search).toBe("/");
+});
+
+test("la mention de non-affiliation est une seule fois en pied de chaque écran", async () => {
+  const { user } = renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }));
+  await screen.findByRole("navigation", MAIN);
+  for (const name of ["Semaine", "Historique", "Paramètres"]) {
+    await user.click(screen.getByRole("link", { name }));
+    expect(screen.getAllByText(NOTICE)).toHaveLength(1);
+    expect(screen.getByText(NOTICE).closest("footer")).toBeTruthy();
+  }
+});

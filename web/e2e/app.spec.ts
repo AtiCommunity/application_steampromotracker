@@ -21,14 +21,28 @@ for (const size of SIZES) {
       await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
       await noSideScroll(page);
 
+      // La barre est en haut : marque et liens côte à côte sur PC, liens sous la marque au téléphone.
       const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+      const brand = (await page.getByRole("link", { name: "Steam Promo Tracker" }).boundingBox())!;
+      expect(nav.y).toBeLessThan(120);
       if (size.width < 700) {
-        expect(nav.y + nav.height).toBeGreaterThanOrEqual(size.height - 1);
+        expect(nav.y).toBeGreaterThanOrEqual(brand.y + brand.height);
         expect(nav.width).toBeGreaterThanOrEqual(size.width - 1);
+        const widths: number[] = [];
+        for (const link of await page.getByRole("navigation", MAIN).getByRole("link").all()) {
+          const box = (await link.boundingBox())!;
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          widths.push(box.width);
+        }
+        expect(widths).toHaveLength(3);
+        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
       } else {
-        expect(nav.x).toBe(0);
-        expect(nav.height).toBeGreaterThan(nav.width);
+        expect(nav.x).toBeGreaterThanOrEqual(brand.x + brand.width);
+        expect(Math.abs((nav.y + nav.height / 2) - (brand.y + brand.height / 2))).toBeLessThanOrEqual(2);
       }
+      const foot = page.locator("footer");
+      await expect(foot).toContainText("non affiliée à Valve");
+      expect(await foot.evaluate((e) => getComputedStyle(e).position)).toBe("static");
 
       await page.locator("a.tile").first().click();
       const sheet = page.locator(".sheet");
@@ -236,3 +250,50 @@ test("sur téléphone, l'onglet ouvert est toujours visible dans sa rangée", as
   await tabs.getByRole("link", { name: "Accueil" }).scrollIntoViewIfNeeded();
   await shown("Accueil");
 });
+
+test("sur téléphone, après défilement, seuls les liens restent en haut", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+  expect(nav.y).toBeGreaterThanOrEqual(-0.5);
+  expect(nav.y).toBeLessThanOrEqual(1);
+  await expect(page.getByRole("link", { name: "Steam Promo Tracker" })).not.toBeInViewport();
+});
+
+test("avec une encoche, rien d'utile ne passe dessous, avant et après défilement", async ({ page, context, baseURL, browserName }) => {
+  test.skip(browserName !== "chromium", "L'encoche ne se simule qu'avec Chromium.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const session = await context.newCDPSession(page);
+  await session.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 47, bottom: 34 } } as never);
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  const brand = page.getByRole("link", { name: "Steam Promo Tracker" });
+  expect((await brand.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+  expect(Math.abs(nav.y - 47)).toBeLessThanOrEqual(1);
+  // Sous l'encoche : seulement le fond de la barre, ni marque ni jeu.
+  for (const x of [20, 195, 370]) {
+    for (const y of [4, 24, 44]) {
+      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.matches(".shell"), [x, y])).toBe(true);
+    }
+  }
+});
+
+for (const [locale, nav] of [["fr-FR", MAIN], ["en-GB", MAIN]] as const) {
+  test(`à 320 px (${locale}), le nom et les trois liens tiennent sans coupure`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await signedIn(context, baseURL!);
+    if (locale === "en-GB") await context.addCookies([{ name: "langue", value: "en", url: baseURL! }]);
+    await page.goto("/");
+    await expect(page.getByRole("navigation", nav)).toBeVisible();
+    for (const link of [page.locator(".brand"), ...(await page.getByRole("navigation", nav).getByRole("link").all())]) {
+      expect(await link.evaluate((e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= 320)).toBe(true);
+    }
+    await noSideScroll(page);
+  });
+}

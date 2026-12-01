@@ -37,10 +37,10 @@ test("image absente ou en erreur : le nom la remplace", async () => {
     game({ appid: 10 }), game({ appid: 20, imageUrl: null }),
   ])) })));
   await screen.findByRole("heading", { name: "Jeu 10" });
-  expect(document.querySelectorAll("img")).toHaveLength(1);
+  expect(document.querySelectorAll("main img")).toHaveLength(1);
   expect(document.querySelectorAll(".art-missing")).toHaveLength(1);
-  fireEvent.error(document.querySelector("img")!);
-  expect(document.querySelectorAll("img")).toHaveLength(0);
+  fireEvent.error(document.querySelector("main img")!);
+  expect(document.querySelectorAll("main img")).toHaveLength(0);
   expect([...document.querySelectorAll(".art-missing")].map((e) => e.textContent)).toEqual(["Jeu 10", "Jeu 20"]);
 });
 

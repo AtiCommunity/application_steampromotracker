@@ -33,7 +33,7 @@ test("les rubriques dans l'ordre, et la page se termine par la mention d'indépe
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
   expect(section("Compte Steam").getByText("76561190000000001")).toBeTruthy();
-  expect(screen.getByRole("main").lastElementChild!.textContent).toBe("Application indépendante, non affiliée à Valve.");
+  expect(screen.getByRole("contentinfo").textContent).toBe("Application indépendante, non affiliée à Valve.");
   expect(screen.getByRole("main").textContent).toContain(
     "Facultative. Elle sert à lire votre bibliothèque si votre profil la cache. Elle est chiffrée sur le serveur, mais la personne qui administre ce serveur peut techniquement la déchiffrer.");
   expect(screen.getByRole("main").textContent).toContain(
