@@ -1,6 +1,6 @@
 # Conception : l'écran de la semaine par catégories
 
-Complète `2026-11-30-soldes-steam-web-design.md`, qui reste valable pour le reste. Demande d'Antoine Robin du 2026-12-01. Statut : **à valider**. Les points marqués « (proposition) » sont des choix de Claude, modifiables.
+Complète `2026-11-30-soldes-steam-web-design.md`, qui reste valable pour le reste. Demande d'Antoine Robin du 2026-12-01. Statut : **validé le 2026-12-01**. Les points marqués « (proposition) » sont des choix de Claude, modifiables.
 
 ## Intention
 
