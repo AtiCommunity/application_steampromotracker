@@ -11,16 +11,6 @@ CREATE TABLE accounts (
   personal_key_invalid boolean NOT NULL DEFAULT false
 );
 
-CREATE TABLE invites (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  code_hash bytea NOT NULL UNIQUE,
-  created_at timestamptz NOT NULL,
-  expires_at timestamptz NOT NULL,
-  revoked_at timestamptz,
-  used_at timestamptz,
-  used_by bigint REFERENCES accounts (id) ON DELETE SET NULL
-);
-
 CREATE TABLE sessions (
   token_hash bytea PRIMARY KEY,
   account_id bigint NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
@@ -28,13 +18,6 @@ CREATE TABLE sessions (
   expires_at timestamptz NOT NULL
 );
 CREATE INDEX ON sessions (account_id);
-
-CREATE TABLE signups (
-  token_hash bytea PRIMARY KEY,
-  steamid text NOT NULL,
-  persona_name text,
-  expires_at timestamptz NOT NULL
-);
 
 CREATE TABLE openid_nonces (
   nonce text PRIMARY KEY,
@@ -55,7 +38,8 @@ CREATE TABLE collections (
   country text NOT NULL,
   min_discount int NOT NULL,
   library_read_at timestamptz NOT NULL,
-  library_stale boolean NOT NULL
+  library_stale boolean NOT NULL,
+  ranked boolean NOT NULL DEFAULT false
 );
 CREATE INDEX ON collections (account_id, collected_at);
 
@@ -74,6 +58,9 @@ CREATE TABLE collection_games (
   review_count int NOT NULL,
   is_new boolean NOT NULL,
   ended_at timestamptz,
+  for_you boolean NOT NULL DEFAULT true,
+  top_rated boolean NOT NULL DEFAULT false,
+  top_discount boolean NOT NULL DEFAULT false,
   PRIMARY KEY (collection_id, appid)
 );
 
@@ -93,4 +80,9 @@ CREATE TABLE push_subscriptions (
   p256dh text NOT NULL,
   auth text NOT NULL,
   created_at timestamptz NOT NULL
+);
+
+CREATE TABLE settings (
+  name text PRIMARY KEY,
+  value bytea NOT NULL
 );

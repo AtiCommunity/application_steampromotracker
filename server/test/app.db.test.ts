@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { ConfigError } from "../src/config.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { testApp } from "./helpers/app.ts";
 import { testDb } from "./helpers/db.ts";
@@ -7,10 +8,26 @@ let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
 
-test("migrer deux fois ne change rien", async () => {
+test("migrer deux fois ne change rien : un seul fichier, les tables attendues", async () => {
   await migrate(db.pool);
   const { rows } = await db.pool.query("SELECT name FROM schema_migrations");
-  expect(rows.map((r) => r.name)).toEqual(["001_init.sql", "002_settings.sql", "003_categories.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(["001_init.sql"]);
+  const tables = await db.pool.query(
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1");
+  expect(tables.rows.map((r) => r.table_name)).toEqual([
+    "accounts", "collection_failures", "collection_games", "collections", "libraries", "openid_nonces",
+    "push_subscriptions", "schema_migrations", "sessions", "settings"]);
+});
+
+test("une base d'une version précédente fait échouer migrate, sans rien modifier", async () => {
+  const old = await testDb();
+  await old.pool.query("INSERT INTO schema_migrations (name) VALUES ('002_settings.sql')");
+  await expect(migrate(old.pool)).rejects.toThrow("Base d'une version précédente");
+  // Seuls les messages de ConfigError sont affichés au démarrage : sans cela l'utilisateur lirait « Error ».
+  await expect(migrate(old.pool)).rejects.toBeInstanceOf(ConfigError);
+  expect((await old.pool.query("SELECT name FROM schema_migrations ORDER BY 1")).rows.map((r) => r.name))
+    .toEqual(["001_init.sql", "002_settings.sql"]);
+  await old.close();
 });
 
 test("le seuil 49 est refusé par la base ; les identifiants sont des nombres", async () => {

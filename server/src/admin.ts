@@ -1,10 +1,8 @@
 /** Commandes d'administration : docker compose exec server node src/admin.ts <commande>. */
 import { randomBytes } from "node:crypto";
-import { parseArgs } from "node:util";
 import type pg from "pg";
 import { generateVAPIDKeys } from "web-push";
 import { disableAccount, enableAccount, listAccounts } from "./accounts/accounts.ts";
-import { createInvite, listInvites, revokeInvite, type InviteRow } from "./accounts/invites.ts";
 import { loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
@@ -15,21 +13,12 @@ import { resetEncryptionKey } from "./security/key-check.ts";
 import { randomToken } from "./security/secrets.ts";
 
 const USAGE = `Usage : node src/admin.ts <commande>
-  invite:create [--days 7]   invite:list   invite:revoke <id>
   account:list   account:disable <id>   account:enable <id>
   push:test <id du compte>   (notification de test à tous ses appareils)
   key:reset --confirm   (ENCRYPTION_KEY perdue : efface les clés personnelles)
   secrets      (lignes à ajouter à .env : ne les affichez pas, redirigez-les)`;
 
 const ID = /^[1-9]\d{0,14}$/;
-const day = (date: Date) => date.toISOString().slice(0, 10);
-
-function inviteState(invite: InviteRow, now: Date): string {
-  if (invite.used_at) return `utilisé le ${day(invite.used_at)} (compte ${invite.used_by ?? "supprimé"})`;
-  if (invite.revoked_at) return "révoqué";
-  return invite.expires_at <= now ? "expiré" : "disponible";
-}
-
 export function secretLines(): string[] {
   const vapid = generateVAPIDKeys();
   return [
@@ -75,24 +64,6 @@ export async function runAdmin(options: {
   const pool = options.pool;
   if (!pool) return usage();
 
-  if (command === "invite:create") {
-    let days: number;
-    try {
-      days = Number(parseArgs({ args: rest, options: { days: { type: "string" } } }).values.days ?? "7");
-    } catch {
-      return usage();
-    }
-    if (!Number.isInteger(days) || days < 1 || days > 365) return usage();
-    const { id, code } = await createInvite(pool, { days }, now());
-    log(`Code ${id}, valable ${days} jour(s), à usage unique. Il ne sera plus affiché :\n${code}`);
-    return 0;
-  }
-  if (command === "invite:list" && rest.length === 0) {
-    for (const i of await listInvites(pool)) {
-      log(`${i.id}  créé le ${day(i.created_at)}, expire le ${day(i.expires_at)}, ${inviteState(i, now())}`);
-    }
-    return 0;
-  }
   if (command === "account:list" && rest.length === 0) {
     for (const a of await listAccounts(pool)) {
       log(`${a.id}  ${a.persona_name ?? "(sans nom)"}  SteamID ${a.steamid}, ${a.disabled_at ? "désactivé" : "actif"}`);
@@ -111,7 +82,6 @@ export async function runAdmin(options: {
   }
 
   const actions: Record<string, (id: number) => Promise<boolean>> = {
-    "invite:revoke": (id) => revokeInvite(pool, id, now()),
     "account:disable": (id) => disableAccount(pool, id, now()),
     "account:enable": (id) => enableAccount(pool, id),
   };

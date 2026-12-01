@@ -13,27 +13,23 @@ async function run(...argv: string[]) {
   return { code, text: lines.join("\n"), lines };
 }
 
-test("invite:create affiche le code une fois ; invite:list jamais", async () => {
-  const created = await run("invite:create", "--days", "3");
-  const code = created.text.match(/([A-Z2-9]{4}-){3}[A-Z2-9]{4}/)![0];
-  const listed = await run("invite:list");
-  expect([created.code, listed.code]).toEqual([0, 0]);
-  expect(listed.text).not.toContain(code);
-  expect(listed.text).toContain("disponible");
-});
-
-test("révocation et comptes", async () => {
+test("désactiver, lister et réactiver un compte ; un identifiant inconnu rend 1", async () => {
   const id = (await db.pool.query("INSERT INTO accounts (steamid, persona_name) VALUES ('9', 'Nom') RETURNING id")).rows[0].id;
   expect((await run("account:disable", String(id))).code).toBe(0);
   expect((await run("account:list")).text).toContain("désactivé");
   expect((await run("account:enable", String(id))).code).toBe(0);
-  expect((await run("invite:revoke", "999999")).code).toBe(1);
+  expect((await run("account:enable", "999999")).code).toBe(1);
 });
 
-test.each([[[]], [["autre"]], [["invite:revoke"]], [["invite:revoke", "abc"]], [["account:disable", "-1"]],
-  [["invite:create", "--days", "0"]], [["invite:create", "--jours", "3"]]])("commande invalide %j", async (argv) => {
+test.each([[[]], [["autre"]], [["account:disable"]], [["account:disable", "abc"]], [["account:disable", "-1"]],
+  [["invite:create"]], [["invite:create", "--days", "3"]], [["invite:list"]], [["invite:revoke", "1"]],
+])("commande invalide %j", async (argv) => {
   const result = await run(...argv);
   expect([result.code, result.text.includes("Usage")]).toEqual([2, true]);
+});
+
+test("l'aide ne parle plus des invitations", async () => {
+  expect((await run()).text.toLowerCase()).not.toContain("invit");
 });
 
 test("secrets : des lignes de .env acceptées par la configuration", async () => {
