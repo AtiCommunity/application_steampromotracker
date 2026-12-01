@@ -33,7 +33,7 @@ Aucun réglage de compte n'intervient dans ces deux étapes : la remise minimale
 
 **Conservation.** Rien n'est supprimé pour l'instant (décision du 2026-12-01) : le catalogue de chaque semaine reste entier. La taille de la base sera suivie avec la mesure du catalogue ; une règle de purge s'ajoutera si la croissance le demande (idée : ne garder, au-delà d'un seuil, que les jeux présents dans la sélection d'un compte).
 
-**Mise à jour automatique des pages (choix B du 2026-12-01).** Le serveur prévient les pages ouvertes à la fin d'un classement : `GET /api/events`, un flux d'événements (Server-Sent Events) réservé à la session, qui envoie « les listes ont changé » au seul compte concerné, plus un signal de maintien toutes les 25 secondes. La page recharge alors ses listes. La connexion n'existe que tant que la page est visible et en ligne ; à la coupure, elle se rétablit seule, et si le flux n'est pas disponible la page retombe sur une vérification toutes les 10 minutes. Le bouton « Actualiser » reste, plus discret, pour forcer une relecture. Aucun contenu de jeu ne passe par le flux, seulement le signal. Le fichier `deploy/Caddyfile` doit laisser passer le flux sans le mettre en mémoire tampon. Le flux est sous le préfixe `/api/` : le service worker ne l'intercepte pas.
+**Actualisation des pages (décision du 2026-12-01).** Aucune mise à jour automatique : ni flux d'événements, ni vérification périodique. Le bouton « Actualiser » reste tel qu'il est ; la page lit les listes à l'ouverture et à la demande. `deploy/Caddyfile` et le service worker ne changent pas pour cela. Une mise à jour automatique pourra être reprise plus tard si le besoin se fait sentir.
 
 **Diagnostic.** Une commande d'administration `diagnose:foryou`, lue dans la base seule, **sans appeler Steam**, affiche par compte : nombre de jeux possédés, nombre de jeux au temps de jeu non nul, et, pour chaque paire de comptes, le nombre de jeux communs à leur « Pour vous » de la dernière collecte. Aucun nom, aucun identifiant. Elle sert à comprendre l'identité observée entre deux comptes avant de figer les réglages.
 
@@ -60,3 +60,5 @@ Les essais de collecte utilisent la fausse API Steam existante ; aucun essai n'a
 ## Décisions de l'utilisateur
 
 Conservation du détail : illimitée pour l'instant, à revoir selon la croissance des données. Plafond d'inscriptions : aucun, à ajouter quand la limite sera atteinte.
+
+Actualisation des pages : aucune automatisation (ni flux, ni vérification périodique) ; le bouton « Actualiser » reste inchangé.
