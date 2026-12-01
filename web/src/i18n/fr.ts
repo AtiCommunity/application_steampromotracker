@@ -49,6 +49,11 @@ export const fr = {
   "game.noReviews": "Aucun avis",
   "game.new": "Nouveau",
   "game.ended": "Terminée",
+  "action.close": "Fermer",
+  "sheet.endsAt": "Fin prévue le {date}.",
+  "sheet.endedOn": "Terminée le {date}.",
+  "sheet.collectedAt": "Prix relevé le {date}.",
+  "sheet.store": "Voir sur Steam",
   "week.title": "Semaine du {date}",
 
   "error.invalid_request": "La demande a été refusée.",

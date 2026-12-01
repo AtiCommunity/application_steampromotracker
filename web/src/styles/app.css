@@ -106,6 +106,21 @@ label { font-weight: 600; }
 .history a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 3rem; padding: 0.75rem 1rem; background: var(--surface); border-radius: 3px; color: var(--texte); font-weight: 600; text-decoration: none; }
 .history a:hover { background: var(--surface-haute); }
 
+/* Fiche d'un jeu : plein écran, puis panneau superposé, puis panneau à côté de la grille. */
+.sheet { position: fixed; z-index: 20; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); animation: sheet-in 160ms ease-out; padding-bottom: env(safe-area-inset-bottom); }
+.sheet-close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem 0.5rem 0 0; background: var(--surface); }
+.sheet .art { clear: both; }
+.sheet-body { padding: 0.75rem 1rem 1.5rem; }
+.sheet-body .price { width: fit-content; margin: 1rem 0; }
+.sheet-store { display: inline-flex; align-items: center; text-decoration: none; margin-top: 0.5rem; }
+@keyframes sheet-in { from { transform: translateX(2rem); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 700px) {
+  .sheet { inset: 0 0 0 auto; width: min(24rem, 100%); border-left: 1px solid var(--surface-haute); }
+}
+@media (min-width: 1100px) {
+  .week-open .week-list { margin-right: 24rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

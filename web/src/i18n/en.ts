@@ -51,6 +51,11 @@ export const en: Record<MessageKey, string> = {
   "game.noReviews": "No reviews",
   "game.new": "New",
   "game.ended": "Ended",
+  "action.close": "Close",
+  "sheet.endsAt": "Ends on {date}.",
+  "sheet.endedOn": "Ended on {date}.",
+  "sheet.collectedAt": "Price checked on {date}.",
+  "sheet.store": "View on Steam",
   "week.title": "Week of {date}",
 
   "error.invalid_request": "The request was refused.",
