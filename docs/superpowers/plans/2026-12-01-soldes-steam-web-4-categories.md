@@ -180,7 +180,7 @@ CategoryView({ week, category, ...props })
 
 La ligne montre visuel, nom (`h3`), état (Nouveau ou Terminée), prix et remise ; `rating` ajoute position, pourcentage et nombre d'avis ; `discount` met la remise en grand avec les deux prix. Le tri `recommended` s'intitule « Ordre de la catégorie ». `Toolbar` gagne `showOnlyNew`. Recherche et filtres repartent à zéro quand la catégorie change.
 
-- [ ] **Step 1: Tests qui échouent** : chaque onglet montre ses jeux dans l'ordre ; position et nombre d'avis en « Mieux notés » ; recherche limitée à la catégorie ; pas de « Nouveaux seulement » dans Nouveautés ; filtres remis à zéro au changement d'onglet et gardés à l'ouverture d'une fiche ; message propre à un onglet vide (Nouveautés ; classements) ; la mention « Classé parmi les jeux enregistrés cette semaine-là. » seulement si `rankedFromKept` et seulement pour les deux classements ; tri par prix absent avec deux devises. Les tests de grille existants passent à `/?categorie=pour-vous`.
+- [ ] **Step 1: Tests qui échouent** : chaque onglet montre ses jeux dans l'ordre ; position et nombre d'avis en « Mieux notés » ; recherche limitée à la catégorie ; pas de « Nouveaux seulement » dans Nouveautés ; filtres remis à zéro au changement d'onglet et gardés à l'ouverture d'une fiche ; onglet vide : « Aucune nouveauté cette semaine. » pour Nouveautés, « Aucun jeu ne remplit les critères de cette catégorie cette semaine. » pour les deux classements ; la mention « Classé parmi les jeux enregistrés cette semaine-là. » seulement si `rankedFromKept` et seulement pour les deux classements ; tri par prix absent avec deux devises. Les tests de grille existants passent à `/?categorie=pour-vous`.
 - [ ] **Step 2:** `npm test -w @soldes/web` → FAIL
 - [ ] **Step 3:** Implémenter
 - [ ] **Step 4:** → PASS
@@ -228,7 +228,7 @@ Références visuelles : maquettes A (accueil) et B (onglet) citées par la spec
 
 **Files:** Modify `docs/serveur.md`, `CLAUDE.md` ; Test `server/test/deploy.test.ts`
 
-Section « Passer aux catégories » : relever d'abord la ligne de la collecte ; **sauvegarder la base** (commande existante avec ses parenthèses) ; `git switch feat/categories-semaine` ; tests ; `up -d --build` ; vérifier ; les catégories complètes arrivent à la collecte suivante ; comparer sa durée à 30 s. Retour : `git switch feat/application-web && git pull --ff-only && docker compose up -d --build`, sans restaurer la base (essayé à la tâche 2 avec les tests, pas sur le VPS). Ajouter les essais des catégories à la liste de la section 6.
+Section « Passer aux catégories » : relever d'abord la ligne de la collecte ; **sauvegarder la base** (commande existante avec ses parenthèses) ; `git switch feat/categories-semaine` ; tests ; `up -d --build` ; vérifier ; les catégories complètes arrivent à la collecte suivante ; comparer sa durée à 30 s. Retour : `git switch feat/application-web && git pull --ff-only && docker compose up -d --build`, sans restaurer la base (essayé à la tâche 2 avec les tests, pas sur le VPS). Prévenir qu'après un retour, la grille de l'ancienne version montre aussi les jeux entrés par les classements, pour les semaines collectées entre-temps. Ajouter les essais des catégories à la liste de la section 6.
 
 - [ ] **Step 1:** Test qui échoue : le guide contient la section, la sauvegarde y précède `up -d --build`, et la commande de retour y figure.
 - [ ] **Step 2:** `npm test -w @soldes/server -- deploy` → FAIL
