@@ -166,6 +166,25 @@ test("les étapes qui construisent l'interface reçoivent les règles de classem
   }
 });
 
+test("chaque fichier du serveur importé par l'interface est copié dans les étapes qui la construisent", () => {
+  const files = new Set<string>();
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else if (/\.tsx?$/.test(entry.name)) {
+        for (const m of readFileSync(path, "utf8").matchAll(/["'](?:\.\.\/)+server\/(src\/[\w/.-]+\.ts)["']/g)) files.add(m[1]!);
+      }
+    }
+  };
+  walk(new URL("../../web/src", import.meta.url).pathname);
+  expect(files.size).toBeGreaterThan(1);
+  for (const name of ["web-build", "e2e"]) {
+    const stage = read("Dockerfile").split(/^FROM /m).find((s) => s.split("\n")[0]!.endsWith(` AS ${name}`))!;
+    for (const file of files) expect(stage, `${name} : ${file}`).toContain(`server/${file}`);
+  }
+});
+
 test("le guide fait sauvegarder la base avant de passer aux catégories, et dit comment revenir", () => {
   const section = read("docs/serveur.md").split(/^## /m).find((s) => s.startsWith("Passer aux catégories")) ?? "";
   const backup = section.indexOf("(umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-categories.sql)");
