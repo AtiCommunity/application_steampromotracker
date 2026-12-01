@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Game } from "../../server/src/api.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
-import { game, profile, week, weeks } from "./helpers/data.ts";
+import { game, page, profile, week, weeks } from "./helpers/data.ts";
 import { expired, fail, hold, ok, offline, type Answer } from "./helpers/fake-api.ts";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -10,11 +10,14 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const WEEK = "GET /api/weeks/2026-11-30";
 const GAMES: Game[] = [game({ appid: 1, discountPct: 55 }), game({ appid: 2, discountPct: 90 })];
 const filtered = (minDiscount: number, games: Game[], hidden: number) =>
-  ok({ ...week("2026-11-30", games), minDiscount, hidden });
+  ok(week("2026-11-30", games, { minDiscount, hidden }));
+const LIST = (category: string, search = "") =>
+  `GET /api/weeks/2026-11-30/games?category=${category}&search=${search}&sort=recommended&offset=0`;
 /** Le serveur filtre : après l'enregistrement, la semaine relue est la seconde réponse. */
 const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
   "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
   [WEEK]: [filtered(50, GAMES, 0), filtered(75, [GAMES[1]!], 1)],
+  [LIST("forYou")]: [ok(page(GAMES)), ok(page([GAMES[1]!]))],
   "PATCH /api/me": ok(profile({ minDiscount: 75 })), ...over,
 });
 async function show(url = "/", over: Record<string, Answer> = {}) {
@@ -98,7 +101,8 @@ test("hors connexion : le filtre est inactif", async () => {
 
 test.each(["/", "/?categorie=pour-vous"])("%s : tout masqué, la liste le dit et le filtre permet de baisser", async (url) => {
   const context = await show(url, {
-    [WEEK]: [filtered(90, [], 2), filtered(50, GAMES, 0)], "PATCH /api/me": ok(profile({ minDiscount: 50 })),
+    [WEEK]: [filtered(90, [], 2), filtered(50, GAMES, 0)], [LIST("forYou")]: [ok(page([])), ok(page(GAMES))],
+    "PATCH /api/me": ok(profile({ minDiscount: 50 })),
   });
   expect(screen.getByText("Aucun jeu de cette semaine n'atteint une remise de 90 %.")).toBeTruthy();
   expect(screen.queryByText("Aucun jeu cette semaine.")).toBeNull();
@@ -113,6 +117,7 @@ test("catégorie vidée par le filtre : le message le dit, et le filtre garde sa
   const news = game({ appid: 3, isNew: true, discountPct: 55 });
   const context = await show("/?categorie=nouveautes", {
     [WEEK]: [filtered(50, [news, GAMES[1]!], 0), filtered(75, [GAMES[1]!], 1)],
+    [LIST("news")]: [ok(page([news])), ok(page([]))],
   });
   const select = filter();
   await context.user.selectOptions(select, "75");
@@ -121,11 +126,13 @@ test("catégorie vidée par le filtre : le message le dit, et le filtre garde sa
   expect(filter()).toBe(select);
 });
 
-test("« Effacer les filtres » ne touche pas à la remise", async () => {
-  const context = await show("/?categorie=pour-vous", { [WEEK]: filtered(75, [GAMES[1]!], 1) });
+test("une recherche sans résultat n'enregistre aucune remise et rappelle que le filtre masque des jeux", async () => {
+  const context = await show("/?categorie=pour-vous", {
+    [WEEK]: filtered(75, [GAMES[1]!], 1), [LIST("forYou")]: ok(page([GAMES[1]!])), [LIST("forYou", "absent")]: ok(page([])),
+  });
   await context.user.type(screen.getByRole("searchbox", { name: "Rechercher un jeu" }), "absent");
+  expect(await screen.findByText("Aucun jeu ne correspond.")).toBeTruthy();
   expect(screen.getByText("Le filtre de remise masque des jeux de cette semaine.")).toBeTruthy();
-  await context.user.click(screen.getByRole("button", { name: "Effacer les filtres" }));
   expect(filter().value).toBe("75");
   expect(patches(context)).toEqual([]);
 });

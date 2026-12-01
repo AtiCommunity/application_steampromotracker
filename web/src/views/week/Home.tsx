@@ -3,15 +3,15 @@ import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
 import { Link } from "../../components/Link.tsx";
-import { categoryGames, rankedFromKept, type Category, type ListCategory } from "../../data/categories.ts";
+import type { Category } from "../../data/categories.ts";
 import type { MessageKey, Translate } from "../../i18n/index.ts";
 
-/** Nombre de jeux de chaque section ; les réductions pour petits écrans sont dans la feuille de style. */
-const SECTIONS: { category: ListCategory; title: MessageKey; count: number }[] = [
-  { category: "forYou", title: "category.forYou", count: 6 },
-  { category: "topRated", title: "category.topRated", count: 5 },
-  { category: "discounts", title: "category.discounts.title", count: 5 },
-  { category: "news", title: "category.news", count: 10 },
+/** Les sections de l'accueil ; le serveur en donne les premiers jeux, les réductions pour petits écrans sont dans la feuille de style. */
+const SECTIONS: { category: keyof WeekResponse["leads"]; title: MessageKey }[] = [
+  { category: "forYou", title: "category.forYou" },
+  { category: "topRated", title: "category.topRated" },
+  { category: "discounts", title: "category.discounts.title" },
+  { category: "news", title: "category.news" },
 ];
 
 /**
@@ -29,7 +29,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
   onOpen(appid: number): void;
 }) {
   const sections = SECTIONS
-    .map((s) => ({ ...s, games: categoryGames(week, s.category).filter((g) => g.endedAt === null).slice(0, s.count) }))
+    .map((s) => ({ ...s, games: week.leads[s.category] }))
     .filter((s) => s.games.length > 0);
   const to = (category: Category) => ({ name: "week" as const, weekStart, category, game: null });
 
@@ -70,8 +70,6 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
                 {t("home.seeAll")}
               </Link>
             </header>
-            {(category === "topRated" || category === "discounts") && rankedFromKept(week) &&
-              <p className="muted">{t("category.fromKept")}</p>}
             {list}
           </section>
         );

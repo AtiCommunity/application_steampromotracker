@@ -1,0 +1,403 @@
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import type { Game, ListCategory, ListResponse } from "../../server/src/api.ts";
+import type { Api, ApiResult } from "../src/api/client.ts";
+import { appDeps, renderApp } from "./helpers/app.tsx";
+import { game, page, profile, week, weeks } from "./helpers/data.ts";
+import { expired, fail, offline, ok, type Answer } from "./helpers/fake-api.ts";
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const SLUGS: Record<ListCategory, string> = {
+  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout",
+};
+const ADDRESS = "/api/weeks/2026-11-30/games";
+const url = (offset = 0, { category = "all", search = "", sort = "recommended" } = {}) =>
+  `GET ${ADDRESS}?${new URLSearchParams({ category, search, sort, offset: String(offset) })}`;
+const games = (from: number, count: number, over: Partial<Game> = {}): Game[] =>
+  Array.from({ length: count }, (_, i) => game({ appid: from + i, ...over }));
+const results = (from: number, count: number, total: number): ApiResult<ListResponse> => ok(page(games(from, count), total));
+
+const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
+  "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()),
+  [url()]: results(1, 50, 120), [url(50)]: results(51, 50, 120), [url(100)]: results(101, 20, 120), ...over,
+});
+const show = async (context: ReturnType<typeof appDeps>, category: ListCategory = "all") => {
+  const view = renderApp(context, `/?categorie=${SLUGS[category]}`);
+  await screen.findByRole("navigation", { name: "Catégories" });
+  return view;
+};
+const names = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+const more = () => screen.queryByRole("button", { name: "Afficher plus" });
+const calls = (context: ReturnType<typeof appDeps>) => context.api.names().filter((n) => n.startsWith(`GET ${ADDRESS}`));
+const tab = (name: string) => within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name });
+const search = () => screen.getByRole("searchbox", { name: "Rechercher un jeu" }) as HTMLInputElement;
+const sortBox = () => screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
+const SAVED_AT = "2026-12-01T04:00:00.000Z";
+
+test.each(Object.entries(SLUGS) as [ListCategory, string][])(
+  "l'onglet %s lit sa catégorie, 50 jeux et le total, dans l'ordre de la catégorie", async (category, slug) => {
+    const context = appDeps(routes({ [url(0, { category })]: results(1, 50, 120) }));
+    await show(context, category);
+    await waitFor(() => expect(names()).toHaveLength(50));
+    expect(calls(context)).toEqual([url(0, { category })]);
+    expect(screen.getByText("Jeux : 120")).toBeTruthy();
+    expect(location.search).toBe(`?categorie=${slug}`);
+    expect(sortBox().options[sortBox().selectedIndex]!.textContent).toBe("Ordre de la catégorie");
+    expect([...sortBox().options].map((o) => o.value)).toEqual(["recommended", "discount", "price", "reviews", "name"]);
+  });
+
+test("« Afficher plus » ajoute la page suivante, sans aucun nombre, et disparaît quand tout est affiché", async () => {
+  const context = appDeps(routes());
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(more()!.textContent).toBe("Afficher plus");
+  await user.click(more()!);
+  await waitFor(() => expect(names()).toHaveLength(100));
+  await user.click(more()!);
+  await waitFor(() => expect(names()).toHaveLength(120));
+  expect(more()).toBeNull();
+  expect(new Set(names()).size).toBe(120);
+  expect(calls(context)).toEqual([url(0), url(50), url(100)]);
+});
+
+test("une ligne : nom, deux prix, remise ; en « Mieux notés », la place et le nombre d'avis", async () => {
+  const rated = [game({ appid: 2, reviewPercent: 98, reviewCount: 12_500, discountPct: 60 }), game({ appid: 1, isNew: true })];
+  const context = appDeps(routes({ [url(0, { category: "topRated" })]: ok(page(rated)) }));
+  await show(context, "topRated");
+  const [first, second] = await screen.findAllByRole("listitem");
+  expect(first!.querySelector(".row-position")!.textContent).toBe("1");
+  expect(second!.querySelector(".row-position")!.textContent).toBe("2");
+  expect(first!.textContent).toContain("98 % d'avis positifs");
+  expect(first!.querySelector(".row-count")!.textContent!.replace(/\s/g, " ")).toBe("12 500 avis");
+  expect(first!.textContent).toContain("-60 %");
+  expect(within(second!).getByText("Nouveau")).toBeTruthy();
+});
+
+test("en « Mieux notés », plus de numéro dès qu'une recherche ou un tri change l'ordre", async () => {
+  const context = appDeps(routes({
+    [url(0, { category: "topRated" })]: ok(page(games(1, 3))),
+    [url(0, { category: "topRated", sort: "price" })]: ok(page(games(1, 3))),
+  }));
+  const { user } = await show(context, "topRated");
+  await screen.findByRole("heading", { name: "Jeu 1" });
+  expect(document.querySelectorAll(".row-position")).toHaveLength(3);
+  await user.selectOptions(sortBox(), "price");
+  await waitFor(() => expect(calls(context)).toContain(url(0, { category: "topRated", sort: "price" })));
+  await waitFor(() => expect(document.querySelectorAll(".row-position")).toHaveLength(0));
+});
+
+test("une recherche repart de la première page après l'attente, dans la catégorie ouverte", async () => {
+  const context = appDeps(routes({ [url(0, { category: "discounts", search: "zel" })]: results(500, 2, 2),
+    [url(0, { category: "discounts" })]: results(1, 50, 120) }));
+  const { user } = await show(context, "discounts");
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.type(search(), "zel");
+  // Pendant la frappe, aucune requête de plus.
+  expect(calls(context)).toEqual([url(0, { category: "discounts" })]);
+  await waitFor(() => expect(names()).toEqual(["Jeu 500", "Jeu 501"]));
+  expect(calls(context)).toEqual([url(0, { category: "discounts" }), url(0, { category: "discounts", search: "zel" })]);
+  expect(screen.getByText("Jeux : 2")).toBeTruthy();
+  expect(more()).toBeNull();
+});
+
+test("recherche et tri repartent à zéro d'un onglet à l'autre", async () => {
+  const context = appDeps(routes({ [url(0, { category: "discounts", search: "a" })]: results(500, 1, 1),
+    [url(0, { category: "discounts" })]: results(1, 3, 3), [url(0, { category: "forYou" })]: results(1, 3, 3) }));
+  const { user } = await show(context, "discounts");
+  await screen.findByRole("heading", { name: "Jeu 1" });
+  await user.type(search(), "a");
+  await screen.findByRole("heading", { name: "Jeu 500" });
+  await user.click(tab("Pour vous"));
+  await screen.findByRole("heading", { name: "Jeu 1" });
+  expect(search().value).toBe("");
+  expect(sortBox().value).toBe("recommended");
+});
+
+test("le tri se fait côté serveur et repart de la première page", async () => {
+  const context = appDeps(routes({ [url(0, { sort: "price" })]: results(300, 3, 3) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.selectOptions(sortBox(), "price");
+  await waitFor(() => expect(names()).toEqual(["Jeu 300", "Jeu 301", "Jeu 302"]));
+});
+
+test("changer la remise appliquée recharge la liste", async () => {
+  const context = appDeps(routes({
+    "PATCH /api/me": ok(profile({ minDiscount: 70 })),
+    "GET /api/weeks/2026-11-30": [ok(week()), ok(week("2026-11-30", undefined, { minDiscount: 70 }))],
+  }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Remise" }), "70");
+  await waitFor(() => expect(calls(context)).toEqual([url(0), url(0)]));
+});
+
+test.each([
+  ["news", "Aucune nouveauté cette semaine."],
+  ["gifts", "Aucun de vos jeux n'est en promo cette semaine."],
+  ["topRated", "Aucun jeu ne remplit les critères de cette catégorie cette semaine."],
+  ["discounts", "Aucun jeu ne remplit les critères de cette catégorie cette semaine."],
+] as [ListCategory, string][])("la catégorie vide %s dit pourquoi", async (category, text) => {
+  const context = appDeps(routes({ [url(0, { category })]: ok(page([])) }));
+  await show(context, category);
+  expect(await screen.findByText(text)).toBeTruthy();
+  expect(more()).toBeNull();
+});
+
+test("une recherche sans résultat le dit ; la remise masquant des jeux est signalée", async () => {
+  const context = appDeps(routes({
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", undefined, { hidden: 4 })),
+    [url(0, { search: "zzz" })]: ok(page([])), [url()]: ok(page([])),
+  }));
+  const { user } = await show(context);
+  expect(await screen.findByText("Le filtre de remise masque des jeux de cette semaine.")).toBeTruthy();
+  await user.type(search(), "zzz");
+  expect(await screen.findByText("Aucun jeu ne correspond.")).toBeTruthy();
+});
+
+test("une semaine dont la remise masque tous les jeux : le message de remise", async () => {
+  const context = appDeps(routes({
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { total: 0, hidden: 3 })), [url()]: ok(page([])),
+  }));
+  await show(context);
+  expect(await screen.findByText("Aucun jeu de cette semaine n'atteint une remise de 50 %.")).toBeTruthy();
+});
+
+test("la réponse tardive d'une ancienne recherche est ignorée", async () => {
+  const context = appDeps(routes({ [url(0, { search: "a" })]: results(700, 1, 1), [url(0, { search: "ab" })]: results(800, 1, 1) }));
+  const inner = context.deps.api;
+  let releaseFirst!: () => void;
+  const gate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+  context.deps.api = (async (method: string, address: string, body?: unknown) => {
+    const result = await (inner as Api)(method as "GET", address, body);
+    if (address === `${ADDRESS}?category=all&search=a&sort=recommended&offset=0`) await gate;
+    return result;
+  }) as Api;
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.type(search(), "a");
+  await waitFor(() => expect(calls(context)).toContain(url(0, { search: "a" })));
+  await user.type(search(), "b");
+  await waitFor(() => expect(names()).toEqual(["Jeu 800"]));
+  await act(async () => { releaseFirst(); await gate; });
+  expect(names()).toEqual(["Jeu 800"]);
+});
+
+test("session expirée pendant « Afficher plus » : retour à la connexion", async () => {
+  const context = appDeps(routes({ [url(50)]: expired }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(more()!);
+  expect(await screen.findByRole("link", { name: /Steam/ })).toBeTruthy();
+});
+
+test("429 : le message de limite s'affiche et la liste déjà affichée reste", async () => {
+  const context = appDeps(routes({ [url(50)]: fail("too_many_requests", 429) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(more()!);
+  expect(await screen.findByText("Trop d'essais : attendez une minute.")).toBeTruthy();
+  expect(names()).toHaveLength(50);
+  expect(more()).toBeTruthy();
+});
+
+test("la connexion se perd pendant « Afficher plus » : l'erreur s'affiche, les jeux restent", async () => {
+  const context = appDeps(routes({ [url(50)]: offline }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(more()!);
+  expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
+  expect(names()).toHaveLength(50);
+  expect(more()).toBeTruthy();
+});
+
+// --- Hors connexion : ce qui était affiché est gardé sur l'appareil ---
+
+const keep = (context: ReturnType<typeof appDeps>, category: ListCategory, shown: Game[], total: number, minDiscount = 50) => {
+  context.deps.store.saveProfile(profile());
+  context.deps.store.saveWeeks(weeks(), SAVED_AT);
+  context.deps.store.saveWeek(week(), SAVED_AT);
+  context.deps.store.saveList("2026-11-30", category, { minDiscount, games: shown, total }, SAVED_AT);
+};
+const offlineRoutes = { "GET /api/me": offline, "GET /api/weeks": offline, "GET /api/weeks/2026-11-30": offline };
+
+test("chaque page lue est gardée sur l'appareil, avec tout ce qui était affiché", async () => {
+  const context = appDeps(routes({ [url(0, { category: "forYou" })]: results(1, 50, 120),
+    [url(50, { category: "forYou" })]: results(51, 50, 120) }));
+  const { user } = await show(context, "forYou");
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(more()!);
+  await waitFor(() => expect(names()).toHaveLength(100));
+  const kept = context.deps.store.list("2026-11-30", "forYou");
+  expect(kept!.data.games).toHaveLength(100);
+  expect([kept!.data.total, kept!.data.minDiscount, kept!.savedAt]).toEqual([120, 50, "2026-12-01T10:00:00.000Z"]);
+});
+
+test("une recherche ou un tri n'écrasent pas la liste gardée", async () => {
+  const context = appDeps(routes({ [url(0, { search: "zel" })]: results(500, 2, 2) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.type(search(), "zel");
+  await waitFor(() => expect(names()).toEqual(["Jeu 500", "Jeu 501"]));
+  expect(context.deps.store.list("2026-11-30", "all")!.data.games).toHaveLength(50);
+});
+
+test("hors connexion : la liste gardée s'affiche, sans appel, et « Afficher plus » renvoie une erreur", async () => {
+  const context = appDeps(offlineRoutes);
+  keep(context, "discounts", games(1, 80), 300);
+  const { user } = await show(context, "discounts");
+  await waitFor(() => expect(names()).toHaveLength(80));
+  expect(screen.getByText("Jeux : 300")).toBeTruthy();
+  expect(screen.getByText(/Données enregistrées sur cet appareil/)).toBeTruthy();
+  expect(calls(context)).toEqual([]);
+  expect(search().disabled).toBe(true);
+  expect(sortBox().disabled).toBe(true);
+  await user.click(more()!);
+  expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
+  expect(names()).toHaveLength(80);
+  expect(calls(context)).toEqual([]);
+});
+
+test("hors connexion : une liste qui montrait tout n'a pas de bouton « Afficher plus »", async () => {
+  const context = appDeps(offlineRoutes);
+  keep(context, "news", games(1, 4), 4);
+  await show(context, "news");
+  await waitFor(() => expect(names()).toHaveLength(4));
+  expect(more()).toBeNull();
+});
+
+test("hors connexion : une catégorie jamais ouverte le dit ; les autres restent consultables", async () => {
+  const context = appDeps(offlineRoutes);
+  keep(context, "forYou", games(1, 3), 3);
+  const { user } = await show(context, "topRated");
+  expect(await screen.findByText("Pas de connexion : cette liste n'a pas été gardée sur cet appareil.")).toBeTruthy();
+  expect(calls(context)).toEqual([]);
+  await user.click(tab("Pour vous"));
+  await waitFor(() => expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 3"]));
+});
+
+test("hors connexion : une copie faite avec une autre remise n'est pas montrée", async () => {
+  const context = appDeps(offlineRoutes);
+  keep(context, "forYou", games(1, 3), 3, 80);
+  await show(context, "forYou");
+  expect(await screen.findByText("Pas de connexion : cette liste n'a pas été gardée sur cet appareil.")).toBeTruthy();
+  expect(names()).toEqual([]);
+});
+
+test("le serveur injoignable à l'ouverture : la copie gardée est montrée, « Afficher plus » relit depuis le début", async () => {
+  const context = appDeps(routes({ [url()]: [fail("unreachable", 0), results(1, 50, 120)] }));
+  keep(context, "all", games(1, 80), 120);
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(80));
+  expect(screen.queryByRole("alert")).toBeNull();
+  await user.click(more()!);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(calls(context)).toEqual([url(), url()]);
+});
+
+test("une liste gardée d'un autre compte n'est jamais montrée", async () => {
+  const context = appDeps({ ...offlineRoutes, "GET /api/me": ok(profile({ steamid: "76561190000000002" })) });
+  keep(context, "forYou", games(1, 3), 3);
+  await show(context, "forYou");
+  await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
+  expect(names()).toEqual([]);
+});
+
+// --- Fiche, aperçu et étiquettes ---
+
+test("un jeu de la liste s'ouvre dans sa fiche", async () => {
+  const context = appDeps(routes());
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(screen.getByRole("heading", { name: "Jeu 3" }));
+  expect(location.search).toContain("jeu=3");
+  expect((await screen.findAllByRole("heading", { name: "Jeu 3" })).length).toBeGreaterThan(1);
+});
+
+test("ouvrir puis fermer une fiche garde la recherche", async () => {
+  const context = appDeps(routes({ [url(0, { search: "jeu 3" })]: results(3, 1, 1) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.type(search(), "jeu 3");
+  await waitFor(() => expect(names()).toEqual(["Jeu 3"]));
+  await user.click(document.querySelector<HTMLElement>("a[data-appid='3']")!);
+  expect(location.search).toBe("?categorie=tout&jeu=3");
+  expect(search().value).toBe("jeu 3");
+});
+
+test("un jeu à offrir s'ouvre par son adresse", async () => {
+  const context = appDeps(routes({ [url(0, { category: "gifts" })]: ok(page([game({ appid: 7 })])) }));
+  renderApp(context, "/?categorie=a-offrir&jeu=7");
+  expect((await screen.findAllByRole("heading", { name: "Jeu 7" })).length).toBeGreaterThan(1);
+  expect(location.search).toContain("jeu=7");
+});
+
+const NO_TASTE = "Pas assez de temps de jeu pour deviner vos goûts : cette liste suit les avis.";
+
+test.each([
+  ["forYou", false, true], ["forYou", true, false], ["topRated", false, false],
+] as [ListCategory, boolean, boolean][])("le message des goûts : %s, goûts %s → affiché %s", async (category, taste, shown) => {
+  const context = appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", undefined, { taste })),
+    [url(0, { category })]: ok(page(games(1, 2))) }));
+  await show(context, category);
+  await screen.findByRole("heading", { name: "Jeu 1" });
+  expect(!!screen.queryByText(NO_TASTE)).toBe(shown);
+});
+
+test("chaque ligne de liste montre toutes les étiquettes du jeu", async () => {
+  const context = appDeps(routes({ [url(0, { category: "forYou" })]:
+    ok(page([game({ appid: 1, tags: ["Roguelike", "Action", "Pixel Art"] }), game({ appid: 2 })])) }));
+  await show(context, "forYou");
+  const list = await screen.findByRole("list", { name: "Étiquettes" });
+  expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Roguelike", "Action", "Pixel Art"]);
+  expect(screen.getAllByRole("list", { name: "Étiquettes" })).toHaveLength(1);
+});
+
+/** Simule la largeur de la fenêtre. */
+function width(pixels: number) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    media: query, matches: pixels >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity),
+    addEventListener() {}, removeEventListener() {},
+  }));
+}
+const preview = () => screen.queryByRole("complementary", { name: "Aperçu du jeu" });
+const previewed = () => within(preview()!).getByRole("heading", { level: 2 }).textContent;
+const link = (appid: number) => document.querySelector<HTMLAnchorElement>(`a[data-appid="${appid}"]`)!;
+
+test("grand écran : le premier jeu en aperçu sans toucher à l'adresse, puis le jeu choisi sans nouvelle entrée", async () => {
+  width(1440);
+  const context = appDeps(routes({ [url(0, { category: "discounts" })]: ok(page(games(1, 3))) }));
+  const { user } = await show(context, "discounts");
+  await screen.findByRole("heading", { name: "Jeu 1", level: 3 });
+  expect(previewed()).toBe("Jeu 1");
+  expect(link(1).getAttribute("aria-current")).toBe("true");
+  expect(location.search).toBe("?categorie=remises");
+  expect(within(preview()!).queryByRole("button", { name: "Fermer" })).toBeNull();
+  const length = history.length;
+  await user.click(link(2));
+  expect(previewed()).toBe("Jeu 2");
+  expect(location.search).toBe("?categorie=remises&jeu=2");
+  expect(history.length).toBe(length);
+  expect(document.querySelector(".sheet")).toBeNull();
+});
+
+test("grand écran : un jeu absent de la liste laisse la place au premier ; liste vide, pas d'aperçu", async () => {
+  width(1440);
+  const context = appDeps(routes({ [url(0, { category: "discounts" })]: ok(page(games(1, 3))),
+    [url(0, { category: "discounts", search: "zzz" })]: ok(page([])) }));
+  const { user } = await show(context, "discounts");
+  await screen.findByRole("heading", { name: "Jeu 1", level: 3 });
+  await user.type(search(), "zzz");
+  expect(await screen.findByText("Aucun jeu ne correspond.")).toBeTruthy();
+  expect(preview()).toBeNull();
+});
+
+test("sous 1100 px : la fiche, sans aperçu", async () => {
+  width(900);
+  const context = appDeps(routes({ [url(0, { category: "discounts" })]: ok(page(games(1, 3))) }));
+  renderApp(context, "/?categorie=remises&jeu=2");
+  await screen.findByRole("heading", { name: "Jeu 1", level: 3 });
+  expect(preview()).toBeNull();
+  expect(document.querySelector(".sheet")).toBeTruthy();
+});

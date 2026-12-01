@@ -143,9 +143,9 @@ Pour les catégories, après la première collecte qui suit leur installation :
 Pour **À offrir** et **Tout** (après le premier classement de votre compte) :
 
 - [ ] **À offrir** montre vos jeux possédés qui sont en promo ; le filtre de remise s'applique. Comparer deux jeux avec la boutique.
-- [ ] **Tout** montre 50 jeux et « Jeux : N » ; **Afficher plus** (sans nombre) ajoute la suite et disparaît à la fin. Aucun de vos jeux n'y figure.
+- [ ] Chaque onglet (**Pour vous**, **Mieux notés**, **Remises**, **Nouveautés**, **Tout**) montre 50 jeux et « Jeux : N » ; **Afficher plus** (sans nombre) ajoute la suite et disparaît à la fin. Aucun de vos jeux n'y figure (sauf dans **À offrir**).
 - [ ] La recherche ignore majuscules et accents (« epopee » trouve « Épopée ») ; `100%` et `a_b` se cherchent tels quels.
-- [ ] Hors connexion, **Tout** le dit ; les autres onglets restent consultables.
+- [ ] Hors connexion, un onglet déjà ouvert garde ses jeux (jusqu'à 500) ; **Afficher plus** affiche « Pas de connexion au réseau. » ; un onglet jamais ouvert le dit.
 - [ ] Actualiser plus de 60 fois dans la minute affiche « Trop d'essais : attendez une minute ».
 
 Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonnement aux notifications échoue : essayez avec Firefox ou Chrome et notez le résultat.
@@ -313,7 +313,7 @@ Pour juger si la liste suit bien les goûts de chacun, faites collecter deux com
 
     docker compose exec server node src/admin.ts diagnose:foryou
 
-La commande lit seulement la base : aucun appel à Steam, aucun nom ni SteamID affiché. Pour chaque compte actif, elle indique le nombre de jeux possédés, ceux avec du temps de jeu, la taille de « Pour vous » et si les goûts ont servi (`goûts : oui`) ou si la liste suit les avis (`goûts : non`). Pour chaque paire de comptes, elle donne les jeux communs : deux joueurs aux bibliothèques très différentes doivent partager peu de jeux (`k` bas par rapport au plus petit des deux listes). Un compte sans collecte affiche `aucune liste`.
+La commande lit seulement la base : aucun appel à Steam, aucun nom ni SteamID affiché. Pour chaque compte actif, elle indique le nombre de jeux possédés, ceux avec du temps de jeu, la taille de « Pour vous » (les 50 premiers jeux du classement) et si les goûts ont servi (`goûts : oui`) ou si la liste suit les avis (`goûts : non`). Pour chaque paire de comptes, elle donne les jeux communs : deux joueurs aux bibliothèques très différentes doivent partager peu de jeux (`k` bas par rapport au plus petit des deux listes). Un compte sans collecte affiche `aucune liste`.
 
 ## Arrêter, sauvegarder
 

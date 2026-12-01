@@ -7,15 +7,14 @@ import { GameSheet } from "../components/GameSheet.tsx";
 import { Notices } from "../components/Notices.tsx";
 import type { Category } from "../data/categories.ts";
 import { weekNotices } from "../data/notices.ts";
-import { DEFAULT_ALL_QUERY, useAll, type AllQuery } from "../data/useAll.ts";
+import { DEFAULT_LIST_QUERY, useList, type ListQuery } from "../data/useList.ts";
 import { useWeek } from "../data/useWeek.ts";
 import { formatDate, formatWeek } from "../format.ts";
 import { closeGame, go } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { ViewProps } from "./types.ts";
-import { AllView } from "./week/AllView.tsx";
-import { CategoryView } from "./week/CategoryView.tsx";
 import { Home } from "./week/Home.tsx";
+import { ListView } from "./week/ListView.tsx";
 
 export function Week({ weekStart: requested, category, game, ...props }:
   ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
@@ -25,26 +24,26 @@ export function Week({ weekStart: requested, category, game, ...props }:
 
   const data = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data : null;
   const shownWeek = week?.kind === "fresh" || week?.kind === "saved" ? week.data : null;
-  const games = shownWeek?.games ?? null;
-  // Une copie gardée sur l'appareil avant ce filtre n'a pas « hidden ».
+  const total = shownWeek?.total ?? null;
   const hidden = shownWeek?.hidden ?? 0;
   const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
-  const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !games ? weeks.error : null;
+  const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !shownWeek ? weeks.error : null;
 
   const wide = useMediaQuery("(min-width: 700px)");
   const modal = !wide;
-  // « Tout » : recherche et tri repartent à zéro d'une catégorie ou d'une semaine à l'autre.
-  const [allQuery, setAllQuery] = useState<AllQuery>(DEFAULT_ALL_QUERY);
-  useEffect(() => setAllQuery(DEFAULT_ALL_QUERY), [category, weekStart]);
+  // Recherche et tri repartent à zéro d'une catégorie ou d'une semaine à l'autre.
+  const listKey = `${weekStart}:${category}`;
+  const [typed, setTyped] = useState<{ key: string; query: ListQuery }>({ key: listKey, query: DEFAULT_LIST_QUERY });
+  const listQuery = typed.key === listKey ? typed.query : DEFAULT_LIST_QUERY;
+  const setListQuery = (query: ListQuery) => setTyped({ key: listKey, query });
   const applied = shownWeek?.minDiscount ?? profile.minDiscount;
-  const all = useAll(category === "all" && shownWeek ? shownWeek.weekStart : null, allQuery, props, applied);
-  const gifts = shownWeek?.gifts ?? [];
-  const found = category === "gifts" ? gifts : category === "all" ? all.games : [];
+  const list = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
+  const leads = shownWeek ? Object.values(shownWeek.leads).flat() : [];
   const selected = game === null ? null
-    : games?.find((item) => item.appid === game) ?? found.find((item) => item.appid === game) ?? null;
-  // Une adresse qui désigne un jeu absent de la semaine perd son paramètre.
-  const unknown = game !== null && games !== null && selected === null && category !== "all"
-    && (requested === null || ((week?.kind === "fresh" || week?.kind === "saved") && week.data.weekStart === requested));
+    : (category === null ? leads : list.games).find((item) => item.appid === game) ?? null;
+  // Une adresse qui désigne un jeu absent de l'accueil perd son paramètre ; une liste n'est lue que par pages.
+  const unknown = game !== null && category === null && shownWeek !== null && selected === null
+    && (requested === null || shownWeek.weekStart === requested);
   useEffect(() => {
     if (unknown) go({ name: "week", weekStart: requested, category, game: null }, { replace: true });
   }, [unknown, requested, category]);
@@ -101,21 +100,18 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
       {choiceError && <p className="notice notice-error" role="alert">{t(`error.${choiceError}`)}</p>}
       {/* Sur l'accueil, le filtre est seul ; dans une catégorie, il est dans la barre de recherche. */}
-      {shownWeek && category === null && (games!.length > 0 || hidden > 0) && (
+      {shownWeek && category === null && (total! > 0 || hidden > 0) && (
         <div className="toolbar toolbar-single"><DiscountFilter discount={discount} t={t} /></div>
       )}
-      {games?.length === 0 && (category === null || hidden === 0) && (
-        hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek!.minDiscount })}</p> : <p>{t("week.empty")}</p>
+      {shownWeek && category === null && total === 0 && (
+        hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p> : <p>{t("week.empty")}</p>
       )}
-      {shownWeek && category !== null && category !== "all" && (games!.length > 0 || hidden > 0 || category === "gifts") && (
-        <CategoryView key={category} week={shownWeek} category={category} locale={profile.locale} t={t}
-          selected={game} preview={preview} discount={discount} onOpen={open} />
+      {shownWeek && category !== null && (
+        <ListView key={category} list={list} category={category} week={shownWeek} query={listQuery} locale={profile.locale}
+          t={t} selected={game} preview={preview} discount={discount} offline={offline} weekSaved={savedAt !== null}
+          onQuery={setListQuery} onOpen={open} />
       )}
-      {shownWeek && category === "all" && (
-        <AllView all={all} query={allQuery} locale={profile.locale} t={t} selected={game} preview={preview}
-          discount={discount} offline={offline} onQuery={setAllQuery} onOpen={open} />
-      )}
-      {games && games.length > 0 && shownWeek && category === null && (
+      {shownWeek && category === null && total! > 0 && (
         <Home week={shownWeek} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />
       )}
       </div>

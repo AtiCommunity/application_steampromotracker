@@ -1,14 +1,24 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { appDeps, renderApp } from "./helpers/app.tsx";
-import { game, profile, week, weeks } from "./helpers/data.ts";
+import { game, page, profile, week, weeks } from "./helpers/data.ts";
+import type { Game } from "../../server/src/api.ts";
 import { expired, fakeApi, offline, ok, type Answer } from "./helpers/fake-api.ts";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const LAST = "2026-12-01T04:00:00.000Z";
+const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
+const listRoute = (category: string, search = "", weekStart = "2026-11-30") =>
+  `GET /api/weeks/${weekStart}/games?category=${category}&search=${encodeURIComponent(search).replace(/%20/g, "+")}&sort=recommended&offset=0`;
+/** Une semaine et, pour chaque catégorie, les mêmes jeux. */
+const withGames = (games: Game[], weekStart = "2026-11-30"): Record<string, Answer> => ({
+  [`GET /api/weeks/${weekStart}`]: ok(week(weekStart, games)),
+  ...Object.fromEntries(CATEGORIES.map((category) => [listRoute(category, "", weekStart), ok(page(games))])),
+});
+const GAMES = [game({ appid: 10 }), game({ appid: 20 })];
 const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
-  "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()), ...over,
+  "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()), ...withGames(GAMES), ...over,
 });
 const TAB = "/?categorie=pour-vous";
 /** La liste détaillée, où se trouvent la recherche et les filtres. */
@@ -16,9 +26,9 @@ const show = (context: ReturnType<typeof appDeps>, url = TAB) => renderApp(conte
 const names = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 
 test("la semaine la plus récente, avec pour chaque jeu son nom, sa remise et ses deux prix", async () => {
-  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [
+  show(appDeps(routes(withGames([
     game({ appid: 10, isNew: true }), game({ appid: 20, endedAt: LAST, reviewPercent: null }),
-  ])) })));
+  ]))));
   expect(await screen.findByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeTruthy();
   await screen.findByRole("heading", { name: "Jeu 10" });
   const [first, second] = screen.getAllByRole("listitem");
@@ -33,9 +43,7 @@ test("la semaine la plus récente, avec pour chaque jeu son nom, sa remise et se
 });
 
 test("image absente ou en erreur : le nom la remplace", async () => {
-  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [
-    game({ appid: 10 }), game({ appid: 20, imageUrl: null }),
-  ])) })));
+  show(appDeps(routes(withGames([game({ appid: 10 }), game({ appid: 20, imageUrl: null })]))));
   await screen.findByRole("heading", { name: "Jeu 10" });
   expect(document.querySelectorAll("main img")).toHaveLength(1);
   expect(document.querySelectorAll(".art-missing")).toHaveLength(1);
@@ -59,36 +67,19 @@ test("bibliothèque inaccessible : explication et lien vers les paramètres", as
   expect(screen.getByRole("link", { name: "ajoutez votre clé dans les paramètres" }).getAttribute("href")).toBe("/parametres");
 });
 
-test("filtres sans résultat : message et remise à zéro", async () => {
-  const { user } = show(appDeps(routes()));
+test("recherche sans résultat : le message, et effacer la recherche rend la liste", async () => {
+  const { user } = show(appDeps(routes({ [listRoute("forYou", "zzz")]: ok(page([])) })));
   await screen.findByRole("heading", { name: "Jeu 10" });
-  await user.type(screen.getByRole("searchbox", { name: "Rechercher un jeu" }), "zzz");
-  expect(screen.getByText("Aucun jeu ne correspond.")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Effacer les filtres" }));
-  expect(names()).toEqual(["Jeu 10", "Jeu 20"]);
-  await user.click(screen.getByRole("checkbox", { name: "Nouveaux seulement" }));
-  expect(names()).toEqual([]);
+  const box = screen.getByRole("searchbox", { name: "Rechercher un jeu" });
+  await user.type(box, "zzz");
+  expect(await screen.findByText("Aucun jeu ne correspond.")).toBeTruthy();
+  await user.clear(box);
+  await waitFor(() => expect(names()).toEqual(["Jeu 10", "Jeu 20"]));
 });
 
 test("semaine sans jeu : message", async () => {
-  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [])) })));
+  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [])) })), "/");
   expect(await screen.findByText("Aucun jeu cette semaine.")).toBeTruthy();
-});
-
-test("deux devises dans la semaine : pas de tri par prix", async () => {
-  const mixed = week("2026-11-23", [game({ appid: 1 }), game({ appid: 2, country: "US" })]);
-  const context = appDeps(routes({
-    "GET /api/weeks": ok(weeks({ weeks: [{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 2 }] })),
-    "GET /api/weeks/2026-11-23": ok(mixed),
-  }));
-  const { user } = show(context);
-  await screen.findByRole("heading", { name: "Jeu 10" });
-  const sort = () => screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
-  await user.selectOptions(sort(), "price");
-  act(() => { history.pushState(null, "", "/semaines/2026-11-23?categorie=pour-vous"); window.dispatchEvent(new PopStateEvent("popstate")); });
-  await screen.findByRole("heading", { name: "Jeu 2" });
-  expect([...sort().options].map((o) => o.value)).toEqual(["recommended", "discount", "reviews"]);
-  expect(sort().value).toBe("recommended");
 });
 
 test("hors connexion : la liste de l'appareil, avec sa date", async () => {
@@ -96,6 +87,7 @@ test("hors connexion : la liste de l'appareil, avec sa date", async () => {
   context.deps.store.saveProfile(profile());
   context.deps.store.saveWeeks(weeks(), LAST);
   context.deps.store.saveWeek(week(), LAST);
+  context.deps.store.saveList("2026-11-30", "forYou", { minDiscount: 50, games: GAMES, total: 2 }, LAST);
   show(context);
   expect(await screen.findByRole("heading", { name: "Jeu 10" })).toBeTruthy();
   expect(screen.getByText(/Données enregistrées sur cet appareil le 1er décembre/)).toBeTruthy();
@@ -201,8 +193,7 @@ test("sept onglets, l'ouvert annoncé ; changer d'onglet change l'adresse sans r
 });
 
 test("sur une semaine passée, les onglets et les jeux gardent la semaine", async () => {
-  renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER),
-    "GET /api/weeks/2026-11-23": ok(week("2026-11-23", [game({ appid: 10, topDiscount: true })])) })),
+  renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER), ...withGames([game({ appid: 10 })], "2026-11-23") })),
     "/semaines/2026-11-23?categorie=remises");
   await screen.findByRole("heading", { name: "Jeu 10" });
   expect(tab("Accueil").getAttribute("href")).toBe("/semaines/2026-11-23");
@@ -211,10 +202,17 @@ test("sur une semaine passée, les onglets et les jeux gardent la semaine", asyn
     .toBe("/semaines/2026-11-23?categorie=remises&jeu=10");
 });
 
-test("un jeu inconnu dans l'adresse est retiré sans quitter l'onglet", async () => {
+test("un jeu inconnu dans l'adresse de l'accueil est retiré", async () => {
+  renderApp(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week()) })), "/?jeu=999");
+  await screen.findByRole("heading", { name: "Jeu 10" });
+  await waitFor(() => expect(location.search).toBe(""));
+});
+
+test("une liste n'est lue que par pages : un jeu de l'adresse absent de la page ne change pas l'adresse", async () => {
   renderApp(appDeps(routes()), "/?categorie=pour-vous&jeu=999");
   await screen.findByRole("heading", { name: "Jeu 10" });
-  await waitFor(() => expect(location.search).toBe("?categorie=pour-vous"));
+  expect(location.search).toBe("?categorie=pour-vous&jeu=999");
+  expect(document.querySelector(".sheet")).toBeNull();
 });
 
 /** Simule une fenêtre dont la largeur change pendant l'essai. */
@@ -246,7 +244,7 @@ test.each([[900, "avant"], [390, "après"]])("à %i px, une seule rangée de cat
 
 test("passer de large à étroit déplace les catégories sans perdre la recherche", async () => {
   const resize = resizable(900);
-  const { user } = show(appDeps(routes()));
+  const { user } = show(appDeps(routes({ [listRoute("forYou", "Jeu 1")]: ok(page([GAMES[0]!])) })));
   await screen.findByRole("heading", { name: "Jeu 10" });
   const field = screen.getByRole("searchbox", { name: "Rechercher un jeu" }) as HTMLInputElement;
   await user.type(field, "Jeu 1");
@@ -265,8 +263,18 @@ test("tous les jeux sous la remise : la liste le dit, avec le filtre pour la bai
   expect(screen.queryByText("Aucun jeu cette semaine.")).toBeNull();
 });
 
-test("une semaine vraiment vide, ou une copie ancienne sans ces champs, garde son message", async () => {
-  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok({ weekStart: "2026-11-30", ranked: true, games: [] }) })), "/");
+test("une semaine vraiment vide n'a pas de filtre", async () => {
+  show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [])) })), "/");
   expect(await screen.findByText("Aucun jeu cette semaine.")).toBeTruthy();
   expect(screen.queryByRole("combobox", { name: "Remise" })).toBeNull();
+});
+
+test("une copie gardée avant les listes par catégorie est écartée, pas affichée de travers", async () => {
+  const context = appDeps({ "GET /api/me": offline, "GET /api/weeks": offline, "GET /api/weeks/2026-11-30": offline });
+  context.deps.store.saveProfile(profile());
+  context.deps.store.saveWeeks(weeks(), LAST);
+  const old = { weekStart: "2026-11-30", ranked: true, minDiscount: 50, hidden: 0, games: GAMES, gifts: [], taste: true };
+  (context.storage as unknown as Storage).setItem("soldes:semaine:2026-11-30", JSON.stringify({ data: old, savedAt: LAST }));
+  show(context, "/");
+  expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
 });

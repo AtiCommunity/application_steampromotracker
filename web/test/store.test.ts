@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createStore } from "../src/device/store.ts";
-import { profile, week, weeks } from "./helpers/data.ts";
+import { game, profile, week, weeks } from "./helpers/data.ts";
 import { keysOf, memoryStorage } from "./helpers/storage.ts";
 
 const AT = "2026-12-01T10:00:00.000Z";
@@ -60,6 +60,72 @@ test("au-delà de 12 semaines, la plus ancienne enregistrée disparaît", () => 
   store.saveWeek(week("2027-01-04"), AT);
   expect(store.week(days[1]!)).not.toBeNull();
   expect(store.week(days[2]!)).toBeNull();
+});
+
+const shown = (count: number) => Array.from({ length: count }, (_, i) => game({ appid: i + 1 }));
+const kept = (games = shown(3), total = games.length) => ({ minDiscount: 50, games, total });
+
+test("une liste se relit avec sa date, par semaine et par catégorie", () => {
+  const store = createStore(memoryStorage());
+  store.saveList("2026-11-30", "forYou", kept(), AT);
+  expect(store.list("2026-11-30", "forYou")).toEqual({ data: kept(), savedAt: AT });
+  expect(store.list("2026-11-30", "topRated")).toBeNull();
+  expect(store.list("2026-11-23", "forYou")).toBeNull();
+});
+
+test("une liste gardée au plus 500 jeux, le total restant celui du serveur", () => {
+  const store = createStore(memoryStorage());
+  store.saveList("2026-11-30", "all", kept(shown(620), 4000), AT);
+  const saved = store.list("2026-11-30", "all")!;
+  expect(saved.data.games).toHaveLength(500);
+  expect(saved.data.total).toBe(4000);
+  expect(saved.data.games[0]!.appid).toBe(1);
+});
+
+test("au-delà de 6 listes, la plus anciennement enregistrée disparaît ; réenregistrer la rend récente", () => {
+  const store = createStore(memoryStorage());
+  const categories = ["forYou", "topRated", "discounts", "news", "gifts", "all"] as const;
+  for (const category of categories) store.saveList("2026-11-30", category, kept(), AT);
+  store.saveList("2026-11-30", "forYou", kept(), AT);
+  store.saveList("2026-11-23", "all", kept(), AT);
+  expect(store.list("2026-11-30", "forYou")).not.toBeNull();
+  expect(store.list("2026-11-30", "topRated")).toBeNull();
+  expect(store.list("2026-11-23", "all")).not.toBeNull();
+});
+
+test("stockage plein : les listes les plus anciennes cèdent la place, jusqu'à ce que la nouvelle tienne", () => {
+  const map = memoryStorage();
+  let room = 3;
+  const limited: Storage = { ...map, setItem(key, value) {
+    if (key.startsWith("soldes:liste:") && Array.from({ length: map.length }, (_, i) => map.key(i)!)
+      .filter((k) => k.startsWith("soldes:liste:") && k !== key).length >= room) {
+      throw new DOMException("plein", "QuotaExceededError");
+    }
+    map.setItem(key, value);
+  }, getItem: (key) => map.getItem(key), removeItem: (key) => map.removeItem(key), key: (i) => map.key(i), get length() { return map.length; } };
+  const store = createStore(limited);
+  for (const category of ["forYou", "topRated", "discounts"] as const) store.saveList("2026-11-30", category, kept(), AT);
+  room = 2;
+  store.saveList("2026-11-30", "news", kept(), AT);
+  expect(store.list("2026-11-30", "news")).not.toBeNull();
+  expect(["forYou", "topRated", "discounts"].map((c) => store.list("2026-11-30", c as "forYou") === null)).toEqual([true, true, false]);
+});
+
+test("stockage qui refuse tout : la liste n'est pas gardée, rien ne casse", () => {
+  const full: Storage = { ...memoryStorage(), setItem: () => { throw new DOMException("plein", "QuotaExceededError"); } };
+  const store = createStore(full);
+  expect(() => store.saveList("2026-11-30", "all", kept(), AT)).not.toThrow();
+  expect(store.list("2026-11-30", "all")).toBeNull();
+});
+
+test("effacer l'appareil efface aussi les listes ; un autre compte n'en hérite pas", () => {
+  const storage = memoryStorage();
+  const store = createStore(storage);
+  store.saveProfile(profile({ steamid: "A" }));
+  store.saveList("2026-11-30", "all", kept(), AT);
+  store.saveProfile(profile({ steamid: "B" }));
+  expect(store.list("2026-11-30", "all")).toBeNull();
+  expect(keysOf(storage)).toEqual(["soldes:profil"]);
 });
 
 test("stockage absent, plein, illisible ou qui lève : rien ne casse", () => {

@@ -1,0 +1,90 @@
+import type { Game, ListCategory, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
+import { DiscountFilter, type Discount } from "../../components/DiscountFilter.tsx";
+import { GameDetails } from "../../components/GameDetails.tsx";
+import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
+import { DEFAULT_LIST_QUERY, type ListQuery, type ListState } from "../../data/useList.ts";
+import { formatDate } from "../../format.ts";
+import type { Translate } from "../../i18n/index.ts";
+
+const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
+const VARIANTS: Record<ListCategory, RowVariant> = {
+  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain",
+};
+const EMPTY = { news: "category.noNews", gifts: "category.noGifts" } as const;
+
+/** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se prolonge page par page. */
+export function ListView({ list, category, week, query, locale, t, selected, preview, discount, offline, weekSaved, onQuery, onOpen }: {
+  list: ListState; category: ListCategory; week: WeekResponse; query: ListQuery; locale: Locale; t: Translate;
+  selected: number | null; discount: Discount;
+  /** Grand écran : un aperçu reste à côté de la liste. */
+  preview: boolean;
+  offline: boolean;
+  /** La semaine affichée est déjà annoncée comme gardée sur l'appareil. */
+  weekSaved: boolean;
+  onQuery(query: ListQuery): void;
+  onOpen(appid: number): void;
+}) {
+  // L'aperçu suit le jeu choisi tant qu'il est dans la liste affichée, sinon le premier.
+  const looked: Game | undefined = preview ? list.games.find((g) => g.appid === selected) ?? list.games[0] : undefined;
+  const current = preview ? looked?.appid : selected;
+  // La copie gardée est celle de la liste sans recherche, dans l'ordre de la catégorie.
+  const shown = list.savedAt !== null || offline ? DEFAULT_LIST_QUERY : query;
+  const frozen = offline || list.savedAt !== null;
+  const ranked = shown.sort === "recommended" && shown.search === "";
+  const nothing = list.total === 0 && !list.error && !list.loading;
+  const hides = week.hidden > 0;
+  // Sans connexion ni copie gardée : rien à montrer, et le dire.
+  const unavailable = offline && list.games.length === 0 && list.total === null;
+
+  return (
+    <>
+      {category === "forYou" && !week.taste && <p className="muted">{t("category.noTaste")}</p>}
+      <div className="toolbar" role="group" aria-label={t("filters.label")}>
+        <input type="search" aria-label={t("filters.search")} placeholder={t("filters.search")} value={shown.search}
+          disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
+        <label className="toolbar-sort">
+          <span>{t("filters.sort")}</span>
+          <select value={shown.sort} disabled={frozen} onChange={(e) => onQuery({ ...query, sort: e.target.value as ListSort })}>
+            {SORTS.map((sort) => <option key={sort} value={sort}>{t(`filters.sort.${sort}`)}</option>)}
+          </select>
+        </label>
+        <DiscountFilter discount={discount} t={t} />
+      </div>
+      {list.savedAt && !weekSaved && <p className="muted">{t("list.saved", { date: formatDate(list.savedAt, locale) })}</p>}
+      {unavailable && <p className="notice">{t("list.offline")}</p>}
+      {list.total !== null && <p className="muted">{t("all.count", { total: list.total.toLocaleString(locale) })}</p>}
+      {list.error && <p className="notice notice-error" role="alert">{t(`error.${list.error}`)}</p>}
+      {list.loading && list.games.length === 0 && <p className="loading" role="status">{t("app.loading")}</p>}
+      {nothing && (
+        <>
+          <p>{t(query.search !== "" ? "all.empty"
+            : category === "news" || category === "gifts" ? EMPTY[category]
+            : week.total === 0 && hides ? "week.belowMinimum" : "category.empty", { min: week.minDiscount })}</p>
+          {hides && category !== "gifts" && <p className="muted">{t("filters.discountHides")}</p>}
+        </>
+      )}
+      {list.games.length > 0 && (
+        <div className={looked ? "split" : undefined}>
+          <ul className="rows">
+            {list.games.map((item, index) => (
+              <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
+                // La place dans le classement, pas dans une liste cherchée ou retriée.
+                position={category === "topRated" && ranked ? index + 1 : undefined}
+                locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
+            ))}
+          </ul>
+          {looked && (
+            <aside className="preview" aria-label={t("preview.label")}>
+              <GameDetails game={looked} locale={locale} t={t} headingId="preview-title" />
+            </aside>
+          )}
+        </div>
+      )}
+      {list.hasMore && (
+        <button type="button" className="button button-quiet all-more" onClick={list.more} disabled={list.loading}>
+          {t("all.more")}
+        </button>
+      )}
+    </>
+  );
+}

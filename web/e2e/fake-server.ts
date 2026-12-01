@@ -7,9 +7,9 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { ApiErrorCode, Game, Profile, PushTestResult } from "../../server/src/api.ts";
+import type { ApiErrorCode, Game, ListCategory, Profile, PushTestResult, WeekResponse } from "../../server/src/api.ts";
 import { CONTENT_POLICY } from "../../server/src/content-policy.ts";
-import { CATALOG, PROFILE, WEEK, WEEKS } from "./data.ts";
+import { LISTS, PROFILE, WEEKS } from "./data.ts";
 
 const ROOT = resolve(fileURLToPath(new URL("../dist/", import.meta.url)));
 const TYPES: Record<string, string> = {
@@ -49,15 +49,39 @@ const SORTS: Record<string, (a: Game, b: Game) => number> = {
   reviews: (a, b) => (b.reviewPercent ?? -1) - (a.reviewPercent ?? -1), name: (a, b) => plain(a.name).localeCompare(plain(b.name)),
 };
 
-/** Une page de « Tout » : recherche sans accents ni casse, tri, 50 jeux au plus. */
-function catalogPage(request: IncomingMessage) {
+const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
+const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
+
+/** Les jeux d'une catégorie que la remise du compte garde, recherchés et triés comme le fait le vrai serveur. */
+function listOf(request: IncomingMessage, weekStart: string, category: ListCategory, search: string, sort: string) {
+  const ended = (g: Game) => Number(g.endedAt !== null);
+  const found = (LISTS[weekStart]?.[category] ?? [])
+    .filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(plain(search)));
+  // « recommandé » : l'ordre de la catégorie, les promos finies à la fin ; chaque tri est total.
+  return sort === "recommended" ? found.map((g, i) => ({ g, i })).sort((a, b) => ended(a.g) - ended(b.g) || a.i - b.i).map(({ g }) => g)
+    : [...found].sort((a, b) => SORTS[sort]!(a, b) || a.appid - b.appid);
+}
+
+/** Une page d'une catégorie : 50 jeux au plus. */
+function listPage(request: IncomingMessage, weekStart: string) {
   const query = new URL(request.url ?? "/", "http://127.0.0.1").searchParams;
-  const search = plain(query.get("search") ?? "");
-  const sort = SORTS[query.get("sort") ?? "discount"] ?? SORTS["discount"]!;
-  const found = CATALOG.filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(search))
-    .sort((a, b) => sort(a, b) || a.appid - b.appid);
+  const category = query.get("category") ?? "all";
+  const sort = query.get("sort") ?? "recommended";
+  if (!CATEGORIES.includes(category) || (sort !== "recommended" && !SORTS[sort])) return null;
+  const found = listOf(request, weekStart, category as ListCategory, query.get("search") ?? "", sort);
   const offset = Number(query.get("offset") ?? 0);
   return { total: found.length, games: found.slice(offset, offset + 50) };
+}
+
+/** L'accueil d'une semaine : les premiers jeux en cours de chaque catégorie. */
+function weekOf(request: IncomingMessage, weekStart: string): WeekResponse | null {
+  const lists = LISTS[weekStart];
+  if (!lists) return null;
+  const minDiscount = minDiscountOf(request);
+  const kept = lists.all.filter((g) => g.discountPct >= minDiscount).length;
+  const leads = Object.fromEntries(Object.entries(LEADS).map(([category, limit]) => [category,
+    listOf(request, weekStart, category as ListCategory, "", "recommended").filter((g) => g.endedAt === null).slice(0, limit)]));
+  return { weekStart, minDiscount, total: kept, hidden: lists.all.length - kept, taste: true, leads: leads as WeekResponse["leads"] };
 }
 
 async function api(request: IncomingMessage, response: ServerResponse, path: string) {
@@ -82,15 +106,13 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   }
   if (route === "DELETE /api/me") return send(response, 200, { ok: true }, choose("deconnecte"));
   if (route === "GET /api/weeks") return send(response, 200, { ...WEEKS, minDiscount: minDiscountOf(request) });
-  const all = request.method === "GET" ? /^\/api\/weeks\/(\d{4}-\d\d-\d\d)\/all$/.exec(path) : null;
-  if (all) return send(response, 200, catalogPage(request));
-  const week = request.method === "GET" ? WEEK[path.replace("/api/weeks/", "")] : undefined;
-  if (week) {
-    const minDiscount = minDiscountOf(request);
-    const games = week.games.filter((game) => game.discountPct >= minDiscount);
-    const gifts = week.gifts.filter((game) => game.discountPct >= minDiscount);
-    return send(response, 200, { ...week, minDiscount, hidden: week.games.length - games.length, games, gifts });
+  const games = request.method === "GET" ? /^\/api\/weeks\/(\d{4}-\d\d-\d\d)\/games$/.exec(path) : null;
+  if (games) {
+    const found = listPage(request, games[1]!);
+    return found ? send(response, 200, found) : refuse(response, 400, "invalid_request");
   }
+  const week = request.method === "GET" ? weekOf(request, path.replace("/api/weeks/", "")) : null;
+  if (week) return send(response, 200, week);
   if (path === "/api/push/subscription") return send(response, 200, { ok: true });
   if (route === "POST /api/push/test") return send(response, 200, { result: "sent" } satisfies PushTestResult);
   return refuse(response, 404, "not_found");

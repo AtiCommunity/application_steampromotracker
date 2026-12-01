@@ -1,27 +1,27 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import type { Game } from "../../server/src/api.ts";
+import type { Game, WeekResponse } from "../../server/src/api.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
-import { game, profile, week, weeks } from "./helpers/data.ts";
+import { game, page, profile, week, weeks } from "./helpers/data.ts";
 import { ok } from "./helpers/fake-api.ts";
 
 afterEach(cleanup);
 
-const ENDED = "2026-12-01T04:00:00.000Z";
-const KEPT = "Classé parmi les jeux enregistrés cette semaine-là.";
-/** Douze jeux dans les quatre catégories, et un terminé qui serait premier partout. */
-const FULL: Game[] = [
-  game({ appid: 99, topRated: true, topDiscount: true, isNew: true, reviewPercent: 100, discountPct: 99,
-    endedAt: ENDED }),
-  ...Array.from({ length: 12 }, (_, i) => game({
-    appid: i + 1, topRated: true, topDiscount: true, isNew: true, reviewPercent: 99 - i, discountPct: 60 + i,
-  })),
-];
+/** Les premiers jeux de chaque catégorie, tels que le serveur les donne à l'accueil. */
+const seq = (from: number, to: number) =>
+  Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => `Jeu ${from + (to > from ? i : -i)}`);
+const ids = (from: number, to: number): Game[] =>
+  seq(from, to).map((name) => game({ appid: Number(name.slice(4)) }));
+const LEADS = { forYou: ids(1, 6), topRated: ids(1, 5), discounts: ids(12, 8), news: ids(1, 10) };
 
-async function show(games: Game[] = FULL, ranked = true) {
+async function show(leads: Partial<WeekResponse["leads"]> = LEADS, over: Partial<WeekResponse> = {}) {
+  const full = { forYou: [], topRated: [], discounts: [], news: [], ...leads };
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
-    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", games, ranked)),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { leads: full, total: 12, ...over })),
+    // « Tout voir » ouvre la liste de la catégorie.
+    ...Object.fromEntries(Object.keys(full).map((category) => [
+      `GET /api/weeks/2026-11-30/games?category=${category}&search=&sort=recommended&offset=0`, ok(page(full[category as keyof typeof full]))])),
   });
   const view = renderApp(context);
   await screen.findByRole("navigation", { name: "Catégories" });
@@ -32,10 +32,7 @@ const titles = () => screen.queryAllByRole("heading", { level: 2 }).map((h) => h
 const section = (name: string) => screen.getByRole("region", { name });
 const namesIn = (name: string) =>
   within(section(name)).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-const seq = (from: number, to: number) =>
-  Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => `Jeu ${from + (to > from ? i : -i)}`);
-
-test("les quatre sections dans l'ordre, chacune avec ses jeux et sans promo terminée", async () => {
+test("les quatre sections dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
   await show();
   expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés"]);
   expect(namesIn("Pour vous")).toEqual(seq(1, 6));
@@ -66,27 +63,36 @@ test.each([
 });
 
 test("une section vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
-  await show([game({ appid: 1 })]);
+  await show({ forYou: [game({ appid: 1 })] });
   expect(titles()).toEqual(["Pour vous"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
 });
 
-test("semaine toute terminée : le dire, et mener à « Pour vous »", async () => {
-  const { user } = await show([game({ appid: 1, endedAt: ENDED }), game({ appid: 2, endedAt: ENDED })]);
+test("semaine sans aucune promo en cours : le dire, et mener à « Pour vous »", async () => {
+  const context = appDeps({
+    "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { total: 2 })),
+    "GET /api/weeks/2026-11-30/games?category=forYou&search=&sort=recommended&offset=0": ok(page([game({ appid: 1 }), game({ appid: 2 })])),
+  });
+  const { user } = renderApp(context);
+  expect(await screen.findByText("Toutes les promos de cette semaine sont terminées.")).toBeTruthy();
   expect(titles()).toEqual([]);
-  expect(screen.getByText("Toutes les promos de cette semaine sont terminées.")).toBeTruthy();
   await user.click(screen.getByRole("link", { name: "Voir « Pour vous »" }));
   expect(location.search).toBe("?categorie=pour-vous");
-  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
 });
 
-test("semaine sans classement : la mention dans les deux classements", async () => {
-  await show([game({ appid: 1 })], false);
-  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises"]);
-  expect(within(section("Mieux notés")).getByText(KEPT)).toBeTruthy();
-  expect(within(section("Grosses remises")).getByText(KEPT)).toBeTruthy();
-  expect(screen.getAllByText(KEPT)).toHaveLength(2);
+test("aucun jeu cette semaine : pas d'accueil, le message de la semaine", async () => {
+  await show({}, { total: 0 });
+  expect(screen.getByText("Aucun jeu cette semaine.")).toBeTruthy();
+  expect(titles()).toEqual([]);
+});
+
+test("la remise masque tout : le message de remise, le filtre reste", async () => {
+  await show({}, { total: 0, hidden: 5 });
+  expect(screen.getByText("Aucun jeu de cette semaine n'atteint une remise de 50 %.")).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Remise" })).toBeTruthy();
 });
 
 test("ouvrir un jeu garde l'accueil", async () => {

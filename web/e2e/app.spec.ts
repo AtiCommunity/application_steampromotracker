@@ -500,13 +500,13 @@ test("« Tout » : recherche, « Afficher plus » sans nombre, jusqu'à la fin d
   await signedIn(context, baseURL!);
   await page.goto("/?categorie=tout");
   await expect(page.locator("a.tile-row")).toHaveCount(50);
-  await expect(page.getByText("Jeux : 120")).toBeVisible();
+  await expect(page.getByText("Jeux : 128")).toBeVisible();
   const more = page.getByRole("button", { name: "Afficher plus" });
   await expect(more).toHaveText("Afficher plus");
   await more.click();
   await expect(page.locator("a.tile-row")).toHaveCount(100);
   await more.click();
-  await expect(page.locator("a.tile-row")).toHaveCount(120);
+  await expect(page.locator("a.tile-row")).toHaveCount(128);
   await expect(more).toHaveCount(0);
   // La recherche ignore casse et accents, côté serveur.
   await page.getByRole("searchbox", { name: "Rechercher un jeu" }).fill("EPOPEE");

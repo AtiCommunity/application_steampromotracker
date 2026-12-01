@@ -1,9 +1,16 @@
 /** Données gardées sur l'appareil pour la lecture hors connexion. Aucune fonction ne lève. */
-import type { Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
+import type { Game, ListCategory, Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
 
 export interface Saved<T> {
   data: T;
   savedAt: string;
+}
+
+/** Une catégorie telle que l'écran la montrait : ses jeux déjà lus, avec la remise qui les filtrait. */
+export interface KeptList {
+  minDiscount: number;
+  games: Game[];
+  total: number;
 }
 
 export interface DeviceStore {
@@ -13,6 +20,9 @@ export interface DeviceStore {
   saveWeeks(data: WeeksResponse, savedAt: string): void;
   week(weekStart: string): Saved<WeekResponse> | null;
   saveWeek(data: WeekResponse, savedAt: string): void;
+  list(weekStart: string, category: ListCategory): Saved<KeptList> | null;
+  /** Les jeux gardés sont les premiers lus ; une liste ancienne cède la place quand l'appareil est plein. */
+  saveList(weekStart: string, category: ListCategory, list: KeptList, savedAt: string): void;
   wipe(): void;
   logoutPending(): boolean;
   setLogoutPending(pending: boolean): void;
@@ -24,7 +34,11 @@ const WEEKS = `${PREFIX}semaines`;
 const ORDER = `${PREFIX}ordre`;
 const PENDING = `${PREFIX}deconnexion`;
 const weekKey = (weekStart: string) => `${PREFIX}semaine:${weekStart}`;
+const LISTS = `${PREFIX}listes`;
+const listKey = (weekStart: string, category: ListCategory) => `${PREFIX}liste:${weekStart}:${category}`;
 const KEPT_WEEKS = 12;
+const KEPT_LISTS = 6;
+const KEPT_GAMES = 500;
 
 export function createStore(storage: Storage | null): DeviceStore {
   // Si l'écriture échoue, l'attente reste connue tant que la page est ouverte.
@@ -40,6 +54,7 @@ export function createStore(storage: Storage | null): DeviceStore {
   }
   const read = <T>(key: string): T | null => attempt((s) => JSON.parse(s.getItem(key) ?? "null") as T | null);
   const write = (key: string, value: unknown) => { attempt((s) => s.setItem(key, JSON.stringify(value))); };
+  const tryWrite = (key: string, value: unknown) => attempt((s) => { s.setItem(key, JSON.stringify(value)); return true; }) ?? false;
   const remove = (key: string) => { attempt((s) => s.removeItem(key)); };
 
   function wipe() {
@@ -56,13 +71,31 @@ export function createStore(storage: Storage | null): DeviceStore {
     },
     weeks: () => read<Saved<WeeksResponse>>(WEEKS),
     saveWeeks: (data, savedAt) => write(WEEKS, { data, savedAt }),
-    week: (weekStart) => read<Saved<WeekResponse>>(weekKey(weekStart)),
+    // Une copie d'avant les listes par catégorie n'a pas `leads` : elle est écartée.
+    week(weekStart) {
+      const saved = read<Saved<WeekResponse>>(weekKey(weekStart));
+      return saved?.data?.leads ? saved : null;
+    },
     saveWeek(data, savedAt) {
       const kept = (read<string[]>(ORDER) ?? []).filter((day) => day !== data.weekStart);
       kept.push(data.weekStart);
       while (kept.length > KEPT_WEEKS) remove(weekKey(kept.shift()!));
       write(ORDER, kept);
       write(weekKey(data.weekStart), { data, savedAt });
+    },
+    list: (weekStart, category) => read<Saved<KeptList>>(listKey(weekStart, category)),
+    saveList(weekStart, category, list, savedAt) {
+      const key = listKey(weekStart, category);
+      const kept = (read<string[]>(LISTS) ?? []).filter((k) => k !== key);
+      while (kept.length >= KEPT_LISTS) remove(kept.shift()!);
+      const value = { data: { ...list, games: list.games.slice(0, KEPT_GAMES) }, savedAt };
+      // Le stockage plein : la liste la plus ancienne part, jusqu'à ce que celle-ci tienne.
+      let written = tryWrite(key, value);
+      while (!written && kept.length > 0) {
+        remove(kept.shift()!);
+        written = tryWrite(key, value);
+      }
+      write(LISTS, written ? [...kept, key] : kept);
     },
     wipe,
     logoutPending: () => pendingInMemory || read<boolean>(PENDING) === true,

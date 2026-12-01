@@ -6,7 +6,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { startFakeServer } from "./fake-server.ts";
 import { localImages, signedIn } from "./helpers.ts";
 
-async function visitThenCut(page: Page, context: BrowserContext) {
+async function visitThenCut(page: Page, context: BrowserContext, beforeCut: (page: Page) => Promise<void> = async () => {}) {
   await localImages(context);
   const server = await startFakeServer(0);
   await signedIn(context, server.url);
@@ -18,6 +18,7 @@ async function visitThenCut(page: Page, context: BrowserContext) {
       await new Promise((done) => navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }));
     }
   });
+  await beforeCut(page);
   await server.stop();
   return server;
 }
@@ -30,21 +31,39 @@ test("après une visite, la semaine s'ouvre sans serveur, avec « Hors connexion
   await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
 });
 
-test("hors connexion, un onglet de catégorie s'ouvre avec les données gardées", async ({ page, context }) => {
-  await visitThenCut(page, context);
-  await page.reload();
-  await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Pour vous" }).click();
-  await expect(page.locator(".rows > li")).toHaveCount(8);
+const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name });
+
+test("hors connexion, un onglet déjà ouvert s'affiche avec ses jeux gardés, même après rechargement", async ({ page, context }) => {
+  await visitThenCut(page, context, async (open) => {
+    await tab(open, "Pour vous").click();
+    await expect(open.locator(".rows > li")).toHaveCount(8);
+  });
   await page.reload();
   await expect(page).toHaveURL(/categorie=pour-vous/);
   await expect(page.locator(".rows > li")).toHaveCount(8);
+  await expect(page.getByText("Pas de connexion : cette liste n'a pas été gardée")).toHaveCount(0);
 });
 
-test("hors connexion, « Tout » le dit et ne montre aucun jeu du catalogue", async ({ page, context }) => {
+test("hors connexion, « Tout » garde tout ce qui était affiché ; « Afficher plus » renvoie une erreur", async ({ page, context }) => {
+  await visitThenCut(page, context, async (open) => {
+    await tab(open, "Tout").click();
+    await expect(open.locator("a.tile-row")).toHaveCount(50);
+    await open.getByRole("button", { name: "Afficher plus" }).click();
+    await expect(open.locator("a.tile-row")).toHaveCount(100);
+  });
+  await page.reload();
+  await expect(page.locator("a.tile-row")).toHaveCount(100);
+  await expect(page.getByText("Jeux : 128")).toBeVisible();
+  await page.getByRole("button", { name: "Afficher plus" }).click();
+  await expect(page.getByText("Pas de connexion au réseau.")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(100);
+});
+
+test("hors connexion, une catégorie jamais ouverte le dit et ne montre aucun jeu", async ({ page, context }) => {
   await visitThenCut(page, context);
   await page.reload();
-  await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Tout" }).click();
-  await expect(page.getByText("Cette liste demande une connexion.")).toBeVisible();
+  await tab(page, "Remises").click();
+  await expect(page.getByText("Pas de connexion : cette liste n'a pas été gardée sur cet appareil.")).toBeVisible();
   await expect(page.locator("a.tile-row")).toHaveCount(0);
 });
 
