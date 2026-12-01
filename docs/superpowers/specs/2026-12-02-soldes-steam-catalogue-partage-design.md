@@ -29,7 +29,7 @@ Aucun réglage de compte n'intervient dans ces deux étapes : la remise minimale
 
 **« À offrir ».** Les jeux **possédés par le compte** qui sont aujourd'hui en promo dans son pays, avec la recherche, le tri et le filtre de remise. La possession est lue dans la dernière bibliothèque du compte à chaque affichage. Elle ne change pas « Pour vous », « Mieux notés » ni « Grosses remises », qui restent sans jeu possédé.
 
-**« Tout ».** Tout le catalogue de la semaine pour le pays du compte, **sans les jeux possédés**, avec recherche, tri (remise, prix, avis, nom) et filtre de remise **côté serveur**, par pages de 50. Il n'est pas gardé sur l'appareil : hors connexion, il dit qu'il demande une connexion ; les autres catégories restent consultables comme avant. « À offrir » est gardée comme les autres si sa liste reste petite *(mon choix)*.
+**« Tout ».** Tout le catalogue de la semaine pour le pays du compte, **sans les jeux possédés**, avec recherche, tri (remise, prix, avis, nom) et filtre de remise **côté serveur**. L'écran affiche le nombre total de jeux et un bouton « Afficher plus », sans nombre, qui ajoute les 50 jeux suivants et disparaît quand la liste est finie (décision du 2026-12-01). Il n'est pas gardé sur l'appareil : hors connexion, il dit qu'il demande une connexion ; les autres catégories restent consultables comme avant. « À offrir » est gardée comme les autres si sa liste reste petite *(mon choix)*.
 
 **Conservation.** Rien n'est supprimé pour l'instant (décision du 2026-12-01) : le catalogue de chaque semaine reste entier. La taille de la base sera suivie avec la mesure du catalogue ; une règle de purge s'ajoutera si la croissance le demande (idée : ne garder, au-delà d'un seuil, que les jeux présents dans la sélection d'un compte).
 
