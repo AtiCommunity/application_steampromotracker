@@ -86,3 +86,18 @@ test("les bases attendent le réseau avant de se dire prêtes (pas la base provi
 test("le guide ne prend pas un .env vide ou incomplet pour un .env prêt", () => {
   expect(read("docs/serveur.md")).toContain("grep -q '^POSTGRES_PASSWORD=.' .env");
 });
+
+test("le guide ne laisse jamais le terminal en umask 077", () => {
+  const lines = read("docs/serveur.md").split("\n").map((l) => l.trim());
+  expect(lines.filter((l) => l.startsWith("umask"))).toEqual([]);
+  expect(lines.filter((l) => l.startsWith("(umask 077;"))).toHaveLength(2);
+});
+
+test("les images restent lisibles même si les fichiers de la machine ne le sont que par leur propriétaire", () => {
+  const stages = read("Dockerfile").split(/^FROM /m).filter((s) => /^(\S+) AS (server|test)$/.test(s.split("\n")[0]!));
+  expect(stages).toHaveLength(2);
+  for (const stage of stages) {
+    expect(stage).toMatch(/^RUN chmod -R a\+rX /m);
+    expect(stage.indexOf("chmod -R a+rX")).toBeLessThan(stage.indexOf("\nUSER node"));
+  }
+});

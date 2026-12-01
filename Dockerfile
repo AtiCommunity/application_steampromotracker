@@ -12,6 +12,8 @@ ENV NODE_ENV=production
 RUN npm ci --omit=dev
 COPY server/src server/src
 COPY server/public server/public
+# Les droits de la machine sont copiés tels quels : « node » doit pouvoir tout lire.
+RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server
 WORKDIR /app/server
 USER node
 CMD ["node", "src/main.ts"]
@@ -25,6 +27,7 @@ COPY server server
 COPY Dockerfile compose.yaml .env.example .gitignore .dockerignore ./
 COPY deploy deploy
 COPY docs/serveur.md docs/
+RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/deploy /app/docs /app/Dockerfile /app/compose.yaml /app/.env.example /app/.gitignore /app/.dockerignore
 WORKDIR /app/server
 USER node
 CMD ["sh", "-c", "npm test && npm run typecheck"]

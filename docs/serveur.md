@@ -37,8 +37,7 @@ Sans Git sur le VPS, téléchargez le ZIP de la branche et copiez-le sous un **n
 Si rien ne s'affiche en dehors d'une éventuelle erreur « No such file » (fichier absent, vide ou sans mot de passe, par exemple après une commande interrompue) :
 
     docker compose build server
-    umask 077
-    docker compose run --rm --no-deps -T server node src/admin.ts secrets >> .env
+    (umask 077; docker compose run --rm --no-deps -T server node src/admin.ts secrets >> .env)
     chmod 600 .env
 
 La commande écrit quatre lignes directement dans le fichier, sans les afficher. Ajoutez ensuite ces trois lignes avec un éditeur (`nano .env`), complétées (les noms figurent dans `.env.example`) :
@@ -122,8 +121,11 @@ Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonne
 
 Une sauvegarde automatique est prévue plus tard. En attendant, à la main (le fichier contient des données personnelles : gardez-le privé) :
 
-    umask 077
-    docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-sauvegarde.sql
+    (umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-sauvegarde.sql)
+
+Les parenthèses limitent `umask 077` à cette commande. Une ancienne version de ce guide le laissait actif dans le terminal : si vous l'aviez lancée, des fichiers reçus ensuite par `git pull` dans ce terminal peuvent être illisibles pour les autres comptes. Pour les corriger, lancez ceci puis fermez ce terminal :
+
+    chmod -R a+rX server deploy package.json package-lock.json
 
 ## Avant d'ouvrir à d'autres personnes
 
