@@ -11,7 +11,7 @@ const PROFILE: Record<keyof Profile, true> = {
 };
 const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, minDiscount: true, lastSuccessAt: true, lastFailure: true, libraryWarning: true };
 const SUMMARY: Record<keyof WeekSummary, true> = { weekStart: true, count: true };
-const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, ranked: true, minDiscount: true, hidden: true, games: true };
+const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, ranked: true, minDiscount: true, hidden: true, games: true, gifts: true };
 const GAME: Record<keyof Game, true> = {
   appid: true, name: true, discountPct: true, finalCents: true, originalCents: true, formattedPrice: true,
   country: true, imageUrl: true, reviewPercent: true, reviewCount: true, isNew: true, endedAt: true,
@@ -23,15 +23,25 @@ let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
 
-test.skip("les réponses de l'API ont exactement la forme des types partagés", async () => {
+test("les réponses de l'API ont exactement la forme des types partagés", async () => {
   const id = (await db.pool.query("INSERT INTO accounts (steamid) VALUES ('1') RETURNING id")).rows[0].id;
-  const collection = (await db.pool.query(
-    `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount, library_read_at, library_stale)
-     VALUES ($1, '2026-12-01T04:00:00Z', '2026-11-30', 'FR', 50, '2026-11-01T00:00:00Z', true) RETURNING id`, [id])).rows[0].id;
+  const run = (await db.pool.query(
+    "INSERT INTO catalog_runs (country, week_start, collected_at) VALUES ('FR', '2026-11-30', '2026-12-01T04:00:00Z') RETURNING id")).rows[0].id;
   await db.pool.query(
-    `INSERT INTO collection_games (collection_id, appid, rank, name, discount_pct, final_cents, original_cents,
-       formatted_price, ends_at, image_url, review_percent, review_count, is_new)
-     VALUES ($1, 7, 1, 'Jeu', 60, 400, 1000, '4,00€', '2026-12-07T18:00:00Z', NULL, 90, 12, true)`, [collection]);
+    `INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, image_url, is_game, read_at)
+     VALUES (7, '{}', 90, 12, NULL, true, now()), (8, '{}', 90, 12, NULL, true, now())`);
+  await db.pool.query(
+    `INSERT INTO catalog_games (country, week_start, appid, name, search_name, discount_pct, best_discount_pct,
+       final_cents, original_cents, formatted_price, ends_at, first_run_id, last_run_id, first_seen_at)
+     SELECT 'FR', '2026-11-30', a, 'Jeu', 'jeu', 60, 60, 400, 1000, '4,00€', '2026-12-07T18:00:00Z', $1, $1, now()
+     FROM unnest(ARRAY[7, 8]) AS a`, [run]);
+  const collection = (await db.pool.query(
+    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale)
+     VALUES ($1, '2026-12-01T04:00:00Z', '2026-11-30', 'FR', '2026-11-01T00:00:00Z', true) RETURNING id`, [id])).rows[0].id;
+  await db.pool.query(
+    "INSERT INTO collection_games (collection_id, appid, rank, for_you, top_rated, top_discount) VALUES ($1, 7, 1, true, false, false)", [collection]);
+  await db.pool.query(
+    "INSERT INTO libraries (account_id, games, read_at) VALUES ($1, '[{\"appid\":8,\"name\":\"Jeu\",\"playtimeMinutes\":1}]', now())", [id]);
   await db.pool.query(
     "INSERT INTO collection_failures (account_id, failed_at, reason) VALUES ($1, '2026-12-01T05:00:00Z', 'internal')", [id]);
   const cookies = { [SESSION_COOKIE]: await createSession(db.pool, id, new Date()) };
@@ -49,4 +59,5 @@ test.skip("les réponses de l'API ont exactement la forme des types partagés", 
   expect(keys(week)).toEqual(keys(WEEK));
   expect(keys(week.games[0])).toEqual(keys(GAME));
   expect(typeof week.games[0].collectedAt).toBe("string");
+  expect(keys(week.gifts[0])).toEqual(keys(GAME));
 });

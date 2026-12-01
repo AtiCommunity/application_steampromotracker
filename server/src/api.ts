@@ -43,7 +43,7 @@ export interface Game {
   imageUrl: string | null;
   reviewPercent: number | null;
   reviewCount: number;
-  /** Nouveau lors d'au moins une collecte de la semaine. */
+  /** Apparu au dernier relevé du catalogue de la semaine, qui en avait déjà eu un. */
   isNew: boolean;
   /** Catégories où le jeu est entré lors d'au moins une collecte de la semaine. */
   forYou: boolean;
@@ -57,13 +57,15 @@ export interface Game {
 
 export interface WeekResponse {
   weekStart: string;
-  /** Faux : aucune collecte de la semaine n'a classé « Mieux notés » ni « Grosses remises ». */
+  /** Toujours vrai : conservé pour les versions de l'application qui le lisent encore. */
   ranked: boolean;
   /** La remise minimale du compte, appliquée à `games`. */
   minDiscount: number;
   /** Jeux de la semaine masqués parce que leur dernier relevé est sous ce seuil. */
   hidden: number;
   games: Game[];
+  /** « À offrir » : jeux de la bibliothèque du compte en promo cette semaine, dès sa remise minimale. */
+  gifts: Game[];
 }
 
 export type PushTestResult = { result: "sent" | "gone" | "failed" };

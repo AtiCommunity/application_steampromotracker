@@ -10,6 +10,20 @@ function isMonday(day: string): boolean {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day) && weekStart(day) === day;
 }
 
+/** Colonnes d'un jeu : son état au catalogue (`cg`), ses avis (`i`) et son dernier relevé (`lr`). */
+const GAME_COLUMNS = `cg.appid, cg.name, cg.discount_pct AS "discountPct", cg.final_cents AS "finalCents",
+  cg.original_cents AS "originalCents", cg.formatted_price AS "formattedPrice", cg.country,
+  i.image_url AS "imageUrl", i.review_percent AS "reviewPercent", i.review_count AS "reviewCount",
+  (cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id) AS "isNew",
+  cg.ended_at AS "endedAt", cg.ends_at AS "endsAt", lr.collected_at AS "collectedAt"`;
+const GAME_JOINS = `JOIN game_infos i ON i.appid = cg.appid
+  JOIN catalog_runs lr ON lr.id = cg.last_run_id
+  CROSS JOIN LATERAL (SELECT min(id) AS first_id, max(id) AS last_id FROM catalog_runs
+    WHERE country = cg.country AND week_start = cg.week_start) AS runs`;
+
+const withStoreUrl = <T extends { appid: number }>(game: T) =>
+  ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` });
+
 /** Historique du compte connecté : toute requête est filtrée par son identifiant. */
 export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
@@ -24,15 +38,19 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   app.get("/api/weeks", { preHandler: signedIn }, async (request) => {
     const id = request.account!.id;
     const minDiscount = await minDiscountOf(id);
-    // Chaque jeu est jugé sur son dernier relevé de la semaine. Une semaine entièrement masquée reste.
+    // Chaque jeu est compté une fois par semaine, à son état actuel du catalogue. Une semaine entièrement masquée reste.
     const weeks = await pool.query(
-      `WITH latest AS (
-         SELECT DISTINCT ON (c.week_start, g.appid) c.week_start, g.discount_pct
+      `WITH weeks AS (
+         SELECT DISTINCT week_start FROM collections WHERE account_id = $1
+       ), picked AS (
+         SELECT DISTINCT ON (c.week_start, g.appid) c.week_start, c.country, g.appid
          FROM collections c JOIN collection_games g ON g.collection_id = c.id
          WHERE c.account_id = $1 ORDER BY c.week_start, g.appid, c.collected_at DESC, c.id DESC
        )
-       SELECT week_start AS "weekStart", count(*) FILTER (WHERE discount_pct >= $2) AS count
-       FROM latest GROUP BY week_start ORDER BY week_start DESC`, [id, minDiscount]);
+       SELECT w.week_start AS "weekStart", count(cg.appid) FILTER (WHERE cg.discount_pct >= $2) AS count
+       FROM weeks w LEFT JOIN picked p ON p.week_start = w.week_start
+         LEFT JOIN catalog_games cg ON cg.country = p.country AND cg.week_start = p.week_start AND cg.appid = p.appid
+       GROUP BY w.week_start ORDER BY w.week_start DESC`, [id, minDiscount]);
     const { rows: [latest] } = await pool.query(
       `SELECT collected_at, library_read_at, library_stale FROM collections
        WHERE account_id = $1 ORDER BY collected_at DESC, id DESC LIMIT 1`, [id]);
@@ -53,42 +71,47 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     async (request, reply) => {
       const day = request.params.weekStart;
       if (!isMonday(day)) return reply.code(400).send({ error: "invalid_request" });
-      // Le dernier relevé de chaque jeu, et ses catégories sur toute la semaine. En tête « Pour vous »,
-      // chaque jeu à la place de sa dernière entrée dans cette sélection ; les autres ensuite.
+      const id = request.account!.id;
+      // Les sélections du compte sur la semaine : en tête « Pour vous », chaque jeu à la place de sa dernière
+      // entrée dans cette sélection ; les autres ensuite. L'état de chaque jeu est celui du catalogue.
       const { rows } = await pool.query(
         `WITH week AS (
-           SELECT id, collected_at, country, row_number() OVER (ORDER BY collected_at DESC, id DESC) AS age
+           SELECT id, country, row_number() OVER (ORDER BY collected_at DESC, id DESC) AS age
            FROM collections WHERE account_id = $1 AND week_start = $2
          ), seen AS (
-           SELECT g.*, w.collected_at, w.country, w.age
+           SELECT g.appid, g.rank, g.for_you, g.top_rated, g.top_discount, w.country, w.age
            FROM collection_games g JOIN week w ON w.id = g.collection_id
          ), latest AS (
            SELECT DISTINCT ON (appid) * FROM seen ORDER BY appid, age
          ), marks AS (
-           SELECT appid, bool_or(is_new) AS is_new, bool_or(for_you) AS for_you,
-             bool_or(top_rated) AS top_rated, bool_or(top_discount) AS top_discount,
-             min(ARRAY[age, rank]) FILTER (WHERE for_you) AS place
+           SELECT appid, bool_or(for_you) AS for_you, bool_or(top_rated) AS top_rated,
+             bool_or(top_discount) AS top_discount, min(ARRAY[age, rank]) FILTER (WHERE for_you) AS place
            FROM seen GROUP BY appid
          )
-         SELECT appid, name, discount_pct AS "discountPct", final_cents AS "finalCents",
-           original_cents AS "originalCents", formatted_price AS "formattedPrice", country,
-           image_url AS "imageUrl", review_percent AS "reviewPercent", review_count AS "reviewCount",
-           m.is_new AS "isNew", m.for_you AS "forYou", m.top_rated AS "topRated",
-           m.top_discount AS "topDiscount", ended_at AS "endedAt", ends_at AS "endsAt",
-           collected_at AS "collectedAt"
-         FROM latest JOIN marks m USING (appid)
-         ORDER BY m.place NULLS LAST, age, rank`, [request.account!.id, day]);
-      const { rows: [flags] } = await pool.query(
-        `SELECT coalesce(bool_or(ranked), false) AS ranked FROM collections
-         WHERE account_id = $1 AND week_start = $2`, [request.account!.id, day]);
-      const minDiscount = await minDiscountOf(request.account!.id);
+         SELECT ${GAME_COLUMNS}, m.for_you AS "forYou", m.top_rated AS "topRated", m.top_discount AS "topDiscount"
+         FROM latest l JOIN marks m USING (appid)
+           JOIN catalog_games cg ON cg.country = l.country AND cg.week_start = $2 AND cg.appid = l.appid
+           ${GAME_JOINS}
+         ORDER BY m.place NULLS LAST, l.age, l.rank`, [id, day]);
+      const minDiscount = await minDiscountOf(id);
       const shown = rows.filter((game) => game.discountPct >= minDiscount);
+      // « À offrir » : les jeux de la dernière bibliothèque lue qui sont en promo dans le pays du compte.
+      const { rows: gifts } = await pool.query(
+        `SELECT ${GAME_COLUMNS}, false AS "forYou", false AS "topRated", false AS "topDiscount"
+         FROM accounts a JOIN libraries lib ON lib.account_id = a.id
+           CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)
+           JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
+             AND cg.appid = (owned.game->>'appid')::int
+           ${GAME_JOINS}
+         WHERE a.id = $1 AND cg.ended_at IS NULL AND cg.discount_pct >= $3
+         ORDER BY cg.discount_pct DESC, cg.name, cg.appid`, [id, day, minDiscount]);
       return {
         weekStart: day,
-        ranked: flags.ranked as boolean,
+        ranked: true,
         minDiscount,
         hidden: rows.length - shown.length,
-        games: shown.map((game) => ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` })),
+        games: shown.map(withStoreUrl),
+        gifts: gifts.map(withStoreUrl),
       };
     });
 }
