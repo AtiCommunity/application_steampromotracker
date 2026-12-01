@@ -76,7 +76,7 @@ export const fr = {
   "sheet.collectedAt": "Prix relevé le {date}.",
   "sheet.store": "Voir sur Steam",
   "action.cancel": "Annuler",
-  "settings.offline": "Hors connexion : seule la déconnexion est possible ici.",
+  "settings.offline": "Hors connexion : les réglages ne peuvent pas être modifiés.",
   "settings.account": "Compte Steam",
   "settings.name": "Nom",
   "settings.noName": "Nom non disponible",

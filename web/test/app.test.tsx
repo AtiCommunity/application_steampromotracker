@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { profile, week, weeks } from "./helpers/data.ts";
@@ -108,6 +108,17 @@ test("une vérification de session en vol ne reconnecte pas après la déconnexi
   await act(async () => { slow.release(); });
   expect(screen.queryByRole("navigation", MAIN)).toBeNull();
   expect(context.deps.store.profile()).toBeNull();
+});
+
+test.each(["/", "/historique", "/parametres"])("%s : « Se déconnecter » est dans la barre, une seule fois", async (url) => {
+  const context = appDeps({ "GET /api/me": ok(profile()), "POST /api/logout": ok({ ok: true }), ...DATA });
+  const { user } = renderApp(context, url);
+  const nav = await screen.findByRole("navigation", MAIN);
+  const button = within(nav).getByRole("button", { name: "Se déconnecter" });
+  expect(screen.getAllByRole("button", { name: "Se déconnecter" })).toEqual([button]);
+  await user.click(button);
+  expect(await signInLink()).toBeTruthy();
+  expect(context.api.names()).toContain("POST /api/logout");
 });
 
 test("la déconnexion quitte l'écran sans attendre le serveur", async () => {

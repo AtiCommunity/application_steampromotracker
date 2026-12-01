@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { deleteOwnAccount, signOut } from "../session/session.ts";
+import { deleteOwnAccount } from "../session/session.ts";
 import { AccountSettings, DeleteSection } from "./settings/Account.tsx";
 import { InstallSection } from "./settings/Install.tsx";
 import { KeySection } from "./settings/Key.tsx";
@@ -24,7 +24,7 @@ export function Settings(props: ViewProps) {
       <h1>{t("nav.settings")}</h1>
       {offline && <p className="notice" role="status">{t("settings.offline")}</p>}
       <div className="settings">
-        <AccountSettings {...props} onSignOut={async () => onSession(await signOut(deps, onSession))} />
+        <AccountSettings {...props} />
         <KeySection {...props} />
         <NotificationsSection {...props} />
         <PreferencesSection {...props} />

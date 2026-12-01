@@ -11,8 +11,8 @@ const ITEMS: { to: Route; label: MessageKey }[] = [
   { to: { name: "settings" }, label: "nav.settings" },
 ];
 
-export function Shell({ route, t, offline, children }:
-  { route: Route; t: Translate; offline: boolean; children: ReactNode }) {
+export function Shell({ route, t, offline, onSignOut, children }:
+  { route: Route; t: Translate; offline: boolean; onSignOut(): void; children: ReactNode }) {
   return (
     <div className="shell">
       <header className="topbar">
@@ -24,6 +24,8 @@ export function Shell({ route, t, offline, children }:
                 <span>{t(item.label)}</span>
               </Link>
             ))}
+            {/* La déconnexion marche sans réseau : l'appareil est vidé d'abord. */}
+            <button type="button" className="nav-out" onClick={onSignOut}><span>{t("settings.signOut")}</span></button>
           </nav>
         </div>
       </header>

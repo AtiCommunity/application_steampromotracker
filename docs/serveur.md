@@ -111,7 +111,7 @@ Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en di
 - [ ] Installation (bouton dans **Paramètres**, ou menu du navigateur), puis ouverture depuis l'icône.
 - [ ] **Connexion Steam dans l'application installée** : le passage par Steam doit revenir dans l'application, connecté. S'il s'ouvre ailleurs ou ne revient pas, notez le navigateur et ce qui s'est passé.
 - [ ] Hors connexion : après une visite, coupez le réseau et rouvrez ; la semaine s'affiche avec « Hors connexion ».
-- [ ] Déconnexion hors connexion : plus aucun jeu à l'écran, même après réouverture.
+- [ ] Déconnexion (bouton « Se déconnecter » de la barre, sur chaque page) hors connexion : plus aucun jeu à l'écran, même après réouverture.
 - [ ] **Activer les notifications**, **Envoyer une notification de test**, puis l'appui sur la notification ouvre l'application.
 - [ ] Même test page fermée (sur PC, navigateur en marche) : fermez la page sur l'appareil, puis lancez sur le VPS la commande ci-dessous, avec le numéro donné par `account:list`.
 

@@ -12,6 +12,7 @@ Première version publiée.
 - Notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là, et aucun horaire ne se règle.
 - Consultation hors connexion, français et anglais.
 - Nom **Steam Promo Tracker**, logo « Prisme », barre de navigation en haut et barre des catégories sur grand écran.
+- Le bouton **Se déconnecter** est dans la barre de navigation, sur chaque page.
 
 Pour passer à cette version : [docs/serveur.md](docs/serveur.md), « Passer à la version 1.0 ». Une application déjà installée peut garder l'ancien nom et l'ancienne icône jusqu'à sa réinstallation, qui oblige à réactiver les notifications.
 

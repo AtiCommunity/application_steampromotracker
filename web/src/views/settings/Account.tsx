@@ -5,16 +5,13 @@ import type { ViewProps } from "../types.ts";
 import { FeedbackLine } from "./FeedbackLine.tsx";
 import { useServerAction } from "./useServerAction.ts";
 
-export function AccountSettings({ profile, t, onSignOut }: ViewProps & { onSignOut(): Promise<void> }) {
-  const [leaving, setLeaving] = useState(false);
+export function AccountSettings({ profile, t }: ViewProps) {
   return (
     <Section title={t("settings.account")}>
       <dl className="identity">
         <dt>{t("settings.name")}</dt><dd>{profile.personaName ?? t("settings.noName")}</dd>
         <dt>{t("settings.steamid")}</dt><dd>{profile.steamid}</dd>
       </dl>
-      <button type="button" className="button button-quiet" disabled={leaving}
-        onClick={() => { setLeaving(true); void onSignOut(); }}>{t("settings.signOut")}</button>
     </Section>
   );
 }

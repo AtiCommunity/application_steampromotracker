@@ -78,7 +78,7 @@ export const en: Record<MessageKey, string> = {
   "sheet.collectedAt": "Price checked on {date}.",
   "sheet.store": "View on Steam",
   "action.cancel": "Cancel",
-  "settings.offline": "Offline: only signing out is possible here.",
+  "settings.offline": "Offline: settings cannot be changed.",
   "settings.account": "Steam account",
   "settings.name": "Name",
   "settings.noName": "Name unavailable",

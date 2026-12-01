@@ -175,12 +175,9 @@ test("désactivation en échec : un message, et l'abonnement reste", async () =>
   expect(button("Désactiver sur cet appareil")).toBeTruthy();
 });
 
-test("« Se déconnecter » ferme la session et revient à l'écran de connexion", async () => {
-  const context = await settings({ "POST /api/logout": ok({ ok: true }) });
-  await context.user.click(button("Se déconnecter"));
-  expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
-  expect(context.api.names()).toContain("POST /api/logout");
-  expect(context.device.calls).toContain("forget");
+test("les paramètres n'ont plus de bouton « Se déconnecter » : il est dans la barre", async () => {
+  await settings();
+  expect(section("Compte Steam").queryByRole("button", { name: "Se déconnecter" })).toBeNull();
 });
 
 test("supprimer : une confirmation dans la page, qu'on peut annuler", async () => {
@@ -216,7 +213,7 @@ test("supprimer en échec : un message, et le compte reste", async () => {
   expect(context.deps.store.profile()).not.toBeNull();
 });
 
-test("hors connexion : les actions du serveur sont désactivées et expliquées, pas la déconnexion", async () => {
+test("hors connexion : les actions du serveur sont désactivées et expliquées", async () => {
   const device = fakePush();
   const context = appDeps({ "GET /api/me": offline }, { push: device.push });
   context.deps.store.saveProfile(profile({ hasPersonalKey: true }));
@@ -228,7 +225,7 @@ test("hors connexion : les actions du serveur sont désactivées et expliquées,
   for (const name of ["Langue", "Pays et devise"]) {
     expect((screen.getByRole("combobox", { name }) as HTMLSelectElement).disabled, name).toBe(true);
   }
-  expect(screen.getByText("Hors connexion : seule la déconnexion est possible ici.")).toBeTruthy();
+  expect(screen.getByText("Hors connexion : les réglages ne peuvent pas être modifiés.")).toBeTruthy();
   expect(button("Se déconnecter").disabled).toBe(false);
 });
 
