@@ -24,7 +24,7 @@ export function Settings(props: ViewProps) {
       <h1>{t("nav.settings")}</h1>
       {offline && <p className="notice" role="status">{t("settings.offline")}</p>}
       <div className="settings">
-        <AccountSettings {...props} onSignOut={async () => onSession(await signOut(deps))} />
+        <AccountSettings {...props} onSignOut={async () => onSession(await signOut(deps, onSession))} />
         <KeySection {...props} />
         <NotificationsSection {...props} />
         <PreferencesSection {...props} />

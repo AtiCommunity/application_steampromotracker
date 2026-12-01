@@ -5,6 +5,18 @@ export const fail = (error: ClientError, status = 400): ApiResult<never> => ({ o
 export const offline = fail("offline", 0);
 export const expired = fail("not_signed_in", 401);
 
+/** Retient la réponse d'une route jusqu'à `release()`, pour jouer un réseau lent. */
+export function hold(api: Api, route: string) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const held: Api = async <T>(method: Parameters<Api>[0], url: string, body?: unknown) => {
+    const result = await api<T>(method, url, body);
+    if (`${method} ${url}` === route) await gate;
+    return result;
+  };
+  return { api: held, release };
+}
+
 export type Answer = ApiResult<unknown> | ApiResult<unknown>[];
 
 /**

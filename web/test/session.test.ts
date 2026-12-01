@@ -4,7 +4,7 @@ import {
   deleteOwnAccount, expireSession, flushPendingLogout, signOut, startSession,
 } from "../src/session/session.ts";
 import { profile, week, weeks } from "./helpers/data.ts";
-import { expired, fail, fakeApi, offline, ok, type Answer } from "./helpers/fake-api.ts";
+import { expired, fail, fakeApi, offline, ok, type Answer, hold } from "./helpers/fake-api.ts";
 import { fakePush } from "./helpers/fake-push.ts";
 import { memoryStorage } from "./helpers/storage.ts";
 
@@ -114,4 +114,34 @@ test("expiration en cours d'usage : appareil vidé, alertes gardées", () => {
   expect(expireSession(deps)).toEqual({ kind: "signedOut", signup: false, notice: "expired" });
   emptied(store);
   expect(device.calls).toEqual([]);
+});
+
+test("une réponse du profil arrivée après la déconnexion n'écrit rien et ne reconnecte pas", async () => {
+  const { deps, store } = setup({ "GET /api/me": ok(profile()), "POST /api/logout": ok({ ok: true }) });
+  const slow = hold(deps.api, "GET /api/me");
+  const starting = startSession({ ...deps, api: slow.api }, "");
+  await signOut(deps);
+  slow.release();
+  expect(await starting).toBeNull();
+  emptied(store);
+});
+
+test("un refus arrivé après un changement de compte ne vide pas le nouveau", async () => {
+  const { deps, store } = setup({ "GET /api/me": expired });
+  const slow = hold(deps.api, "GET /api/me");
+  const starting = startSession({ ...deps, api: slow.api }, "");
+  store.saveProfile(profile({ steamid: "autre" }));
+  slow.release();
+  expect(await starting).toBeNull();
+  expect(store.profile()?.steamid).toBe("autre");
+});
+
+test("déconnexion : l'écran est prévenu avant que le serveur réponde", async () => {
+  const { deps } = setup({ "POST /api/logout": ok({ ok: true }) });
+  const slow = hold(deps.api, "POST /api/logout");
+  const left: unknown[] = [];
+  const leaving = signOut({ ...deps, api: slow.api }, (state) => left.push(state));
+  expect(left).toEqual([{ kind: "signedOut", signup: false, notice: null }]);
+  slow.release();
+  await leaving;
 });

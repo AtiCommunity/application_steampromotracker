@@ -23,13 +23,29 @@ self.addEventListener("activate", (event) => {
 
 const stored = async (path) => (await caches.open(CACHE)).match(path, { ignoreVary: true });
 
-async function page(request) {
+const PATIENCE_MS = 5000;
+
+async function fromNetwork(request) {
   try {
     const response = await fetch(request);
     if (response.status < 500) return response;
     return (await stored("/index.html")) ?? response;
   } catch {
     return (await stored("/index.html")) ?? Response.error();
+  }
+}
+
+/** Le réseau d'abord ; s'il traîne et qu'une page est en réserve, c'est elle qui s'ouvre. */
+async function page(request) {
+  const network = fromNetwork(request);
+  let timer;
+  const patience = new Promise((resolve) => {
+    timer = setTimeout(async () => resolve((await stored("/index.html")) ?? network), PATIENCE_MS);
+  });
+  try {
+    return await Promise.race([network, patience]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

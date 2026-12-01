@@ -44,8 +44,11 @@ function worker(existing: string[] = []) {
       openWindow: async (url: string) => { done.push(`open ${url}`); },
     },
   };
+  const timers: { run(): void; delay: number; cancelled: boolean }[] = [];
   vm.runInNewContext(code, {
     self, caches, URL, Request, Response, Promise,
+    setTimeout: (run: () => void, delay: number) => timers.push({ run, delay, cancelled: false }) - 1,
+    clearTimeout: (id: number) => { if (timers[id]) timers[id].cancelled = true; },
     fetch: async (request: { url: string }) => { fetched.push(pathOf(request)); return network(pathOf(request)); },
   });
 
@@ -62,7 +65,7 @@ function worker(existing: string[] = []) {
     emit("fetch", { request: { url: `${over.origin ?? ORIGIN}${path}`, method: over.method ?? "GET", mode: over.mode ?? "cors" } });
 
   return {
-    emit, ask, stores, fetched, done, shown, windows,
+    emit, ask, stores, fetched, done, shown, windows, timers,
     network: (next: typeof network) => { network = next; },
     version: () => [...stores.keys()].find((n) => n.startsWith("soldes-coquille-"))!,
   };
@@ -150,4 +153,48 @@ test("l'appui sur une notification ouvre une adresse du site seulement", async (
   sw.windows.push({ url: `${ORIGIN}/historique`, focus: () => { focused = true; } });
   await click("/historique");
   expect(focused).toBe(true);
+});
+
+/** Laisse passer les promesses en cours. */
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+const slowNetwork = () => {
+  let arrive!: (r: Response) => void;
+  return { network: () => new Promise<Response>((resolve) => { arrive = resolve; }), arrive: (r: Response) => arrive(r) };
+};
+
+test("navigation sur un réseau bloqué : la page en réserve après 5 s", async () => {
+  const sw = worker();
+  await sw.emit("install");
+  sw.network(slowNetwork().network);
+  let answer: Response | undefined;
+  void sw.ask("/historique", { mode: "navigate" }).then((r) => { answer = r; });
+  await settle();
+  expect(answer).toBeUndefined();
+  expect(sw.timers.map((t) => t.delay)).toEqual([5000]);
+  sw.timers[0]!.run();
+  await settle();
+  expect(await answer!.text()).toBe("réserve /index.html (reload)");
+});
+
+test("navigation lente sans rien en réserve : on attend le réseau", async () => {
+  const sw = worker();
+  const slow = slowNetwork();
+  sw.network(slow.network);
+  let answer: Response | undefined;
+  void sw.ask("/historique", { mode: "navigate" }).then((r) => { answer = r; });
+  await settle();
+  sw.timers[0]?.run();
+  await settle();
+  expect(answer).toBeUndefined();
+  slow.arrive(new Response("enfin"));
+  await settle();
+  expect(await answer!.text()).toBe("enfin");
+});
+
+test("navigation rapide : le délai est annulé", async () => {
+  const sw = worker();
+  await sw.emit("install");
+  await sw.ask("/historique", { mode: "navigate" });
+  await settle();
+  expect(sw.timers.map((t) => t.cancelled)).toEqual([true]);
 });

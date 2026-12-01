@@ -1,8 +1,8 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { profile, week, weeks } from "./helpers/data.ts";
-import { expired, fail, offline, ok } from "./helpers/fake-api.ts";
+import { expired, fail, hold, offline, ok } from "./helpers/fake-api.ts";
 
 afterEach(cleanup);
 
@@ -84,4 +84,79 @@ test("avec une déconnexion en attente, le bouton Steam ferme d'abord l'ancienne
   await user.click(link);
   await waitFor(() => expect(context.assigned).toEqual(["/api/auth/steam/start"]));
   expect(context.api.names().slice(-2)).toEqual(["POST /api/logout", "assign /api/auth/steam/start"]);
+});
+
+const signInLink = () => screen.findByRole("link", { name: "Se connecter avec Steam" });
+const otherTab = () => act(async () => { window.dispatchEvent(new StorageEvent("storage")); });
+
+test("une vérification de session en vol ne reconnecte pas après la déconnexion", async () => {
+  const context = appDeps({ "GET /api/me": [offline, ok(profile())], "POST /api/logout": ok({ ok: true }), ...DATA });
+  context.deps.store.saveProfile(profile());
+  const slow = hold(context.deps.api, "GET /api/me");
+  let first = true;
+  const real = context.deps.api;
+  context.deps.api = ((method, url, body) => {
+    if (url === "/api/me" && first) { first = false; return real(method, url, body); }
+    return slow.api(method, url, body);
+  }) as typeof real;
+  const { user } = renderApp(context, "/parametres");
+  const leave = await screen.findByRole("button", { name: "Se déconnecter" });
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  await user.click(leave);
+  await signInLink();
+  await act(async () => { slow.release(); });
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(context.deps.store.profile()).toBeNull();
+});
+
+test("la déconnexion quitte l'écran sans attendre le serveur", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), "POST /api/logout": ok({ ok: true }) });
+  context.deps.api = hold(context.deps.api, "POST /api/logout").api;
+  const { user } = renderApp(context, "/parametres");
+  await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
+  expect(await signInLink()).toBeTruthy();
+  expect(screen.queryByRole("navigation")).toBeNull();
+});
+
+test("une préférence enregistrée après la déconnexion n'écrit rien", async () => {
+  const context = appDeps({
+    "GET /api/me": ok(profile()), "PATCH /api/me": ok(profile({ locale: "en" })), "POST /api/logout": ok({ ok: true }),
+  });
+  const slow = hold(context.deps.api, "PATCH /api/me");
+  context.deps.api = slow.api;
+  const { user } = renderApp(context, "/parametres");
+  await user.selectOptions(await screen.findByLabelText("Langue"), "en");
+  await user.click(screen.getByRole("button", { name: "Se déconnecter" }));
+  await signInLink();
+  await act(async () => { slow.release(); });
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(context.deps.store.profile()).toBeNull();
+});
+
+test("déconnexion dans un autre onglet : celui-ci revient à la connexion", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
+  renderApp(context);
+  await screen.findByRole("navigation");
+  context.deps.store.wipe();
+  await otherTab();
+  expect(await signInLink()).toBeTruthy();
+  expect(screen.queryByRole("navigation")).toBeNull();
+});
+
+test("autre compte dans un autre onglet : celui-ci repart sur le nouveau compte", async () => {
+  const context = appDeps({ "GET /api/me": [ok(profile()), ok(profile({ steamid: "autre", locale: "en" }))], ...DATA });
+  renderApp(context);
+  await screen.findByRole("link", { name: "Semaine" });
+  context.deps.store.saveProfile(profile({ steamid: "autre", locale: "en" }));
+  await otherTab();
+  expect(await screen.findByRole("link", { name: "Week" })).toBeTruthy();
+});
+
+test("un événement de stockage sans changement de compte ne touche à rien", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
+  renderApp(context);
+  await screen.findByRole("navigation");
+  await otherTab();
+  expect(screen.getByRole("navigation")).toBeTruthy();
+  expect(context.api.names().filter((n) => n === "GET /api/me")).toHaveLength(1);
 });

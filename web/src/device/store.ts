@@ -74,6 +74,15 @@ export function createStore(storage: Storage | null): DeviceStore {
   };
 }
 
+/**
+ * À prendre avant une attente : indique ensuite si l'appareil appartient toujours à la même personne.
+ * Faux, la réponse attendue ne doit plus rien écrire ni effacer.
+ */
+export function sameOwner(store: DeviceStore): () => boolean {
+  const owner = store.profile()?.steamid;
+  return () => !store.logoutPending() && store.profile()?.steamid === owner;
+}
+
 /** Le seul accès au stockage du navigateur ; le lire peut lever (navigation privée, réglages). */
 export function browserStorage(): Storage | null {
   try {

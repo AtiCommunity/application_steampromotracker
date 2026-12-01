@@ -2,7 +2,7 @@
 import type { Profile } from "../../../server/src/api.ts";
 import type { Api, ClientError } from "../api/client.ts";
 import type { PushDevice } from "../device/push.ts";
-import type { DeviceStore } from "../device/store.ts";
+import { sameOwner, type DeviceStore } from "../device/store.ts";
 
 export type SignedOutNotice = "steam_failed" | "account_disabled" | "expired" | "logout_pending" | "account_deleted";
 
@@ -30,12 +30,18 @@ export async function flushPendingLogout(deps: SessionDeps): Promise<boolean> {
   return result.ok;
 }
 
-export async function startSession(deps: SessionDeps, search: string): Promise<SessionState> {
+/** Rend `null` si une déconnexion ou un autre compte est survenu entre-temps : il faut alors recommencer. */
+export async function startSession(deps: SessionDeps, search: string): Promise<SessionState | null> {
+  // Pris avant toute attente : une déconnexion peut survenir dès la première.
+  const unchanged = sameOwner(deps.store);
   if (!(await flushPendingLogout(deps))) return signedOut("logout_pending");
   const result = await deps.api<Profile>("GET", "/api/me");
+  if (!unchanged()) return null;
   if (result.ok) {
     deps.store.saveProfile(result.data);
+    const stillThere = sameOwner(deps.store);
     await deps.push.sync(deps.api);
+    if (!stillThere()) return null;
     return { kind: "signedIn", profile: result.data, offline: false };
   }
   if (result.error === "not_signed_in") {
@@ -47,10 +53,12 @@ export async function startSession(deps: SessionDeps, search: string): Promise<S
   return saved ? { kind: "signedIn", profile: saved, offline: true } : { kind: "unreachable" };
 }
 
-export async function signOut(deps: SessionDeps): Promise<SessionState> {
+/** `leave` change d'écran dès que l'appareil est vidé, sans attendre le réseau. */
+export async function signOut(deps: SessionDeps, leave?: (state: SessionState) => void): Promise<SessionState> {
   // L'appareil d'abord : ses données et ses alertes s'arrêtent même sans réseau.
   deps.store.setLogoutPending(true);
   deps.store.wipe();
+  leave?.(signedOut());
   await deps.push.forget();
   return signedOut((await flushPendingLogout(deps)) ? null : "logout_pending");
 }

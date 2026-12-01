@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "../../server/src/api.ts";
 import { Shell } from "./components/Shell.tsx";
 import type { Installer } from "./device/install.ts";
@@ -23,14 +23,34 @@ export function App({ deps }: { deps: AppDeps }) {
   const locale = state?.kind === "signedIn" ? state.profile.locale : "fr";
   const t = useMemo(() => translator(locale), [locale]);
 
+  // Chaque changement de session périme les vérifications encore en route.
+  const turn = useRef(0);
+  /** Le compte à l'écran, lu par les réponses tardives pour savoir si elles le concernent encore. */
+  const shown = useRef<string | undefined>(undefined);
+  const owner = state?.kind === "signedIn" ? state.profile.steamid : undefined;
+
+  const show = useCallback((next: SessionState | null) => {
+    shown.current = next?.kind === "signedIn" ? next.profile.steamid : undefined;
+    setState(next);
+  }, []);
+  const onSession = useCallback((next: SessionState) => {
+    turn.current++;
+    show(next);
+  }, [show]);
+
   const start = useCallback(async () => {
-    const next = await startSession(deps, location.search);
+    const mine = ++turn.current;
+    let next: SessionState | null = null;
+    while (next === null) {
+      next = await startSession(deps, location.search);
+      if (mine !== turn.current) return;
+    }
     // Les paramètres du retour de Steam ne servent qu'une fois.
     if (next.kind === "signedIn" && /[?&](inscription|erreur)=/.test(location.search)) {
       history.replaceState(null, "", location.pathname);
     }
-    setState(next);
-  }, [deps]);
+    show(next);
+  }, [deps, show]);
 
   useEffect(() => { void start(); }, [start]);
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
@@ -43,11 +63,33 @@ export function App({ deps }: { deps: AppDeps }) {
     return () => window.removeEventListener("online", retry);
   }, [disconnected, start]);
 
-  const onExpired = useCallback(() => setState(expireSession(deps)), [deps]);
+  // Un autre onglet s'est déconnecté ou a changé de compte : le stockage est commun.
+  useEffect(() => {
+    if (owner === undefined) return;
+    const changed = () => {
+      const pending = deps.store.logoutPending();
+      const stored = deps.store.profile()?.steamid;
+      if (!pending && stored === owner) return;
+      if (!pending && stored !== undefined) {
+        show(null);
+        void start();
+      } else {
+        onSession({ kind: "signedOut", signup: false, notice: null });
+      }
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [deps, owner, onSession, show, start]);
+
+  const onExpired = useCallback(() => {
+    if (shown.current !== owner || deps.store.logoutPending()) return;
+    onSession(expireSession(deps));
+  }, [deps, owner, onSession]);
   const onProfile = useCallback((profile: Profile) => {
+    if (shown.current !== owner || profile.steamid !== owner || deps.store.logoutPending()) return;
     deps.store.saveProfile(profile);
     setState((previous) => (previous?.kind === "signedIn" ? { ...previous, profile } : previous));
-  }, [deps]);
+  }, [deps, owner]);
 
   if (state === null) return <p className="loading" role="status">{t("app.loading")}</p>;
   if (state.kind === "unreachable") {
@@ -67,7 +109,7 @@ export function App({ deps }: { deps: AppDeps }) {
   }
 
   const view: ViewProps = {
-    deps, t, profile: state.profile, offline: state.offline, onExpired, onProfile, onSession: setState,
+    deps, t, profile: state.profile, offline: state.offline, onExpired, onProfile, onSession,
   };
   return (
     <Shell route={route} t={t} offline={view.offline}>

@@ -13,13 +13,14 @@ const respond = (body: string, status = 200) => {
 test("sans corps, aucun en-tête de type (Fastify refuse un corps JSON vide)", async () => {
   const { api, seen } = respond('{"ok":true}');
   await api("POST", "/api/logout");
-  expect(seen[0]).toEqual(["/api/logout", { method: "POST" }]);
+  expect(seen[0]).toEqual(["/api/logout", { method: "POST", signal: expect.any(AbortSignal) }]);
 });
 
 test("avec un corps, il part en JSON", async () => {
   const { api, seen } = respond('{"ok":true}');
   await api("POST", "/api/signup", { code: "abc" });
-  expect(seen[0]![1]).toEqual({ method: "POST", headers: { "content-type": "application/json" }, body: '{"code":"abc"}' });
+  expect(seen[0]![1]).toEqual({ method: "POST", headers: { "content-type": "application/json" }, body: '{"code":"abc"}',
+    signal: expect.any(AbortSignal) });
 });
 
 test("réussite, refus connu et statut", async () => {
@@ -44,4 +45,42 @@ test("rien n'est écrit dans la console", async () => {
   await respond("<html>", 502).api("PUT", "/api/me/steam-key", { key: "x" });
   await createApi((async () => { throw new TypeError("x"); }) as typeof fetch)("PUT", "/api/me/steam-key", { key: "x" });
   for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+});
+
+/** Réseau bloqué : ne répond jamais, et ne rend la main que si la requête est abandonnée. */
+const stalled = ((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+  init.signal?.addEventListener("abort", () => reject(new DOMException("abandon", "AbortError")));
+})) as typeof fetch;
+
+test.each([["GET", 8000], ["POST", 15000]] as const)(
+  "%s sans réponse : hors connexion après %i ms", async (method, delay) => {
+    vi.useFakeTimers();
+    try {
+      let result: unknown;
+      void createApi(stalled)(method, "/api/me").then((r) => { result = r; });
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(result).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(result).toEqual({ ok: false, error: "offline", status: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+test("en-têtes reçus mais corps bloqué : hors connexion aussi", async () => {
+  vi.useFakeTimers();
+  try {
+    const api = createApi((async (_url: string, init: RequestInit) => ({
+      ok: true, status: 200,
+      json: () => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(new DOMException("abandon", "AbortError")));
+      }),
+    })) as unknown as typeof fetch);
+    let result: unknown;
+    void api("GET", "/api/me").then((r) => { result = r; });
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(result).toEqual({ ok: false, error: "offline", status: 0 });
+  } finally {
+    vi.useRealTimers();
+  }
 });

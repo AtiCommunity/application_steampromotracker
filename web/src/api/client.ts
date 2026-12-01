@@ -6,19 +6,31 @@ export type Api = <T>(
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown,
 ) => Promise<ApiResult<T>>;
 
+/** Au-delà, le réseau est tenu pour absent. Les écritures attendent plus : un essai de notification prend jusqu'à 10 s. */
+const READ_MS = 8000;
+const WRITE_MS = 15_000;
+
 export function createApi(fetchFn: typeof fetch): Api {
   return async <T>(method: string, url: string, body?: unknown): Promise<ApiResult<T>> => {
+    // Un minuteur plutôt qu'AbortSignal.timeout, absent de navigateurs encore en service.
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), method === "GET" ? READ_MS : WRITE_MS);
     let response: Response;
+    let data: unknown;
     try {
       // Sans corps, pas d'en-tête de type : le serveur refuserait un corps JSON vide.
       response = await fetchFn(url, {
         method,
+        signal: abort.signal,
         ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
       });
+      data = await response.json().catch(() => undefined);
     } catch {
       return { ok: false, error: "offline", status: 0 };
+    } finally {
+      clearTimeout(timer);
     }
-    const data: unknown = await response.json().catch(() => undefined);
+    if (abort.signal.aborted) return { ok: false, error: "offline", status: 0 };
     if (response.ok && data !== undefined) return { ok: true, data: data as T };
     const code = (data as { error?: unknown } | null | undefined)?.error;
     // Ni réponse attendue ni refus de l'application : proxy, portail ou serveur en panne.
