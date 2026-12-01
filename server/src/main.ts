@@ -1,8 +1,7 @@
 /** Démarrage du serveur : configuration, base, planificateur, puis écoute. */
 import { buildApp } from "./app.ts";
-import { CatalogCache } from "./collect/catalog-cache.ts";
 import { activeCountries, CatalogCollector } from "./collect/catalog-collector.ts";
-import { collectForAccount } from "./collect/collect.ts";
+import { classifyAccount } from "./collect/classify.ts";
 import { Scheduler } from "./collect/scheduler.ts";
 import { lastRun } from "./catalog/store.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
@@ -21,11 +20,11 @@ async function main(config: Config): Promise<void> {
   await migrate(pool);
   await verifyEncryptionKey(pool, config.encryptionKey);
 
-  const collectDeps = {
-    pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
-    catalog: new CatalogCache(http, config.steamServerKey, now),
-  };
   const collector = new CatalogCollector({ pool, http, serverKey: config.steamServerKey, now });
+  const classifyDeps = {
+    pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
+    catalog: collector,
+  };
   const scheduler = new Scheduler({
     pool, now, log,
     catalogs: async () => {
@@ -42,9 +41,9 @@ async function main(config: Config): Promise<void> {
     },
     collect: async (id) => {
       const started = Date.now();
-      const result = await collectForAccount(collectDeps, id);
+      const result = await classifyAccount(classifyDeps, id);
       const outcome = result.status === "failed" ? `échec : ${result.reason}` : result.status;
-      log(`collecte du compte ${id} : ${outcome} en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+      log(`classement du compte ${id} : ${outcome} en ${((Date.now() - started) / 1000).toFixed(1)} s`);
     },
   });
   const app = await buildApp({

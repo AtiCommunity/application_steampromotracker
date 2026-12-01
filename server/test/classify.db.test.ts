@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { deleteAccount, disableAccount } from "../src/accounts/accounts.ts";
-import { CatalogCache } from "../src/collect/catalog-cache.ts";
-import { collectForAccount, type FailureReason } from "../src/collect/collect.ts";
+import { CatalogCollector } from "../src/collect/catalog-collector.ts";
+import { classifyAccount, type FailureReason } from "../src/collect/classify.ts";
 import { encryptSecret } from "../src/security/secrets.ts";
 import { SteamFormatError, SteamKeyRejected, type SteamError } from "../src/steam/errors.ts";
 import { DEALS_URL, ITEMS_URL, LIBRARY_URL } from "../src/steam/requests.ts";
@@ -12,7 +12,9 @@ import { FakeSteamApi, type Stage } from "./helpers/steam.ts";
 let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
-beforeEach(async () => { await db.pool.query("TRUNCATE accounts CASCADE"); });
+beforeEach(async () => {
+  await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE");
+});
 
 const encryptionKey = randomBytes(32);
 const STEAMID = "76561197960287930";
@@ -28,10 +30,11 @@ function world(appids = Array.from({ length: 60 }, (_, i) => i + 1)) {
   const api = new FakeSteamApi(appids);
   const clock = { now: new Date("2026-12-01T10:00:00Z") };
   const now = () => clock.now;
-  const deps = { pool: db.pool, http: api, serverKey: "SERVEUR", encryptionKey,
-    catalog: new CatalogCache(api, "SERVEUR", now), now };
+  const catalog = new CatalogCollector({ pool: db.pool, http: api, serverKey: "SERVEUR", now });
+  const deps = { pool: db.pool, http: api, serverKey: "SERVEUR", encryptionKey, catalog, now };
   const nextDay = () => { clock.now = new Date(clock.now.getTime() + DAY); };
-  return { api, clock, nextDay, run: (id: number) => collectForAccount(deps, id) };
+  const reads = (url: string) => api.calls.filter((c) => c.url === url).length;
+  return { api, clock, nextDay, reads, run: (id: number) => classifyAccount(deps, id) };
 }
 
 const games = async (accountId: number) => (await db.pool.query(
@@ -41,92 +44,62 @@ const snapshot = async () => (await Promise.all(["collections", "collection_game
   .map(async (t) => JSON.stringify((await db.pool.query(`SELECT * FROM ${t} ORDER BY 1, 2`)).rows)))).join();
 const failures = async () => (await db.pool.query("SELECT reason FROM collection_failures")).rows.map((r) => r.reason);
 
-test.skip("première collecte : 50 jeux au plus, aucun possédé ni nouveau, dès 50 % quel que soit le filtre du compte", async () => {
+test("classement : 50 jeux au plus, aucun possédé, dès 50 % quel que soit le filtre du compte", async () => {
   const { api, run } = world();
   api.deals.set(900, 90);
   const id = await account();
   await db.pool.query("UPDATE accounts SET min_discount = 70");
   for (let appid = 1; appid <= 60; appid++) api.deals.set(appid, 55);
   expect((await run(id)).status).toBe("ok");
-  const rows = (await games(id)).filter((r) => r.for_you !== false);
+  const rows = (await games(id)).filter((r) => r.for_you);
   expect(rows).toHaveLength(50);
-  expect(rows.every((r) => r.discount_pct === 55 && r.appid !== 900 && !r.is_new)).toBe(true);
+  expect(rows.every((r) => r.appid !== 900)).toBe(true);
   expect(rows.map((r) => r.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
   const { rows: [collection] } = await db.pool.query("SELECT * FROM collections");
-  expect(collection).toMatchObject(
-    { week_start: "2026-11-30", country: "FR", min_discount: 50, library_stale: false });
+  expect(collection).toMatchObject({ week_start: "2026-11-30", country: "FR", library_stale: false });
 });
 
-test.skip("deuxième collecte : seuls les absents de la précédente sont nouveaux", async () => {
-  const { api, run, nextDay } = world([1, 2]);
-  const id = await account();
-  await run(id);
-  nextDay();
-  api.deals.set(3, 60);
-  await run(id);
-  const latest = (await games(id)).slice(2);
-  expect(latest.filter((r) => r.is_new).map((r) => r.appid)).toEqual([3]);
+test("deux comptes du même pays : un seul relevé du catalogue, deux classements différents", async () => {
+  const { api, run, reads } = world([1, 2, 3]);
+  const [a, b] = [await account(), await account("2")];
+  await run(a);
+  api.owned = [{ appid: 900, name: "Possédé", playtime_forever: 100 }, { appid: 2, name: "Jeu 2", playtime_forever: 5 }];
+  await run(b);
+  expect(reads(DEALS_URL)).toBe(1);
+  expect((await games(a)).map((r) => r.appid).sort()).toEqual([1, 2, 3]);
+  expect((await games(b)).map((r) => r.appid).sort()).toEqual([1, 3]);
 });
 
-test.skip("terminée seulement quand Steam le montre, et pour ce compte seulement", async () => {
-  const { api, run, nextDay } = world([1, 2, 3, 4]);
-  const [mine, other] = [await account(), await account("2")];
-  await run(mine);
-  await run(other);
-  nextDay();
-  api.deals = new Map([[4, 60]]);
-  api.offers.set(1, "ended").set(2, "discounted");
-  await run(mine);
-  const ended = (rows: { appid: number; ended_at: Date | null }[]) =>
-    rows.filter((r) => r.ended_at).map((r) => r.appid);
-  expect(ended(await games(mine))).toEqual([1]);
-  expect(ended(await games(other))).toEqual([]);
+test("la première connexion d'un pays sans catalogue déclenche la collecte du catalogue puis le classement", async () => {
+  const { run, reads } = world([1, 2]);
+  expect((await db.pool.query("SELECT 1 FROM catalog_runs")).rowCount).toBe(0);
+  expect((await run(await account())).status).toBe("ok");
+  expect([(await db.pool.query("SELECT 1 FROM catalog_runs")).rowCount, reads(DEALS_URL)]).toEqual([1, 1]);
 });
 
-test.skip("au-delà de 28 jours, ou après un changement de pays, rien n'est vérifié ni marqué", async () => {
-  const { api, run, clock, nextDay } = world([1, 2]);
-  const id = await account();
-  await run(id);
-  nextDay();
-  await db.pool.query("UPDATE accounts SET country = 'US'");
-  api.deals = new Map([[2, 60]]);
-  api.offers.set(1, "ended");
-  await run(id);
-  await db.pool.query("UPDATE accounts SET country = 'FR'");
-  clock.now = new Date(clock.now.getTime() + 29 * DAY);
-  await run(id);
-  expect((await games(id)).some((r) => r.ended_at)).toBe(false);
-});
-
-test.skip.each<[Stage, SteamError | undefined, FailureReason]>([
+test.each<[Stage, SteamError | undefined, FailureReason]>([
   ["catalog", undefined, "steam_unavailable"],
   ["page2", undefined, "steam_unavailable"],
   ["page2", new SteamFormatError("x"), "steam_format"],
   ["library", undefined, "steam_unavailable"],
   ["details", undefined, "steam_unavailable"],
-  ["check", new SteamKeyRejected("x"), "steam_key_rejected"],
-])("Steam échoue (%s, %o) : ancienne liste intacte, rien de terminé", async (stage, error, reason) => {
-  const { api, run, nextDay } = world([1, 2, 3, 4]);
+])("Steam échoue (%s, %o) : échec noté, aucun classement écrit", async (stage, error, reason) => {
+  const { api, run } = world([1, 2, 3, 4]);
   api.pageSize = 2;
   const id = await account();
-  await run(id);
   const before = await snapshot();
-  nextDay();
-  api.deals = new Map([[2, 60], [3, 60], [4, 60]]);
-  api.offers.set(1, "ended");
-  api.owned = [{ appid: 901, name: "Autre", playtime_forever: 5 }];
   api.fail(stage, error);
   expect(await run(id)).toEqual({ status: "failed", reason });
   expect(await snapshot()).toBe(before);
   expect(await failures()).toEqual([reason]);
 });
 
-test.skip("catalogue vide : échec de format", async () => {
+test("catalogue vide : échec de format", async () => {
   const { run } = world([]);
   expect(await run(await account())).toEqual({ status: "failed", reason: "steam_format" });
 });
 
-test.skip("bibliothèque devenue inaccessible : la dernière lecture sert, marquée ancienne", async () => {
+test("bibliothèque devenue inaccessible : la dernière lecture sert, marquée ancienne", async () => {
   const { api, run, nextDay, clock } = world([1, 900]);
   const id = await account();
   await run(id);
@@ -139,16 +112,32 @@ test.skip("bibliothèque devenue inaccessible : la dernière lecture sert, marqu
   expect((await games(id)).some((r) => r.appid === 900)).toBe(false);
 });
 
-test.skip("bibliothèque jamais lue : échec, aucune collection ; vide mais lisible : réussite", async () => {
+test("bibliothèque illisible et sans copie : échec pour ce compte seul, l'autre est classé", async () => {
   const { api, run } = world([1]);
-  const id = await account();
+  const [lost, fine] = [await account(), await account("2")];
   api.hidden.add("SERVEUR");
-  expect(await run(id)).toEqual({ status: "failed", reason: "library_inaccessible" });
-  expect((await db.pool.query("SELECT 1 FROM collections")).rowCount).toBe(0);
+  expect(await run(lost)).toEqual({ status: "failed", reason: "library_inaccessible" });
   api.hidden.clear();
+  expect((await run(fine)).status).toBe("ok");
+  expect((await db.pool.query("SELECT account_id FROM collections")).rows).toEqual([{ account_id: fine }]);
+});
+
+test("bibliothèque vide mais lisible : classée sans erreur", async () => {
+  const { api, run } = world([1]);
   api.owned = [];
-  expect((await run(id)).status).toBe("ok");
+  expect((await run(await account())).status).toBe("ok");
   expect((await db.pool.query("SELECT library_stale FROM collections")).rows).toEqual([{ library_stale: false }]);
+});
+
+test("les étiquettes d'un jeu possédé absent du catalogue sont lues une fois, puis servies depuis la base", async () => {
+  const { api, run, nextDay } = world([1]);
+  const id = await account();
+  const detailCalls = () => api.calls.filter((c) => c.url === ITEMS_URL && c.ids.includes(900)).length;
+  await run(id);
+  expect([detailCalls(), (await db.pool.query("SELECT 1 FROM game_infos WHERE appid = 900")).rowCount]).toEqual([1, 1]);
+  nextDay();
+  await run(id);
+  expect(detailCalls()).toBe(1);
 });
 
 const setKey = (id: number, key = encryptionKey) => db.pool.query(
@@ -156,7 +145,7 @@ const setKey = (id: number, key = encryptionKey) => db.pool.query(
 const keyInvalid = async () =>
   (await db.pool.query("SELECT personal_key_invalid FROM accounts")).rows[0].personal_key_invalid;
 
-test.skip("la clé personnelle ne sert qu'à la bibliothèque ; refusée, elle est signalée", async () => {
+test("la clé personnelle ne sert qu'à la bibliothèque ; refusée, elle est signalée", async () => {
   const { api, run, nextDay } = world([1]);
   const id = await account();
   await setKey(id);
@@ -169,7 +158,7 @@ test.skip("la clé personnelle ne sert qu'à la bibliothèque ; refusée, elle e
   expect(await keyInvalid()).toBe(true);
 });
 
-test.skip("clé personnelle indéchiffrable : panne journalisée, jamais reprochée à l'utilisateur", async () => {
+test("clé personnelle indéchiffrable : panne journalisée, jamais reprochée à l'utilisateur", async () => {
   const { run } = world([1]);
   const id = await account();
   await setKey(id, randomBytes(32));
@@ -181,7 +170,7 @@ test.skip("clé personnelle indéchiffrable : panne journalisée, jamais reproch
   expect(await keyInvalid()).toBe(false);
 });
 
-test.skip("compte absent ou désactivé : ignoré sans appel à Steam", async () => {
+test("compte absent ou désactivé : ignoré sans appel à Steam", async () => {
   const { api, run } = world([1]);
   const id = await account();
   await disableAccount(db.pool, id, new Date());
@@ -189,8 +178,8 @@ test.skip("compte absent ou désactivé : ignoré sans appel à Steam", async ()
   expect(api.calls).toEqual([]);
 });
 
-test.skip.each([["supprimé", () => true], ["désactivé", () => false]])(
-  "compte %s pendant la collecte : ignoré, rien d'écrit", async (_name, remove) => {
+test.each([["supprimé", () => true], ["désactivé", () => false]])(
+  "compte %s pendant le classement : ignoré, rien d'écrit", async (_name, remove) => {
     const { api, run } = world([1]);
     const id = await account();
     api.onCall = async (url) => {
@@ -201,7 +190,7 @@ test.skip.each([["supprimé", () => true], ["désactivé", () => false]])(
     expect((await db.pool.query("SELECT 1 FROM collections")).rowCount).toBe(0);
   });
 
-test.skip("compte supprimé puis Steam en panne : échec propre", async () => {
+test("compte supprimé puis Steam en panne : échec propre", async () => {
   const { api, run } = world([1]);
   const id = await account();
   api.onCall = async (url) => { if (url === LIBRARY_URL) await deleteAccount(db.pool, id); };
@@ -210,7 +199,7 @@ test.skip("compte supprimé puis Steam en panne : échec propre", async () => {
   expect(await failures()).toEqual([]);
 });
 
-test.skip("erreur interne : son nom est journalisé, jamais son message", async () => {
+test("erreur interne : son nom est journalisé, jamais son message", async () => {
   const { api, run } = world([1]);
   api.onCall = async () => { throw new RangeError(`détail ${STEAMID}`); };
   const spy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -226,22 +215,7 @@ const forYou = <T extends { for_you: boolean }>(rows: T[]) => rows.filter((r) =>
 /** Excellent, mais d'un genre jamais joué : hors des 50 de « Pour vous ». */
 const HIDDEN_GEM = { tag: 2, percent: 99, reviews: 100_000 };
 
-/** Une collecte écrite comme le faisait l'ancienne version, sans les colonnes nouvelles. */
-async function oldCollection(accountId: number, appids: number[]) {
-  const { rows: [c] } = await db.pool.query(
-    `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount,
-       library_read_at, library_stale) VALUES ($1, $2, '2026-11-30', 'FR', 50, $2, false) RETURNING id`,
-    [accountId, new Date("2026-11-30T10:00:00Z")]);
-  for (const [index, appid] of appids.entries()) {
-    await db.pool.query(
-      `INSERT INTO collection_games (collection_id, appid, rank, name, discount_pct, final_cents,
-         original_cents, formatted_price, ends_at, image_url, review_percent, review_count, is_new)
-       VALUES ($1, $2, $3, 'Ancien', 60, 400, 1000, '4,00€', NULL, NULL, 80, 100, false)`,
-      [c.id, appid, index + 1]);
-  }
-}
-
-test.skip("un très bon jeu hors des 50 est gardé en mieux notés", async () => {
+test("un très bon jeu hors des 50 est gardé en mieux notés", async () => {
   const { api, run } = world();
   api.deals.set(99, 60);
   api.profiles.set(99, HIDDEN_GEM);
@@ -253,10 +227,9 @@ test.skip("un très bon jeu hors des 50 est gardé en mieux notés", async () =>
   expect(rows.map((r) => r.rank)).toEqual(rows.map((_, i) => i + 1));
   expect(rows.filter((r) => r.top_rated)).toHaveLength(30);
   expect(rows.filter((r) => r.top_discount)).toHaveLength(30);
-  expect((await db.pool.query("SELECT ranked FROM collections")).rows[0].ranked).toBe(true);
 });
 
-test.skip("aucune catégorie ne contient un jeu possédé ; le filtre du compte n'écarte rien à la collecte", async () => {
+test("aucune catégorie ne contient un jeu possédé ; le filtre du compte n'écarte rien au classement", async () => {
   const { api, run } = world([1, 2, 3, 900]);
   api.deals.set(3, 55);
   api.profiles.set(900, HIDDEN_GEM);
@@ -267,45 +240,12 @@ test.skip("aucune catégorie ne contient un jeu possédé ; le filtre du compte 
   expect((await games(id)).map((r) => r.appid).sort()).toEqual([1, 2, 3]);
 });
 
-test.skip("les catégories ne coûtent aucun appel de plus à Steam", async () => {
+test("un second classement le même jour ne rappelle ni le catalogue ni les détails", async () => {
   const { api, run } = world();
-  await run(await account());
+  const id = await account();
+  await run(id);
   expect(api.calls.map((c) => c.url)).toEqual([DEALS_URL, LIBRARY_URL, ITEMS_URL]);
-});
-
-test.skip("après une collecte sans classement, les jeux des seuls classements ne sont pas nouveaux", async () => {
-  const { api, run } = world();
-  api.deals.set(99, 60);
-  api.profiles.set(99, HIDDEN_GEM);
-  const id = await account();
-  // « Pour vous » d'alors : tous les jeux actuels sauf le 60.
-  await oldCollection(id, Array.from({ length: 49 }, (_, i) => i + 11));
+  api.calls.length = 0;
   await run(id);
-  const latest = (await games(id)).slice(49);
-  expect(latest.find((r) => r.appid === 99)).toMatchObject({ for_you: false, is_new: false });
-  expect(latest.filter((r) => r.is_new).map((r) => r.appid)).toEqual([60]);
-});
-
-test.skip("entre deux collectes classées, un nouveau venu d'un classement est nouveau", async () => {
-  const { api, run, nextDay } = world();
-  const id = await account();
-  await run(id);
-  nextDay();
-  api.deals.set(99, 60);
-  api.profiles.set(99, HIDDEN_GEM);
-  await run(id);
-  expect((await games(id)).filter((r) => r.is_new)).toMatchObject([{ appid: 99, for_you: false }]);
-});
-
-test.skip("une offre d'un seul classement sortie du catalogue est vérifiée et marquée terminée", async () => {
-  const { api, run, nextDay } = world();
-  api.deals.set(99, 60);
-  api.profiles.set(99, HIDDEN_GEM);
-  const id = await account();
-  await run(id);
-  nextDay();
-  api.deals.delete(99);
-  api.offers.set(99, "ended");
-  await run(id);
-  expect((await games(id)).filter((r) => r.ended_at)).toMatchObject([{ appid: 99, for_you: false }]);
+  expect(api.calls.map((c) => c.url)).toEqual([LIBRARY_URL]);
 });

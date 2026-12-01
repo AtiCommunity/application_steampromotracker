@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { deleteAccount } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
-import { COUNTRIES } from "../collect/catalog-cache.ts";
+import { COUNTRIES } from "../catalog/constants.ts";
 import { keyContext } from "../security/contexts.ts";
 import { requireAccount } from "../security/guard.ts";
 import { encryptSecret } from "../security/secrets.ts";
