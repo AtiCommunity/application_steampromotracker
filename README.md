@@ -10,7 +10,7 @@ Application indépendante, non affiliée à Valve. Steam est une marque de Valve
 - Une sélection **Pour vous** d'après votre bibliothèque, et les catégories **Mieux notés**, **Grosses remises** et **Nouveautés**.
 - Des notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là.
 - La dernière semaine consultée reste lisible hors connexion.
-- Connexion avec Steam, sur invitation. Interface en français ou en anglais.
+- Connexion avec Steam : la première connexion crée le compte. Interface en français ou en anglais.
 
 ## L'installer
 

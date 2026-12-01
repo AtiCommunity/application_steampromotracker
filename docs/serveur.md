@@ -85,13 +85,11 @@ Si `ENCRYPTION_KEY` est définitivement perdue : mettez-en une nouvelle dans `.e
 
 ## 5. Créer votre compte
 
-    docker compose exec server node src/admin.ts invite:create
-
-Le code, valable 7 jours et utilisable une fois, n'est affiché qu'à ce moment. Ouvrez le site, **Se connecter avec Steam**, puis saisissez-le. La première liste arrive en une minute environ : l'écran se met à jour seul pendant trois minutes, ensuite touchez **Actualiser**. Suivez la collecte et sa durée :
+Ouvrez le site et touchez **Se connecter avec Steam** : la première connexion crée votre compte, sans code ni autre étape. Il n'y a aucun plafond d'inscriptions : chaque compte demande à Steam, avec la clé du serveur, sa bibliothèque à chaque collecte. Surveillez le nombre de comptes avec `account:list`. La première liste arrive en une minute environ : l'écran se met à jour seul pendant trois minutes, ensuite touchez **Actualiser**. Suivez la collecte et sa durée :
 
     docker compose logs -f server
 
-Autres commandes (`docker compose exec server node src/admin.ts …`) : `invite:list`, `invite:revoke <id>`, `account:list`, `account:disable <id>`, `account:enable <id>`, `push:test <id du compte>`.
+Autres commandes (`docker compose exec server node src/admin.ts …`) : `account:list`, `account:disable <id>`, `account:enable <id>`, `push:test <id du compte>`.
 
 ## 6. Essais à faire
 
@@ -233,7 +231,7 @@ Après un retour, la grille de l'ancienne version montre aussi les jeux entrés 
 
 ## Passer à la version 1.0
 
-La version 1.0 réunit tout ce qui précède : application, catégories, barre de navigation et nouveau nom, **Steam Promo Tracker**. Depuis n'importe quelle version déjà installée, suivez seulement cette section. Le fichier `.env`, le dossier du projet et la base restent les mêmes ; au démarrage, la base reçoit ce qui lui manque.
+La version 1.0 réunit tout ce qui précède : application, catégories, barre de navigation et nouveau nom, **Steam Promo Tracker**. Depuis n'importe quelle version déjà installée, suivez seulement cette section. Le fichier `.env` et le dossier du projet restent les mêmes. **La base, elle, est recréée** : la 1.0 n'a pas de migration, elle refait la structure de la base (étape 4 ci-dessous). Vos comptes, leurs notifications et leurs clés personnelles sont donc perdus : chacun se reconnecte avec Steam (le compte se crée tout seul), réactive ses notifications et ressaisit sa clé personnelle s'il en avait une. Les listes se reconstruisent à la première collecte. Sans cela, le serveur refuse de démarrer sur l'ancienne base et l'écrit dans son journal.
 
 1. **Notez votre point de départ** (le retour en arrière y mène) : le nom de la branche et le commit, que ces commandes affichent.
 
@@ -249,10 +247,18 @@ La version 1.0 réunit tout ce qui précède : application, catégories, barre d
        (umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-1.0.sql)
        ls -l ~/soldes-avant-1.0.sql
 
-4. Récupérez le code. **Pour essayer la 1.0 avant sa fusion**, prenez sa branche :
+4. **Recréez la base** (étape propre à la 1.0 : à lire avant de taper). Arrêtez les services, trouvez le volume de la base, puis supprimez **celui-là seul** : jamais `docker compose down -v`, qui efface aussi les certificats HTTPS.
+
+       docker compose down
+       docker volume ls --filter name=pgdata
+       docker volume rm <le nom affiché, qui se termine par pgdata>
+
+   La sauvegarde de l'étape 3 reste, au cas où.
+
+5. Récupérez le code. **Pour essayer la 1.0 avant sa fusion**, prenez sa branche :
 
        git fetch
-       git switch feat/barre-navigation
+       git switch feat/pour-vous-gouts
        git pull --ff-only
 
    **Une fois la 1.0 fusionnée**, prenez `main`. Avant la fusion, `main` ne contient pas encore l'application : ne vous y placez pas.
@@ -261,18 +267,18 @@ La version 1.0 réunit tout ce qui précède : application, catégories, barre d
        git switch main
        git pull --ff-only
 
-5. Lancez les tests. Ne continuez que s'ils réussissent :
+6. Lancez les tests. Ne continuez que s'ils réussissent :
 
        docker compose run --rm --build tests
        docker compose --profile tests rm -sf db-test
 
-6. Démarrez, puis vérifiez que `https://votre-domaine/api/health` répond `{"ok":true}` :
+7. Démarrez, puis vérifiez que `https://votre-domaine/api/health` répond `{"ok":true}` :
 
        docker compose up -d --build
        docker compose ps
        docker compose logs --tail 50 server
 
-Rechargez ensuite l'application **deux fois** sur chaque appareil, envoyez une notification de test **sans réactiver**, puis faites les essais de la section 6. Les semaines déjà collectées montrent des catégories partielles jusqu'à la collecte suivante (5 h, heure de Paris).
+Rechargez ensuite l'application **deux fois** sur chaque appareil, envoyez une notification de test **sans réactiver**, puis faites les essais de la section 6. Après la recréation de la base, aucune liste n'existe avant la première collecte du compte : elle part une minute après la première connexion.
 
 **Application déjà installée** : son nouveau nom et sa nouvelle icône peuvent tarder, ou demander de la désinstaller puis de la réinstaller. Dans ce cas, il faut se reconnecter et **réactiver les notifications**.
 
@@ -281,7 +287,7 @@ Revenir à la version précédente, sans restaurer la base, avec le commit noté
     git switch --detach <commit ou étiquette notée avant la mise à jour>
     docker compose up -d --build
 
-Pour reprendre ensuite les mises à jour, replacez-vous sur une branche avec `git switch`. Gardez la sauvegarde de l'étape 3.
+Pour reprendre ensuite les mises à jour, replacez-vous sur une branche avec `git switch`. Gardez la sauvegarde de l'étape 3 : la base d'avant la 1.0 ne se relit qu'avec une version d'avant la 1.0.
 
 ## Mettre à jour
 

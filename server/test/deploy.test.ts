@@ -217,7 +217,15 @@ test("le guide fait noter le point de départ et sauvegarder avant de passer à 
 
 test("le guide permet d'essayer la 1.0 avant sa fusion dans main", () => {
   const section = version1();
-  expect(section).toMatch(/git switch feat\/barre-navigation\n +git pull --ff-only/);
+  expect(section).toMatch(/git switch feat\/pour-vous-gouts\n +git pull --ff-only/);
+});
+
+test("le guide de la 1.0 explique la recréation de la base avant la commande, sans effacer les certificats", () => {
+  const section = version1();
+  expect(section).toMatch(/La base, elle, est recréée/);
+  expect(section.indexOf("La base, elle, est recréée")).toBeLessThan(section.indexOf("docker volume rm"));
+  expect(section).toMatch(/docker compose down\n +docker volume ls --filter name=pgdata\n +docker volume rm </);
+  expect(section).not.toMatch(/docker compose down -v\n/);
 });
 
 test("l'image de test reçoit les documents que les tests lisent", () => {
