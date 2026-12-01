@@ -89,7 +89,7 @@ Ouvrez le site et touchez **Se connecter avec Steam** : la première connexion c
 
     docker compose logs -f server
 
-Autres commandes (`docker compose exec server node src/admin.ts …`) : `account:list`, `account:disable <id>`, `account:enable <id>`, `push:test <id du compte>`.
+Autres commandes (`docker compose exec server node src/admin.ts …`) : `account:list`, `account:disable <id>`, `account:enable <id>`, `push:test <id du compte>`, `diagnose:foryou`.
 
 ## 6. Essais à faire
 
@@ -306,6 +306,14 @@ Les versions publiées sont sur `main`. Tant que la 1.0 n'est pas fusionnée, `m
     docker compose run --rm --build tests
     docker compose --profile tests rm -sf db-test
     docker compose up -d --build
+
+## Vérifier « Pour vous » avec deux comptes
+
+Pour juger si la liste suit bien les goûts de chacun, faites collecter deux comptes réels (la collecte de 5 h, ou un rafraîchissement depuis l'application), puis lancez, sur le VPS :
+
+    docker compose exec server node src/admin.ts diagnose:foryou
+
+La commande lit seulement la base : aucun appel à Steam, aucun nom ni SteamID affiché. Pour chaque compte actif, elle indique le nombre de jeux possédés, ceux avec du temps de jeu, la taille de « Pour vous » et si les goûts ont servi (`goûts : oui`) ou si la liste suit les avis (`goûts : non`). Pour chaque paire de comptes, elle donne les jeux communs : deux joueurs aux bibliothèques très différentes doivent partager peu de jeux (`k` bas par rapport au plus petit des deux listes). Un compte sans collecte affiche `aucune liste`.
 
 ## Arrêter, sauvegarder
 

@@ -14,6 +14,7 @@ import { randomToken } from "./security/secrets.ts";
 
 const USAGE = `Usage : node src/admin.ts <commande>
   account:list   account:disable <id>   account:enable <id>
+  diagnose:foryou   (taille et recouvrement des listes « Pour vous », sans appel à Steam)
   push:test <id du compte>   (notification de test à tous ses appareils)
   key:reset --confirm   (ENCRYPTION_KEY perdue : efface les clés personnelles)
   secrets      (lignes à ajouter à .env : ne les affichez pas, redirigez-les)`;
@@ -47,6 +48,38 @@ async function sendTestToAccount(pool: pg.Pool, push: PushSender, id: number, lo
   return counts.sent === rows.length ? 0 : 1;
 }
 
+/** Lit seulement la base : jamais de nom, de SteamID ni d'appel à Steam. */
+async function diagnoseForYou(pool: pg.Pool, log: (line: string) => void) {
+  const { rows } = await pool.query(
+    `SELECT a.id, coalesce(jsonb_array_length(l.games), 0)::int AS owned,
+       coalesce((SELECT count(*) FROM jsonb_array_elements(l.games) g
+                 WHERE (g->>'playtimeMinutes')::numeric > 0), 0)::int AS played,
+       c.id AS collection, c.taste
+     FROM accounts a
+     LEFT JOIN libraries l ON l.account_id = a.id
+     LEFT JOIN LATERAL (SELECT id, taste FROM collections WHERE account_id = a.id ORDER BY collected_at DESC, id DESC LIMIT 1) c ON true
+     WHERE a.disabled_at IS NULL ORDER BY a.id`);
+  const lists = new Map<number, Set<number>>();
+  for (const r of rows) {
+    if (r.collection === null) {
+      log(`compte ${r.id} : aucune liste`);
+      continue;
+    }
+    const games = await pool.query("SELECT appid FROM collection_games WHERE collection_id = $1 AND for_you", [r.collection]);
+    const set = new Set<number>(games.rows.map((g) => Number(g.appid)));
+    lists.set(r.id, set);
+    log(`compte ${r.id} : ${r.owned} jeux possédés, ${r.played} avec du temps de jeu, « Pour vous » : ${set.size} jeux, goûts : ${r.taste ? "oui" : "non"}`);
+  }
+  const ids = [...lists.keys()];
+  for (const [i, a] of ids.entries()) {
+    for (const b of ids.slice(i + 1)) {
+      const [x, y] = [lists.get(a)!, lists.get(b)!];
+      const common = [...x].filter((appid) => y.has(appid)).length;
+      log(`comptes ${a} et ${b} : ${common} jeux communs sur ${Math.min(x.size, y.size)}`);
+    }
+  }
+}
+
 export async function runAdmin(options: {
   argv: string[];
   pool: pg.Pool | null;
@@ -68,6 +101,11 @@ export async function runAdmin(options: {
     for (const a of await listAccounts(pool)) {
       log(`${a.id}  ${a.persona_name ?? "(sans nom)"}  SteamID ${a.steamid}, ${a.disabled_at ? "désactivé" : "actif"}`);
     }
+    return 0;
+  }
+
+  if (command === "diagnose:foryou" && rest.length === 0) {
+    await diagnoseForYou(pool, log);
     return 0;
   }
 
