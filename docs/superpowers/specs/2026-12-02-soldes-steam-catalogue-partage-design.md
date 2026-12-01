@@ -11,7 +11,7 @@ Décisions de l'utilisateur du 2026-12-01 (soir). Cette conception complète, et
 
 ## Règles
 
-**Inscription libre.** Le code d'invitation disparaît : table, commandes d'administration `invite:*`, champ à l'écran, texte d'aide. La première connexion Steam réussie crée le compte et ouvre la session, sans écran intermédiaire. Pour protéger la clé Steam du serveur, un plafond d'inscriptions `MAX_ACCOUNTS` (variable d'environnement, 20 par défaut *(mon choix)*) refuse les nouveaux comptes au-delà, avec un message clair ; les comptes existants ne sont pas touchés. La désactivation et la suppression de compte restent.
+**Inscription libre.** Le code d'invitation disparaît : table, commandes d'administration `invite:*`, champ à l'écran, texte d'aide. La première connexion Steam réussie crée le compte et ouvre la session, sans écran intermédiaire. **Aucun plafond d'inscriptions** pour l'instant (décision du 2026-12-01) : chaque compte consomme la clé Steam du serveur à chaque cycle, à surveiller ; un plafond s'ajoutera quand la limite se fera sentir. La désactivation et la suppression de compte restent.
 
 **Deux étapes séparées.**
 1. **Collecte du catalogue**, par le serveur seul, une fois par cycle (5 h) et par pays, avec la clé Steam du serveur : toutes les promos à 50 % et plus, rangées dans une table partagée, **une ligne par jeu et par semaine** (dernier état, meilleure remise de la semaine, date de première apparition). Plus de ligne par jour : l'application n'a jamais montré que le dernier état. Seuls les jeux (pas les extensions) sont gardés. Les informations des jeux (étiquettes, avis) sont stockées une fois, dans une table partagée entre comptes.
@@ -31,7 +31,7 @@ Aucun réglage de compte n'intervient dans ces deux étapes : la remise minimale
 
 **« Tout ».** Tout le catalogue de la semaine pour le pays du compte, **sans les jeux possédés**, avec recherche, tri (remise, prix, avis, nom) et filtre de remise **côté serveur**, par pages de 50. Il n'est pas gardé sur l'appareil : hors connexion, il dit qu'il demande une connexion ; les autres catégories restent consultables comme avant. « À offrir » est gardée comme les autres si sa liste reste petite *(mon choix)*.
 
-**Conservation.** Le détail de la semaine en cours et des suivantes est complet. Au bout de 12 mois *(seuil à confirmer, voir plus bas)*, une tâche quotidienne supprime du catalogue les lignes de jeux qui ne figurent dans la sélection d'aucun compte cette semaine-là. Les sélections des comptes ne sont jamais supprimées tant que le compte existe.
+**Conservation.** Rien n'est supprimé pour l'instant (décision du 2026-12-01) : le catalogue de chaque semaine reste entier. La taille de la base sera suivie avec la mesure du catalogue ; une règle de purge s'ajoutera si la croissance le demande (idée : ne garder, au-delà d'un seuil, que les jeux présents dans la sélection d'un compte).
 
 **Diagnostic.** Une commande d'administration `diagnose:foryou`, lue dans la base seule, **sans appeler Steam**, affiche par compte : nombre de jeux possédés, nombre de jeux au temps de jeu non nul, et, pour chaque paire de comptes, le nombre de jeux communs à leur « Pour vous » de la dernière collecte. Aucun nom, aucun identifiant. Elle sert à comprendre l'identité observée entre deux comptes avant de figer les réglages.
 
@@ -53,9 +53,8 @@ Tout va dans la 1.0, en branches successives, chacune testée avant la suivante 
 
 ## Au réalisateur
 
-Les essais de collecte utilisent la fausse API Steam existante ; aucun essai n'appelle Steam. La base d'essai part toujours vide. Mettre à jour README, CHANGELOG, `docs/serveur.md` (section « Passer à la version 1.0 » : base recréée, `MAX_ACCOUNTS`, `.env.example`), CLAUDE.md. Garder les règles du projet : aucune clé dans le dépôt, la CSP inchangée, tout texte visible dans les dictionnaires, aucune requête sans filtre sur le compte.
+Les essais de collecte utilisent la fausse API Steam existante ; aucun essai n'appelle Steam. La base d'essai part toujours vide. Mettre à jour README, CHANGELOG, `docs/serveur.md` (section « Passer à la version 1.0 » : base recréée, la base recréée), CLAUDE.md. Garder les règles du projet : aucune clé dans le dépôt, la CSP inchangée, tout texte visible dans les dictionnaires, aucune requête sans filtre sur le compte.
 
-## À confirmer par l'utilisateur
+## Décisions de l'utilisateur
 
-1. Seuil de conservation : 12 mois, ou autre.
-2. Plafond `MAX_ACCOUNTS` : 20, ou autre.
+Conservation du détail : illimitée pour l'instant, à revoir selon la croissance des données. Plafond d'inscriptions : aucun, à ajouter quand la limite sera atteinte.
