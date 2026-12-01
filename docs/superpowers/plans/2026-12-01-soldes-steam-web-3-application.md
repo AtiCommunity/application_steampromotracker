@@ -6,7 +6,7 @@
 
 **Architecture:** Un nouvel atelier `web/` (React, construit par Vite) produit des fichiers statiques que le serveur Fastify sert sur la même adresse que l'API. Les types des réponses de l'API sont partagés avec le serveur. Les règles (session, stockage, filtres, notifications) sont dans des modules testés sans affichage ; les écrans les assemblent. Un service worker écrit à la main garde l'application disponible hors connexion et reçoit les notifications ; il ne touche jamais à l'API.
 
-**Tech Stack:** Node.js 26, TypeScript 7.0.2, @types/node ^26.6.11, React et react-dom 19.3.1 (@types/react 19.3.3, @types/react-dom 19.3.0), Vite 8.4.0, @vitejs/plugin-react 6.3.0, Vitest 5.1.2, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @playwright/test 1.65.1, @fontsource-variable/bricolage-grotesque 5.3.0 et @fontsource-variable/figtree 5.3.0 (licence OFL-1.1). Cet ensemble s'installe sans conflit et `npm audit` y annonçait 0 vulnérabilité le 2026-12-01. Aucune autre dépendance (ni routeur, ni bibliothèque de traduction ou de composants).
+**Tech Stack:** Node.js 26, TypeScript 7.0.2, @types/node ^26.6.11, React et react-dom 19.3.1 (@types/react 19.3.3, @types/react-dom 19.3.0), Vite 8.4.0, @vitejs/plugin-react 6.3.0, Vitest 5.1.2, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @playwright/test 1.65.1, @fontsource-variable/figtree 5.3.0 (licence OFL-1.1). Cet ensemble s'installe sans conflit et `npm audit` y annonçait 0 vulnérabilité le 2026-12-01. Aucune autre dépendance (ni routeur, ni bibliothèque de traduction ou de composants).
 
 **Spec:** `docs/superpowers/specs/2026-11-30-soldes-steam-web-design.md`
 
@@ -39,31 +39,38 @@
 
 ## Direction visuelle
 
-Le sujet : une sélection hebdomadaire de bonnes affaires, regardée vite, sur grand écran ou téléphone. Les visuels des jeux font le spectacle ; l'interface reste calme. Un fond noir à accent acide serait le choix automatique, et le vert des remises imiterait Steam : on prend un **bleu nuit indigo** et un **ambre d'étiquette de soldes**.
+Demande du 2026-12-01 : se rapprocher du style de l'interface de Steam. On en reprend **l'ambiance** (bleu ardoise sombre, remise en bloc vert accolé au prix, panneaux compacts aux angles presque droits), avec une identité propre. L'application demande une connexion avec Steam : elle ne doit pas pouvoir passer pour un site de Valve.
+
+- Ni logo, ni nom de Valve comme signature, ni police, ni images d'interface de Steam ; les couleurs et les pages ne sont pas relevées sur Steam ni copiées. Seuls les visuels des jeux, déjà fournis par l'API, et le texte « Se connecter avec Steam » nomment la plateforme (avec le nom actuel du projet).
+- L'écran de connexion et les paramètres portent : « Application indépendante, non affiliée à Valve. » ; elle figure aussi au bas de la barre latérale quand ses libellés sont affichés.
 
 | Jeton | Valeur | Emploi |
 | --- | --- | --- |
-| `--fond` | `#161a2e` | page |
-| `--surface` | `#20253d` | barre, fiche, champs |
-| `--surface-haute` | `#2b3150` | élément actif ou survolé |
-| `--texte` | `#eef0f8` | texte |
-| `--texte-doux` | `#aeb5d1` | texte secondaire |
-| `--accent` | `#ffc53d` | étiquette de remise, action principale, focus |
-| `--sur-accent` | `#1a1400` | texte sur l'accent |
+| `--fond` | `#18212d` | page, fond du prix |
+| `--surface` | `#212d3c` | barre, cartes, fiche, barre de recherche |
+| `--surface-haute` | `#2c3d52` | élément actif, survolé ou choisi |
+| `--texte` | `#e3e9f0` | texte |
+| `--texte-doux` | `#a9b8c9` | texte secondaire, prix barré |
+| `--accent` | `#6cc4f5` | action principale, focus, sélection, « Nouveau » |
+| `--sur-accent` | `#06202f` | texte sur l'accent |
+| `--remise-fond` | `#3d5a22` | bloc de remise |
+| `--remise-texte` | `#d2f07c` | pourcentage et prix final |
 | `--alerte` | `#ff9d8a` | échec ou avertissement, toujours avec un texte |
 
-- Typographie, servie par le site : Bricolage Grotesque (titres, chiffres de remise), Figtree (le reste). Échelle 14, 16, 20, 25, 31, 39 px. Texte aligné à gauche, 70 caractères au plus par ligne.
-- **L'élément qu'on retient :** la remise en étiquette de soldes (bord en pointe et œillet, par `clip-path`) à cheval sur le bas du visuel. Une promo terminée a une étiquette éteinte portant « Terminée ». Les jeux ne sont pas enfermés dans des cartes encadrées : visuel, puis nom et prix posés sur le fond.
-- Mouvement : seule l'ouverture de la fiche glisse ; supprimé si `prefers-reduced-motion`.
+- La conception proposait une seule couleur d'accent : le vert s'ajoute au bleu, réservé aux remises et aux prix, à la suite de cette demande.
+- Typographie, servie par le site : Figtree pour tout. Échelle 12 (badges), 14, 16, 20, 25 px. Texte aligné à gauche, 70 caractères au plus par ligne.
+- **L'élément qu'on retient :** le bloc de prix, en bas à droite de chaque carte et dans la fiche : la remise en grand sur vert, accolée au prix d'origine barré et au prix final. Une promo terminée a un bloc éteint (`--surface-haute` et `--texte-doux`) et le badge « Terminée ».
+- Carte : panneau `--surface`, angles de 3 px, visuel en haut, puis nom, avis et badge, puis bloc de prix. La carte ouverte a un contour d'accent. Barre latérale et barre du bas : l'élément actif a un fond `--surface-haute` et un trait d'accent.
+- Pas d'ombres ni de dégradés décoratifs. Seule l'ouverture de la fiche glisse ; supprimé si `prefers-reduced-motion`.
 
 ```
 Large (≥ 1100 px), fiche ouverte           Téléphone (< 700 px)
 ┌──────┬───────────────────┬──────────┐    ┌──────────────────┐
 │Semai.│ Semaine du 30 nov │  visuel  │    │ Semaine du 30 nov│
 │Histo.│ [recherche] [tri] │  Nom     │    │ [recherche][tri] │
-│Param.│ ▭   ▭   ▭         │  -75 %   │    │ ▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭ │
-│      │  ◖75  ◖60  ◖50    │  prix    │    │  ◖75  Nom · prix │
-│      │ ▭   ▭   ▭         │  avis    │    │ ▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭ │
+│Param.│ ▭▭▭▭▭▭   ▭▭▭▭▭▭   │  avis    │    │ ▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭ │
+│      │ Nom      Nom      │ [-75|€]  │    │ Nom, avis        │
+│      │  [-75|€]  [-60|€] │  dates   │    │         [-75| €] │
 │      │                   │  [Steam] │    ├──────────────────┤
 └──────┴───────────────────┴──────────┘    │Semaine Histo. Par│
                                            └──────────────────┘
@@ -392,10 +399,10 @@ export interface ViewProps { deps: AppDeps; profile: Profile; t: Translate; offl
 
 - [ ] **Step 1: Write the failing tests**
   - router : aller-retour `parseRoute(routeUrl(r))` pour chaque forme ; `/semaines/abc` et `/x` → semaine courante ; `?jeu=abc` → `game: null`.
-  - app : `déconnecté : un lien « Se connecter avec Steam » vers /api/auth/steam/start` ; `?inscription=1` → champ « Code d'invitation » ; code refusé → message `error.invalid_code`, champ conservé ; succès → `POST /api/signup`, puis `/api/me`, adresse ramenée à `/` ; chaque `SignedOutNotice` a son message ; `unreachable` → message et bouton « Réessayer » ; connecté → navigation avec trois liens, `aria-current="page"` sur l'actif, `document.documentElement.lang` égal à la langue du profil ; `avec une déconnexion en attente, le bouton Steam ferme d'abord l'ancienne session` : l'appui appelle `POST /api/logout` avant `deps.assign`, et n'appelle pas `assign` s'il échoue (sinon la nouvelle session serait fermée au chargement suivant) ; hors connexion → bandeau « Hors connexion ».
-  - contrast : lit les jetons dans `tokens.css`, vérifie les valeurs du tableau « Direction visuelle » et un rapport WCAG ≥ 4,5 pour `texte` et `texte-doux` sur `fond`, `surface` et `surface-haute`, `alerte` sur `fond` et `surface`, `sur-accent` sur `accent` ; ≥ 3 pour `accent` sur `fond`.
+  - app : `déconnecté : un lien « Se connecter avec Steam » vers /api/auth/steam/start` ; `?inscription=1` → champ « Code d'invitation » ; code refusé → message `error.invalid_code`, champ conservé ; succès → `POST /api/signup`, puis `/api/me`, adresse ramenée à `/` ; l'écran déconnecté porte « Application indépendante, non affiliée à Valve. » ; chaque `SignedOutNotice` a son message ; `unreachable` → message et bouton « Réessayer » ; connecté → navigation avec trois liens, `aria-current="page"` sur l'actif, `document.documentElement.lang` égal à la langue du profil ; `avec une déconnexion en attente, le bouton Steam ferme d'abord l'ancienne session` : l'appui appelle `POST /api/logout` avant `deps.assign`, et n'appelle pas `assign` s'il échoue (sinon la nouvelle session serait fermée au chargement suivant) ; hors connexion → bandeau « Hors connexion ».
+  - contrast : lit les jetons dans `tokens.css`, vérifie les valeurs du tableau « Direction visuelle » et un rapport WCAG ≥ 4,5 pour `texte` et `texte-doux` sur `fond`, `surface` et `surface-haute`, `alerte` sur `fond` et `surface`, `sur-accent` sur `accent`, `accent` sur `fond`, `surface` et `surface-haute` (badge « Nouveau »), `remise-texte` sur `remise-fond` et sur `fond`.
 - [ ] **Step 2:** `npm test -w @soldes/web` → échec.
-- [ ] **Step 3:** Implémenter. Polices importées depuis les paquets `@fontsource-variable`. Mise en page selon « Direction visuelle » : barre en bas sous 700 px (avec `env(safe-area-inset-bottom)`), icônes seules de 700 à 1099 px, libellés au-delà ; icônes en SVG dans le JSX. `100vh` en repli avant `100dvh`. Focus visible partout, cibles tactiles de 44 px au moins. Les trois vues connectées sont des titres provisoires remplacés aux tâches 7 à 9.
+- [ ] **Step 3:** Implémenter. Police importée depuis le paquet `@fontsource-variable/figtree`. Mise en page selon « Direction visuelle » : barre en bas sous 700 px (avec `env(safe-area-inset-bottom)`), icônes seules de 700 à 1099 px, libellés au-delà ; icônes en SVG dans le JSX. `100vh` en repli avant `100dvh`. Focus visible partout, cibles tactiles de 44 px au moins. Les trois vues connectées sont des titres provisoires remplacés aux tâches 7 à 9.
 - [ ] **Step 4:** `npm test && npm run typecheck` → tout passe.
 - [ ] **Step 5: Commit** — `feat: coquille adaptative et connexion`
 
@@ -430,11 +437,11 @@ export function GameTile(props: { game: Game; locale: Locale; t: Translate; onOp
 - [ ] **Step 1: Write the failing tests**
   - view-games : recherche insensible à la casse et aux accents (`"elan"` trouve `"Élan"`) ; chaque filtre ; `recommended` garde l'ordre du serveur ; `discount` décroissant ; `price` croissant ; `reviews` : pourcentage décroissant, sans avis en dernier, puis nombre d'avis ; ordre du serveur en cas d'égalité ; `canSortByPrice` faux pour un mélange FR et US.
   - notices : un test par sorte ; `library_inaccessible` sans liste donne `failed` et jamais `pending`.
-  - week : liste de la semaine la plus récente, titre `formatWeek` ; une tuile montre nom, `-75 %`, `formattedPrice`, « Nouveau » ou « Terminée » ; échec avec liste : la liste reste et la date de la dernière réussite est affichée ; `library_inaccessible` : explication (rendre « Détails des jeux » public dans Steam, ou ajouter sa clé dans les paramètres, avec le lien) ; filtres sans résultat → message et « Effacer les filtres » ; semaine vide → message ; image absente ou en erreur (`fireEvent.error`) → le nom à la place ; données de l'appareil → « Hors connexion : données du … » ; `expired` → `onExpired` ; tri par prix absent si deux devises, et retour à « conseillé » s'il était choisi ; bouton « Actualiser » qui recharge la liste et le profil.
+  - week : liste de la semaine la plus récente, titre `formatWeek` ; une tuile montre nom, avis, `-75 %`, le prix d'origine (`formatPrice`, dans un élément `<s>`), `formattedPrice`, « Nouveau » ou « Terminée » ; échec avec liste : la liste reste et la date de la dernière réussite est affichée ; `library_inaccessible` : explication (rendre « Détails des jeux » public dans Steam, ou ajouter sa clé dans les paramètres, avec le lien) ; filtres sans résultat → message et « Effacer les filtres » ; semaine vide → message ; image absente ou en erreur (`fireEvent.error`) → le nom à la place ; données de l'appareil → « Hors connexion : données du … » ; `expired` → `onExpired` ; tri par prix absent si deux devises, et retour à « conseillé » s'il était choisi ; bouton « Actualiser » qui recharge la liste et le profil.
   - week, horloge simulée : `première collecte : revérification toutes les 5 s, arrêtée à l'arrivée de la liste, abandonnée après 3 minutes avec le bouton Actualiser` ; aucune minuterie après démontage ; retour au premier plan (`visibilitychange`) plus de 5 minutes après le dernier chargement → un rechargement.
   - history : une ligne par semaine avec date et nombre de jeux, liens vers `/semaines/…` ; aucune semaine → message.
 - [ ] **Step 2:** `npm test -w @soldes/web` → échec.
-- [ ] **Step 3:** Implémenter. Grille `repeat(auto-fill, minmax(min(100%, 17rem), 1fr))` ; visuels en ratio 460×215, `loading="lazy"`, `alt=""` ; chaque tuile est un lien vers l'adresse de sa fiche (ouvrable dans un nouvel onglet).
+- [ ] **Step 3:** Implémenter. Grille `repeat(auto-fill, minmax(min(100%, 17rem), 1fr))` ; visuels en ratio 460×215, `loading="lazy"`, `alt=""` ; chaque tuile est un lien vers l'adresse de sa fiche (ouvrable dans un nouvel onglet). Le bloc de prix est un composant `PriceBlock` (`web/src/components/PriceBlock.tsx`, mêmes propriétés `game`, `locale`, `t`), repris par la fiche à la tâche 8.
 - [ ] **Step 4:** `npm test && npm run typecheck` → tout passe.
 - [ ] **Step 5: Commit** — `feat: semaine, historique, recherche et filtres`
 
@@ -468,6 +475,8 @@ export function GameTile(props: { game: Game; locale: Locale; t: Translate; onOp
 - Consumes: `ViewProps`, `PushDevice`, `signOut`, `deleteOwnAccount`, `Installer` (tâche 6).
 - Produces: `createInstaller(target: EventTarget, standalone: () => boolean): Installer` ; `available()` n'est vrai qu'après `beforeinstallprompt`, hors mode installé, et jusqu'à l'usage ou `appinstalled`.
 
+La page se termine par « Application indépendante, non affiliée à Valve. » (test à ajouter à ceux de l'étape 1).
+
 Rubriques, dans l'ordre : Compte Steam (nom, identifiant, « Se déconnecter ») ; Clé d'API personnelle ; Notifications sur cet appareil ; Préférences (langue, pays et devise « Euro (France) » / « Dollar (États-Unis) », remise minimale) ; Installer l'application ; Supprimer mon compte.
 
 Textes imposés (français ; l'anglais en donne l'équivalent) :
@@ -499,7 +508,7 @@ Règles du service worker :
 - installation : met la liste en réserve dans `soldes-coquille-<version>`, puis `skipWaiting` ; activation : supprime les autres réserves `soldes-coquille-*`, puis `clients.claim` ;
 - requêtes : ne répond pas (`respondWith` non appelé) à une requête non `GET`, d'un autre site, ou dont le chemin commence par `/api/` ; navigation : réseau d'abord, `/index.html` en réserve si le réseau échoue ou si la réponse est ≥ 500 ; fichier de la liste : réserve d'abord ; le reste : réseau.
 
-Manifeste : `id` et `scope` `/`, `start_url` `/`, `display` `standalone`, `lang` `fr`, couleurs `#161a2e`, icônes 192 et 512 (PNG) et SVG. Les PNG sont produits une fois depuis `icon.svg` avec le Chromium de l'atelier et versionnés.
+Manifeste : `id` et `scope` `/`, `start_url` `/`, `display` `standalone`, `lang` `fr`, couleurs `#18212d`, icônes 192 et 512 (PNG) et SVG. Les PNG sont produits une fois depuis `icon.svg` avec le Chromium de l'atelier et versionnés.
 
 - [ ] **Step 1: Write the failing tests** : `sw.test.ts` exécute `public/sw.js` (après `injectShell`) dans `node:vm` avec de faux `self`, `caches` et `fetch`.
   - `l'API n'est jamais interceptée ni mise en réserve` : `/api/weeks` et la navigation `/api/auth/steam/start` → `respondWith` non appelé.

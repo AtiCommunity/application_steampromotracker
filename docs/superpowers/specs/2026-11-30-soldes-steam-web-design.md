@@ -54,6 +54,7 @@ Une application web installable sur PC et mobile, avec un serveur auto-hébergé
 
 - Fenêtre étroite, par exemple en mosaïque sous Omarchy : les panneaux se replient. Les tablettes et le paysage suivent la largeur disponible.
 - Style proposé : thème sombre, grands visuels des jeux, une seule couleur d'accent, animations discrètes, textes bien contrastés.
+- Demande du 2026-12-01 (ajout à cette copie du dépôt) : se rapprocher du style de l'interface de Steam. L'application en reprend l'ambiance sans la copier et se déclare non affiliée à Valve ; un vert réservé aux remises s'ajoute à la couleur d'accent.
 - Chaque carte montre l'image, le nom, la remise, le prix, 🆕 ou « terminée ». La fiche ajoute le lien vers Steam.
 - Recherche, filtres et tri (propositions).
 - Paramètres : compte Steam connecté, clé d'API Steam personnelle (facultative), déconnexion, notifications, langue, devise, seuil de remise, suppression du compte.
