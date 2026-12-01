@@ -1,6 +1,7 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Deps } from "../app.ts";
 import { requireAccount } from "../security/guard.ts";
+import { SESSION_COOKIE } from "../security/sessions.ts";
 import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
 import type { AllSort } from "../api.ts";
@@ -44,6 +45,14 @@ const likeEscaped = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
   const signedIn = requireAccount(deps);
+  // Une lecture à la fois est peu coûteuse, un bouton spammé l'est moins : 60 par minute et par session.
+  const reading = {
+    preHandler: signedIn,
+    config: { rateLimit: {
+      max: 60, timeWindow: "1 minute",
+      keyGenerator: (request: FastifyRequest) => request.cookies[SESSION_COOKIE] ?? request.ip,
+    } },
+  };
 
   // La remise minimale actuelle filtre tout l'affichage ; la base, elle, garde tout.
   async function minDiscountOf(id: number): Promise<number> {
@@ -51,7 +60,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     return account.min_discount;
   }
 
-  app.get("/api/weeks", { preHandler: signedIn }, async (request) => {
+  app.get("/api/weeks", reading, async (request) => {
     const id = request.account!.id;
     const minDiscount = await minDiscountOf(id);
     // Chaque jeu est compté une fois par semaine, à son état actuel du catalogue. Une semaine entièrement masquée reste.
@@ -83,7 +92,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   });
 
   app.get<{ Params: { weekStart: string } }>(
-    "/api/weeks/:weekStart", { preHandler: signedIn },
+    "/api/weeks/:weekStart", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
       if (!isMonday(day)) return reply.code(400).send({ error: "invalid_request" });
@@ -132,7 +141,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     });
 
   app.get<{ Params: { weekStart: string }; Querystring: { search?: unknown; sort?: unknown; offset?: unknown } }>(
-    "/api/weeks/:weekStart/all", { preHandler: signedIn },
+    "/api/weeks/:weekStart/all", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
       const { search = "", sort = "discount", offset = "0" } = request.query;

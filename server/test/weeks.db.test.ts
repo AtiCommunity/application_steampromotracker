@@ -246,3 +246,27 @@ test("gifts : un jeu dont la promo est finie n'est plus à offrir", async () => 
   await library(me.id, [1, 2]);
   expect(order((await get("/api/weeks/2026-11-30", me.cookies)).body.gifts)).toEqual([2]);
 });
+
+test("la 61e lecture d'une minute pour une même session rend 429 ; une autre session n'est pas touchée", async () => {
+  const [me, other] = [await user("1"), await user("2")];
+  const { app } = await testApp(db.pool);
+  const read = async (cookies: Record<string, string>, url = "/api/weeks") =>
+    app.inject({ url, cookies });
+  for (let i = 0; i < 60; i++) expect((await read(me.cookies)).statusCode).toBe(200);
+  const refused = await read(me.cookies);
+  expect([refused.statusCode, refused.json()]).toEqual([429, { error: "too_many_requests" }]);
+  expect((await read(other.cookies)).statusCode).toBe(200);
+  // Chaque route de lecture a sa propre limite.
+  for (const url of ["/api/weeks/2026-11-30", "/api/weeks/2026-11-30/all"]) {
+    for (let i = 0; i < 60; i++) expect((await read(me.cookies, url)).statusCode).toBe(200);
+    expect((await read(me.cookies, url)).statusCode).toBe(429);
+  }
+});
+
+test("la limite ne touche ni /api/health ni les fichiers de l'application", async () => {
+  const { app } = await testApp(db.pool);
+  for (let i = 0; i < 70; i++) {
+    expect((await app.inject({ url: "/api/health" })).statusCode).toBe(200);
+    expect((await app.inject({ url: "/" })).statusCode).toBe(200);
+  }
+});
