@@ -1,0 +1,19 @@
+import "@fontsource-variable/figtree";
+import { createRoot } from "react-dom/client";
+import { createApi } from "./api/client.ts";
+import { App, type AppDeps } from "./App.tsx";
+import { browserPushEnv, createPushDevice } from "./device/push.ts";
+import { browserStorage, createStore } from "./device/store.ts";
+import "./styles/tokens.css";
+import "./styles/app.css";
+
+const deps: AppDeps = {
+  api: createApi((input, init) => fetch(input, init)),
+  store: createStore(browserStorage()),
+  push: createPushDevice(browserPushEnv()),
+  installer: null,
+  now: () => new Date(),
+  assign: (url) => location.assign(url),
+};
+
+createRoot(document.getElementById("root")!).render(<App deps={deps} />);

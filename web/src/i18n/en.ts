@@ -1,6 +1,26 @@
 import type { MessageKey } from "./fr.ts";
 
 export const en: Record<MessageKey, string> = {
+  "app.name": "Soldes Steam",
+  "app.loading": "Loading…",
+  "app.unaffiliated": "Independent app, not affiliated with Valve.",
+  "action.retry": "Try again",
+  "banner.offline": "Offline",
+  "nav.label": "Main navigation",
+  "nav.week": "Week",
+  "nav.history": "History",
+  "nav.settings": "Settings",
+  "signedout.intro": "This week's Steam deals picked to your taste, with their history.",
+  "signedout.steam": "Sign in through Steam",
+  "signup.intro": "First visit: enter the invitation code you received.",
+  "signup.code": "Invitation code",
+  "signup.submit": "Create my account",
+  "notice.steam_failed": "Signing in through Steam did not succeed. Try again.",
+  "notice.account_disabled": "This account is disabled.",
+  "notice.expired": "Your session has ended: sign in again.",
+  "notice.logout_pending": "Sign-out not finished: this device's data is erased, and the session will be closed on the server once the network is back.",
+  "notice.account_deleted": "Your account and its data have been deleted.",
+
   "week.title": "Week of {date}",
 
   "error.invalid_request": "The request was refused.",

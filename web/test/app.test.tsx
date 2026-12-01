@@ -1,0 +1,87 @@
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { appDeps, renderApp } from "./helpers/app.tsx";
+import { profile, week, weeks } from "./helpers/data.ts";
+import { expired, fail, offline, ok } from "./helpers/fake-api.ts";
+
+afterEach(cleanup);
+
+const DATA = { "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()) };
+const NOTICE = "Application indépendante, non affiliée à Valve.";
+
+test("déconnecté : connexion avec Steam et mention de non-affiliation", async () => {
+  renderApp(appDeps({ "GET /api/me": expired }));
+  const link = await screen.findByRole("link", { name: "Se connecter avec Steam" });
+  expect(link.getAttribute("href")).toBe("/api/auth/steam/start");
+  expect(screen.getByText(NOTICE)).toBeTruthy();
+  expect(screen.queryByLabelText("Code d'invitation")).toBeNull();
+  expect(document.documentElement.lang).toBe("fr");
+});
+
+test("code refusé : message, champ conservé", async () => {
+  const context = appDeps({ "GET /api/me": expired, "POST /api/signup": fail("invalid_code") });
+  const { user } = renderApp(context, "/?inscription=1");
+  await user.type(await screen.findByLabelText("Code d'invitation"), "mauvais");
+  await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Code refusé");
+  expect((screen.getByLabelText("Code d'invitation") as HTMLInputElement).value).toBe("mauvais");
+});
+
+test("inscription réussie : l'application s'ouvre à la racine", async () => {
+  const context = appDeps({ "GET /api/me": [expired, ok(profile())], "POST /api/signup": ok({ ok: true }), ...DATA });
+  const { user } = renderApp(context, "/?inscription=1");
+  await user.type(await screen.findByLabelText("Code d'invitation"), "bon-code");
+  await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
+  await screen.findByRole("navigation");
+  expect(context.api.calls.find((c) => c.route === "POST /api/signup")?.body).toEqual({ code: "bon-code" });
+  expect(location.pathname + location.search).toBe("/");
+});
+
+test.each([
+  ["/?erreur=connexion", "La connexion avec Steam n'a pas abouti"],
+  ["/?erreur=compte", "Ce compte est désactivé"],
+])("%s a son message", async (url, text) => {
+  renderApp(appDeps({ "GET /api/me": expired }), url);
+  expect(await screen.findByText(new RegExp(text))).toBeTruthy();
+});
+
+test("injoignable : message et nouvel essai", async () => {
+  const { user } = renderApp(appDeps({ "GET /api/me": [offline, expired] }));
+  await user.click(await screen.findByRole("button", { name: "Réessayer" }));
+  expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
+});
+
+test("connecté : trois liens, la page active signalée, la langue du profil appliquée", async () => {
+  const { user } = renderApp(appDeps({ "GET /api/me": ok(profile({ locale: "en" })), ...DATA }));
+  const week_ = await screen.findByRole("link", { name: "Week" });
+  expect(week_.getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("navigation").querySelectorAll("a")).toHaveLength(3);
+  expect(document.documentElement.lang).toBe("en");
+  await user.click(screen.getByRole("link", { name: "History" }));
+  expect(location.pathname).toBe("/historique");
+  expect(screen.getByRole("link", { name: "History" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.queryByText("Offline")).toBeNull();
+});
+
+test("hors connexion : bandeau, puis retour à la normale quand le réseau revient", async () => {
+  const context = appDeps({ "GET /api/me": [offline, ok(profile())], ...DATA });
+  context.deps.store.saveProfile(profile());
+  renderApp(context);
+  expect(await screen.findByText("Hors connexion")).toBeTruthy();
+  window.dispatchEvent(new Event("online"));
+  await waitFor(() => expect(screen.queryByText("Hors connexion")).toBeNull());
+});
+
+test("avec une déconnexion en attente, le bouton Steam ferme d'abord l'ancienne session", async () => {
+  const context = appDeps({ "POST /api/logout": [offline, offline, ok({ ok: true })] });
+  context.deps.store.setLogoutPending(true);
+  const { user } = renderApp(context);
+  const link = await screen.findByRole("link", { name: "Se connecter avec Steam" });
+  expect(screen.getByText(/Déconnexion à terminer/)).toBeTruthy();
+  await user.click(link);
+  expect((await screen.findByRole("alert")).textContent).toContain("Pas de connexion");
+  expect(context.assigned).toEqual([]);
+  await user.click(link);
+  await waitFor(() => expect(context.assigned).toEqual(["/api/auth/steam/start"]));
+  expect(context.api.names().slice(-2)).toEqual(["POST /api/logout", "assign /api/auth/steam/start"]);
+});
