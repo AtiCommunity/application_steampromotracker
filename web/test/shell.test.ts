@@ -52,3 +52,8 @@ test("le nom « Steam Promo Tracker » remplace l'ancien partout où il se lit",
     expect(text, path).not.toContain("Soldes Steam");
   }
 });
+
+test("l'icône est le logo Prisme de la conception", () => {
+  const spec = new URL("../../docs/superpowers/specs/2026-12-01-logo-prisme.svg", import.meta.url);
+  expect(readFileSync(open("icon.svg"), "utf8")).toBe(readFileSync(spec, "utf8"));
+});

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "../../server/src/api.ts";
+import { Brand } from "./components/Brand.tsx";
 import { Shell } from "./components/Shell.tsx";
 import type { Installer } from "./device/install.ts";
 import { translator } from "./i18n/index.ts";
@@ -95,7 +96,7 @@ export function App({ deps }: { deps: AppDeps }) {
   if (state.kind === "unreachable") {
     return (
       <main className="welcome">
-        <h1>{t("app.name")}</h1>
+        <h1 className="welcome-brand"><Brand t={t} /></h1>
         <p role="alert">{t("error.unreachable")}</p>
         <button type="button" className="button" onClick={() => void start()}>{t("action.retry")}</button>
       </main>

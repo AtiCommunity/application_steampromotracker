@@ -161,3 +161,12 @@ test("un événement de stockage sans changement de compte ne touche à rien", a
   expect(screen.getByRole("navigation", MAIN)).toBeTruthy();
   expect(context.api.names().filter((n) => n === "GET /api/me")).toHaveLength(1);
 });
+
+test.each([
+  ["connexion", expired],
+  ["serveur injoignable", offline],
+])("écran « %s » : le titre porte le logo et le nom", async (_, answer) => {
+  renderApp(appDeps({ "GET /api/me": answer }));
+  const title = await screen.findByRole("heading", { level: 1, name: "Steam Promo Tracker" });
+  expect(title.querySelector('img[src="/icon.svg"]')?.getAttribute("alt")).toBe("");
+});

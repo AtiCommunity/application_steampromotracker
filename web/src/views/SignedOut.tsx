@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type MouseEvent } from "react";
+import { Brand } from "../components/Brand.tsx";
 import type { MessageKey, Translate } from "../i18n/index.ts";
 import { flushPendingLogout, type SessionState } from "../session/session.ts";
 import type { AppDeps } from "../App.tsx";
@@ -34,7 +35,7 @@ export function SignedOut({ deps, t, state, onSignedUp }: {
 
   return (
     <main className="welcome">
-      <h1>{t("app.name")}</h1>
+      <h1 className="welcome-brand"><Brand t={t} /></h1>
       <p>{t("signedout.intro")}</p>
       {state.notice && <p className="notice" role="status">{t(`notice.${state.notice}`)}</p>}
       {error && <p className="notice notice-error" role="alert">{t(error)}</p>}
