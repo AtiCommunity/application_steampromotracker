@@ -82,6 +82,8 @@ test("les jokers de LIKE ne jouent pas, et les signes dangereux ne donnent pas d
   expect(ids((await find("\\")).body)).toEqual([4]);
   expect(ids((await find("'")).body)).toEqual([5]);
   expect((await find("'; DROP TABLE accounts; --")).status).toBe(200);
+  // Un caractère NUL n'est pas du texte pour PostgreSQL : refus net, jamais une erreur interne.
+  expect((await find("abc\u0000")).status).toBe(400);
 });
 
 test.each([

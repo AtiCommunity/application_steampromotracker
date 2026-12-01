@@ -149,7 +149,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     async (request, reply) => {
       const day = request.params.weekStart;
       const { search = "", sort = "discount", offset = "0" } = request.query;
-      if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH
+      if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH || search.includes("\u0000")
         || typeof sort !== "string" || !Object.hasOwn(ORDERS, sort)
         || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET) {
         return reply.code(400).send({ error: "invalid_request" });
