@@ -22,4 +22,4 @@ export const weeks = (over: Partial<WeeksResponse> = {}): WeeksResponse => ({
 
 export const week = (
   weekStart = "2026-11-30", games: Game[] = [game({ appid: 10 }), game({ appid: 20 })], ranked = true,
-): WeekResponse => ({ weekStart, ranked, games });
+): WeekResponse => ({ weekStart, ranked, minDiscount: 50, hidden: 0, games });

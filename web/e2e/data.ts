@@ -38,8 +38,8 @@ export const WEEKS: WeeksResponse = {
 };
 
 export const WEEK: Record<string, WeekResponse> = {
-  "2026-11-30": { weekStart: "2026-11-30", ranked: true, games },
+  "2026-11-30": { weekStart: "2026-11-30", ranked: true, minDiscount: 50, hidden: 0, games },
   // Semaine d'avant les catégories : tout relève de « Pour vous ».
-  "2026-11-23": { weekStart: "2026-11-23", ranked: false,
+  "2026-11-23": { weekStart: "2026-11-23", ranked: false, minDiscount: 50, hidden: 0,
     games: games.slice(0, 3).map((g) => ({ ...g, topRated: false, topDiscount: false })) },
 };

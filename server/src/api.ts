@@ -57,6 +57,10 @@ export interface WeekResponse {
   weekStart: string;
   /** Faux : aucune collecte de la semaine n'a classé « Mieux notés » ni « Grosses remises ». */
   ranked: boolean;
+  /** La remise minimale du compte, appliquée à `games`. */
+  minDiscount: number;
+  /** Jeux de la semaine masqués parce que leur dernier relevé est sous ce seuil. */
+  hidden: number;
   games: Game[];
 }
 

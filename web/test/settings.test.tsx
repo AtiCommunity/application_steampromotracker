@@ -37,7 +37,7 @@ test("les rubriques dans l'ordre, et la page se termine par la mention d'indépe
   expect(screen.getByRole("main").textContent).toContain(
     "Facultative. Elle sert à lire votre bibliothèque si votre profil la cache. Elle est chiffrée sur le serveur, mais la personne qui administre ce serveur peut techniquement la déchiffrer.");
   expect(screen.getByRole("main").textContent).toContain(
-    "Le pays et la remise minimale s'appliquent aux collectes suivantes. Les listes déjà reçues ne changent pas.");
+    "Le pays s'applique aux collectes suivantes.");
   expect(screen.getByRole("main").textContent).toContain(
     "Les envois automatiques de la semaine arriveront dans une prochaine version.");
 });
@@ -272,4 +272,11 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
   act(() => { available = true; notify(); });
   await user.click(screen.getByRole("button", { name: "Installer" }));
   expect(prompt).toHaveBeenCalledTimes(1);
+});
+
+test("les paramètres disent que la remise minimale filtre tout de suite, et pas le pays", async () => {
+  renderApp(appDeps({ "GET /api/me": ok(profile()) }), "/parametres");
+  const intro = (await screen.findByText(/filtre tout de suite les listes affichées, historique compris/)).textContent!;
+  expect(intro).toContain("Le pays s'applique aux collectes suivantes.");
+  expect(intro).not.toContain("Les listes déjà reçues ne changent pas.");
 });

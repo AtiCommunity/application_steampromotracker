@@ -124,6 +124,11 @@ Pour la barre de navigation (version 1.0) :
 - [ ] Application installée sur un téléphone à encoche : rien ne passe sous l'encoche, avant et après défilement.
 - [ ] Le nouveau nom et la nouvelle icône apparaissent (onglet, application installée, notification de test).
 
+Pour la remise minimale :
+
+- [ ] Monter le seuil dans **Paramètres**, revenir à la Semaine : les jeux sous le seuil ont disparu, l'historique compte moins de jeux.
+- [ ] Le rebaisser : ils reviennent.
+
 Pour les catégories, après la première collecte qui suit leur installation :
 
 - [ ] L'accueil montre les quatre sections ; chaque onglet se remplit ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.

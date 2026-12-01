@@ -8,6 +8,7 @@ Première version publiée.
 - Connexion avec Steam, sur code d'invitation ; clé d'API personnelle facultative.
 - Collecte quotidienne des promotions d'au moins 50 %, rangées par semaine, avec historique.
 - Catégories **Pour vous**, **Mieux notés**, **Grosses remises** et **Nouveautés** ; recherche, tri, filtres et aperçu sur grand écran.
+- La remise minimale filtre tout de suite les listes affichées, historique compris, sans rien effacer.
 - Notifications réglables, consultation hors connexion, français et anglais.
 - Nom **Steam Promo Tracker**, logo « Prisme », barre de navigation en haut et barre des catégories sur grand écran.
 

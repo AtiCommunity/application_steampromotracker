@@ -15,12 +15,23 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
   const signedIn = requireAccount(deps);
 
+  // La remise minimale actuelle filtre tout l'affichage ; la base, elle, garde tout.
+  async function minDiscountOf(id: number): Promise<number> {
+    const { rows: [account] } = await pool.query("SELECT min_discount FROM accounts WHERE id = $1", [id]);
+    return account.min_discount;
+  }
+
   app.get("/api/weeks", { preHandler: signedIn }, async (request) => {
     const id = request.account!.id;
+    // Chaque jeu est jugé sur son dernier relevé de la semaine. Une semaine entièrement masquée reste.
     const weeks = await pool.query(
-      `SELECT c.week_start AS "weekStart", count(DISTINCT g.appid) AS count
-       FROM collections c JOIN collection_games g ON g.collection_id = c.id
-       WHERE c.account_id = $1 GROUP BY c.week_start ORDER BY c.week_start DESC`, [id]);
+      `WITH latest AS (
+         SELECT DISTINCT ON (c.week_start, g.appid) c.week_start, g.discount_pct
+         FROM collections c JOIN collection_games g ON g.collection_id = c.id
+         WHERE c.account_id = $1 ORDER BY c.week_start, g.appid, c.collected_at DESC, c.id DESC
+       )
+       SELECT week_start AS "weekStart", count(*) FILTER (WHERE discount_pct >= $2) AS count
+       FROM latest GROUP BY week_start ORDER BY week_start DESC`, [id, await minDiscountOf(id)]);
     const { rows: [latest] } = await pool.query(
       `SELECT collected_at, library_read_at, library_stale FROM collections
        WHERE account_id = $1 ORDER BY collected_at DESC, id DESC LIMIT 1`, [id]);
@@ -68,10 +79,14 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       const { rows: [flags] } = await pool.query(
         `SELECT coalesce(bool_or(ranked), false) AS ranked FROM collections
          WHERE account_id = $1 AND week_start = $2`, [request.account!.id, day]);
+      const minDiscount = await minDiscountOf(request.account!.id);
+      const shown = rows.filter((game) => game.discountPct >= minDiscount);
       return {
         weekStart: day,
         ranked: flags.ranked as boolean,
-        games: rows.map((game) => ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` })),
+        minDiscount,
+        hidden: rows.length - shown.length,
+        games: shown.map((game) => ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` })),
       };
     });
 }

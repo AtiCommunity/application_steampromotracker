@@ -89,7 +89,7 @@ test("un compte ne voit jamais les données d'un autre", async () => {
     VALUES ($1, now(), 'internal')`, [other.id]);
   expect((await get("/api/weeks", me.cookies)).body)
     .toEqual({ weeks: [], lastSuccessAt: null, lastFailure: null, libraryWarning: null });
-  expect((await get("/api/weeks/2026-11-30", me.cookies)).body).toEqual({ weekStart: "2026-11-30", ranked: false, games: [] });
+  expect((await get("/api/weeks/2026-11-30", me.cookies)).body).toEqual({ weekStart: "2026-11-30", ranked: false, minDiscount: 50, hidden: 0, games: [] });
 });
 
 test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-99-99"])(
@@ -151,4 +151,49 @@ test("semaine sans classement : annoncée comme telle", async () => {
   const me = await user("1");
   await collection(me.id, "2026-11-30T04:00:00Z", "2026-11-30", [1]);
   expect((await get("/api/weeks/2026-11-30", me.cookies)).body.ranked).toBe(false);
+});
+
+async function threshold(account: number, value: number) {
+  await db.pool.query("UPDATE accounts SET min_discount = $2 WHERE id = $1", [account, value]);
+}
+const discount = (appid: number, value: number, collectedAt: string) => db.pool.query(
+  `UPDATE collection_games g SET discount_pct = $2 FROM collections c
+   WHERE c.id = g.collection_id AND g.appid = $1 AND c.collected_at = $3`, [appid, value, collectedAt]);
+
+test("la remise minimale actuelle filtre les semaines déjà reçues, sans rien effacer", async () => {
+  const me = await user("1");
+  await collection(me.id, "2026-11-24T04:00:00Z", "2026-11-23", [4]);
+  await collection(me.id, "2026-11-30T04:00:00Z", "2026-11-30", [1, 2, 3]);
+  await discount(2, 80, "2026-11-30T04:00:00Z");
+  await discount(3, 90, "2026-11-30T04:00:00Z");
+  await threshold(me.id, 80);
+  const { body } = await get("/api/weeks/2026-11-30", me.cookies);
+  // À la limite, le jeu reste.
+  expect(order(body.games)).toEqual([2, 3]);
+  expect(body).toMatchObject({ minDiscount: 80, hidden: 1 });
+  // L'historique garde la semaine dont tous les jeux sont masqués.
+  expect((await get("/api/weeks", me.cookies)).body.weeks)
+    .toEqual([{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 0 }]);
+  expect((await get("/api/weeks/2026-11-23", me.cookies)).body).toMatchObject({ games: [], hidden: 1 });
+  await threshold(me.id, 50);
+  expect((await get("/api/weeks/2026-11-30", me.cookies)).body).toMatchObject({ hidden: 0 });
+  expect(order((await get("/api/weeks/2026-11-30", me.cookies)).body.games)).toEqual([1, 2, 3]);
+});
+
+test("un jeu est jugé sur son dernier relevé de la semaine", async () => {
+  const me = await user("1");
+  await collection(me.id, "2026-11-30T04:00:00Z", "2026-11-30", [1, 2]);
+  await collection(me.id, "2026-12-01T04:00:00Z", "2026-11-30", [1, 2]);
+  await discount(1, 90, "2026-11-30T04:00:00Z");
+  await discount(2, 90, "2026-12-01T04:00:00Z");
+  await threshold(me.id, 80);
+  expect(order((await get("/api/weeks/2026-11-30", me.cookies)).body.games)).toEqual([2]);
+  expect((await get("/api/weeks", me.cookies)).body.weeks).toEqual([{ weekStart: "2026-11-30", count: 1 }]);
+});
+
+test("le seuil d'un autre compte ne change rien au mien", async () => {
+  const [me, other] = [await user("1"), await user("2")];
+  await collection(me.id, "2026-11-30T04:00:00Z", "2026-11-30", [1]);
+  await threshold(other.id, 100);
+  expect(order((await get("/api/weeks/2026-11-30", me.cookies)).body.games)).toEqual([1]);
 });

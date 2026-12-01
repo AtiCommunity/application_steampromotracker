@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
+import { Link } from "../components/Link.tsx";
 import { Notices } from "../components/Notices.tsx";
 import type { Category } from "../data/categories.ts";
 import { weekNotices } from "../data/notices.ts";
@@ -67,7 +68,13 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
       {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
-      {games?.length === 0 && <p>{t("week.empty")}</p>}
+      {/* Une copie gardée sur l'appareil avant ce filtre n'a pas « hidden ». */}
+      {games?.length === 0 && (shownWeek && shownWeek.hidden > 0 ? (
+        <>
+          <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p>
+          <Link to={{ name: "settings" }} className="button button-quiet">{t("week.changeMinimum")}</Link>
+        </>
+      ) : <p>{t("week.empty")}</p>)}
       {games && games.length > 0 && shownWeek && category !== null && (
         <CategoryView key={category} week={shownWeek} category={category} locale={profile.locale} t={t}
           selected={game} preview={preview} onOpen={open} />
