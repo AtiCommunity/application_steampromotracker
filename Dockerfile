@@ -55,6 +55,8 @@ COPY web web
 COPY Dockerfile compose.yaml .env.example .gitignore .dockerignore ./
 COPY deploy deploy
 COPY docs/serveur.md docs/
+# Le logo de référence : un test vérifie que l'icône lui est identique.
+COPY docs/superpowers/specs/2026-12-01-logo-prisme.svg docs/superpowers/specs/
 COPY README.md CHANGELOG.md ./
 RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web /app/deploy /app/docs /app/README.md /app/CHANGELOG.md /app/Dockerfile /app/compose.yaml /app/.env.example /app/.gitignore /app/.dockerignore
 WORKDIR /app/server

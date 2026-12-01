@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { generateVAPIDKeys } from "web-push";
 import { ConfigError, loadConfig } from "../src/config.ts";
@@ -246,5 +246,25 @@ test("la présentation et le journal ne promettent pas d'envoi automatique de no
     const text = read(name);
     expect(text, name).toContain("les envois automatiques ne sont pas encore là");
     expect(text, name).not.toMatch(/notifications réglables|réglages par compte/i);
+  }
+});
+
+test("tout document de docs/ nommé par un test, serveur ou web, entre dans l'image de test", () => {
+  const named = new Set<string>();
+  for (const folder of ["server/test", "web/test"]) {
+    for (const file of readdirSync(new URL(`../../${folder}/`, import.meta.url), { recursive: true, encoding: "utf8" })) {
+      if (!/\.tsx?$/.test(file)) continue;
+      // Les chemins lus depuis la racine du dépôt : « ../../docs/… » ou « docs/… » entre guillemets.
+      for (const [, path] of read(`${folder}/${file}`).matchAll(/["'`](?:\.\.\/\.\.\/)?(docs\/[\w./-]+\.\w+)["'`]/g)) {
+        named.add(path!);
+      }
+    }
+  }
+  expect([...named]).toEqual(expect.arrayContaining(["docs/serveur.md", "docs/superpowers/specs/2026-12-01-logo-prisme.svg"]));
+  const rules = read(".dockerignore").split("\n");
+  const copies = stage("test").match(/^COPY .*$/gm)!.join("\n");
+  for (const path of named) {
+    expect(rules, path).toContain(`!${path}`);
+    expect(copies, path).toContain(path);
   }
 });
