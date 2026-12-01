@@ -67,7 +67,7 @@ test("notification de test ; l'abonnement d'un autre est introuvable et intoucha
   expect((await sendTest(me)).json()).toEqual({ result: "sent" });
   expect(sent).toHaveLength(1);
   expect(sent[0]![0]).toEqual({ endpoint: ENDPOINT, ...KEYS });
-  expect(JSON.parse(sent[0]![1])).toMatchObject({ title: "Soldes Steam", url: "/" });
+  expect(JSON.parse(sent[0]![1])).toMatchObject({ title: "Steam Promo Tracker", url: "/" });
   await call(me, "DELETE", "/api/push/subscription", { endpoint: ENDPOINT });
   expect(await rows()).toEqual([]);
 });

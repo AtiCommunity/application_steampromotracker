@@ -65,7 +65,7 @@ self.addEventListener("push", (event) => {
   let message = {};
   try { message = event.data?.json() ?? {}; } catch { /* message illisible */ }
   // Un navigateur exige une notification visible pour chaque envoi reçu.
-  event.waitUntil(self.registration.showNotification(message.title ?? "Soldes Steam",
+  event.waitUntil(self.registration.showNotification(message.title ?? "Steam Promo Tracker",
     { body: message.body ?? "", data: { url: message.url ?? "/" } }));
 });
 

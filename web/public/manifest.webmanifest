@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Soldes Steam",
-  "short_name": "Soldes",
+  "name": "Steam Promo Tracker",
+  "short_name": "Promo Tracker",
   "description": "Les promos Steam de la semaine, avec leur historique.",
   "lang": "fr",
   "scope": "/",

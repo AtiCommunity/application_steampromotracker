@@ -1,7 +1,7 @@
 import type { MessageKey } from "./fr.ts";
 
 export const en: Record<MessageKey, string> = {
-  "app.name": "Soldes Steam",
+  "app.name": "Steam Promo Tracker",
   "app.loading": "Loading…",
   "app.unaffiliated": "Independent app, not affiliated with Valve.",
   "action.retry": "Try again",

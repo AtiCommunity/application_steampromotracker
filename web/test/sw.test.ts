@@ -138,7 +138,7 @@ test("une notification s'affiche toujours, même avec une charge illisible", asy
   await sw.emit("push", push({ json: () => ({ title: "Essai", body: "Corps", url: "/historique" }) }));
   await sw.emit("push", push({ json: () => { throw new SyntaxError("illisible"); } }));
   await sw.emit("push", push(undefined));
-  expect(sw.shown.map((n) => n.title)).toEqual(["Essai", "Soldes Steam", "Soldes Steam"]);
+  expect(sw.shown.map((n) => n.title)).toEqual(["Essai", "Steam Promo Tracker", "Steam Promo Tracker"]);
   expect(sw.shown[0]!.options.data.url).toBe("/historique");
 });
 

@@ -1,5 +1,5 @@
 export const fr = {
-  "app.name": "Soldes Steam",
+  "app.name": "Steam Promo Tracker",
   "app.loading": "Chargement…",
   "app.unaffiliated": "Application indépendante, non affiliée à Valve.",
   "action.retry": "Réessayer",

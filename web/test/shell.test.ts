@@ -42,3 +42,13 @@ test.each([["icon-192.png", 192], ["icon-512.png", 512], ["apple-touch-icon.png"
     const png = readFileSync(open(name));
     expect([png.subarray(1, 4).toString(), png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual(["PNG", side, side]);
   });
+
+test("le nom « Steam Promo Tracker » remplace l'ancien partout où il se lit", () => {
+  const manifest = JSON.parse(readFileSync(open("manifest.webmanifest"), "utf8"));
+  expect([manifest.name, manifest.short_name]).toEqual(["Steam Promo Tracker", "Promo Tracker"]);
+  for (const path of ["../src/i18n/fr.ts", "../src/i18n/en.ts", "../index.html", "manifest.webmanifest", "sw.js",
+    "../../server/src/push/message.ts"]) {
+    const text = readFileSync(path.startsWith("..") ? new URL(path.replace(/^\.\.\//, "../"), import.meta.url) : open(path), "utf8");
+    expect(text, path).not.toContain("Soldes Steam");
+  }
+});
