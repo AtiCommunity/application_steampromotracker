@@ -5,7 +5,7 @@ CREATE TABLE accounts (
   created_at timestamptz NOT NULL DEFAULT now(),
   disabled_at timestamptz,
   country text NOT NULL DEFAULT 'FR',
-  min_discount int NOT NULL DEFAULT 50 CHECK (min_discount BETWEEN 50 AND 100),
+  min_discount int NOT NULL DEFAULT 1 CHECK (min_discount BETWEEN 1 AND 100),
   locale text NOT NULL DEFAULT 'fr',
   personal_key bytea,
   personal_key_invalid boolean NOT NULL DEFAULT false

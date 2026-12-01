@@ -32,7 +32,7 @@ test.each(["/", "/?categorie=pour-vous"])("%s : choisir une remise l'enregistre 
   const context = await show(url);
   expect(filter().value).toBe("50");
   expect([...filter().options].map((o) => o.textContent!.replace(/\s/g, " "))).toEqual(
-    ["50 % et plus", "60 % et plus", "70 % et plus", "75 % et plus", "80 % et plus", "90 % et plus"]);
+    ["1 % et plus", "10 % et plus", "25 % et plus", "50 % et plus", "60 % et plus", "70 % et plus", "75 % et plus", "80 % et plus", "90 % et plus", "100 % et plus"]);
   expect(shows(1)).toBe(true);
   const select = filter();
   select.focus();
@@ -49,7 +49,7 @@ test.each(["/", "/?categorie=pour-vous"])("%s : choisir une remise l'enregistre 
 test("une valeur déjà enregistrée hors des paliers reste proposée et choisie", async () => {
   await show("/", { [WEEK]: filtered(65, GAMES, 1) });
   expect(filter().value).toBe("65");
-  expect([...filter().options].map((o) => o.value)).toEqual(["50", "60", "65", "70", "75", "80", "90"]);
+  expect([...filter().options].map((o) => o.value)).toEqual(["1", "10", "25", "50", "60", "65", "70", "75", "80", "90", "100"]);
 });
 
 test("le filtre montre la valeur appliquée à la liste, même si le profil de l'appareil est en retard", async () => {

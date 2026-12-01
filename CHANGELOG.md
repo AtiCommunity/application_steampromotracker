@@ -6,11 +6,12 @@ Première version publiée.
 
 - Application web installable (React) et serveur (Node.js, PostgreSQL) à lancer avec Docker Compose.
 - Connexion avec Steam, sans code d'invitation : la première connexion crée le compte (aucun plafond d'inscriptions) ; clé d'API personnelle facultative.
-- Catalogue des promotions d'au moins 50 % **collecté par le serveur seul**, avec sa clé, une fois par cycle de 5 heures et par pays (seuls les pays des comptes actifs). Chaque compte est ensuite classé à partir de ce catalogue stocké ; sa clé personnelle ne sert qu'à lire une bibliothèque privée. Les semaines sont rangées avec historique, conservé sans limite pour l'instant.
+- Catalogue de **toutes** les promotions (de -1 % à -100 %) **collecté par le serveur seul**, avec sa clé, une fois par cycle de 5 heures et par pays (seuls les pays des comptes actifs). Chaque compte est ensuite classé à partir de ce catalogue stocké ; sa clé personnelle ne sert qu'à lire une bibliothèque privée. Les semaines sont rangées avec historique, conservé sans limite pour l'instant.
 - Catégories **Pour vous**, **Mieux notés**, **Grosses remises**, **Nouveautés**, **À offrir** (vos jeux possédés en promo) et **Tout** (le catalogue de la semaine sans vos jeux, recherche sans casse ni accents, tri, bouton « Afficher plus », jamais gardé hors connexion) ; recherche, tri, filtres et aperçu sur grand écran.
 - **Pour vous** est classé à 90 % par les goûts (étiquettes rares de vos jeux, pondérées par le temps de jeu) et à 10 % par la qualité ; faute de temps de jeu, la liste suit les avis et le dit. La commande `diagnose:foryou` mesure, sans appeler Steam, la taille des listes et leur recouvrement entre comptes.
 - Les trois lectures (semaines, une semaine, « Tout ») sont limitées à 60 par minute et par session.
-- Le filtre **Remise** (50 à 90 % et plus) se choisit dans les listes, avec la recherche et le tri ; il est enregistré sur le compte, filtre aussi l'historique et ne supprime rien. La collecte part toujours de 50 %.
+- Le filtre **Remise** (de 1 % à 100 %, 1 % par défaut : tout) se choisit dans les listes, avec la recherche et le tri ; il est enregistré sur le compte, filtre aussi l'historique et ne supprime rien. La collecte part toujours de 1 % ; « Pour vous », « Mieux notés » et « Grosses remises » restent des sélections à partir de 50 %.
+- **Étiquettes** de la boutique sur chaque jeu (toutes, les plus votées d'abord, dans la langue du compte) : en liste et dans la fiche. Les noms sont lus chez Steam au plus une fois par jour et par langue.
 - Notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là, et aucun horaire ne se règle.
 - Consultation hors connexion, français et anglais.
 - Nom **Steam Promo Tracker**, logo « Prisme », barre de navigation en haut et barre des catégories sur grand écran.

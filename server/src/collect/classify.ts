@@ -11,7 +11,7 @@ import { SteamError, SteamFormatError, SteamKeyRejected } from "../steam/errors.
 import type { JsonGetter } from "../steam/http.ts";
 import { resolveLibrary } from "../steam/library.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
-import { COLLECT_MIN_DISCOUNT, COUNTRIES, type Country } from "../catalog/constants.ts";
+import { COUNTRIES, SELECTION_MIN_DISCOUNT, type Country } from "../catalog/constants.ts";
 import type { CatalogCollector } from "./catalog-collector.ts";
 
 export type { FailureReason };
@@ -102,10 +102,10 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
   const library = await readLibrary(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
   const { games: selected, byTaste } = selectGames({
-    catalog, owned: library.games, ownedInfos, minDiscount: COLLECT_MIN_DISCOUNT,
+    catalog, owned: library.games, ownedInfos, minDiscount: SELECTION_MIN_DISCOUNT,
   });
   const { topRated, topDiscount } = selectCategories(
-    { catalog, owned: library.games, minDiscount: COLLECT_MIN_DISCOUNT });
+    { catalog, owned: library.games, minDiscount: SELECTION_MIN_DISCOUNT });
   const rows = categorized(selected, topRated, topDiscount);
 
   return transaction<CollectResult>(deps.pool, async (client) => {

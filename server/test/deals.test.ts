@@ -35,7 +35,7 @@ test("le seuil est appliqué même si Steam l'ignore", async () => {
   expect(await ids(fetchDeals(pages(2, [item(1, 69), item(2, 70)]), "k", { minDiscount: 70 }))).toEqual([2]);
 });
 
-test.each([49, 101, 50.5])("seuil %d refusé", async (minDiscount) => {
+test.each([0, 101, 50.5])("seuil %d refusé", async (minDiscount) => {
   await expect(fetchDeals(pages(0), "k", { minDiscount })).rejects.toBeInstanceOf(RangeError);
 });
 

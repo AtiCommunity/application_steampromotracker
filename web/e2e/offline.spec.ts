@@ -34,10 +34,10 @@ test("hors connexion, un onglet de catégorie s'ouvre avec les données gardées
   await visitThenCut(page, context);
   await page.reload();
   await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Pour vous" }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await expect(page.locator(".rows > li")).toHaveCount(8);
   await page.reload();
   await expect(page).toHaveURL(/categorie=pour-vous/);
-  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await expect(page.locator(".rows > li")).toHaveCount(8);
 });
 
 test("hors connexion, « Tout » le dit et ne montre aucun jeu du catalogue", async ({ page, context }) => {

@@ -13,7 +13,7 @@ const patchBody = {
   additionalProperties: false,
   properties: {
     country: { type: "string", enum: Object.keys(COUNTRIES) },
-    minDiscount: { type: "integer", minimum: 50, maximum: 100 },
+    minDiscount: { type: "integer", minimum: 1, maximum: 100 },
     locale: { type: "string", enum: ["fr", "en"] },
   },
 };

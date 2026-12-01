@@ -69,7 +69,7 @@ for (const size of SIZES) {
       await page.goto("/");
       const section = (name: string) => page.getByRole("region", { name });
       await expect(section("Nouveautés")).toBeVisible();
-      const visible = (name: string) => section(name).getByRole("listitem").filter({ visible: true });
+      const visible = (name: string) => section(name).locator("li:not(.tags > li)").filter({ visible: true });
       await expect(visible("Pour vous")).toHaveCount(6);
       await expect(visible("Mieux notés")).toHaveCount(size.width < 700 ? 3 : 5);
       await expect(visible("Grosses remises")).toHaveCount(size.width < 700 ? 3 : 5);
@@ -99,7 +99,7 @@ for (const size of SIZES) {
       const tabs = page.getByRole("navigation", { name: "Catégories" });
       await tabs.getByRole("link", { name: "Mieux notés" }).click();
       await expect(page).toHaveURL(/categorie=mieux-notes/);
-      await expect(page.getByRole("listitem")).toHaveCount(7);
+      await expect(page.locator(".rows > li")).toHaveCount(7);
       await noSideScroll(page);
       const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
       const row = page.locator("a.tile-row").nth(1);

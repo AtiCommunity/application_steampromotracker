@@ -30,10 +30,10 @@ test("une base d'une version précédente fait échouer migrate, sans rien modif
   await old.close();
 });
 
-test("le seuil 49 est refusé par la base ; les identifiants sont des nombres", async () => {
-  await expect(db.pool.query("INSERT INTO accounts (steamid, min_discount) VALUES ('1', 49)")).rejects.toThrow();
+test("le seuil 0 est refusé par la base ; les identifiants sont des nombres", async () => {
+  await expect(db.pool.query("INSERT INTO accounts (steamid, min_discount) VALUES ('1', 0)")).rejects.toThrow();
   const { rows } = await db.pool.query("INSERT INTO accounts (steamid) VALUES ('2') RETURNING id, country, min_discount, locale");
-  expect([typeof rows[0].id, rows[0].country, rows[0].min_discount, rows[0].locale]).toEqual(["number", "FR", 50, "fr"]);
+  expect([typeof rows[0].id, rows[0].country, rows[0].min_discount, rows[0].locale]).toEqual(["number", "FR", 1, "fr"]);
 });
 
 test("santé", async () => {

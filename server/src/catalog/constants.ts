@@ -5,7 +5,10 @@ export const COUNTRIES = { FR: "french", US: "english" } as const satisfies Reco
 export type { Country };
 
 /**
- * Le catalogue part toujours de la remise la plus basse de l'application : la remise minimale
- * d'un compte est un filtre d'affichage, pas un critère de collecte.
+ * Le catalogue contient toutes les promos, de -1 % à -100 % : la remise minimale d'un compte est un filtre
+ * d'affichage, pas un critère de collecte.
  */
-export const COLLECT_MIN_DISCOUNT = 50;
+export const COLLECT_MIN_DISCOUNT = 1;
+
+/** Les sélections (« Pour vous », « Mieux notés », « Grosses remises ») restent réservées aux vraies remises. */
+export const SELECTION_MIN_DISCOUNT = 50;

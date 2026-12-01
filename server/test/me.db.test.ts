@@ -36,7 +36,7 @@ test("valeurs par défaut ; sans session, 401", async () => {
   const { call } = await setup();
   const me = await user("1");
   expect((await call(me, "GET", "/api/me")).json()).toEqual({
-    steamid: "1", personaName: "Nom 1", country: "FR", minDiscount: 50, locale: "fr",
+    steamid: "1", personaName: "Nom 1", country: "FR", minDiscount: 1, locale: "fr",
     hasPersonalKey: false, personalKeyInvalid: false,
   });
   for (const [method, url] of [["GET", "/api/me"], ["PATCH", "/api/me"], ["PUT", "/api/me/steam-key"],
@@ -48,14 +48,14 @@ test("valeurs par défaut ; sans session, 401", async () => {
 });
 
 test.each([
-  { country: "GB" }, { minDiscount: 49 }, { minDiscount: 101 }, { minDiscount: 55.5 }, { minDiscount: "60" },
+  { country: "GB" }, { minDiscount: 0 }, { minDiscount: 101 }, { minDiscount: 55.5 }, { minDiscount: "60" },
   { locale: "de" }, { inconnu: 1 }, { country: "US", steamid: "2" }, {},
 ])("refus 400 : %j", async (payload) => {
   const { call } = await setup();
   const me = await user("1");
   const response = await call(me, "PATCH", "/api/me", payload);
   expect([response.statusCode, response.json()]).toEqual([400, { error: "invalid_request" }]);
-  expect(await row(me.id)).toMatchObject({ country: "FR", min_discount: 50, locale: "fr" });
+  expect(await row(me.id)).toMatchObject({ country: "FR", min_discount: 1, locale: "fr" });
 });
 
 test("changer seuil, pays et langue ne modifie aucune collection existante", async () => {
@@ -113,7 +113,7 @@ test("deux comptes : chacun ne lit et ne modifie que le sien", async () => {
   await call(first, "PATCH", "/api/me", { minDiscount: 80 });
   await call(first, "PUT", "/api/me/steam-key", { key: KEY });
   expect((await call(second, "GET", "/api/me")).json())
-    .toMatchObject({ steamid: "2", minDiscount: 50, hasPersonalKey: false });
+    .toMatchObject({ steamid: "2", minDiscount: 1, hasPersonalKey: false });
   await call(second, "DELETE", "/api/me/steam-key");
   expect((await call(first, "GET", "/api/me")).json()).toMatchObject({ hasPersonalKey: true });
 });

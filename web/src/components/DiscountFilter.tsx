@@ -1,6 +1,6 @@
 import type { Translate } from "../i18n/index.ts";
 
-const STEPS = [50, 60, 70, 75, 80, 90];
+const STEPS = [1, 10, 25, 50, 60, 70, 75, 80, 90, 100];
 
 /** Le filtre de remise, enregistré sur le compte : la valeur à l'écran est celle qu'a appliquée le serveur. */
 export interface Discount {

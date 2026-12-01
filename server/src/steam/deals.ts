@@ -63,9 +63,9 @@ const TOTAL_TOLERANCE = 0.98;
 
 /** Toutes les promos, avec les détails que la même réponse porte déjà. */
 export async function fetchCatalog(http: JsonGetter, key: string, options: CatalogOptions = {}): Promise<CatalogEntry[]> {
-  const { country = "FR", language = "french", minDiscount = 50, pageSize = 500, maxItems = 100_000 } = options;
-  if (!Number.isInteger(minDiscount) || minDiscount < 50 || minDiscount > 100) {
-    throw new RangeError("le seuil de remise doit être un entier de 50 à 100");
+  const { country = "FR", language = "french", minDiscount = 1, pageSize = 500, maxItems = 100_000 } = options;
+  if (!Number.isInteger(minDiscount) || minDiscount < 1 || minDiscount > 100) {
+    throw new RangeError("le seuil de remise doit être un entier de 1 à 100");
   }
   const catalog = new Map<number, CatalogEntry>();
   let start = 0;

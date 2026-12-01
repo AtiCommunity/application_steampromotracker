@@ -125,11 +125,11 @@ Pour la barre de navigation (version 1.0) :
 Pour le filtre **Remise** (il n'est plus dans **Paramètres**) :
 
 - [ ] Sur l'accueil de la Semaine puis dans un onglet, choisir « 80 % et plus » : les jeux sous 80 % disparaissent, le filtre reste choisi au clavier (Tab, flèches).
-- [ ] L'historique compte moins de jeux et une ligne dit que les nombres sont filtrés ; remettre « 50 % et plus » : tout revient.
+- [ ] L'historique compte moins de jeux et une ligne dit que les nombres sont filtrés ; remettre « 1 % et plus » : tout revient.
 - [ ] Avec un deuxième appareil connecté au même compte : après un rechargement, il montre la même remise.
 - [ ] Un filtre qui masque tout le dit sur l'accueil et dans les onglets, et peut être baissé depuis la même place.
 - [ ] Hors connexion, le filtre est grisé.
-- [ ] Un compte qui avait réglé la remise avant la 1.0 la retrouve dans le filtre ; à la collecte suivante, « Pour vous » est composé à partir de 50 %.
+- [ ] Un compte qui avait réglé la remise avant la 1.0 la retrouve dans le filtre ; à la collecte suivante, « Pour vous » est composé à partir de 50 % (le catalogue, lui, contient toutes les promos).
 
 Pour les catégories, après la première collecte qui suit leur installation :
 

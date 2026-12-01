@@ -47,7 +47,7 @@ test("sans session : 401", async () => {
 test("compte sans collecte : listes vides", async () => {
   const me = await user("1");
   expect((await get("/api/weeks", me.cookies)).body)
-    .toEqual({ weeks: [], minDiscount: 50, lastSuccessAt: null, lastFailure: null, libraryWarning: null });
+    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, lastFailure: null, libraryWarning: null });
 });
 
 test("semaines récentes d'abord, chaque jeu compté une fois ; échec et bibliothèque ancienne signalés", async () => {
@@ -64,7 +64,7 @@ test("semaines récentes d'abord, chaque jeu compté une fois ; échec et biblio
     VALUES ($1, '2026-12-02T04:00:00Z', 'steam_unavailable')`, [me.id]);
   expect((await get("/api/weeks", me.cookies)).body).toEqual({
     weeks: [{ weekStart: "2026-11-30", count: 3 }, { weekStart: "2026-11-23", count: 1 }],
-    minDiscount: 50,
+    minDiscount: 1,
     lastSuccessAt: "2026-12-01T04:00:00.000Z",
     lastFailure: { at: "2026-12-02T04:00:00.000Z", reason: "steam_unavailable" },
     libraryWarning: { readAt: "2026-11-01T00:00:00.000Z" },
@@ -98,9 +98,9 @@ test("un compte ne voit jamais les données d'un autre", async () => {
   await db.pool.query(`INSERT INTO collection_failures (account_id, failed_at, reason)
     VALUES ($1, now(), 'internal')`, [other.id]);
   expect((await get("/api/weeks", me.cookies)).body)
-    .toEqual({ weeks: [], minDiscount: 50, lastSuccessAt: null, lastFailure: null, libraryWarning: null });
+    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, lastFailure: null, libraryWarning: null });
   expect((await get("/api/weeks/2026-11-30", me.cookies)).body)
-    .toEqual({ weekStart: "2026-11-30", ranked: true, minDiscount: 50, hidden: 0, games: [], gifts: [], taste: true });
+    .toEqual({ weekStart: "2026-11-30", ranked: true, minDiscount: 1, hidden: 0, games: [], gifts: [], taste: true });
 });
 
 test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-99-99"])(
@@ -209,6 +209,7 @@ const library = (account: number, appids: number[]) => seedLibrary(db.pool, acco
 
 test("gifts : jeux possédés en promo, filtrés par la remise minimale, du plus remisé au moins remisé puis par nom", async () => {
   const [me, other] = [await user("1"), await user("2")];
+  await threshold(me.id, 50);
   await catalogRun("2026-11-30", "2026-11-30T04:00:00Z", [1, 2, 3, 4, 5]);
   await discount(1, 70);
   await discount(2, 90);
