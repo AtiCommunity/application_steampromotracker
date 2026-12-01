@@ -113,6 +113,15 @@ Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en di
 
       docker compose exec server node src/admin.ts push:test <numéro>
 
+Pour les catégories, après la première collecte qui suit leur installation :
+
+- [ ] L'accueil montre les quatre sections ; chaque onglet se remplit ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
+- [ ] La collecte réussit ; noter sa durée.
+- [ ] Au téléphone : les onglets défilent, l'onglet ouvert reste visible, un jeu ouvre la fiche et le bouton retour revient à la liste au même endroit.
+- [ ] Sur un écran d'au moins 1100 px de large : dans un onglet, choisir un jeu l'affiche à droite.
+- [ ] Les vraies images des jeux ne sont ni déformées ni rognées, y compris le grand jeu de l'accueil.
+- [ ] Hors connexion, après une visite : passer d'un onglet à l'autre fonctionne.
+
 Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonnement aux notifications échoue : essayez avec Firefox ou Chrome et notez le résultat.
 
 ### Navigateurs
@@ -160,6 +169,45 @@ Revenir à la version précédente :
 
     git switch feat/serveur
     docker compose up -d --build
+
+## Passer aux catégories
+
+Les catégories (**Pour vous**, **Mieux notés**, **Grosses remises**, **Nouveautés**) sont sur la branche `feat/categories-semaine`. Le fichier `.env` ne change pas. La base reçoit trois colonnes au démarrage.
+
+1. Notez la ligne de la dernière collecte (sa durée servira de comparaison, et reconstruire le serveur efface son journal) :
+
+       docker compose logs -t server | grep "collecte du compte"
+
+2. **Sauvegardez la base** (le fichier contient des données personnelles : gardez-le privé), puis vérifiez qu'il n'est pas vide :
+
+       (umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-categories.sql)
+       ls -l ~/soldes-avant-categories.sql
+
+3. Récupérez la branche et lancez les tests. Ne continuez que s'ils réussissent :
+
+       git fetch
+       git switch feat/categories-semaine
+       git pull --ff-only
+       docker compose run --rm --build tests
+       docker compose --profile tests rm -sf db-test
+
+4. Démarrez, puis vérifiez que `https://votre-domaine/api/health` répond `{"ok":true}` :
+
+       docker compose up -d --build
+       docker compose ps
+       docker compose logs --tail 50 server
+
+Rechargez ensuite l'application **deux fois** sur chaque appareil.
+
+Les semaines déjà collectées montrent des catégories construites à partir des seuls jeux qui avaient été gardés, et l'application le signale. Les catégories complètes arrivent à la **collecte suivante** (5 h, heure de Paris). Notez alors sa durée avec la commande de l'étape 1 et comparez-la à la précédente (environ 30 s au premier essai).
+
+Revenir à la version précédente, sans restaurer la base (essayé dans l'atelier avec les tests, pas sur le VPS) :
+
+    git switch feat/application-web
+    git pull --ff-only
+    docker compose up -d --build
+
+Après un retour, la grille de l'ancienne version montre aussi les jeux entrés par les classements, pour les semaines collectées entre-temps.
 
 ## Mettre à jour
 

@@ -5,19 +5,21 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 ## À lire avant de travailler
 
 - Conception validée : `docs/superpowers/specs/2026-11-30-soldes-steam-web-design.md`. Elle fait foi.
+- Catégories de la semaine : conception `docs/superpowers/specs/2026-12-01-soldes-steam-categories-design.md` (complète la précédente), plan 4 `docs/superpowers/plans/2026-12-01-soldes-steam-web-4-categories.md`, branche `feat/categories-semaine`.
 - Plan 3 : `docs/superpowers/plans/2026-12-01-soldes-steam-web-3-application.md` (application web), branche `feat/application-web` ; exécuté, essais sur le VPS et sur de vrais appareils à faire (voir État).
 - Plan 2 : `docs/superpowers/plans/2026-11-30-soldes-steam-web-2-serveur.md`, branche `feat/serveur` (suivie par le VPS), essayée sur le VPS (voir État).
 - Plan 1 (essai Steam) : `docs/superpowers/plans/2026-11-30-soldes-steam-web-1-essai-steam.md`, encore ouvert (voir État).
 
 ## État
 
+- Plan 4 (catégories de la semaine) : tâches 1 à 10 faites. Essayé dans l'atelier avec Chrome et une fausse API seulement. Restent : Docker, Firefox et WebKit, vraies images et vrais appareils, durée de la nouvelle collecte (`docs/serveur.md`, « Passer aux catégories » et section 6).
 - Plan 3 (application React, `web/`) : tâches 1 à 13 faites. Essayée dans l'atelier avec Chrome et une fausse API seulement. Restent : Docker (images non constructibles dans l'atelier, dont `e2e`), Firefox et WebKit, vrais appareils (liste dans `docs/serveur.md`, section 6). Le VPS suit encore `feat/serveur`.
 - Plan 2 (serveur) : terminé et relu. Essais de l'utilisateur sur le VPS (2026-12-01) réussis : HTTPS, connexion Steam, première liste, images, notifications sur Linux et Android (page ouverte et fermée), données conservées après redémarrage. Non confirmés : tests dans Docker, durée de collecte, comparaison de cinq jeux avec la boutique, Windows, collecte planifiée de 5 h.
 - Plan 1, branche `feat/essai-steam-ts` : tâches 1 et 2 terminées (cinq captures, compte de l'utilisateur ; décision : continuer). Tâches 3 à 5 terminées. Tâche 6 : rapport lancé avec succès sur le VPS (FR 50 et 70 %, US) ; restent la comparaison avec la boutique, les devises GB, CH et CA, et le plafond de promos (2000, atteint).
 - À vérifier avant d'ouvrir à d'autres : bibliothèque publique et privée d'un autre compte.
 - Exécution choisie : directe (`superpowers:executing-plans`).
 - Les commandes qui appellent Steam sont lancées par l'utilisateur, avec ses clés.
-- Les plans 4 et 5 (notifications, finition) ne sont pas écrits. Les rédiger avec `superpowers:writing-plans`, un à la fois, après la réussite de l'étape précédente.
+- Les plans de notifications et de finition (annoncés comme 4 et 5 avant les catégories) ne sont pas écrits. Les rédiger avec `superpowers:writing-plans`, un à la fois, après la réussite de l'étape précédente.
 - L'ancien code Python (abandonné pour le tout TypeScript) reste dans l'historique : commit `f292c1c`.
 
 ## Git

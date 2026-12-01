@@ -90,7 +90,7 @@ test("le guide ne prend pas un .env vide ou incomplet pour un .env prêt", () =>
 test("le guide ne laisse jamais le terminal en umask 077", () => {
   const lines = read("docs/serveur.md").split("\n").map((l) => l.trim());
   expect(lines.filter((l) => l.startsWith("umask"))).toEqual([]);
-  expect(lines.filter((l) => l.startsWith("(umask 077;"))).toHaveLength(2);
+  expect(lines.filter((l) => l.startsWith("(umask 077;"))).toHaveLength(3);
 });
 
 test("les images restent lisibles même si les fichiers de la machine ne le sont que par leur propriétaire", () => {
@@ -164,4 +164,15 @@ test("les étapes qui construisent l'interface reçoivent les règles de classem
     const found = read("Dockerfile").split(/^FROM /m).find((s) => s.split("\n")[0]!.endsWith(` AS ${name}`))!;
     expect(found).toContain("server/src/selection/ranking-rules.ts");
   }
+});
+
+test("le guide fait sauvegarder la base avant de passer aux catégories, et dit comment revenir", () => {
+  const section = read("docs/serveur.md").split(/^## /m).find((s) => s.startsWith("Passer aux catégories")) ?? "";
+  const backup = section.indexOf("(umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-categories.sql)");
+  const start = section.indexOf("docker compose up -d --build");
+  expect(backup).toBeGreaterThan(-1);
+  expect(backup).toBeLessThan(start);
+  expect(section.indexOf('docker compose logs -t server | grep "collecte du compte"')).toBeLessThan(start);
+  expect(section).toContain("git switch feat/categories-semaine");
+  expect(section.slice(start)).toMatch(/git switch feat\/application-web\n +git pull --ff-only\n +docker compose up -d --build/);
 });
