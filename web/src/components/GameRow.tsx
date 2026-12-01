@@ -2,7 +2,7 @@ import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameArt } from "./GameArt.tsx";
 import { PriceBlock } from "./PriceBlock.tsx";
-import { Tags } from "./Tags.tsx";
+import { LIST_TAGS, Tags } from "./Tags.tsx";
 import { StateBadge } from "./StateBadge.tsx";
 import { useGameLink } from "./useGameLink.ts";
 
@@ -27,7 +27,7 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
               <span className="row-count">{t("game.reviewCount", { count: game.reviewCount.toLocaleString(locale) })}</span>}
             <StateBadge game={game} t={t} />
           </p>
-          <Tags tags={game.tags} t={t} />
+          <Tags tags={game.tags} t={t} limit={LIST_TAGS} />
         </div>
         <PriceBlock game={game} locale={locale} t={t} />
       </a>

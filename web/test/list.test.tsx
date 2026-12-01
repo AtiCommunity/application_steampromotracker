@@ -345,7 +345,18 @@ test.each([
   expect(!!screen.queryByText(NO_TASTE)).toBe(shown);
 });
 
-test("chaque ligne de liste montre toutes les étiquettes du jeu", async () => {
+test("une ligne de liste ne montre que les 5 étiquettes les plus votées ; la fiche les montre toutes", async () => {
+  const tags = ["A", "B", "C", "D", "E", "F", "G"];
+  const context = appDeps(routes({ [url(0, { category: "forYou" })]: ok(page([game({ appid: 1, tags })])) }));
+  const { user } = await show(context, "forYou");
+  await screen.findByRole("heading", { name: "Jeu 1" });
+  const shownTags = () => screen.getAllByRole("list", { name: "Étiquettes" }).map((l) => within(l).getAllByRole("listitem").length);
+  expect(shownTags()).toEqual([5]);
+  await user.click(screen.getByRole("heading", { name: "Jeu 1" }));
+  await waitFor(() => expect(shownTags()).toContain(7));
+});
+
+test("chaque ligne de liste montre les étiquettes du jeu", async () => {
   const context = appDeps(routes({ [url(0, { category: "forYou" })]:
     ok(page([game({ appid: 1, tags: ["Roguelike", "Action", "Pixel Art"] }), game({ appid: 2 })])) }));
   await show(context, "forYou");

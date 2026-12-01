@@ -11,7 +11,7 @@ Première version publiée.
 - **Pour vous** classe tout le catalogue à 90 % par les goûts (étiquettes rares de vos jeux, pondérées par le temps de jeu) et à 10 % par la qualité ; faute de temps de jeu, la liste suit les avis et le dit. La commande `diagnose:foryou` mesure, sans appeler Steam, la taille des listes et leur recouvrement entre comptes.
 - Les trois lectures (semaines, une semaine, une catégorie) sont limitées à 60 par minute et par session.
 - Le filtre **Remise** (de 1 % à 100 %, 1 % par défaut : tout) se choisit dans les listes, avec la recherche et le tri ; il est enregistré sur le compte, filtre aussi l'historique et ne supprime rien. La collecte part toujours de 1 % .
-- **Étiquettes** de la boutique sur chaque jeu (toutes, les plus votées d'abord, dans la langue du compte) : en liste et dans la fiche. Les noms sont lus chez Steam au plus une fois par jour et par langue.
+- **Étiquettes** de la boutique sur chaque jeu (les plus votées d'abord, dans la langue du compte) : les 5 premières en liste, toutes dans la fiche. Les noms sont lus chez Steam au plus une fois par jour et par langue.
 - Notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là, et aucun horaire ne se règle.
 - Consultation hors connexion, français et anglais.
 - Nom **Steam Promo Tracker**, logo « Prisme », barre de navigation en haut et barre des catégories sur grand écran.
