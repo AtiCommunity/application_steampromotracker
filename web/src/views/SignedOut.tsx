@@ -23,12 +23,20 @@ export function SignedOut({ deps, t, state }: {
   return (
     <main className="welcome">
       <h1 className="welcome-brand"><Brand t={t} /></h1>
-      <p>{t("signedout.intro")}</p>
-      {state.notice && <p className="notice" role="status">{t(`notice.${state.notice}`)}</p>}
-      {error && <p className="notice notice-error" role="alert">{t(error)}</p>}
-      <a className="button" href={STEAM_START} onClick={signIn}>
-        {t("signedout.steam")}
-      </a>
+      <p className="welcome-intro">{t("signedout.intro")}</p>
+      <section className="welcome-card" aria-labelledby="signin-title">
+        <h2 id="signin-title">{t("signedout.title")}</h2>
+        {state.notice && <p className="notice" role="status">{t(`notice.${state.notice}`)}</p>}
+        {error && <p className="notice notice-error" role="alert">{t(error)}</p>}
+        <a className="button welcome-button" href={STEAM_START} onClick={signIn}>
+          {t("signedout.steam")}
+        </a>
+        <ul className="welcome-points" aria-label={t("signedout.points")}>
+          <li>{t("signedout.noPassword")}</li>
+          <li>{t("signedout.autoAccount")}</li>
+          <li>{t("signedout.optionalKey")}</li>
+        </ul>
+      </section>
       <p className="unaffiliated">{t("app.unaffiliated")}</p>
     </main>
   );

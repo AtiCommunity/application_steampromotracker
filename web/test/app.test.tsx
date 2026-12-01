@@ -193,3 +193,16 @@ test("la mention de non-affiliation est une seule fois en pied de chaque écran"
     expect(screen.getByText(NOTICE).closest("footer")).toBeTruthy();
   }
 });
+
+test("la page de connexion dit où l'on se connecte et ce que l'application ne reçoit pas", async () => {
+  renderApp(appDeps({ "GET /api/me": expired }), "/");
+  await signInLink();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Steam Promo Tracker");
+  expect(screen.getByRole("heading", { level: 2, name: "Connexion" })).toBeTruthy();
+  const points = within(screen.getByRole("list", { name: "À savoir avant de vous connecter" })).getAllByRole("listitem");
+  expect(points.map((li) => li.textContent)).toEqual([
+    "La connexion se fait sur le site de Steam : l'application ne voit jamais votre mot de passe.",
+    "Votre compte est créé à la première connexion.",
+    "Votre clé d'API Steam personnelle est facultative.",
+  ]);
+});

@@ -35,6 +35,11 @@ div.notice > :last-child { margin-bottom: 0; }
 
 .welcome { max-width: 28rem; margin: 0 auto; padding: 3rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
 .welcome > * { margin: 0; }
+.welcome-intro { color: var(--texte-doux); }
+.welcome-card { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; border-radius: 4px; background: var(--surface); }
+.welcome-card > * { margin: 0; }
+.welcome-button { align-self: stretch; text-align: center; }
+.welcome-points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5rem; color: var(--texte-doux); font-size: 0.875rem; }
 .welcome-brand { display: flex; align-items: center; gap: 0.75rem; }
 .brand-mark { flex: none; width: 2.25rem; height: 2.25rem; }
 .brand-name { font-weight: 700; letter-spacing: -0.015em; }
