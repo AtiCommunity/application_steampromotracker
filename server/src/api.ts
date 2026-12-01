@@ -41,7 +41,12 @@ export interface Game {
   imageUrl: string | null;
   reviewPercent: number | null;
   reviewCount: number;
+  /** Nouveau lors d'au moins une collecte de la semaine. */
   isNew: boolean;
+  /** Catégories où le jeu est entré lors d'au moins une collecte de la semaine. */
+  forYou: boolean;
+  topRated: boolean;
+  topDiscount: boolean;
   endedAt: string | null;
   endsAt: string | null;
   collectedAt: string;
@@ -50,6 +55,8 @@ export interface Game {
 
 export interface WeekResponse {
   weekStart: string;
+  /** Faux : aucune collecte de la semaine n'a classé « Mieux notés » ni « Grosses remises ». */
+  ranked: boolean;
   games: Game[];
 }
 

@@ -26,7 +26,8 @@ const games: Game[] = OFFERS.map(([discountPct, finalCents, reviewPercent], inde
   originalCents: Math.round((finalCents * 100) / (100 - discountPct)), formattedPrice: euros(finalCents), country: "FR",
   imageUrl: `https://shared.akamai.steamstatic.com/store_item_assets/${1000 + index}.jpg`,
   reviewPercent, reviewCount: reviewPercent === null ? 0 : 4200 - index * 300,
-  isNew: index < 2, endedAt: index === 5 ? "2026-12-01T04:00:00.000Z" : null,
+  isNew: index < 2, forYou: true, topRated: reviewPercent !== null,
+  topDiscount: reviewPercent !== null && reviewPercent >= 70, endedAt: index === 5 ? "2026-12-01T04:00:00.000Z" : null,
   endsAt: index === 0 ? "2026-12-08T18:00:00.000Z" : null, collectedAt: COLLECTED,
   storeUrl: `https://store.steampowered.com/app/${1000 + index}/`,
 }));
@@ -37,6 +38,8 @@ export const WEEKS: WeeksResponse = {
 };
 
 export const WEEK: Record<string, WeekResponse> = {
-  "2026-11-30": { weekStart: "2026-11-30", games },
-  "2026-11-23": { weekStart: "2026-11-23", games: games.slice(0, 3) },
+  "2026-11-30": { weekStart: "2026-11-30", ranked: true, games },
+  // Semaine d'avant les catégories : tout relève de « Pour vous ».
+  "2026-11-23": { weekStart: "2026-11-23", ranked: false,
+    games: games.slice(0, 3).map((g) => ({ ...g, topRated: false, topDiscount: false })) },
 };

@@ -77,6 +77,7 @@ test("un jeu une seule fois, avec son dernier relevé ; dernière liste d'abord,
     appid: 2, name: "Jeu 2", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
     country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, isNew: false, endedAt: null, endsAt: null,
     collectedAt: "2026-12-02T04:00:00.000Z", storeUrl: "https://store.steampowered.com/app/2/",
+    forYou: true, topRated: false, topDiscount: false,
   });
   expect(body.games[2]).toMatchObject({ country: "US", formattedPrice: "$5.00" });
 });
@@ -88,7 +89,7 @@ test("un compte ne voit jamais les données d'un autre", async () => {
     VALUES ($1, now(), 'internal')`, [other.id]);
   expect((await get("/api/weeks", me.cookies)).body)
     .toEqual({ weeks: [], lastSuccessAt: null, lastFailure: null, libraryWarning: null });
-  expect((await get("/api/weeks/2026-11-30", me.cookies)).body).toEqual({ weekStart: "2026-11-30", games: [] });
+  expect((await get("/api/weeks/2026-11-30", me.cookies)).body).toEqual({ weekStart: "2026-11-30", ranked: false, games: [] });
 });
 
 test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-99-99"])(
@@ -96,3 +97,58 @@ test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-
     const me = await user("1");
     expect((await get(`/api/weeks/${day}`, me.cookies)).status).toBe(400);
   });
+
+type Mark = { appid: number; forYou?: boolean; topRated?: boolean; topDiscount?: boolean; isNew?: boolean };
+
+/** Une collecte classée, écrite ligne par ligne dans l'ordre donné. */
+async function ranked(account: number, collectedAt: string, marks: Mark[], price = "4,00€") {
+  const { rows } = await db.pool.query(
+    `INSERT INTO collections (account_id, collected_at, week_start, country, min_discount, library_read_at,
+       library_stale, ranked) VALUES ($1, $2, '2026-11-30', 'FR', 50, $2, false, true) RETURNING id`,
+    [account, collectedAt]);
+  for (const [index, m] of marks.entries()) {
+    await db.pool.query(
+      `INSERT INTO collection_games (collection_id, appid, rank, name, discount_pct, final_cents, original_cents,
+         formatted_price, ends_at, image_url, review_percent, review_count, is_new, for_you, top_rated, top_discount)
+       VALUES ($1, $2, $3, 'Jeu', 60, 400, 1000, $4, NULL, NULL, 90, 12, $5, $6, $7, $8)`,
+      [rows[0].id, m.appid, index + 1, price, m.isNew ?? false, m.forYou ?? true, m.topRated ?? false,
+        m.topDiscount ?? false]);
+  }
+}
+const order = (games: { appid: number }[]) => games.map((g) => g.appid);
+
+test("les marques s'acquièrent sur la semaine, le relevé reste le dernier", async () => {
+  const me = await user("1");
+  await ranked(me.id, "2026-11-30T04:00:00Z", [{ appid: 1, forYou: false, topRated: true, isNew: true }], "9,00€");
+  await ranked(me.id, "2026-12-01T04:00:00Z", [{ appid: 1 }]);
+  const { body } = await get("/api/weeks/2026-11-30", me.cookies);
+  expect(body.ranked).toBe(true);
+  expect(body.games).toMatchObject(
+    [{ appid: 1, forYou: true, topRated: true, topDiscount: false, isNew: true, formattedPrice: "4,00€" }]);
+});
+
+test("semaine mêlée : les jeux des anciennes collectes gardent leur place dans « Pour vous »", async () => {
+  const me = await user("1");
+  await collection(me.id, "2026-11-30T04:00:00Z", "2026-11-30", [1, 2, 3]);
+  await ranked(me.id, "2026-12-01T04:00:00Z", [{ appid: 2 }, { appid: 9, forYou: false, topDiscount: true }]);
+  const { body } = await get("/api/weeks/2026-11-30", me.cookies);
+  expect(body.ranked).toBe(true);
+  expect(order(body.games)).toEqual([2, 1, 3, 9]);
+  expect(body.games.map((g: { forYou: boolean }) => g.forYou)).toEqual([true, true, true, false]);
+});
+
+test("un jeu repassé par un seul classement garde sa place « Pour vous »", async () => {
+  const me = await user("1");
+  await ranked(me.id, "2026-11-30T04:00:00Z", [{ appid: 1 }, { appid: 2 }]);
+  await ranked(me.id, "2026-12-01T04:00:00Z",
+    [{ appid: 3 }, { appid: 1, forYou: false, topRated: true }], "7,00€");
+  const { body } = await get("/api/weeks/2026-11-30", me.cookies);
+  expect(order(body.games)).toEqual([3, 1, 2]);
+  expect(body.games[1]).toMatchObject({ forYou: true, topRated: true, formattedPrice: "7,00€" });
+});
+
+test("semaine sans classement : annoncée comme telle", async () => {
+  const me = await user("1");
+  await collection(me.id, "2026-11-30T04:00:00Z", "2026-11-30", [1]);
+  expect((await get("/api/weeks/2026-11-30", me.cookies)).body.ranked).toBe(false);
+});
