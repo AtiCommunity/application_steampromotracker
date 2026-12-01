@@ -80,6 +80,7 @@ export const fr = {
   "sheet.endsAt": "Fin prévue le {date}.",
   "sheet.endedOn": "Terminée le {date}.",
   "sheet.collectedAt": "Prix relevé le {date}.",
+  "game.tags": "Étiquettes",
   "sheet.store": "Voir sur Steam",
   "action.cancel": "Annuler",
   "settings.offline": "Hors connexion : les réglages ne peuvent pas être modifiés.",

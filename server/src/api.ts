@@ -43,6 +43,8 @@ export interface Game {
   imageUrl: string | null;
   reviewPercent: number | null;
   reviewCount: number;
+  /** Toutes les étiquettes de la boutique, les plus votées d'abord, dans la langue du compte. */
+  tags: string[];
   /** Apparu au dernier relevé du catalogue de la semaine, qui en avait déjà eu un. */
   isNew: boolean;
   /** Catégories où le jeu est entré lors d'au moins une collecte de la semaine. */

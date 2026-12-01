@@ -14,7 +14,7 @@ const SUMMARY: Record<keyof WeekSummary, true> = { weekStart: true, count: true 
 const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, ranked: true, minDiscount: true, hidden: true, games: true, gifts: true, taste: true };
 const GAME: Record<keyof Game, true> = {
   appid: true, name: true, discountPct: true, finalCents: true, originalCents: true, formattedPrice: true,
-  country: true, imageUrl: true, reviewPercent: true, reviewCount: true, isNew: true, endedAt: true,
+  country: true, imageUrl: true, reviewPercent: true, reviewCount: true, tags: true, isNew: true, endedAt: true,
   endsAt: true, collectedAt: true, storeUrl: true, forYou: true, topRated: true, topDiscount: true,
 };
 const keys = (value: object) => Object.keys(value).sort();

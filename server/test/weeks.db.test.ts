@@ -82,7 +82,7 @@ test("un jeu une seule fois, avec son état au catalogue ; dernière liste d'abo
   expect(order(body.games)).toEqual([5, 2, 4, 1, 3]);
   expect(body.games[1]).toEqual({
     appid: 2, name: "Jeu 2", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
-    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, isNew: false, endedAt: null, endsAt: null,
+    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, endedAt: null, endsAt: null,
     collectedAt: "2026-12-02T04:00:00.000Z", storeUrl: "https://store.steampowered.com/app/2/",
     forYou: true, topRated: false, topDiscount: false,
   });
@@ -280,4 +280,22 @@ test("`taste` est celui de la dernière collection de la semaine ; vrai sans col
   expect((await get("/api/weeks/2026-11-30", me.cookies)).body.taste).toBe(false);
   await collection(me.id, "2026-12-02T04:00:00Z", "2026-11-30", [1], { taste: true });
   expect((await get("/api/weeks/2026-11-30", me.cookies)).body.taste).toBe(true);
+});
+
+test("chaque jeu porte toutes ses étiquettes, dans l'ordre de Steam et la langue du compte", async () => {
+  const [fr, en] = [await user("1"), await user("2")];
+  await db.pool.query("UPDATE accounts SET locale = 'en' WHERE id = $1", [en.id]);
+  await catalogRun("2026-11-30", "2026-12-01T04:00:00Z", [7, 8]);
+  await db.pool.query("UPDATE game_infos SET tag_ids = '{3,99,1}' WHERE appid = 7");
+  await db.pool.query(`INSERT INTO tags (language, id, name, read_at) VALUES
+    ('french', 1, 'Action', now()), ('french', 3, 'Roguelike', now()),
+    ('english', 1, 'Action', now()), ('english', 3, 'Roguelite', now())`);
+  for (const account of [fr, en]) await collection(account.id, "2026-12-01T04:00:00Z", "2026-11-30", [7, 8]);
+  const tagsOf = (body: { games: { appid: number; tags: string[] }[] }, appid: number) => body.games.find((g) => g.appid === appid)!.tags;
+  const week = (await get("/api/weeks/2026-11-30", fr.cookies)).body;
+  expect([tagsOf(week, 7), tagsOf(week, 8)]).toEqual([["Roguelike", "Action"], []]);
+  expect(tagsOf((await get("/api/weeks/2026-11-30", en.cookies)).body, 7)).toEqual(["Roguelite", "Action"]);
+  const all = (await get("/api/weeks/2026-11-30/all", fr.cookies)).body;
+  expect(tagsOf(all, 7)).toEqual(["Roguelike", "Action"]);
+  expect(JSON.stringify(week)).not.toContain("tagIds");
 });

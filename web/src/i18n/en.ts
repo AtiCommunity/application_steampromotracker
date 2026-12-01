@@ -82,6 +82,7 @@ export const en: Record<MessageKey, string> = {
   "sheet.endsAt": "Ends on {date}.",
   "sheet.endedOn": "Ended on {date}.",
   "sheet.collectedAt": "Price checked on {date}.",
+  "game.tags": "Tags",
   "sheet.store": "View on Steam",
   "action.cancel": "Cancel",
   "settings.offline": "Offline: settings cannot be changed.",

@@ -1,6 +1,6 @@
 import { SteamError, SteamFormatError, SteamKeyRejected, SteamUnavailable } from "../../src/steam/errors.ts";
 import type { JsonGetter } from "../../src/steam/http.ts";
-import { DEALS_URL, ITEMS_URL, LIBRARY_URL, PLAYERS_URL } from "../../src/steam/requests.ts";
+import { DEALS_URL, ITEMS_URL, LIBRARY_URL, PLAYERS_URL, TAGS_URL } from "../../src/steam/requests.ts";
 
 export type Stage = "catalog" | "page2" | "library" | "details" | "check";
 
@@ -29,6 +29,8 @@ export class FakeSteamApi implements JsonGetter {
   /** Étiquettes et avis propres à un jeu, à la place de ceux de tous les autres. */
   profiles = new Map<number, { tag: number; percent: number; reviews: number }>();
   calls: { url: string; key: string; ids: number[] }[] = [];
+  /** Faux : la table des étiquettes est en panne (le relevé du catalogue doit continuer). */
+  tagsDown = false;
   onCall: (url: string) => Promise<void> = async () => {};
 
   constructor(appids: number[] = []) {
@@ -76,6 +78,11 @@ export class FakeSteamApi implements JsonGetter {
         const state = this.offers.get(id);
         return state ? item(id, state === "ended" ? undefined : 40) : { appid: id, success: 15 };
       }) } };
+    }
+    if (url === TAGS_URL) {
+      if (this.tagsDown) throw new SteamUnavailable("panne");
+      const suffix = params["language"] === "french" ? "" : " (en)";
+      return { response: { tags: [1, 2, 3].map((tagid) => ({ tagid, name: `Étiquette ${tagid}${suffix}` })) } };
     }
     if (url === PLAYERS_URL) return { response: { players: [] } };
     throw new SteamFormatError("adresse inattendue");

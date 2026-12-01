@@ -104,3 +104,13 @@ test("un jeu absent de la semaine : pas de fiche, et le paramètre disparaît", 
   await waitFor(() => expect(location.search).toBe(""));
   expect(sheet()).toBeNull();
 });
+
+test("la fiche liste toutes les étiquettes du jeu", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [game({ appid: 10, tags: ["Roguelike", "Action"] }), game({ appid: 20 })])) });
+  const view = renderApp(context, "/");
+  await screen.findByRole("heading", { name: "Jeu 20" });
+  await view.user.click(tile(10));
+  const list = within(sheet()!).getByRole("list", { name: "Étiquettes" });
+  expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Roguelike", "Action"]);
+});

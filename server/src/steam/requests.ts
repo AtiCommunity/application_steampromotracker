@@ -4,6 +4,7 @@ export const DEALS_URL = `${API}/IStoreQueryService/Query/v1/`;
 export const LIBRARY_URL = `${API}/IPlayerService/GetOwnedGames/v1/`;
 export const PLAYERS_URL = `${API}/ISteamUser/GetPlayerSummaries/v2/`;
 export const ITEMS_URL = `${API}/IStoreBrowseService/GetItems/v1/`;
+export const TAGS_URL = `${API}/IStoreService/GetTagList/v1/`;
 
 const DATA_REQUEST = {
   include_assets: true,
@@ -55,4 +56,8 @@ export function itemsParams(
 
 export function playersParams(key: string, steamid: string): Record<string, string> {
   return { key, steamids: steamid, format: "json" };
+}
+
+export function tagsParams(key: string, language: string): Record<string, string> {
+  return { key, language };
 }

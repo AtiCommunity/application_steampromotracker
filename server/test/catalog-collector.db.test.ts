@@ -2,14 +2,14 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { activeCountries, CatalogCollector } from "../src/collect/catalog-collector.ts";
 import { lastRun } from "../src/catalog/store.ts";
 import { SteamFormatError } from "../src/steam/errors.ts";
-import { DEALS_URL, ITEMS_URL } from "../src/steam/requests.ts";
+import { DEALS_URL, ITEMS_URL, TAGS_URL } from "../src/steam/requests.ts";
 import { testDb } from "./helpers/db.ts";
 import { FakeSteamApi } from "./helpers/steam.ts";
 
 let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
-beforeEach(async () => { await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE"); });
+beforeEach(async () => { await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos, tags CASCADE"); });
 
 const TUESDAY = new Date("2026-12-01T10:00:00Z");
 
@@ -110,4 +110,29 @@ test("pays à collecter : ceux des comptes actifs seulement", async () => {
   expect(await activeCountries(db.pool)).toEqual(["FR"]);
   await db.pool.query("DELETE FROM accounts");
   expect(await activeCountries(db.pool)).toEqual([]);
+});
+
+const tagReads = (api: FakeSteamApi) => api.calls.filter((c) => c.url === TAGS_URL).length;
+
+test("les noms d'étiquettes des deux langues sont lus au relevé, puis au plus une fois par jour", async () => {
+  const { api, clock, collector } = setup();
+  await collector.ensure("FR");
+  expect(tagReads(api)).toBe(2);
+  const names = (await db.pool.query("SELECT language, id, name FROM tags WHERE id = 2 ORDER BY language")).rows;
+  expect(names).toEqual([{ language: "english", id: 2, name: "Étiquette 2 (en)" }, { language: "french", id: 2, name: "Étiquette 2" }]);
+  clock.now = new Date("2026-12-01T20:00:00Z"); // nouveau relevé (après 5 h), mais moins de 24 h plus tard
+  await db.pool.query("TRUNCATE catalog_runs CASCADE");
+  await collector.ensure("US");
+  expect(tagReads(api)).toBe(2);
+  clock.now = new Date("2026-12-03T10:00:00Z");
+  await collector.ensure("FR");
+  expect(tagReads(api)).toBe(4);
+});
+
+test("une panne de la table d'étiquettes n'empêche pas le relevé du catalogue", async () => {
+  const { api, collector, rows } = setup();
+  api.tagsDown = true;
+  expect(await collector.ensure("FR")).toMatchObject({ country: "FR" });
+  expect((await rows()).length).toBe(3);
+  expect((await db.pool.query("SELECT 1 FROM tags")).rowCount).toBe(0);
 });

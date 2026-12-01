@@ -1,6 +1,7 @@
 /** Collecte du catalogue des promos : le serveur seul, avec sa clé, une fois par journée de collecte et par pays. */
 import type pg from "pg";
 import { COLLECT_MIN_DISCOUNT, COUNTRIES, type Country } from "../catalog/constants.ts";
+import { refreshTagNames } from "../catalog/tags.ts";
 import { lastRun, openAppids, saveCatalogRun, type CatalogRun } from "../catalog/store.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
 import { fetchCatalog } from "../steam/deals.ts";
@@ -58,7 +59,9 @@ export class CatalogCollector {
     const missing = (await openAppids(pool, country, weekStart(parisDate(now)))).filter((appid) => !listed.has(appid));
     const statuses = await fetchOfferStatuses(http, serverKey, missing, { country, language });
     const endedAppids = missing.filter((appid) => statuses.get(appid) === "ended");
-    return saveCatalogRun(pool, { country, now, entries: catalog, endedAppids });
+    const run = await saveCatalogRun(pool, { country, now, entries: catalog, endedAppids });
+    await refreshTagNames(pool, http, serverKey, now);
+    return run;
   }
 }
 

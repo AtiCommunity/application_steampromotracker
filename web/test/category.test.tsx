@@ -229,3 +229,11 @@ test("le message des goûts ne s'affiche pas dans les autres catégories", async
   await show("/?categorie=mieux-notes", MIX, true, [], false);
   expect(screen.queryByText(NO_TASTE)).toBeNull();
 });
+
+test("chaque ligne de liste montre toutes les étiquettes du jeu", async () => {
+  await show("/?categorie=pour-vous", [game({ appid: 1, tags: ["Roguelike", "Action", "Pixel Art"] }), game({ appid: 2 })]);
+  const list = screen.getByRole("list", { name: "Étiquettes" });
+  expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Roguelike", "Action", "Pixel Art"]);
+  // Un jeu sans étiquette n'affiche pas de liste vide.
+  expect(screen.getAllByRole("list", { name: "Étiquettes" })).toHaveLength(1);
+});

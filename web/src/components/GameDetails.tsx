@@ -2,6 +2,7 @@ import type { Game, Locale } from "../../../server/src/api.ts";
 import { formatDate } from "../format.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameArt } from "./GameArt.tsx";
+import { Tags } from "./Tags.tsx";
 import { PriceBlock } from "./PriceBlock.tsx";
 
 /** Le contenu d'un jeu, commun à la fiche et à l'aperçu. */
@@ -18,6 +19,7 @@ export function GameDetails({ game, locale, t, headingId }: {
           {game.isNew && !game.endedAt && <span className="badge">{t("game.new")}</span>}
           {game.endedAt && <span className="badge badge-ended">{t("game.ended")}</span>}
         </p>
+        <Tags tags={game.tags} t={t} />
         <PriceBlock game={game} locale={locale} t={t} />
         {game.endedAt
           ? <p>{t("sheet.endedOn", { date: formatDate(game.endedAt, locale) })}</p>

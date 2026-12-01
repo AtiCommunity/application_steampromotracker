@@ -1,3 +1,4 @@
+import { loadTagNames } from "../catalog/tags.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Deps } from "../app.ts";
 import { requireAccount } from "../security/guard.ts";
@@ -16,13 +17,15 @@ function isMonday(day: string): boolean {
 /** Colonnes d'un jeu : son état au catalogue (`cg`), ses avis (`i`) et son dernier relevé (`lr`). */
 const GAME_COLUMNS = `cg.appid, cg.name, cg.discount_pct AS "discountPct", cg.final_cents AS "finalCents",
   cg.original_cents AS "originalCents", cg.formatted_price AS "formattedPrice", cg.country,
-  i.image_url AS "imageUrl", i.review_percent AS "reviewPercent", i.review_count AS "reviewCount",
+  i.image_url AS "imageUrl", i.tag_ids AS "tagIds", i.review_percent AS "reviewPercent", i.review_count AS "reviewCount",
   (cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id) AS "isNew",
   cg.ended_at AS "endedAt", cg.ends_at AS "endsAt", lr.collected_at AS "collectedAt"`;
 const GAME_JOINS = `JOIN game_infos i ON i.appid = cg.appid
   JOIN catalog_runs lr ON lr.id = cg.last_run_id
   CROSS JOIN LATERAL (SELECT min(id) AS first_id, max(id) AS last_id FROM catalog_runs
     WHERE country = cg.country AND week_start = cg.week_start) AS runs`;
+
+type WithTagIds = { appid: number; tagIds: number[] };
 
 const withStoreUrl = <T extends { appid: number }>(game: T) =>
   ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` });
@@ -55,6 +58,14 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   };
 
   // La remise minimale actuelle filtre tout l'affichage ; la base, elle, garde tout.
+  /** Remplace les numéros d'étiquettes par leurs noms dans la langue du compte, dans l'ordre de Steam. */
+  async function named<T extends WithTagIds>(id: number, games: T[]) {
+    const { rows } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [id]);
+    const names = await loadTagNames(pool, rows[0]?.locale === "en" ? "en" : "fr", [...new Set(games.flatMap((g) => g.tagIds))]);
+    return games.map(({ tagIds, ...game }) => withStoreUrl({
+      ...game, tags: tagIds.flatMap((tag) => names.get(tag) ?? []) }));
+  }
+
   async function minDiscountOf(id: number): Promise<number> {
     const { rows: [account] } = await pool.query("SELECT min_discount FROM accounts WHERE id = $1", [id]);
     return account.min_discount;
@@ -138,8 +149,8 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
         ranked: true,
         minDiscount,
         hidden: rows.length - shown.length,
-        games: shown.map(withStoreUrl),
-        gifts: gifts.map(withStoreUrl),
+        games: await named(id, shown),
+        gifts: await named(id, gifts),
         taste: last?.taste ?? true,
       };
     });
@@ -171,6 +182,6 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
           [id, day, minDiscount, pattern, Number(offset)]),
         pool.query(`SELECT count(*) AS total ${from}`, [id, day, minDiscount, pattern]),
       ]);
-      return { total: count.rows[0].total as number, games: page.rows.map(withStoreUrl) };
+      return { total: count.rows[0].total as number, games: await named(id, page.rows) };
     });
 }

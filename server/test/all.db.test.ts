@@ -46,7 +46,7 @@ test("un jeu rendu garde la forme d'un jeu de l'application", async () => {
   await seed([1]);
   expect((await all("", me.cookies)).body.games[0]).toEqual({
     appid: 1, name: "Jeu 1", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
-    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, isNew: false, endedAt: null, endsAt: null,
+    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, endedAt: null, endsAt: null,
     collectedAt: "2026-11-30T10:00:00.000Z", storeUrl: "https://store.steampowered.com/app/1/",
     forYou: false, topRated: false, topDiscount: false,
   });

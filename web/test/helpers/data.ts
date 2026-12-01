@@ -10,7 +10,7 @@ export const game = (over: Partial<Game> = {}): Game => {
   return {
     appid, name: `Jeu ${appid}`, discountPct: 75, finalCents: 499, originalCents: 1999, formattedPrice: "4,99€",
     country: "FR", imageUrl: `https://shared.akamai.steamstatic.com/store_item_assets/${appid}.jpg`,
-    reviewPercent: 92, reviewCount: 3412, isNew: false, forYou: true, topRated: false, topDiscount: false, endedAt: null, endsAt: null,
+    reviewPercent: 92, reviewCount: 3412, tags: [], isNew: false, forYou: true, topRated: false, topDiscount: false, endedAt: null, endsAt: null,
     collectedAt: "2026-12-01T04:00:00.000Z", storeUrl: `https://store.steampowered.com/app/${appid}/`, ...over,
   };
 };

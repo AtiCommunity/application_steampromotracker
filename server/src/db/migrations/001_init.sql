@@ -39,6 +39,15 @@ CREATE TABLE catalog_runs (
 );
 CREATE INDEX ON catalog_runs (country, week_start, id);
 
+-- Noms des étiquettes de la boutique, une langue de Steam à la fois, relus au plus une fois par jour.
+CREATE TABLE tags (
+  language text NOT NULL,
+  id int NOT NULL,
+  name text NOT NULL,
+  read_at timestamptz NOT NULL,
+  PRIMARY KEY (language, id)
+);
+
 -- Étiquettes, avis et image d'un jeu, communs à tous les comptes.
 CREATE TABLE game_infos (
   appid int PRIMARY KEY,
