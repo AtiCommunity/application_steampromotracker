@@ -23,6 +23,7 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 - Exécution choisie : directe (`superpowers:executing-plans`).
 - Les commandes qui appellent Steam sont lancées par l'utilisateur, avec ses clés : ne jamais en lancer (ni le serveur réel, ni un relevé du catalogue) sans lui.
 - Branche B `feat/catalogue-partage` terminée (tâches 5 à 13) : le serveur collecte seul le catalogue (`catalog/`, `collect/catalog-collector.ts`), `collect/classify.ts` classe un compte, « À offrir » et « Tout » (`GET /api/weeks/:semaine/all`), 60 lectures par minute et par session et par route. Les journaux disent `catalogue FR` et `classement du compte`. Conservation illimitée pour l'instant : surveiller le volume (`docs/serveur.md`).
+- Branche C `feat/pour-vous-gouts` terminée (tâches 14 à 16) : « Pour vous » à 90 % goûts (`selection/rank.ts`, `collections.taste`), message sans goûts, commande `diagnose:foryou` (`admin.ts`). Reste la relecture finale et la Pull Request « 1.0 ».
 - Les plans de notifications et de finition (annoncés comme 4 et 5 avant les catégories) ne sont pas écrits. Les rédiger avec `superpowers:writing-plans`, un à la fois, après la réussite de l'étape précédente.
 - L'ancien code Python (abandonné pour le tout TypeScript) reste dans l'historique : commit `f292c1c`.
 
