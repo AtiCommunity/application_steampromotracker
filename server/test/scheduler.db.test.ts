@@ -16,7 +16,8 @@ const success = (id: number, when: Date) => db.pool.query(
 const failure = (id: number, when: Date) => db.pool.query(
   "INSERT INTO collection_failures (account_id, failed_at, reason) VALUES ($1, $2, 'internal')", [id, when]);
 
-function setup(now = at("2026-12-01T10:00:00Z"), work: (id: number) => Promise<void> = async () => {}) {
+function setup(now = at("2026-12-01T10:00:00Z"), work: (id: number) => Promise<void> = async () => {},
+  catalogs?: () => Promise<void>) {
   const clock = { now };
   const runs: number[] = [];
   const logs: string[] = [];
@@ -24,6 +25,7 @@ function setup(now = at("2026-12-01T10:00:00Z"), work: (id: number) => Promise<v
   let most = 0;
   const scheduler = new Scheduler({
     pool: db.pool, now: () => clock.now, log: (line) => logs.push(line),
+    ...(catalogs ? { catalogs } : {}),
     collect: async (id) => {
       runs.push(id);
       most = Math.max(most, ++running);
@@ -136,4 +138,25 @@ test("stop attend la collecte en cours et n'en commence pas d'autre", async () =
   setTimeout(release, 20);
   await stopped;
   expect([finished, runs.length]).toEqual([true, 1]);
+});
+
+test("le catalogue est préparé à chaque passage, avant le classement des comptes", async () => {
+  const id = await account("1");
+  const order: string[] = [];
+  const { scheduler } = setup(at("2026-12-01T10:00:00Z"), async () => { order.push("compte"); },
+    async () => { order.push("catalogue"); });
+  await scheduler.tick();
+  await scheduler.tick();
+  expect(order).toEqual(["catalogue", "compte", "catalogue"]);
+  expect(id).toBeGreaterThan(0);
+});
+
+test("une panne du catalogue est journalisée et n'empêche pas les comptes dus d'être classés", async () => {
+  const id = await account("1");
+  const { scheduler, runs, logs } = setup(at("2026-12-01T10:00:00Z"), async () => {},
+    async () => { throw new TypeError("panne"); });
+  await scheduler.tick();
+  expect(runs).toEqual([id]);
+  expect(logs.join("\n")).toContain("catalogue");
+  expect(logs.join("\n")).toContain("TypeError");
 });

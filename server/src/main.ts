@@ -1,8 +1,10 @@
 /** Démarrage du serveur : configuration, base, planificateur, puis écoute. */
 import { buildApp } from "./app.ts";
 import { CatalogCache } from "./collect/catalog-cache.ts";
+import { activeCountries, CatalogCollector } from "./collect/catalog-collector.ts";
 import { collectForAccount } from "./collect/collect.ts";
 import { Scheduler } from "./collect/scheduler.ts";
+import { lastRun } from "./catalog/store.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { describeError } from "./describe-error.ts";
@@ -23,8 +25,21 @@ async function main(config: Config): Promise<void> {
     pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
     catalog: new CatalogCache(http, config.steamServerKey, now),
   };
+  const collector = new CatalogCollector({ pool, http, serverKey: config.steamServerKey, now });
   const scheduler = new Scheduler({
     pool, now, log,
+    catalogs: async () => {
+      for (const country of await activeCountries(pool)) {
+        const started = Date.now();
+        const before = await lastRun(pool, country);
+        try {
+          const run = await collector.ensure(country);
+          if (run.id !== before?.id) log(`catalogue ${country} : ${((Date.now() - started) / 1000).toFixed(1)} s`);
+        } catch (error) {
+          log(`catalogue ${country} en échec (${error instanceof Error ? error.name : "erreur inconnue"})`);
+        }
+      }
+    },
     collect: async (id) => {
       const started = Date.now();
       const result = await collectForAccount(collectDeps, id);

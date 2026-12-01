@@ -4,15 +4,9 @@ import { fetchCatalog } from "../steam/deals.ts";
 import type { JsonGetter } from "../steam/http.ts";
 import type { CatalogEntry } from "../steam/models.ts";
 
-/** Pays vérifiés pendant l'essai, avec la langue des textes demandés à Steam. */
-export const COUNTRIES = { FR: "french", US: "english" } as const satisfies Record<Country, string>;
+export { COLLECT_MIN_DISCOUNT, COUNTRIES } from "../catalog/constants.ts";
 export type { Country };
-
-/**
- * La collecte part toujours de la remise la plus basse de l'application : la remise minimale
- * d'un compte est un filtre d'affichage, pas un critère de collecte.
- */
-export const COLLECT_MIN_DISCOUNT = 50;
+import { COLLECT_MIN_DISCOUNT, COUNTRIES } from "../catalog/constants.ts";
 
 /** La liste des promos est la même pour tous : une lecture par pays et par journée de collecte. */
 export class CatalogCache {

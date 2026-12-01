@@ -124,3 +124,11 @@ export async function loadOnSale(pool: pg.Pool, country: Country, week: string):
     info: infoOf(row),
   }));
 }
+
+/** Les jeux de la semaine pas encore terminés : ceux dont la fin d'une promo est à vérifier quand ils quittent le catalogue. */
+export async function openAppids(pool: pg.Pool, country: Country, week: string): Promise<number[]> {
+  const { rows } = await pool.query(
+    "SELECT appid FROM catalog_games WHERE country = $1 AND week_start = $2 AND ended_at IS NULL ORDER BY appid",
+    [country, week]);
+  return rows.map((r) => r.appid);
+}

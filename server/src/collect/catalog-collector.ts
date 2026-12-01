@@ -1,0 +1,70 @@
+/** Collecte du catalogue des promos : le serveur seul, avec sa clé, une fois par journée de collecte et par pays. */
+import type pg from "pg";
+import { COLLECT_MIN_DISCOUNT, COUNTRIES, type Country } from "../catalog/constants.ts";
+import { lastRun, openAppids, saveCatalogRun, type CatalogRun } from "../catalog/store.ts";
+import { lastDue, parisDate, weekStart } from "../selection/week.ts";
+import { fetchCatalog } from "../steam/deals.ts";
+import { SteamFormatError } from "../steam/errors.ts";
+import type { JsonGetter } from "../steam/http.ts";
+import { fetchOfferStatuses } from "../steam/offers.ts";
+
+export interface CatalogDeps {
+  pool: pg.Pool;
+  http: JsonGetter;
+  serverKey: string;
+  now(): Date;
+}
+
+/** Après une panne de Steam, on ne le rappelle pas avant ce délai. */
+const RETRY_DELAY_MS = 3_600_000;
+
+export class CatalogCollector {
+  readonly #deps: CatalogDeps;
+  readonly #flights = new Map<Country, Promise<CatalogRun>>();
+  readonly #failures = new Map<Country, { at: number; error: unknown }>();
+
+  constructor(deps: CatalogDeps) {
+    this.#deps = deps;
+  }
+
+  /** Le relevé de la journée de collecte pour ce pays ; il est fait maintenant s'il n'existe pas encore. */
+  async ensure(country: Country): Promise<CatalogRun> {
+    const flight = this.#flights.get(country);
+    if (flight) return flight;
+    const now = this.#deps.now();
+    const last = await lastRun(this.#deps.pool, country);
+    if (last && last.collectedAt >= lastDue(now)) return last;
+    // Aucune attente entre cette vérification et la prise de la place : un seul vol par pays.
+    const running = this.#flights.get(country);
+    if (running) return running;
+    const failed = this.#failures.get(country);
+    if (failed && now.getTime() - failed.at < RETRY_DELAY_MS) throw failed.error;
+    const started = this.#collect(country).then(
+      (run) => { this.#failures.delete(country); return run; },
+      (error: unknown) => { this.#failures.set(country, { at: now.getTime(), error }); throw error; },
+    ).finally(() => { this.#flights.delete(country); });
+    this.#flights.set(country, started);
+    return started;
+  }
+
+  async #collect(country: Country): Promise<CatalogRun> {
+    const { pool, http, serverKey } = this.#deps;
+    const language = COUNTRIES[country];
+    const catalog = await fetchCatalog(http, serverKey, { country, language, minDiscount: COLLECT_MIN_DISCOUNT });
+    if (catalog.length === 0) throw new SteamFormatError("aucune promo reçue");
+    const now = this.#deps.now();
+    // Les jeux de la semaine sortis du catalogue : Steam dit si leur promo est vraiment finie.
+    const listed = new Set(catalog.map((e) => e.deal.appid));
+    const missing = (await openAppids(pool, country, weekStart(parisDate(now)))).filter((appid) => !listed.has(appid));
+    const statuses = await fetchOfferStatuses(http, serverKey, missing, { country, language });
+    const endedAppids = missing.filter((appid) => statuses.get(appid) === "ended");
+    return saveCatalogRun(pool, { country, now, entries: catalog, endedAppids });
+  }
+}
+
+/** Pays des comptes actifs : seuls leurs catalogues sont collectés. */
+export async function activeCountries(pool: pg.Pool): Promise<Country[]> {
+  const { rows } = await pool.query(
+    "SELECT DISTINCT country FROM accounts WHERE disabled_at IS NULL ORDER BY country");
+  return rows.map((r) => r.country);
+}

@@ -26,6 +26,8 @@ export async function dueAccounts(
 export interface SchedulerOptions {
   pool: pg.Pool;
   collect(accountId: number): Promise<unknown>;
+  /** Prépare ce qui sert à classer les comptes (le catalogue) ; appelée avant chaque recherche de comptes dus. */
+  catalogs?(): Promise<void>;
   now(): Date;
   log(line: string): void;
 }
@@ -47,6 +49,11 @@ export class Scheduler {
   }
 
   async tick(): Promise<void> {
+    try {
+      await this.#options.catalogs?.();
+    } catch (error) {
+      this.#report("collecte du catalogue en échec", error);
+    }
     try {
       for (const id of await dueAccounts(this.#options.pool, this.#options.now())) {
         if (!this.#queue.has(id)) this.#queue.set(id, false);
