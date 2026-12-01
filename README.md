@@ -1,0 +1,25 @@
+# Steam Promo Tracker
+
+Les soldes Steam de la semaine, à votre mesure : une application web à héberger soi-même, installable sur téléphone et sur PC.
+
+Application indépendante, non affiliée à Valve. Steam est une marque de Valve Corporation.
+
+## Ce qu'elle fait
+
+- Chaque jour, une collecte des promotions d'au moins 50 %, rangées par semaine, avec un historique.
+- Une sélection **Pour vous** d'après votre bibliothèque, et les catégories **Mieux notés**, **Grosses remises** et **Nouveautés**.
+- Des notifications, avec des réglages par compte.
+- La dernière semaine consultée reste lisible hors connexion.
+- Connexion avec Steam, sur invitation. Interface en français ou en anglais.
+
+## L'installer
+
+Il faut un VPS avec Docker et Docker Compose, un nom de domaine et une clé d'API Steam. Rien d'autre n'est à installer. Le guide pas à pas, avec les mises à jour, les sauvegardes et le retour en arrière : [docs/serveur.md](docs/serveur.md).
+
+## Ce qui n'a pas été essayé
+
+Les essais automatiques utilisent une fausse API Steam, des notifications simulées et Chrome sous Linux. N'ont pas été essayés : Firefox, Safari et WebKit ; de vrais appareils avec la version 1.0 ; l'image Docker des essais de navigateur. Avant d'ouvrir l'application à d'autres personnes, lisez la dernière section du guide.
+
+## Développer
+
+Node 26 et une base PostgreSQL jetable (`TEST_DATABASE_URL`). `npm run test:all`, `npm run typecheck`, `npm run build -w @soldes/web`, `npm run e2e -w @soldes/web`. Les règles du projet sont dans [CLAUDE.md](CLAUDE.md).

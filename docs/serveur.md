@@ -20,8 +20,10 @@ Le dépôt a été renommé. Dans un clone existant, indiquez la nouvelle adress
 
     git remote set-url origin git@github.com:AtiCommunity/application_steampromotracker.git
     git fetch
-    git switch feat/serveur
+    git switch main
     git pull --ff-only
+
+Pour mettre à jour un serveur déjà installé, suivez plutôt « Passer à la version 1.0 ».
 
 Si Git refuse à cause de captures non suivies dans `server/test/fixtures/real/`, déplacez-les d'abord :
 
@@ -112,6 +114,13 @@ Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en di
 - [ ] Même test page fermée (sur PC, navigateur en marche) : fermez la page sur l'appareil, puis lancez sur le VPS la commande ci-dessous, avec le numéro donné par `account:list`.
 
       docker compose exec server node src/admin.ts push:test <numéro>
+
+Pour la barre de navigation (version 1.0) :
+
+- [ ] Au téléphone : la marque et les trois liens sont en haut ; en défilant, les trois liens restent.
+- [ ] Sur grand écran, sur la Semaine : la barre des catégories reste en haut quand on défile.
+- [ ] Application installée sur un téléphone à encoche : rien ne passe sous l'encoche, avant et après défilement.
+- [ ] Le nouveau nom et la nouvelle icône apparaissent (onglet, application installée, notification de test).
 
 Pour les catégories, après la première collecte qui suit leur installation :
 
@@ -211,8 +220,63 @@ Revenir à la version précédente, sans restaurer la base (essayé dans l'ateli
 
 Après un retour, la grille de l'ancienne version montre aussi les jeux entrés par les classements, pour les semaines collectées entre-temps.
 
+## Passer à la version 1.0
+
+La version 1.0 réunit tout ce qui précède : application, catégories, barre de navigation et nouveau nom, **Steam Promo Tracker**. Depuis n'importe quelle version déjà installée, suivez seulement cette section. Le fichier `.env`, le dossier du projet et la base restent les mêmes ; au démarrage, la base reçoit ce qui lui manque.
+
+1. **Notez votre point de départ** (le retour en arrière y mène) : le nom de la branche et le commit, que ces commandes affichent.
+
+       git branch --show-current
+       git rev-parse --short HEAD
+
+2. Notez la ligne de la dernière collecte : reconstruire le serveur efface son journal.
+
+       docker compose logs -t server | grep "collecte du compte"
+
+3. **Sauvegardez la base** (le fichier contient des données personnelles : gardez-le privé), puis vérifiez qu'il n'est pas vide :
+
+       (umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-1.0.sql)
+       ls -l ~/soldes-avant-1.0.sql
+
+4. Récupérez le code. **Pour essayer la 1.0 avant sa fusion**, prenez sa branche :
+
+       git fetch
+       git switch feat/barre-navigation
+       git pull --ff-only
+
+   **Une fois la 1.0 fusionnée**, prenez `main`. Avant la fusion, `main` ne contient pas encore l'application : ne vous y placez pas.
+
+       git fetch
+       git switch main
+       git pull --ff-only
+
+5. Lancez les tests. Ne continuez que s'ils réussissent :
+
+       docker compose run --rm --build tests
+       docker compose --profile tests rm -sf db-test
+
+6. Démarrez, puis vérifiez que `https://votre-domaine/api/health` répond `{"ok":true}` :
+
+       docker compose up -d --build
+       docker compose ps
+       docker compose logs --tail 50 server
+
+Rechargez ensuite l'application **deux fois** sur chaque appareil, envoyez une notification de test **sans réactiver**, puis faites les essais de la section 6. Les semaines déjà collectées montrent des catégories partielles jusqu'à la collecte suivante (5 h, heure de Paris).
+
+**Application déjà installée** : son nouveau nom et sa nouvelle icône peuvent tarder, ou demander de la désinstaller puis de la réinstaller. Dans ce cas, il faut se reconnecter et **réactiver les notifications**.
+
+Revenir à la version précédente, sans restaurer la base, avec le commit noté à l'étape 1 (essayé dans l'atelier avec les tests, pas sur le VPS) :
+
+    git switch --detach <commit ou étiquette notée avant la mise à jour>
+    docker compose up -d --build
+
+Pour reprendre ensuite les mises à jour, replacez-vous sur une branche avec `git switch`. Gardez la sauvegarde de l'étape 3.
+
 ## Mettre à jour
 
+Les versions publiées sont sur `main` :
+
+    git switch main
     git pull --ff-only
     docker compose run --rm --build tests
     docker compose --profile tests rm -sf db-test

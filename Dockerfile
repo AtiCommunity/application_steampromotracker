@@ -55,7 +55,8 @@ COPY web web
 COPY Dockerfile compose.yaml .env.example .gitignore .dockerignore ./
 COPY deploy deploy
 COPY docs/serveur.md docs/
-RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web /app/deploy /app/docs /app/Dockerfile /app/compose.yaml /app/.env.example /app/.gitignore /app/.dockerignore
+COPY README.md CHANGELOG.md ./
+RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web /app/deploy /app/docs /app/README.md /app/CHANGELOG.md /app/Dockerfile /app/compose.yaml /app/.env.example /app/.gitignore /app/.dockerignore
 WORKDIR /app/server
 USER node
 CMD ["sh", "-c", "cd /app && npm test && npm run typecheck"]

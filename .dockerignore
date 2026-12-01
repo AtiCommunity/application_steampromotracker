@@ -6,6 +6,8 @@
 !web
 !deploy
 !docs/serveur.md
+!README.md
+!CHANGELOG.md
 !Dockerfile
 !compose.yaml
 !.gitignore

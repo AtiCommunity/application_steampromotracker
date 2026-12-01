@@ -1,0 +1,16 @@
+# Journal des changements
+
+## 1.0.0
+
+Première version publiée.
+
+- Application web installable (React) et serveur (Node.js, PostgreSQL) à lancer avec Docker Compose.
+- Connexion avec Steam, sur code d'invitation ; clé d'API personnelle facultative.
+- Collecte quotidienne des promotions d'au moins 50 %, rangées par semaine, avec historique.
+- Catégories **Pour vous**, **Mieux notés**, **Grosses remises** et **Nouveautés** ; recherche, tri, filtres et aperçu sur grand écran.
+- Notifications réglables, consultation hors connexion, français et anglais.
+- Nom **Steam Promo Tracker**, logo « Prisme », barre de navigation en haut et barre des catégories sur grand écran.
+
+Pour passer à cette version : [docs/serveur.md](docs/serveur.md), « Passer à la version 1.0 ». Une application déjà installée peut garder l'ancien nom et l'ancienne icône jusqu'à sa réinstallation, qui oblige à réactiver les notifications.
+
+Non essayé : Firefox, Safari et WebKit ; la version 1.0 sur le VPS et sur de vrais appareils ; les vraies images des jeux dans la nouvelle mise en page ; la durée de la collecte des catégories ; l'image Docker des essais de navigateur.

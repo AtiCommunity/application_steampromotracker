@@ -90,7 +90,7 @@ test("le guide ne prend pas un .env vide ou incomplet pour un .env prêt", () =>
 test("le guide ne laisse jamais le terminal en umask 077", () => {
   const lines = read("docs/serveur.md").split("\n").map((l) => l.trim());
   expect(lines.filter((l) => l.startsWith("umask"))).toEqual([]);
-  expect(lines.filter((l) => l.startsWith("(umask 077;"))).toHaveLength(3);
+  expect(lines.filter((l) => l.startsWith("(umask 077;"))).toHaveLength(4);
 });
 
 test("les images restent lisibles même si les fichiers de la machine ne le sont que par leur propriétaire", () => {
@@ -183,4 +183,49 @@ test("le passage aux catégories dit d'abord de quelle version il part, car le r
   expect(first).toContain("git branch --show-current");
   expect(first).toContain("feat/application-web");
   expect(first).toContain("Passer de la page provisoire à l'application");
+});
+
+test("version 1.0.0 : les trois paquets et le journal des changements la portent", () => {
+  for (const name of ["package.json", "server/package.json", "web/package.json"]) {
+    expect(JSON.parse(read(name)).version, name).toBe("1.0.0");
+  }
+  const lock = JSON.parse(read("package-lock.json"));
+  for (const key of ["", "server", "web"]) expect(lock.packages[key].version, key || "racine").toBe("1.0.0");
+  expect(read("CHANGELOG.md")).toMatch(/^## 1\.0\.0\b/m);
+});
+
+test("la présentation renvoie au guide et dit que l'application est indépendante", () => {
+  expect(read("README.md")).toContain("](docs/serveur.md)");
+  expect(read("README.md")).toContain("non affiliée à Valve");
+});
+
+const version1 = () => read("docs/serveur.md").split(/^## /m).find((s) => s.startsWith("Passer à la version 1.0")) ?? "";
+
+test("le guide fait noter le point de départ et sauvegarder avant de passer à la 1.0, et dit comment revenir", () => {
+  const section = version1();
+  const start = section.indexOf("docker compose up -d --build");
+  const backup = section.indexOf("(umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-1.0.sql)");
+  expect(backup).toBeGreaterThan(-1);
+  expect(backup).toBeLessThan(start);
+  for (const noted of ["git branch --show-current", "git rev-parse --short HEAD"]) {
+    expect(section.indexOf(noted), noted).toBeGreaterThan(-1);
+    expect(section.indexOf(noted), noted).toBeLessThan(start);
+  }
+  expect(section).toMatch(/git switch main\n +git pull --ff-only/);
+  expect(section.slice(start)).toMatch(/git switch --detach <[^>\n]+>\n +docker compose up -d --build/);
+});
+
+test("le guide permet d'essayer la 1.0 avant sa fusion dans main", () => {
+  const section = version1();
+  expect(section).toMatch(/git switch feat\/barre-navigation\n +git pull --ff-only/);
+});
+
+test("l'image de test reçoit les documents que les tests lisent", () => {
+  const rules = read(".dockerignore").split("\n");
+  const copied = stage("test");
+  for (const name of ["README.md", "CHANGELOG.md"]) {
+    expect(rules, name).toContain(`!${name}`);
+    expect(copied.match(/^COPY .*$/gm)!.join("\n"), name).toContain(name);
+    expect(copied.match(/^RUN chmod -R a\+rX .*$/m)![0], name).toContain(`/app/${name}`);
+  }
 });
