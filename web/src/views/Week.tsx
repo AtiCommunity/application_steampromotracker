@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
-import { GameTile } from "../components/GameTile.tsx";
 import { Notices } from "../components/Notices.tsx";
 import type { Category } from "../data/categories.ts";
 import { weekNotices } from "../data/notices.ts";
@@ -11,6 +10,7 @@ import { closeGame, go } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { ViewProps } from "./types.ts";
 import { CategoryView } from "./week/CategoryView.tsx";
+import { Home } from "./week/Home.tsx";
 
 export function Week({ weekStart: requested, category, game, ...props }:
   ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
@@ -61,13 +61,8 @@ export function Week({ weekStart: requested, category, game, ...props }:
         <CategoryView key={category} week={shownWeek} category={category} locale={profile.locale} t={t}
           selected={game} onOpen={open} />
       )}
-      {games && games.length > 0 && category === null && (
-        <ul className="grid">
-          {games.map((item) => (
-            <GameTile key={item.appid} game={item} locale={profile.locale} t={t} selected={item.appid === game}
-              onOpen={open} />
-          ))}
-        </ul>
+      {games && games.length > 0 && shownWeek && category === null && (
+        <Home week={shownWeek} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />
       )}
       </div>
       {selected && <GameSheet game={selected} locale={profile.locale} t={t} modal={modal} onClose={close} />}
