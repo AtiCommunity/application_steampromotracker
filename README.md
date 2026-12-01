@@ -8,7 +8,7 @@ Application indépendante, non affiliée à Valve. Steam est une marque de Valve
 
 - Chaque jour, une collecte des promotions d'au moins 50 %, rangées par semaine, avec un historique.
 - Une sélection **Pour vous** d'après votre bibliothèque, et les catégories **Mieux notés**, **Grosses remises** et **Nouveautés**.
-- Des notifications, avec des réglages par compte.
+- Des notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là.
 - La dernière semaine consultée reste lisible hors connexion.
 - Connexion avec Steam, sur invitation. Interface en français ou en anglais.
 

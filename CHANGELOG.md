@@ -9,7 +9,8 @@ Première version publiée.
 - Collecte quotidienne des promotions d'au moins 50 %, rangées par semaine, avec historique.
 - Catégories **Pour vous**, **Mieux notés**, **Grosses remises** et **Nouveautés** ; recherche, tri, filtres et aperçu sur grand écran.
 - La remise minimale filtre tout de suite les listes affichées, historique compris, sans rien effacer.
-- Notifications réglables, consultation hors connexion, français et anglais.
+- Notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là, et aucun horaire ne se règle.
+- Consultation hors connexion, français et anglais.
 - Nom **Steam Promo Tracker**, logo « Prisme », barre de navigation en haut et barre des catégories sur grand écran.
 
 Pour passer à cette version : [docs/serveur.md](docs/serveur.md), « Passer à la version 1.0 ». Une application déjà installée peut garder l'ancien nom et l'ancienne icône jusqu'à sa réinstallation, qui oblige à réactiver les notifications.

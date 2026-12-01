@@ -240,3 +240,11 @@ test("tant que la 1.0 n'est pas fusionnée, le guide le dit avant chaque command
     expect(warning, title).toBeLessThan(section.indexOf("git switch main"));
   }
 });
+
+test("la présentation et le journal ne promettent pas d'envoi automatique de notifications", () => {
+  for (const name of ["README.md", "CHANGELOG.md"]) {
+    const text = read(name);
+    expect(text, name).toContain("les envois automatiques ne sont pas encore là");
+    expect(text, name).not.toMatch(/notifications réglables|réglages par compte/i);
+  }
+});
