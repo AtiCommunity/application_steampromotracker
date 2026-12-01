@@ -68,6 +68,15 @@ export interface WeekResponse {
   gifts: Game[];
 }
 
+export type AllSort = "discount" | "price" | "reviews" | "name";
+
+/** Une page de « Tout » : le catalogue de la semaine, sans les jeux du compte. */
+export interface AllResponse {
+  /** Nombre de jeux correspondant à la recherche, toutes pages confondues. */
+  total: number;
+  games: Game[];
+}
+
 export type PushTestResult = { result: "sent" | "gone" | "failed" };
 
 export type ApiErrorCode =

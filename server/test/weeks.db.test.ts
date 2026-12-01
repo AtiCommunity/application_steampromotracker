@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { createSession, SESSION_COOKIE } from "../src/security/sessions.ts";
 import { testApp } from "./helpers/app.ts";
 import { testDb } from "./helpers/db.ts";
+import { seedCatalogRun, seedLibrary, seedUser } from "./helpers/week-data.ts";
 
 let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
@@ -10,33 +11,9 @@ beforeEach(async () => {
   await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE");
 });
 
-async function user(steamid: string, country = "FR") {
-  const id = (await db.pool.query(
-    "INSERT INTO accounts (steamid, country) VALUES ($1, $2) RETURNING id", [steamid, country])).rows[0].id;
-  return { id: id as number, cookies: { [SESSION_COOKIE]: await createSession(db.pool, id, new Date()) } };
-}
-
-/** Un relevé du catalogue, avec les jeux qu'il contient (première et dernière apparition : ce relevé). */
-async function catalogRun(week: string, at: string, appids: number[], options: {
-  country?: string; discount?: number; price?: string; reuse?: number[];
-} = {}) {
-  const { country = "FR", discount = 60, price = "4,00€" } = options;
-  const { rows: [run] } = await db.pool.query(
-    "INSERT INTO catalog_runs (country, week_start, collected_at) VALUES ($1, $2, $3) RETURNING id", [country, week, at]);
-  for (const appid of appids) {
-    await db.pool.query(
-      `INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, image_url, is_game, read_at)
-       VALUES ($1, '{}', 90, 12, NULL, true, $2) ON CONFLICT DO NOTHING`, [appid, at]);
-    // Un jeu déjà relevé avant garde sa première apparition.
-    await db.pool.query(
-      `INSERT INTO catalog_games (country, week_start, appid, name, search_name, discount_pct, best_discount_pct,
-         final_cents, original_cents, formatted_price, ends_at, first_run_id, last_run_id, first_seen_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $6, 400, 1000, $7, NULL, $8, $8, $9)
-       ON CONFLICT (country, week_start, appid) DO UPDATE SET last_run_id = $8, formatted_price = $7`,
-      [country, week, appid, `Jeu ${appid}`, `jeu ${appid}`, discount, price, run.id, at]);
-  }
-  return run.id as number;
-}
+const user = (steamid: string, country = "FR") => seedUser(db.pool, steamid, country);
+const catalogRun = (week: string, at: string, appids: number[], options: Parameters<typeof seedCatalogRun>[4] = {}) =>
+  seedCatalogRun(db.pool, week, at, appids, options);
 
 async function collection(
   account: number, collectedAt: string, week: string, appids: number[],
@@ -228,10 +205,7 @@ test("isNew : vrai seulement pour un jeu apparu au dernier relevé d'une semaine
   expect((await get("/api/weeks/2026-11-30", me.cookies)).body.games.some((g: { isNew: boolean }) => g.isNew)).toBe(false);
 });
 
-const library = (account: number, appids: number[]) => db.pool.query(
-  `INSERT INTO libraries (account_id, games, read_at) VALUES ($1, $2::jsonb, now())
-   ON CONFLICT (account_id) DO UPDATE SET games = EXCLUDED.games`,
-  [account, JSON.stringify(appids.map((appid) => ({ appid, name: `Jeu ${appid}`, playtimeMinutes: 5 })))]);
+const library = (account: number, appids: number[]) => seedLibrary(db.pool, account, appids);
 
 test("gifts : jeux possédés en promo, filtrés par la remise minimale, du plus remisé au moins remisé puis par nom", async () => {
   const [me, other] = [await user("1"), await user("2")];

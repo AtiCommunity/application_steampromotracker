@@ -1,7 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
 import { requireAccount } from "../security/guard.ts";
+import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
+import type { AllSort } from "../api.ts";
 
 function isMonday(day: string): boolean {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
@@ -23,6 +25,20 @@ const GAME_JOINS = `JOIN game_infos i ON i.appid = cg.appid
 
 const withStoreUrl = <T extends { appid: number }>(game: T) =>
   ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` });
+
+const PAGE_SIZE = 50;
+const MAX_SEARCH = 100;
+const MAX_OFFSET = 10_000_000;
+
+/** Tris de « Tout » : chacun est total, le nom puis l'identifiant départagent. */
+const ORDERS: Record<AllSort, string> = {
+  discount: "cg.discount_pct DESC, cg.search_name, cg.appid",
+  price: "cg.final_cents, cg.search_name, cg.appid",
+  reviews: "i.review_percent DESC NULLS LAST, i.review_count DESC, cg.search_name, cg.appid",
+  name: "cg.search_name, cg.appid",
+};
+
+const likeEscaped = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
 /** Historique du compte connecté : toute requête est filtrée par son identifiant. */
 export function weekRoutes(app: FastifyInstance, deps: Deps): void {
@@ -113,5 +129,35 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
         games: shown.map(withStoreUrl),
         gifts: gifts.map(withStoreUrl),
       };
+    });
+
+  app.get<{ Params: { weekStart: string }; Querystring: { search?: unknown; sort?: unknown; offset?: unknown } }>(
+    "/api/weeks/:weekStart/all", { preHandler: signedIn },
+    async (request, reply) => {
+      const day = request.params.weekStart;
+      const { search = "", sort = "discount", offset = "0" } = request.query;
+      if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH
+        || typeof sort !== "string" || !Object.hasOwn(ORDERS, sort)
+        || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET) {
+        return reply.code(400).send({ error: "invalid_request" });
+      }
+      const id = request.account!.id;
+      const minDiscount = await minDiscountOf(id);
+      const pattern = `%${likeEscaped(plain(search.trim()))}%`;
+      // Le catalogue du pays du compte, sans les jeux de sa dernière bibliothèque.
+      const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
+         ${GAME_JOINS}
+         WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
+           AND NOT EXISTS (
+             SELECT 1 FROM libraries lib CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)
+             WHERE lib.account_id = a.id AND (owned.game->>'appid')::int = cg.appid)`;
+      const [page, count] = await Promise.all([
+        pool.query(
+          `SELECT ${GAME_COLUMNS}, false AS "forYou", false AS "topRated", false AS "topDiscount" ${from}
+           ORDER BY ${ORDERS[sort as AllSort]} LIMIT ${PAGE_SIZE} OFFSET $5`,
+          [id, day, minDiscount, pattern, Number(offset)]),
+        pool.query(`SELECT count(*) AS total ${from}`, [id, day, minDiscount, pattern]),
+      ]);
+      return { total: count.rows[0].total as number, games: page.rows.map(withStoreUrl) };
     });
 }
