@@ -15,10 +15,10 @@ const MIX: Game[] = [
   game({ appid: 4, topDiscount: true, discountPct: 95, endedAt: ENDED }),
 ];
 
-async function show(url: string, games: Game[] = MIX, ranked = true) {
+async function show(url: string, games: Game[] = MIX, ranked = true, gifts: Game[] = []) {
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
-    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", games, ranked)),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", games, ranked, gifts)),
   });
   const view = renderApp(context, url);
   await screen.findByRole("navigation", { name: "Catégories" });
@@ -191,4 +191,24 @@ test("en « Mieux notés », le numéro reste la place dans le classement, malgr
   expect(places()).toEqual(["Jeu 1 : 2", "Jeu 2 : 1"]);
   await user.type(search(), "jeu 1");
   expect(places()).toEqual(["Jeu 1 : 2"]);
+});
+
+test("l'onglet « À offrir » montre les jeux possédés en promo, avec la recherche et le tri", async () => {
+  const gifts = [game({ appid: 7, forYou: false, discountPct: 80 }), game({ appid: 8, forYou: false, discountPct: 60 })];
+  await show("/?categorie=a-offrir", MIX, true, gifts);
+  expect(tab("À offrir").getAttribute("aria-current")).toBe("page");
+  expect(names()).toEqual(["Jeu 7", "Jeu 8"]);
+  expect(screen.getByRole("combobox", { name: "Trier" })).toBeTruthy();
+});
+
+test("« À offrir » sans jeu : le message dédié, même quand la semaine a des jeux", async () => {
+  await show("/?categorie=a-offrir");
+  expect(screen.getByText("Aucun de vos jeux n'est en promo cette semaine.")).toBeTruthy();
+});
+
+test("un jeu à offrir s'ouvre par son adresse", async () => {
+  await show("/?categorie=a-offrir&jeu=7", MIX, true, [game({ appid: 7, forYou: false })]);
+  // La ligne de la liste et la fiche ouverte : l'adresse n'a pas été vidée de son jeu.
+  expect((await screen.findAllByRole("heading", { name: "Jeu 7" })).length).toBeGreaterThan(1);
+  expect(location.search).toContain("jeu=7");
 });

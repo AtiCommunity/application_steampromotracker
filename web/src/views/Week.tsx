@@ -31,7 +31,9 @@ export function Week({ weekStart: requested, category, game, ...props }:
 
   const wide = useMediaQuery("(min-width: 700px)");
   const modal = !wide;
-  const selected = game === null ? null : games?.find((item) => item.appid === game) ?? null;
+  const gifts = shownWeek?.gifts ?? [];
+  const selected = game === null ? null
+    : games?.find((item) => item.appid === game) ?? (category === "gifts" ? gifts.find((item) => item.appid === game) : undefined) ?? null;
   // Une adresse qui désigne un jeu absent de la semaine perd son paramètre.
   const unknown = game !== null && games !== null && selected === null
     && (requested === null || ((week?.kind === "fresh" || week?.kind === "saved") && week.data.weekStart === requested));
@@ -98,7 +100,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {games?.length === 0 && (category === null || hidden === 0) && (
         hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek!.minDiscount })}</p> : <p>{t("week.empty")}</p>
       )}
-      {shownWeek && category !== null && (games!.length > 0 || hidden > 0) && (
+      {shownWeek && category !== null && category !== "all" && (games!.length > 0 || hidden > 0 || category === "gifts") && (
         <CategoryView key={category} week={shownWeek} category={category} locale={profile.locale} t={t}
           selected={game} preview={preview} discount={discount} onOpen={open} />
       )}

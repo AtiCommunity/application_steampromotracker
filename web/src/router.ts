@@ -10,6 +10,7 @@ export type Route =
 
 const SLUGS: Record<Category, string> = {
   forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes",
+  gifts: "a-offrir", all: "tout",
 };
 
 export function parseRoute(path: string, search: string): Route {

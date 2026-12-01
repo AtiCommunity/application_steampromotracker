@@ -9,7 +9,7 @@ const ROUTES: Route[] = [
   { name: "week", weekStart: null, category: null, game: null }, { name: "week", weekStart: "2026-11-30", category: null, game: null },
   { name: "week", weekStart: null, category: null, game: 620 }, { name: "week", weekStart: "2026-11-30", category: null, game: 620 },
   { name: "history" }, { name: "settings" },
-  ...(["forYou", "topRated", "discounts", "news"] as const).flatMap((category): Route[] => [
+  ...(["forYou", "topRated", "discounts", "news", "gifts", "all"] as const).flatMap((category): Route[] => [
     { name: "week", weekStart: null, category, game: null },
     { name: "week", weekStart: "2026-11-30", category, game: 620 },
   ]),
@@ -27,7 +27,8 @@ test("adresses connues", () => {
 
 test("une catégorie a son adresse, avec ou sans fiche", () => {
   expect(ROUTES.slice(6).filter((_, i) => i % 2 === 0).map(routeUrl))
-    .toEqual(["/?categorie=pour-vous", "/?categorie=mieux-notes", "/?categorie=remises", "/?categorie=nouveautes"]);
+    .toEqual(["/?categorie=pour-vous", "/?categorie=mieux-notes", "/?categorie=remises", "/?categorie=nouveautes",
+      "/?categorie=a-offrir", "/?categorie=tout"]);
   expect(routeUrl({ name: "week", weekStart: "2026-11-30", category: "discounts", game: 620 }))
     .toBe("/semaines/2026-11-30?categorie=remises&jeu=620");
 });

@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import type { Game, WeekResponse } from "../../server/src/api.ts";
-import { categoryGames, rankedFromKept, type Category } from "../src/data/categories.ts";
+import { categoryGames, rankedFromKept, type ListCategory } from "../src/data/categories.ts";
 import { game, week } from "./helpers/data.ts";
 
-const ids = (w: WeekResponse, category: Category) => categoryGames(w, category).map((g) => g.appid);
+const ids = (w: WeekResponse, category: ListCategory) => categoryGames(w, category).map((g) => g.appid);
 const ENDED = "2026-12-01T04:00:00.000Z";
 
 test("« Pour vous » et Nouveautés gardent l'ordre reçu", () => {
@@ -69,4 +69,16 @@ test("la liste reçue n'est pas modifiée", () => {
     game({ appid: 2, discountPct: 90, topDiscount: true })]);
   categoryGames(w, "discounts");
   expect(w.games.map((g) => g.appid)).toEqual([1, 2]);
+});
+
+test("« À offrir » rend les jeux possédés de la semaine, dans l'ordre reçu", () => {
+  const gifts = [game({ appid: 7, forYou: false }), game({ appid: 8, forYou: false })];
+  const w = week("2026-11-30", [game({ appid: 1 })], true, gifts);
+  expect(ids(w, "gifts")).toEqual([7, 8]);
+  expect(ids(w, "forYou")).toEqual([1]);
+});
+
+test("une semaine gardée sur l'appareil sans le champ `gifts` donne une liste vide", () => {
+  const { gifts: _gifts, ...saved } = week("2026-11-30", [game({ appid: 1 })]);
+  expect(categoryGames(saved as WeekResponse, "gifts")).toEqual([]);
 });

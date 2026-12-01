@@ -4,17 +4,19 @@ import { GameDetails } from "../../components/GameDetails.tsx";
 import type { Discount } from "../../components/DiscountFilter.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Toolbar } from "../../components/Toolbar.tsx";
-import { categoryGames, rankedFromKept, type Category } from "../../data/categories.ts";
+import { categoryGames, rankedFromKept, type ListCategory } from "../../data/categories.ts";
 import { canSortByPrice, DEFAULT_QUERY, viewGames, type GameQuery } from "../../data/view-games.ts";
 import type { Translate } from "../../i18n/index.ts";
 
-const VARIANTS: Record<Category, RowVariant> = {
-  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain",
+const VARIANTS: Record<ListCategory, RowVariant> = {
+  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain",
 };
+
+const EMPTY = { news: "category.noNews", gifts: "category.noGifts" } as const;
 
 /** La liste détaillée d'une catégorie. Montée à neuf par catégorie : recherche et filtres repartent à zéro. */
 export function CategoryView({ week, category, locale, t, selected, preview, discount, onOpen }: {
-  week: WeekResponse; category: Category; locale: Locale; t: Translate; selected: number | null;
+  week: WeekResponse; category: ListCategory; locale: Locale; t: Translate; selected: number | null;
   discount: Discount;
   /** Grand écran : un aperçu reste à côté de la liste. */
   preview: boolean;
@@ -33,10 +35,10 @@ export function CategoryView({ week, category, locale, t, selected, preview, dis
   const hides = week.hidden > 0 && <p className="muted">{t("filters.discountHides")}</p>;
 
   let body;
-  if (week.games.length === 0) {
+  if (week.games.length === 0 && category !== "gifts") {
     body = <p>{t("week.belowMinimum", { min: week.minDiscount })}</p>;
   } else if (games.length === 0) {
-    body = <><p>{t(category === "news" ? "category.noNews" : "category.empty")}</p>{hides}</>;
+    body = <><p>{t(category === "news" || category === "gifts" ? EMPTY[category] : "category.empty")}</p>{hides}</>;
   } else if (shown.length === 0) {
     body = (
       <>
