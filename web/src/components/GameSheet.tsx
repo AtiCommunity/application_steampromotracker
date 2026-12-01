@@ -14,8 +14,6 @@ export function GameSheet({ game, locale, t, modal, onClose }: {
 
   // En quittant la fiche, le focus revient à la tuile du jeu affiché en dernier.
   // Déclaré en premier : à la fermeture, il passe après la levée d'`inert` ci-dessous.
-  const wasModal = useRef(modal);
-  wasModal.current = modal;
   useEffect(() => () => {
     queueMicrotask(() => document.querySelector<HTMLElement>(`a.tile[data-appid="${appid.current}"]`)?.focus());
   }, []);

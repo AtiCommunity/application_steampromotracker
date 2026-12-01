@@ -6,6 +6,7 @@ import { translator } from "./i18n/index.ts";
 import { useRoute } from "./router.ts";
 import { expireSession, startSession, type SessionDeps, type SessionState } from "./session/session.ts";
 import { History } from "./views/History.tsx";
+import { Settings } from "./views/Settings.tsx";
 import { SignedOut } from "./views/SignedOut.tsx";
 import type { ViewProps } from "./views/types.ts";
 import { Week } from "./views/Week.tsx";
@@ -72,7 +73,7 @@ export function App({ deps }: { deps: AppDeps }) {
     <Shell route={route} t={t} offline={view.offline}>
       {route.name === "week" && <Week {...view} weekStart={route.weekStart} game={route.game} />}
       {route.name === "history" && <History {...view} />}
-      {route.name === "settings" && <h1>{t("nav.settings")}</h1>}
+      {route.name === "settings" && <Settings {...view} />}
     </Shell>
   );
 }
