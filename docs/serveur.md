@@ -115,6 +115,14 @@ Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en di
 
       docker compose exec server node src/admin.ts push:test <numéro>
 
+Pour les cinq améliorations de la 1.0 (rien de tout cela n'a été essayé sur de vrais appareils) :
+
+- [ ] Filtres : choisir une étiquette puis un prix maximum dans **Tout** : « Jeux : N » baisse ; les retirer ramène la liste entière.
+- [ ] Suivre un jeu : il apparaît dans **Suivis** ; masquer un jeu : il disparaît des listes et se réaffiche depuis **Paramètres**, « Jeux masqués ».
+- [ ] Fiche d'un jeu : la courbe de prix et « plus bas relevé depuis le … » s'affichent (la mention ne parle que des relevés de ce serveur).
+- [ ] **Mes envies** : voir « Contrôler la liste de souhaits » ci-dessous.
+- [ ] Alertes : voir « Contrôler les alertes » ci-dessous.
+
 Pour la barre de navigation (version 1.0) :
 
 - [ ] Au téléphone : la marque et les trois liens sont en haut ; en défilant, les trois liens restent.
@@ -239,7 +247,7 @@ Après un retour, la grille de l'ancienne version montre aussi les jeux entrés 
 
 ## Passer à la version 1.0
 
-La version 1.0 réunit tout ce qui précède : application, catégories, barre de navigation et nouveau nom, **Steam Promo Tracker**. Depuis n'importe quelle version déjà installée, suivez seulement cette section. Le fichier `.env` et le dossier du projet restent les mêmes. **La base, elle, est recréée** : la 1.0 n'a pas de migration, elle refait la structure de la base (étape 4 ci-dessous). Vos comptes, leurs notifications et leurs clés personnelles sont donc perdus : chacun se reconnecte avec Steam (le compte se crée tout seul), réactive ses notifications et ressaisit sa clé personnelle s'il en avait une. Les listes se reconstruisent à la première collecte. Sans cela, le serveur refuse de démarrer sur l'ancienne base et l'écrit dans son journal.
+La version 1.0 réunit tout ce qui précède : application, catégories, barre de navigation et nouveau nom, **Steam Promo Tracker**. Depuis n'importe quelle version déjà installée, suivez seulement cette section. Le fichier `.env` et le dossier du projet restent les mêmes. **La base, elle, est recréée** : la 1.0 n'a pas de migration, elle refait la structure de la base (étape 4 ci-dessous), y compris les tables `game_marks` (jeux suivis et masqués), `wishlists` (listes de souhaits) et `alerts` (alertes à envoyer) et de nouvelles colonnes de `accounts` (réglages des alertes), toutes dans `001_init.sql`. **Faites d'abord la sauvegarde `pg_dump` de l'étape 3.** Vos comptes, leurs notifications et leurs clés personnelles sont donc perdus : chacun se reconnecte avec Steam (le compte se crée tout seul), réactive ses notifications et ressaisit sa clé personnelle s'il en avait une. Les listes se reconstruisent à la première collecte. Sans cela, le serveur refuse de démarrer sur l'ancienne base et l'écrit dans son journal.
 
 1. **Notez votre point de départ** (le retour en arrière y mène) : le nom de la branche et le commit, que ces commandes affichent.
 
@@ -296,6 +304,32 @@ Revenir à la version précédente, sans restaurer la base, avec le commit noté
     docker compose up -d --build
 
 Pour reprendre ensuite les mises à jour, replacez-vous sur une branche avec `git switch`. Gardez la sauvegarde de l'étape 3 : la base d'avant la 1.0 ne se relit qu'avec une version d'avant la 1.0.
+
+### Contrôler les alertes
+
+Les alertes sont préparées à chaque classement d'un compte (table `alerts`), puis envoyées en **un seul résumé par jour et par compte**, à l'heure choisie dans **Paramètres** (heure de Paris, 18 h par défaut), si le compte a un appareil abonné. Une alerte par jeu et par semaine ; jamais pour un jeu que vous possédez. L'envoi est « au moins une fois » : après un plantage entre l'envoi et son enregistrement, le résumé peut arriver deux fois.
+
+- [ ] Dans **Paramètres**, activer les notifications, cocher « jeux suivis » et choisir une heure proche (par exemple l'heure suivante), après avoir suivi un jeu en promo. À cette heure, au passage du planificateur, un seul résumé arrive.
+- [ ] Journal : `docker compose logs -t server | grep "résumés envoyés"` donne une ligne `résumés envoyés : N message(s) pour M compte(s)` ; `docker compose logs -t server | grep "en échec"` montre `résumé du compte <numéro> en échec (<nom de l'erreur>)` pour un compte dont l'envoi a échoué (les autres comptes continuent).
+- [ ] Base (lecture seule) : les alertes en attente et envoyées.
+
+      docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, appid, kind, week_start, discount_pct, sent_at FROM alerts ORDER BY created_at DESC LIMIT 20"
+
+  `sent_at` vide = pas encore envoyée ; les alertes de plus de 7 jours sont supprimées à chaque passage. Un résumé du jour est aussi lisible dans `accounts.last_digest_at`.
+- [ ] Un deuxième appel dans la même journée n'envoie rien de plus.
+
+### Contrôler la liste de souhaits
+
+La liste de souhaits est lue à chaque classement d'un compte (table `wishlists`). **Le point d'accès et la forme de la réponse de Steam n'ont jamais été vérifiés** : lancez d'abord la commande de contrôle de [essai-steam.md](essai-steam.md), « Vérifier la liste de souhaits (à lancer par vous) », et rapportez le résultat. Tant qu'elle n'a pas réussi, la lecture échoue sans gravité et le classement continue.
+
+- [ ] Après un classement, l'état lu par le serveur (lecture seule) :
+
+      docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, collected_at, wishlist_state FROM collections ORDER BY collected_at DESC LIMIT 5"
+
+  `ok` : liste lue ; `stale` : lecture impossible cette fois, l'ancienne liste sert ; `private` : liste privée ou jamais lue ; `none` : aucune collecte.
+- [ ] **Mes envies** montre les jeux en promo de la liste (les promos terminées en dernier) ; avec une liste privée, un message l'explique.
+
+**Pas essayé** : une vraie liste de souhaits (publique, privée, vide), et les résumés sur de vrais appareils (Android, Windows, Omarchy).
 
 ## Mettre à jour
 
