@@ -34,3 +34,24 @@ test("les paramètres sont remplacés ; un paramètre manquant reste visible", (
   expect(t("week.title", { date: "30 novembre 2026" })).toBe("Semaine du 30 novembre 2026");
   expect(t("week.title")).toBe("Semaine du {date}");
 });
+
+test("aucun texte ne parle de « l'application » ni de « the app »", () => {
+  for (const [lang, dict] of [["fr", fr], ["en", en]] as const) {
+    for (const [key, text] of Object.entries(dict)) {
+      expect(text, `${lang} ${key}`).not.toMatch(/l'application/i);
+      expect(text, `${lang} ${key}`).not.toMatch(/\bthe app\b/i);
+    }
+  }
+});
+
+test("le texte des préférences ne parle que du pays et de la devise", () => {
+  expect(fr["settings.preferencesIntro"]).not.toMatch(/collectes|recherche|tri\b/);
+  expect(en["settings.preferencesIntro"]).not.toMatch(/collections|search|sort/i);
+});
+
+test("la suppression dit que Steam n'est pas touché", () => {
+  expect(fr["settings.deleteIntro"]).toContain("Steam n'est pas touché");
+  expect(fr["settings.deleteWarning"]).toContain("Steam n'est pas touché");
+  expect(en["settings.deleteIntro"]).toContain("Steam account is not affected");
+  expect(en["settings.deleteWarning"]).toContain("Steam account is not affected");
+});
