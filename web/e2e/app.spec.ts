@@ -610,3 +610,26 @@ test("masquer un jeu : il quitte « Tout », « Annuler » le rend, puis les ré
   await page.goto("/?categorie=tout");
   await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
 });
+
+test("téléphone : la miniature d'une ligne fait au moins 128 px et le prix passe sous l'image", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  await expect(page.locator("a.tile-row").first()).toBeVisible();
+  for (const variant of ["tile-row-plain", "tile-row-rating"]) {
+    const row = page.locator(`a.${variant}`).first();
+    if (await row.count() === 0) continue;
+    const art = (await row.locator(".art").boundingBox())!;
+    const body = (await row.locator(".row-body").boundingBox())!;
+    const price = (await row.locator(".price").boundingBox())!;
+    const box = (await row.boundingBox())!;
+    expect(art.width).toBeGreaterThanOrEqual(127);
+    expect(price.y).toBeGreaterThanOrEqual(art.y + art.height);
+    expect(body.x).toBeGreaterThanOrEqual(art.x + art.width);
+    // L'image et le prix sont centrés en hauteur dans la ligne (à 2 px près).
+    const top = art.y - box.y, bottom = box.y + box.height - (price.y + price.height);
+    expect(Math.abs(top - bottom)).toBeLessThanOrEqual(2);
+  }
+  await noSideScroll(page);
+  await page.screenshot({ path: "test-results/mobile-lignes.png", fullPage: true });
+});
