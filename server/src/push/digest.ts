@@ -1,0 +1,89 @@
+/** Un résumé par jour et par compte : tous les jeux en promo d'un coup, à l'heure choisie (heure de Paris). */
+import type pg from "pg";
+import type { Locale } from "../api.ts";
+import { digestMessage, type DigestGroups } from "./message.ts";
+import type { PushSender } from "./send.ts";
+
+const MIN_GAP_MS = 20 * 3_600_000;
+const MAX_AGE_MS = 7 * 86_400_000;
+const KINDS = ["follow", "wishlist", "taste"] as const;
+
+export function parisHour(date: Date): number {
+  const hour = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" })
+    .formatToParts(date).find((p) => p.type === "hour")?.value;
+  return Number(hour);
+}
+
+export interface DigestDeps {
+  pool: pg.Pool;
+  push: PushSender;
+  now(): Date;
+}
+
+export async function sendDigests({ pool, push, now }: DigestDeps): Promise<{ accounts: number; sent: number }> {
+  const start = now();
+  await pool.query("DELETE FROM alerts WHERE sent_at IS NULL AND created_at < $1", [new Date(start.getTime() - MAX_AGE_MS)]);
+  const { rows: candidates } = await pool.query(
+    "SELECT DISTINCT account_id FROM alerts WHERE sent_at IS NULL ORDER BY account_id");
+  let accounts = 0;
+  let sent = 0;
+  for (const { account_id: id } of candidates) {
+    const delivered = await digestOne({ pool, push, now }, id as number);
+    if (delivered) { accounts++; sent += delivered; }
+  }
+  return { accounts, sent };
+}
+
+/** Renvoie le nombre d'envois réussis. La ligne du compte est verrouillée : deux tours ne peuvent pas envoyer en double. */
+async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Promise<number> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows: [account] } = await client.query(
+      `SELECT locale, notify_hour, last_digest_at FROM accounts
+       WHERE id = $1 AND disabled_at IS NULL FOR UPDATE SKIP LOCKED`, [accountId]);
+    const current = now();
+    if (!account || parisHour(current) < account.notify_hour
+      || (account.last_digest_at && current.getTime() - new Date(account.last_digest_at).getTime() <= MIN_GAP_MS)) {
+      await client.query("ROLLBACK");
+      return 0;
+    }
+    const { rows: subs } = await client.query(
+      "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE account_id = $1 ORDER BY id", [accountId]);
+    const { rows: alerts } = await client.query(
+      `SELECT appid, kind, name FROM alerts WHERE account_id = $1 AND sent_at IS NULL
+       ORDER BY discount_pct DESC, appid`, [accountId]);
+    if (subs.length === 0 || alerts.length === 0) {
+      await client.query("ROLLBACK");
+      return 0;
+    }
+    // Un jeu présent dans plusieurs groupes n'est compté que dans le plus prioritaire.
+    const groups: DigestGroups = { follow: [], wishlist: [], taste: [] };
+    const placed = new Set<number>();
+    for (const kind of KINDS) {
+      for (const a of alerts) {
+        if (a.kind === kind && !placed.has(a.appid)) { placed.add(a.appid); groups[kind].push(a.name); }
+      }
+    }
+    const payload = digestMessage(account.locale === "en" ? "en" as Locale : "fr", groups);
+    let ok = 0;
+    for (const sub of subs) {
+      const result = await push.send({ endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth }, payload);
+      if (result === "sent") ok++;
+      else if (result === "gone") await client.query("DELETE FROM push_subscriptions WHERE id = $1 AND account_id = $2", [sub.id, accountId]);
+    }
+    if (ok === 0) {
+      await client.query("COMMIT"); // seules les suppressions d'abonnements gone sont gardées
+      return 0;
+    }
+    await client.query("UPDATE alerts SET sent_at = $2 WHERE account_id = $1 AND sent_at IS NULL", [accountId, current]);
+    await client.query("UPDATE accounts SET last_digest_at = $2 WHERE id = $1", [accountId, current]);
+    await client.query("COMMIT");
+    return ok;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}

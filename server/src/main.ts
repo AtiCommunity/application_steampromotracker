@@ -8,6 +8,7 @@ import { ConfigError, loadConfig, type Config } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { describeError } from "./describe-error.ts";
 import { createPool } from "./db/pool.ts";
+import { sendDigests } from "./push/digest.ts";
 import { webPushSender } from "./push/send.ts";
 import { verifyEncryptionKey } from "./security/key-check.ts";
 import { SteamHttp } from "./steam/http.ts";
@@ -25,6 +26,7 @@ async function main(config: Config): Promise<void> {
     pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
     catalog: collector,
   };
+  const push = webPushSender(config.vapid);
   const scheduler = new Scheduler({
     pool, now, log,
     catalogs: async () => {
@@ -39,6 +41,10 @@ async function main(config: Config): Promise<void> {
         }
       }
     },
+    digests: async () => {
+      const result = await sendDigests({ pool, push, now });
+      if (result.sent > 0) log(`résumés envoyés : ${result.sent} message(s) pour ${result.accounts} compte(s)`);
+    },
     collect: async (id) => {
       const started = Date.now();
       const result = await classifyAccount(classifyDeps, id);
@@ -49,7 +55,7 @@ async function main(config: Config): Promise<void> {
   const app = await buildApp({
     config, pool, http, now,
     fetch: (url, init) => fetch(url, init),
-    push: webPushSender(config.vapid),
+    push,
     collectSoon: (id) => scheduler.collectSoon(id),
   });
   await app.listen({ host: "0.0.0.0", port: config.port });

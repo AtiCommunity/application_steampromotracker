@@ -28,6 +28,8 @@ export interface SchedulerOptions {
   collect(accountId: number): Promise<unknown>;
   /** Prépare ce qui sert à classer les comptes (le catalogue) ; appelée avant chaque recherche de comptes dus. */
   catalogs?(): Promise<void>;
+  /** Envoie les résumés d'alertes dus ; appelée à chaque tour, juste après `catalogs`. */
+  digests?(): Promise<void>;
   now(): Date;
   log(line: string): void;
 }
@@ -53,6 +55,11 @@ export class Scheduler {
       await this.#options.catalogs?.();
     } catch (error) {
       this.#report("collecte du catalogue en échec", error);
+    }
+    try {
+      await this.#options.digests?.();
+    } catch (error) {
+      this.#report("envoi des résumés en échec", error);
     }
     try {
       for (const id of await dueAccounts(this.#options.pool, this.#options.now())) {

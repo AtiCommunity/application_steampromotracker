@@ -1,0 +1,178 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { Scheduler } from "../src/collect/scheduler.ts";
+import { sendDigests } from "../src/push/digest.ts";
+import type { PushSender, PushTarget } from "../src/push/send.ts";
+import { testDb } from "./helpers/db.ts";
+
+let db: Awaited<ReturnType<typeof testDb>>;
+beforeAll(async () => { db = await testDb(); });
+afterAll(async () => { await db.close(); });
+beforeEach(async () => { await db.pool.query("TRUNCATE accounts CASCADE"); });
+
+// 2026-12-01 : heure d'hiver, Paris = UTC+1.
+const NOON = new Date("2026-12-01T11:00:00Z"); // 12 h à Paris
+const MORNING = new Date("2026-12-01T06:00:00Z"); // 7 h à Paris
+
+async function account(steamid: string, locale = "fr", hour = 9) {
+  const { rows } = await db.pool.query(
+    "INSERT INTO accounts (steamid, locale, notify_hour) VALUES ($1, $2, $3) RETURNING id", [steamid, locale, hour]);
+  return rows[0].id as number;
+}
+async function subscribe(id: number, endpoint: string) {
+  const hash = Buffer.from(`${id}-${endpoint}`.padEnd(32, "x").slice(0, 32));
+  await db.pool.query("INSERT INTO sessions (token_hash, account_id, created_at, expires_at) VALUES ($1, $2, $3, $4)",
+    [hash, id, NOON, new Date("2027-01-01")]);
+  await db.pool.query(
+    "INSERT INTO push_subscriptions (account_id, session_hash, endpoint, p256dh, auth, created_at) VALUES ($1, $2, $3, 'p', 'a', $4)",
+    [id, hash, endpoint, NOON]);
+}
+const alert = (id: number, appid: number, kind = "follow", name = `Jeu ${appid}`, created = NOON) => db.pool.query(
+  "INSERT INTO alerts (account_id, appid, kind, week_start, discount_pct, name, created_at) VALUES ($1, $2, $3, '2026-11-30', 50, $4, $5)",
+  [id, appid, kind, name, created]);
+
+function fake(result: Record<string, "sent" | "gone" | "failed"> = {}) {
+  const calls: [PushTarget, { title: string; body: string; url: string }][] = [];
+  const push: PushSender = { send: async (t, p) => (calls.push([t, JSON.parse(p)]), result[t.endpoint] ?? "sent") };
+  return { push, calls };
+}
+const run = (push: PushSender, now = NOON) => sendDigests({ pool: db.pool, push, now: () => now });
+const unsent = async () => Number((await db.pool.query("SELECT count(*) FROM alerts WHERE sent_at IS NULL")).rows[0].count);
+const digestAt = async (id: number) => (await db.pool.query("SELECT last_digest_at FROM accounts WHERE id = $1", [id])).rows[0].last_digest_at;
+const A = "https://fcm.googleapis.com/a";
+
+test("avant l'heure choisie : rien ; après : un message pour toutes les alertes", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await alert(id, 1); await alert(id, 2, "wishlist");
+  const { push, calls } = fake();
+  expect(await run(push, MORNING)).toEqual({ accounts: 0, sent: 0 });
+  expect(calls).toHaveLength(0);
+  expect(await run(push)).toEqual({ accounts: 1, sent: 1 });
+  expect(calls).toHaveLength(1);
+  expect(calls[0]![1]).toEqual({ title: "Steam Promo Tracker", body: "Jeu 1, Jeu 2 en promo", url: "/?categorie=suivis" });
+  expect(await unsent()).toBe(0);
+  expect(await digestAt(id)).toEqual(NOON);
+});
+
+test("deuxième tour le même jour : rien", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await alert(id, 1);
+  const { push, calls } = fake();
+  await run(push);
+  await alert(id, 2);
+  await run(push, new Date("2026-12-01T15:00:00Z"));
+  expect(calls).toHaveLength(1);
+  expect(await unsent()).toBe(1);
+});
+
+test("deux tours simultanés : un seul envoi", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await alert(id, 1);
+  const { push, calls } = fake();
+  await Promise.all([run(push), run(push)]);
+  expect(calls).toHaveLength(1);
+});
+
+test("un jeu suivi, en envies et dans les goûts n'est compté qu'une fois", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  for (const kind of ["follow", "wishlist", "taste"]) await alert(id, 1, kind, "Hades");
+  await alert(id, 2, "taste", "Celeste");
+  const { push, calls } = fake();
+  await run(push);
+  expect(calls[0]![1].body).toBe("Hades, Celeste en promo");
+  expect(await unsent()).toBe(0);
+});
+
+test("sans abonnement : rien envoyé, alertes gardées", async () => {
+  const id = await account("1");
+  await alert(id, 1);
+  const { push, calls } = fake();
+  expect(await run(push)).toEqual({ accounts: 0, sent: 0 });
+  expect(calls).toHaveLength(0);
+  expect(await unsent()).toBe(1);
+  expect(await digestAt(id)).toBeNull();
+});
+
+test("abonnement gone supprimé ; l'autre reçoit et les alertes sont envoyées", async () => {
+  const id = await account("1");
+  await subscribe(id, "https://fcm.googleapis.com/gone");
+  await subscribe(id, "https://fcm.googleapis.com/ok");
+  await alert(id, 1);
+  await run(fake({ "https://fcm.googleapis.com/gone": "gone" }).push);
+  const { rows } = await db.pool.query("SELECT endpoint FROM push_subscriptions");
+  expect(rows.map((r) => r.endpoint)).toEqual(["https://fcm.googleapis.com/ok"]);
+  expect(await unsent()).toBe(0);
+});
+
+test("seul abonnement gone : supprimé, alertes gardées", async () => {
+  const id = await account("1");
+  await subscribe(id, "https://fcm.googleapis.com/gone");
+  await alert(id, 1);
+  await run(fake({ "https://fcm.googleapis.com/gone": "gone" }).push);
+  expect((await db.pool.query("SELECT 1 FROM push_subscriptions")).rowCount).toBe(0);
+  expect(await unsent()).toBe(1);
+  expect(await digestAt(id)).toBeNull();
+});
+
+test("tous failed : alertes intactes, last_digest_at inchangé, abonnement gardé", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await alert(id, 1);
+  expect(await run(fake({ [A]: "failed" }).push)).toEqual({ accounts: 0, sent: 0 });
+  expect(await unsent()).toBe(1);
+  expect(await digestAt(id)).toBeNull();
+  expect((await db.pool.query("SELECT 1 FROM push_subscriptions")).rowCount).toBe(1);
+  expect(await run(fake().push, new Date(NOON.getTime() + 60_000))).toEqual({ accounts: 1, sent: 1 });
+});
+
+test("message en anglais pour un compte en", async () => {
+  const id = await account("1", "en");
+  await subscribe(id, A);
+  await alert(id, 1, "taste", "Hades");
+  const { push, calls } = fake();
+  await run(push);
+  expect(calls[0]![1]).toEqual({ title: "Steam Promo Tracker", body: "Hades on sale", url: "/?categorie=pour-vous" });
+});
+
+test("trois noms puis « +N » ; url envies sans suivis", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  for (let i = 1; i <= 5; i++) await alert(id, i, "wishlist");
+  const { push, calls } = fake();
+  await run(push);
+  expect(calls[0]![1].body).toBe("Jeu 1, Jeu 2, Jeu 3 +2 en promo");
+  expect(calls[0]![1].url).toBe("/?categorie=mes-envies");
+});
+
+test("alertes non envoyées de plus de 7 jours supprimées", async () => {
+  const id = await account("1");
+  await alert(id, 1, "follow", "Vieux", new Date("2026-11-20T10:00:00Z"));
+  await alert(id, 2, "follow", "Récent", new Date("2026-11-29T10:00:00Z"));
+  await run(fake().push, MORNING);
+  expect((await db.pool.query("SELECT name FROM alerts")).rows).toEqual([{ name: "Récent" }]);
+});
+
+test("un compte n'est jamais notifié des alertes d'un autre", async () => {
+  const a = await account("1"); const b = await account("2");
+  await subscribe(a, A); await subscribe(b, "https://fcm.googleapis.com/b");
+  await alert(a, 1, "follow", "PourA"); await alert(b, 2, "follow", "PourB");
+  const { push, calls } = fake();
+  await run(push);
+  expect(Object.fromEntries(calls.map(([t, p]) => [t.endpoint, p.body])))
+    .toEqual({ [A]: "PourA en promo", "https://fcm.googleapis.com/b": "PourB en promo" });
+});
+
+test("le planificateur appelle digests à chaque tour, même si elle échoue", async () => {
+  let calls = 0;
+  const logs: string[] = [];
+  const scheduler = new Scheduler({
+    pool: db.pool, now: () => NOON, log: (l) => logs.push(l), collect: async () => {},
+    digests: async () => { calls++; throw new Error("boom"); },
+  });
+  await scheduler.tick(); await scheduler.tick();
+  expect(calls).toBe(2);
+  expect(logs.some((l) => l.includes("résumés"))).toBe(true);
+});
