@@ -517,3 +517,18 @@ test("/tags : au plus 40 étiquettes, remise minimale respectée, jeux possédé
   expect(tags[0]).toEqual({ id: 100, name: "T100", count: 2 });
   expect(tags[1]).toEqual({ id: 101, name: "T101", count: 1 });
 });
+
+test("un jeu masqué sort de l'accueil, des totaux et des étiquettes de ce compte seul", async () => {
+  const [me, other] = [await user("1"), await user("2")];
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3]);
+  await tagGames({ 1: [777], 2: [777], 3: [777] }, { 777: "Masque" });
+  await db.pool.query("INSERT INTO game_marks (account_id, appid, mark, name, created_at) VALUES ($1, 2, 'hide', 'Jeu 2', now())", [me.id]);
+  const week = (await get(`/api/weeks/${WEEK}`, me.cookies)).body;
+  expect(week).toMatchObject({ total: 2, hidden: 0 });
+  expect((Object.values(week.leads).flat() as { appid: number }[]).map((g) => g.appid)).not.toContain(2);
+  expect((await list("all", me.cookies)).body).toMatchObject({ total: 2 });
+  expect((await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body.tags).toEqual([{ id: 777, name: "Masque", count: 2 }]);
+  // L'autre compte voit toujours les trois jeux.
+  expect((await get(`/api/weeks/${WEEK}`, other.cookies)).body.total).toBe(3);
+  expect((await get(`/api/weeks/${WEEK}/tags`, other.cookies)).body.tags).toEqual([{ id: 777, name: "Masque", count: 3 }]);
+});

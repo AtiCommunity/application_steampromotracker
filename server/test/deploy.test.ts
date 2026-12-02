@@ -261,11 +261,11 @@ test("tant que la 1.0 n'est pas fusionnée, le guide le dit avant chaque command
   }
 });
 
-test("la présentation et le journal ne promettent pas d'envoi automatique de notifications", () => {
+test("la présentation et le journal décrivent les alertes quotidiennes, sans l'ancienne mention d'absence", () => {
   for (const name of ["README.md", "CHANGELOG.md"]) {
     const text = read(name);
-    expect(text, name).toContain("les envois automatiques ne sont pas encore là");
-    expect(text, name).not.toMatch(/notifications réglables|réglages par compte/i);
+    expect(text, name).toContain("Alertes quotidiennes");
+    expect(text, name).not.toContain("les envois automatiques ne sont pas encore là");
   }
 });
 
