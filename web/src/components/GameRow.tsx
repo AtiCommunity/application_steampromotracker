@@ -16,7 +16,7 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
   const link = useGameLink(game.appid, onOpen);
   return (
     <li>
-      <a className={`tile tile-row tile-row-${variant}`} {...link} aria-current={selected ? "true" : undefined}>
+      <a className={`tile tile-row tile-row-${variant}${position !== undefined ? " tile-row-numbered" : ""}`} {...link} aria-current={selected ? "true" : undefined}>
         {position !== undefined && <span className="row-position">{position}</span>}
         <GameArt src={game.imageUrl} name={game.name} />
         <div className="row-body">
