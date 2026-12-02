@@ -87,7 +87,7 @@ test("hors connexion : la liste de l'appareil, avec sa date", async () => {
   context.deps.store.saveProfile(profile());
   context.deps.store.saveWeeks(weeks(), LAST);
   context.deps.store.saveWeek(week(), LAST);
-  context.deps.store.saveList("2026-11-30", "forYou", { minDiscount: 50, games: GAMES, total: 2 }, LAST);
+  context.deps.store.saveList("2026-11-30", "forYou", { minDiscount: 50, total: 2, pages: [{ page: 1, games: GAMES }] }, LAST);
   show(context);
   expect(await screen.findByRole("heading", { name: "Jeu 10" })).toBeTruthy();
   expect(screen.getByText(/Données enregistrées sur cet appareil le 1er décembre/)).toBeTruthy();

@@ -138,7 +138,7 @@ test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-
 
 test.each([
   "&category=autre", "&sort=prix", "&sort=name&dir=up", "&sort=name&dir=", "&offset=-1", "&offset=1.5", "&offset=abc", "&offset=99999999",
-  `&search=${"a".repeat(101)}`, "&search=a%00b",
+  `&search=${"a".repeat(101)}`, "&search=a%00b", "&letter=ab", "&letter=1", "&letter=%24", "&letter=0-9a",
 ])("liste : requête refusée %s", async (query) => {
   const me = await user("1");
   expect((await list("all", me.cookies, query)).status).toBe(400);
@@ -308,6 +308,21 @@ test("recherche : sans accents ni majuscules, les caractères % et _ cherchés t
   expect(await search("_x")).toEqual([2]);
   expect(await search("%")).toEqual([1]);
   expect((await list("all", me.cookies, `&search=${encodeURIComponent("jeu")}`)).body.total).toBe(2);
+});
+
+test("première lettre : sans accents ni casse ; « 0-9 » pour un chiffre, « # » pour tout autre début ; elle se combine à la recherche", async () => {
+  const me = await user("1");
+  const names = ["Épopée", "Alpha", "alto", "7 Days", "_Zed", "日本の旅", "Beta"];
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", names.map((_, i) => i + 1), { each: (appid) => ({ name: names[appid - 1]! }) });
+  const letter = async (value: string, extra = "") =>
+    order((await list("all", me.cookies, `&sort=name&letter=${encodeURIComponent(value)}${extra}`)).body.games);
+  expect(await letter("E")).toEqual([1]);
+  expect(await letter("a")).toEqual([2, 3]);
+  expect(await letter("0-9")).toEqual([4]);
+  expect(await letter("#")).toEqual([5, 6]);
+  expect(await letter("A", "&search=lp")).toEqual([2]);
+  expect((await list("all", me.cookies, "&letter=A")).body.total).toBe(2);
+  expect(await letter("")).toHaveLength(7);
 });
 
 test("pagination : 50 jeux par page, le total ne change pas avec la page", async () => {

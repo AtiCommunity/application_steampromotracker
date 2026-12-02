@@ -74,6 +74,16 @@ const ORDERS: Record<Exclude<ListSort, "recommended">, (direction: ListDirection
 const NATURAL: Record<Exclude<ListSort, "recommended">, ListDirection> = { discount: "desc", price: "asc", reviews: "desc", name: "asc" };
 const DIRECTIONS: readonly ListDirection[] = ["asc", "desc"];
 
+/** Première lettre demandée : « a » à « z », « 0-9 » pour un chiffre, « # » pour tout autre début (symbole, autre alphabet). */
+const LETTER = /^(?:[A-Za-z]|0-9|#)$/;
+function letterClause(letter: string): string {
+  if (letter === "") return "";
+  if (letter === "0-9") return " AND cg.search_name ~ '^[0-9]'";
+  if (letter === "#") return " AND cg.search_name !~ '^[a-z0-9]'";
+  // Validée par LETTER : une seule lettre ascii.
+  return ` AND cg.search_name LIKE '${letter.toLowerCase()}%'`;
+}
+
 const likeEscaped = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
 /** Historique du compte connecté : toute requête est filtrée par son identifiant. */
@@ -131,16 +141,16 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
 
   /** Une page d'une catégorie : le catalogue de la semaine au pays du compte, filtré et classé par le serveur. */
   async function listGames(id: number, day: string, minDiscount: number, category: ListCategory, options: {
-    search?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number; activeOnly?: boolean; withTotal?: boolean;
+    search?: string; letter?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number; activeOnly?: boolean; withTotal?: boolean;
   }): Promise<{ total: number | null; games: Game[] }> {
-    const { search = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true } = options;
+    const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true } = options;
     const rule = RULES[category];
     const pattern = `%${likeEscaped(plain(search.trim()))}%`;
     const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
     const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
        ${GAME_JOINS} ${rule.join ?? ""}
        WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-         AND ${rule.owned ? "" : "NOT "}${OWNED}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+         AND ${rule.owned ? "" : "NOT "}${OWNED}${letterClause(letter)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
     const [page, count] = await Promise.all([
       pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
         [id, day, minDiscount, pattern, offset]),
@@ -171,12 +181,13 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true, leads } satisfies WeekResponse;
     });
 
-  app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; sort?: unknown; dir?: unknown; offset?: unknown } }>(
+  app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; letter?: unknown; sort?: unknown; dir?: unknown; offset?: unknown } }>(
     "/api/weeks/:weekStart/games", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
-      const { category = "all", search = "", sort = "recommended", dir, offset = "0" } = request.query;
+      const { category = "all", search = "", letter = "", sort = "recommended", dir, offset = "0" } = request.query;
       if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH || search.includes("\u0000")
+        || typeof letter !== "string" || (letter !== "" && !LETTER.test(letter))
         || typeof category !== "string" || !CATEGORIES.includes(category as ListCategory)
         || typeof sort !== "string" || !SORTS.includes(sort as ListSort)
         || (dir !== undefined && (typeof dir !== "string" || !DIRECTIONS.includes(dir as ListDirection)))
@@ -185,6 +196,6 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       }
       const id = request.account!.id;
       return listGames(id, day, await minDiscountOf(id), category as ListCategory,
-        { search, sort: sort as ListSort, direction: dir as ListDirection | undefined, offset: Number(offset) });
+        { search, letter, sort: sort as ListSort, direction: dir as ListDirection | undefined, offset: Number(offset) });
     });
 }

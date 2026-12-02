@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createStore } from "../src/device/store.ts";
+import { createStore, withPage } from "../src/device/store.ts";
 import { game, profile, week, weeks } from "./helpers/data.ts";
 import { keysOf, memoryStorage } from "./helpers/storage.ts";
 
@@ -63,7 +63,7 @@ test("au-delà de 12 semaines, la plus ancienne enregistrée disparaît", () => 
 });
 
 const shown = (count: number) => Array.from({ length: count }, (_, i) => game({ appid: i + 1 }));
-const kept = (games = shown(3), total = games.length) => ({ minDiscount: 50, games, total });
+const kept = (games = shown(3), total = games.length) => ({ minDiscount: 50, total, pages: [{ page: 1, games }] });
 
 test("une liste se relit avec sa date, par semaine et par catégorie", () => {
   const store = createStore(memoryStorage());
@@ -73,13 +73,21 @@ test("une liste se relit avec sa date, par semaine et par catégorie", () => {
   expect(store.list("2026-11-23", "forYou")).toBeNull();
 });
 
-test("une liste gardée au plus 500 jeux, le total restant celui du serveur", () => {
+test("une liste garde au plus 10 pages, les plus récemment lues, le total restant celui du serveur", () => {
   const store = createStore(memoryStorage());
-  store.saveList("2026-11-30", "all", kept(shown(620), 4000), AT);
+  const pages = Array.from({ length: 12 }, (_, i) => ({ page: i + 1, games: shown(2) }));
+  store.saveList("2026-11-30", "all", { minDiscount: 50, total: 4000, pages }, AT);
   const saved = store.list("2026-11-30", "all")!;
-  expect(saved.data.games).toHaveLength(500);
+  expect(saved.data.pages.map((p) => p.page)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   expect(saved.data.total).toBe(4000);
-  expect(saved.data.games[0]!.appid).toBe(1);
+});
+
+test("une page lue s'ajoute à la liste gardée, la relire la remplace, et une autre remise repart de zéro", () => {
+  const first = withPage(null, 50, 120, { page: 1, games: shown(2) });
+  const both = withPage(first, 50, 120, { page: 2, games: shown(3) });
+  expect(both.pages.map((p) => p.page)).toEqual([1, 2]);
+  expect(withPage(both, 50, 120, { page: 1, games: shown(1) }).pages.map((p) => [p.page, p.games.length])).toEqual([[2, 3], [1, 1]]);
+  expect(withPage(both, 80, 40, { page: 1, games: shown(1) })).toEqual({ minDiscount: 80, total: 40, pages: [{ page: 1, games: shown(1) }] });
 });
 
 test("au-delà de 6 listes, la plus anciennement enregistrée disparaît ; réenregistrer la rend récente", () => {

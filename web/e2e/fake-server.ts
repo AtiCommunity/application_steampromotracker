@@ -52,11 +52,17 @@ const SORTS: Record<string, (a: Game, b: Game) => number> = {
 const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
 const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
 
+/** La première lettre du nom : « A » à « Z » sans casse ni accent, « 0-9 » ou « # » pour le reste. */
+function startsWith(name: string, letter: string): boolean {
+  const first = plain(name).charAt(0);
+  return letter === "" || (letter === "0-9" ? /[0-9]/.test(first) : letter === "#" ? !/[a-z0-9]/.test(first) : first === letter.toLowerCase());
+}
+
 /** Les jeux d'une catégorie que la remise du compte garde, recherchés et triés comme le fait le vrai serveur. */
-function listOf(request: IncomingMessage, weekStart: string, category: ListCategory, search: string, sort: string) {
+function listOf(request: IncomingMessage, weekStart: string, category: ListCategory, search: string, letter: string, sort: string) {
   const ended = (g: Game) => Number(g.endedAt !== null);
   const found = (LISTS[weekStart]?.[category] ?? [])
-    .filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(plain(search)));
+    .filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(plain(search)) && startsWith(g.name, letter));
   // « recommandé » : l'ordre de la catégorie, les promos finies à la fin ; chaque tri est total.
   return sort === "recommended" ? found.map((g, i) => ({ g, i })).sort((a, b) => ended(a.g) - ended(b.g) || a.i - b.i).map(({ g }) => g)
     : [...found].sort((a, b) => SORTS[sort]!(a, b) || a.appid - b.appid);
@@ -68,7 +74,7 @@ function listPage(request: IncomingMessage, weekStart: string) {
   const category = query.get("category") ?? "all";
   const sort = query.get("sort") ?? "recommended";
   if (!CATEGORIES.includes(category) || (sort !== "recommended" && !SORTS[sort])) return null;
-  const found = listOf(request, weekStart, category as ListCategory, query.get("search") ?? "", sort);
+  const found = listOf(request, weekStart, category as ListCategory, query.get("search") ?? "", query.get("letter") ?? "", sort);
   const offset = Number(query.get("offset") ?? 0);
   return { total: found.length, games: found.slice(offset, offset + 50) };
 }
@@ -80,7 +86,7 @@ function weekOf(request: IncomingMessage, weekStart: string): WeekResponse | nul
   const minDiscount = minDiscountOf(request);
   const kept = lists.all.filter((g) => g.discountPct >= minDiscount).length;
   const leads = Object.fromEntries(Object.entries(LEADS).map(([category, limit]) => [category,
-    listOf(request, weekStart, category as ListCategory, "", "recommended").filter((g) => g.endedAt === null).slice(0, limit)]));
+    listOf(request, weekStart, category as ListCategory, "", "", "recommended").filter((g) => g.endedAt === null).slice(0, limit)]));
   return { weekStart, minDiscount, total: kept, hidden: lists.all.length - kept, taste: true, leads: leads as WeekResponse["leads"] };
 }
 

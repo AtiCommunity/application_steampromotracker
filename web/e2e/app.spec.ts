@@ -496,18 +496,27 @@ test("« À offrir » montre les jeux possédés en promo", async ({ page, conte
   await expect(page.locator("a.tile-row")).toHaveCount(1);
 });
 
-test("« Tout » : recherche, « Afficher plus » sans nombre, jusqu'à la fin de la liste", async ({ page, context, baseURL }) => {
+test("« Tout » : pages de 50, alphabet et recherche", async ({ page, context, baseURL }) => {
   await signedIn(context, baseURL!);
   await page.goto("/?categorie=tout");
   await expect(page.locator("a.tile-row")).toHaveCount(50);
   await expect(page.getByText("Jeux : 128")).toBeVisible();
-  const more = page.getByRole("button", { name: "Afficher plus" });
-  await expect(more).toHaveText("Afficher plus");
-  await more.click();
-  await expect(page.locator("a.tile-row")).toHaveCount(100);
-  await more.click();
-  await expect(page.locator("a.tile-row")).toHaveCount(128);
-  await expect(more).toHaveCount(0);
+  await expect(page.getByText("Page 1 sur 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Afficher plus" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.getByText("Page 2 sur 3")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(50);
+  await page.getByRole("button", { name: "Page 3" }).click();
+  await expect(page.locator("a.tile-row")).toHaveCount(28);
+  await expect(page.getByRole("button", { name: "Suivant" })).toBeDisabled();
+  // L'alphabet filtre sur la première lettre, sans casse ni accent, et repart de la première page.
+  await page.getByRole("group", { name: "Première lettre" }).getByRole("button", { name: "E", exact: true }).click();
+  await expect(page.getByText("Jeux : 12")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(12);
+  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Tous" }).click();
+  await expect(page.getByText("Jeux : 128")).toBeVisible();
+  await expect(page.getByText("Page 1 sur 3")).toBeVisible();
   // La recherche ignore casse et accents, côté serveur.
   await page.getByRole("searchbox", { name: "Rechercher un jeu" }).fill("EPOPEE");
   await expect(page.getByText("Jeux : 12")).toBeVisible();

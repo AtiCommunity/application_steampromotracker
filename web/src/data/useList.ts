@@ -2,13 +2,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Game, ListCategory, ListDirection, ListResponse, ListSort } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
-import { sameOwner } from "../device/store.ts";
+import { sameOwner, withPage } from "../device/store.ts";
 import type { ViewProps } from "../views/types.ts";
 
 export const SEARCH_DELAY_MS = 300;
+/** Jeux par page : celui du serveur. */
+export const PAGE_SIZE = 50;
 
 export interface ListQuery {
   search: string;
+  /** Première lettre du nom : « A » à « Z », « 0-9 » ou « # » ; vide pour tous les jeux. */
+  letter: string;
   sort: ListSort;
   /** Sans effet pour l'ordre de la catégorie. */
   direction: ListDirection;
@@ -19,22 +23,27 @@ export const NATURAL_DIRECTION: Record<ListSort, ListDirection> = {
   recommended: "desc", discount: "desc", price: "asc", reviews: "desc", name: "asc",
 };
 
-export const DEFAULT_LIST_QUERY: ListQuery = { search: "", sort: "recommended", direction: "desc" };
-const isDefault = (query: ListQuery) => query.search === "" && query.sort === DEFAULT_LIST_QUERY.sort;
+export const DEFAULT_LIST_QUERY: ListQuery = { search: "", letter: "", sort: "recommended", direction: "desc" };
+/** Seule la liste sans recherche, sans lettre et dans l'ordre de la catégorie est gardée sur l'appareil. */
+const isDefault = (query: ListQuery) =>
+  query.search === "" && query.letter === "" && query.sort === DEFAULT_LIST_QUERY.sort;
 
 export interface ListState {
+  /** Les jeux de la page affichée. */
   games: Game[];
   /** Nul tant que la première page n'est pas arrivée. */
   total: number | null;
+  page: number;
+  pages: number;
   loading: boolean;
   error: ClientError | null;
-  hasMore: boolean;
   /** Date de la copie gardée sur l'appareil, quand c'est elle qui est affichée. */
   savedAt: string | null;
-  more(): void;
+  goTo(page: number): void;
 }
 
-const EMPTY = { games: [] as Game[], total: null as number | null, error: null as ClientError | null, loading: false, savedAt: null as string | null };
+const EMPTY = { games: [] as Game[], total: null as number | null, page: 1, error: null as ClientError | null,
+  loading: false, savedAt: null as string | null };
 
 /** `weekStart` nul : aucune catégorie n'est ouverte, rien n'est demandé. */
 export function useList(
@@ -49,8 +58,6 @@ export function useList(
   const search = settled.value;
   const [retry, setRetry] = useState(0);
   const turn = useRef(0);
-  const games = useRef<Game[]>([]);
-  games.current = state.games;
 
   // La recherche n'est envoyée qu'une fois la frappe terminée.
   useEffect(() => {
@@ -65,28 +72,32 @@ export function useList(
     return kept && kept.data.minDiscount === appliedDiscount ? kept : null;
   }, [deps, weekStart, category, appliedDiscount]);
 
-  const fetchPage = useCallback(async (offset: number, mine: number) => {
+  const fetchPage = useCallback(async (page: number, mine: number) => {
     const unchanged = sameOwner(deps.store);
-    const params = new URLSearchParams({ category: category!, search, sort: query.sort });
+    const params = new URLSearchParams({ category: category!, search });
+    if (query.letter !== "") params.set("letter", query.letter);
+    params.set("sort", query.sort);
     if (query.sort !== "recommended") params.set("dir", query.direction);
-    params.set("offset", String(offset));
+    params.set("offset", String((page - 1) * PAGE_SIZE));
     const result = await deps.api<ListResponse>("GET", `/api/weeks/${weekStart}/games?${params}`);
     // Une réponse arrivée après un changement de recherche, de tri, de remise, de catégorie ou de semaine est ignorée.
     if (mine !== turn.current || !unchanged()) return;
     if (result.ok) {
-      const all = offset === 0 ? result.data.games : [...games.current, ...result.data.games];
-      setState({ games: all, total: result.data.total, error: null, loading: false, savedAt: null });
-      if (isDefault({ search, sort: query.sort, direction: query.direction })) {
-        deps.store.saveList(weekStart!, category!, {
-          minDiscount: appliedDiscount, games: all, total: result.data.total }, deps.now().toISOString());
+      setState({ games: result.data.games, total: result.data.total, page, error: null, loading: false, savedAt: null });
+      if (isDefault({ ...query, search })) {
+        const now = deps.now().toISOString();
+        const kept = withPage(keptCopy()?.data ?? null, appliedDiscount, result.data.total, { page, games: result.data.games });
+        deps.store.saveList(weekStart!, category!, kept, now);
       }
     } else if (result.error === "not_signed_in") onExpired();
     else {
-      const kept = offset === 0 && (result.error === "offline" || result.error === "unreachable") ? keptCopy() : null;
-      if (kept) setState({ games: kept.data.games, total: kept.data.total, error: null, loading: false, savedAt: kept.savedAt });
+      const first = result.error === "offline" || result.error === "unreachable";
+      const copy = page === 1 && first ? keptCopy() : null;
+      const shown = copy?.data.pages.find((p) => p.page === 1);
+      if (copy && shown) setState({ games: shown.games, total: copy.data.total, page: 1, error: null, loading: false, savedAt: copy.savedAt });
       else setState((previous) => ({ ...previous, error: result.error, loading: false }));
     }
-  }, [deps, weekStart, category, search, query.sort, query.direction, appliedDiscount, onExpired, keptCopy]);
+  }, [deps, weekStart, category, search, query, appliedDiscount, onExpired, keptCopy]);
 
   // Tout changement de ce qui est demandé repart de la première page.
   useEffect(() => {
@@ -94,24 +105,34 @@ export function useList(
     setState(EMPTY);
     if (weekStart === null || category === null) return;
     if (offline) {
-      const kept = keptCopy();
-      if (kept) setState({ ...EMPTY, games: kept.data.games, total: kept.data.total, savedAt: kept.savedAt });
+      const copy = keptCopy();
+      const first = copy?.data.pages.find((p) => p.page === 1);
+      if (copy && first) setState({ ...EMPTY, games: first.games, total: copy.data.total, savedAt: copy.savedAt });
       return;
     }
     setState({ ...EMPTY, loading: true });
-    void fetchPage(0, mine);
+    void fetchPage(1, mine);
     return () => { turn.current++; };
-  }, [weekStart, category, search, query.sort, query.direction, appliedDiscount, offline, retry, fetchPage, keptCopy]);
+    // `query` change de forme à chaque rendu : ses seuls champs envoyés sont listés.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weekStart, category, search, query.letter, query.sort, query.direction, appliedDiscount, offline, retry]);
 
-  const more = useCallback(() => {
-    if (state.loading || state.total === null || state.games.length >= state.total) return;
-    // Sans connexion, la suite n'existe pas sur l'appareil : l'erreur le dit.
-    if (offline) return setState((previous) => ({ ...previous, error: "offline" }));
+  const pages = state.total === null ? 0 : Math.ceil(state.total / PAGE_SIZE);
+  const goTo = useCallback((page: number) => {
+    if (state.loading || state.total === null || page === state.page || page < 1 || page > pages) return;
+    if (offline) {
+      // Sans connexion, seules les pages déjà lues existent sur l'appareil.
+      const copy = keptCopy();
+      const kept = copy?.data.pages.find((p) => p.page === page);
+      if (copy && kept) setState({ ...EMPTY, games: kept.games, total: copy.data.total, page, savedAt: copy.savedAt });
+      else setState((previous) => ({ ...previous, error: "offline" }));
+      return;
+    }
     // La copie gardée n'est pas celle de la recherche en cours : la liste est relue depuis le début.
     if (state.savedAt !== null) return setRetry((n) => n + 1);
     setState((previous) => ({ ...previous, loading: true, error: null }));
-    void fetchPage(games.current.length, turn.current);
-  }, [state.loading, state.total, state.games.length, state.savedAt, offline, fetchPage]);
+    void fetchPage(page, turn.current);
+  }, [state.loading, state.total, state.page, state.savedAt, pages, offline, keptCopy, fetchPage]);
 
-  return { ...state, hasMore: state.total !== null && state.games.length < state.total, more };
+  return { ...state, pages, goTo };
 }

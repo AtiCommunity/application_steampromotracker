@@ -12,8 +12,8 @@ const SLUGS: Record<ListCategory, string> = {
   forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout",
 };
 const ADDRESS = "/api/weeks/2026-11-30/games";
-const url = (offset = 0, { category = "all", search = "", sort = "recommended", dir = "" } = {}) =>
-  `GET ${ADDRESS}?${new URLSearchParams({ category, search, sort, ...(dir ? { dir } : {}), offset: String(offset) })}`;
+const url = (offset = 0, { category = "all", search = "", letter = "", sort = "recommended", dir = "" } = {}) =>
+  `GET ${ADDRESS}?${new URLSearchParams({ category, search, ...(letter ? { letter } : {}), sort, ...(dir ? { dir } : {}), offset: String(offset) })}`;
 const games = (from: number, count: number, over: Partial<Game> = {}): Game[] =>
   Array.from({ length: count }, (_, i) => game({ appid: from + i, ...over }));
 const results = (from: number, count: number, total: number): ApiResult<ListResponse> => ok(page(games(from, count), total));
@@ -28,7 +28,11 @@ const show = async (context: ReturnType<typeof appDeps>, category: ListCategory 
   return view;
 };
 const names = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-const more = () => screen.queryByRole("button", { name: "Afficher plus" });
+const pagination = () => screen.queryByRole("navigation", { name: "Pages" });
+const next = () => screen.getByRole("button", { name: "Suivant" }) as HTMLButtonElement;
+const previous = () => screen.getByRole("button", { name: "Précédent" }) as HTMLButtonElement;
+const goTo = (n: number) => screen.getByRole("button", { name: `Page ${n}` });
+const letterKey = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const calls = (context: ReturnType<typeof appDeps>) => context.api.names().filter((n) => n.startsWith(`GET ${ADDRESS}`));
 const tab = (name: string) => within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name });
 const search = () => screen.getByRole("searchbox", { name: "Rechercher un jeu" }) as HTMLInputElement;
@@ -47,18 +51,79 @@ test.each(Object.entries(SLUGS) as [ListCategory, string][])(
     expect([...sortBox().options].map((o) => o.value)).toEqual(["recommended", "discount", "price", "reviews", "name"]);
   });
 
-test("« Afficher plus » ajoute la page suivante, sans aucun nombre, et disparaît quand tout est affiché", async () => {
+test("la pagination change de page : 50 jeux à la fois, remplacés et non ajoutés, sans bouton « Afficher plus »", async () => {
   const context = appDeps(routes());
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  expect(more()!.textContent).toBe("Afficher plus");
-  await user.click(more()!);
-  await waitFor(() => expect(names()).toHaveLength(100));
-  await user.click(more()!);
-  await waitFor(() => expect(names()).toHaveLength(120));
-  expect(more()).toBeNull();
-  expect(new Set(names()).size).toBe(120);
-  expect(calls(context)).toEqual([url(0), url(50), url(100)]);
+  expect(screen.queryByRole("button", { name: "Afficher plus" })).toBeNull();
+  expect(screen.getByText("Page 1 sur 3")).toBeTruthy();
+  expect(previous().disabled).toBe(true);
+  expect(goTo(1).getAttribute("aria-current")).toBe("page");
+  await user.click(next());
+  await waitFor(() => expect(names()[0]).toBe("Jeu 51"));
+  expect(names()).toHaveLength(50);
+  expect(goTo(2).getAttribute("aria-current")).toBe("page");
+  await user.click(goTo(3));
+  await waitFor(() => expect(names()).toHaveLength(20));
+  expect(names()[0]).toBe("Jeu 101");
+  expect(next().disabled).toBe(true);
+  await user.click(previous());
+  await waitFor(() => expect(names()[0]).toBe("Jeu 51"));
+  expect(calls(context)).toEqual([url(0), url(50), url(100), url(50)]);
+});
+
+test("une liste qui tient sur une page n'a pas de pagination", async () => {
+  const context = appDeps(routes({ [url()]: results(1, 50, 50) }));
+  await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(pagination()).toBeNull();
+});
+
+test("l'alphabet : une lettre filtre sur la première lettre et repart de la première page ; un second clic la retire", async () => {
+  const context = appDeps(routes({
+    [url(0, { letter: "B" })]: results(700, 3, 3),
+  }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(letterKey("Tous").getAttribute("aria-pressed")).toBe("true");
+  expect(["0-9", "A", "Z", "#"].every((name) => letterKey(name))).toBe(true);
+  await user.click(next());
+  await waitFor(() => expect(names()[0]).toBe("Jeu 51"));
+  await user.click(letterKey("B"));
+  await waitFor(() => expect(names()).toEqual(["Jeu 700", "Jeu 701", "Jeu 702"]));
+  expect(letterKey("B").getAttribute("aria-pressed")).toBe("true");
+  expect(letterKey("Tous").getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByText("Jeux : 3")).toBeTruthy();
+  expect(pagination()).toBeNull();
+  await user.click(letterKey("B"));
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(names()[0]).toBe("Jeu 1");
+  expect(letterKey("Tous").getAttribute("aria-pressed")).toBe("true");
+  expect(calls(context)).toEqual([url(0), url(50), url(0, { letter: "B" }), url(0)]);
+});
+
+test("une lettre se combine avec la recherche ; elle n'écrase pas la liste gardée", async () => {
+  const context = appDeps(routes({ [url(0, { letter: "0-9" })]: results(900, 2, 2),
+    [url(0, { letter: "0-9", search: "ab" })]: results(950, 1, 1) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(letterKey("0-9"));
+  await waitFor(() => expect(names()).toEqual(["Jeu 900", "Jeu 901"]));
+  await user.type(search(), "ab");
+  await waitFor(() => expect(names()).toEqual(["Jeu 950"]));
+  expect(context.deps.store.list("2026-11-30", "all")!.data.pages).toHaveLength(1);
+  expect(context.deps.store.list("2026-11-30", "all")!.data.pages[0]!.games).toHaveLength(50);
+});
+
+test("changer d'onglet remet la lettre à « Tous »", async () => {
+  const context = appDeps(routes({ [url(0, { letter: "C" })]: results(700, 1, 1), [url(0, { category: "forYou" })]: results(1, 3, 3) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(letterKey("C"));
+  await waitFor(() => expect(names()).toEqual(["Jeu 700"]));
+  await user.click(tab("Pour vous"));
+  await waitFor(() => expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 3"]));
+  expect(letterKey("Tous").getAttribute("aria-pressed")).toBe("true");
 });
 
 test("une ligne : nom, deux prix, remise ; en « Mieux notés », la place et le nombre d'avis", async () => {
@@ -98,7 +163,7 @@ test("une recherche repart de la première page après l'attente, dans la catég
   await waitFor(() => expect(names()).toEqual(["Jeu 500", "Jeu 501"]));
   expect(calls(context)).toEqual([url(0, { category: "discounts" }), url(0, { category: "discounts", search: "zel" })]);
   expect(screen.getByText("Jeux : 2")).toBeTruthy();
-  expect(more()).toBeNull();
+  expect(pagination()).toBeNull();
 });
 
 test("recherche et tri repartent à zéro d'un onglet à l'autre", async () => {
@@ -160,7 +225,7 @@ test.each([
   const context = appDeps(routes({ [url(0, { category })]: ok(page([])) }));
   await show(context, category);
   expect(await screen.findByText(text)).toBeTruthy();
-  expect(more()).toBeNull();
+  expect(pagination()).toBeNull();
 });
 
 test("une recherche sans résultat le dit ; la remise masquant des jeux est signalée", async () => {
@@ -202,11 +267,11 @@ test("la réponse tardive d'une ancienne recherche est ignorée", async () => {
   expect(names()).toEqual(["Jeu 800"]);
 });
 
-test("session expirée pendant « Afficher plus » : retour à la connexion", async () => {
+test("session expirée en changeant de page : retour à la connexion", async () => {
   const context = appDeps(routes({ [url(50)]: expired }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  await user.click(more()!);
+  await user.click(next());
   expect(await screen.findByRole("link", { name: /Steam/ })).toBeTruthy();
 });
 
@@ -214,20 +279,20 @@ test("429 : le message de limite s'affiche et la liste déjà affichée reste", 
   const context = appDeps(routes({ [url(50)]: fail("too_many_requests", 429) }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  await user.click(more()!);
+  await user.click(next());
   expect(await screen.findByText("Trop d'essais : attendez une minute.")).toBeTruthy();
-  expect(names()).toHaveLength(50);
-  expect(more()).toBeTruthy();
+  expect(names()[0]).toBe("Jeu 1");
+  expect(pagination()).toBeTruthy();
 });
 
-test("la connexion se perd pendant « Afficher plus » : l'erreur s'affiche, les jeux restent", async () => {
+test("la connexion se perd en changeant de page : l'erreur s'affiche, la page affichée reste", async () => {
   const context = appDeps(routes({ [url(50)]: offline }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  await user.click(more()!);
+  await user.click(next());
   expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
-  expect(names()).toHaveLength(50);
-  expect(more()).toBeTruthy();
+  expect(names()[0]).toBe("Jeu 1");
+  expect(pagination()).toBeTruthy();
 });
 
 // --- Hors connexion : ce qui était affiché est gardé sur l'appareil ---
@@ -236,19 +301,20 @@ const keep = (context: ReturnType<typeof appDeps>, category: ListCategory, shown
   context.deps.store.saveProfile(profile());
   context.deps.store.saveWeeks(weeks(), SAVED_AT);
   context.deps.store.saveWeek(week(), SAVED_AT);
-  context.deps.store.saveList("2026-11-30", category, { minDiscount, games: shown, total }, SAVED_AT);
+  const pages = Array.from({ length: Math.ceil(shown.length / 50) }, (_, i) => ({ page: i + 1, games: shown.slice(i * 50, i * 50 + 50) }));
+  context.deps.store.saveList("2026-11-30", category, { minDiscount, total, pages }, SAVED_AT);
 };
 const offlineRoutes = { "GET /api/me": offline, "GET /api/weeks": offline, "GET /api/weeks/2026-11-30": offline };
 
-test("chaque page lue est gardée sur l'appareil, avec tout ce qui était affiché", async () => {
+test("chaque page lue est gardée sur l'appareil, avec son numéro", async () => {
   const context = appDeps(routes({ [url(0, { category: "forYou" })]: results(1, 50, 120),
     [url(50, { category: "forYou" })]: results(51, 50, 120) }));
   const { user } = await show(context, "forYou");
   await waitFor(() => expect(names()).toHaveLength(50));
-  await user.click(more()!);
-  await waitFor(() => expect(names()).toHaveLength(100));
+  await user.click(next());
+  await waitFor(() => expect(names()[0]).toBe("Jeu 51"));
   const kept = context.deps.store.list("2026-11-30", "forYou");
-  expect(kept!.data.games).toHaveLength(100);
+  expect(kept!.data.pages.map((p) => [p.page, p.games.length])).toEqual([[1, 50], [2, 50]]);
   expect([kept!.data.total, kept!.data.minDiscount, kept!.savedAt]).toEqual([120, 50, "2026-12-01T10:00:00.000Z"]);
 });
 
@@ -258,31 +324,44 @@ test("une recherche ou un tri n'écrasent pas la liste gardée", async () => {
   await waitFor(() => expect(names()).toHaveLength(50));
   await user.type(search(), "zel");
   await waitFor(() => expect(names()).toEqual(["Jeu 500", "Jeu 501"]));
-  expect(context.deps.store.list("2026-11-30", "all")!.data.games).toHaveLength(50);
+  expect(context.deps.store.list("2026-11-30", "all")!.data.pages[0]!.games).toHaveLength(50);
 });
 
-test("hors connexion : la liste gardée s'affiche, sans appel, et « Afficher plus » renvoie une erreur", async () => {
+test("hors connexion : la page gardée s'affiche, sans appel ; une page non gardée renvoie une erreur", async () => {
   const context = appDeps(offlineRoutes);
-  keep(context, "discounts", games(1, 80), 300);
+  keep(context, "discounts", games(1, 50), 300);
   const { user } = await show(context, "discounts");
-  await waitFor(() => expect(names()).toHaveLength(80));
-  expect(screen.getByText("Jeux : 300")).toBeTruthy();
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(screen.getByText(/Jeux : 300/)).toBeTruthy();
   expect(screen.getByText(/Données enregistrées sur cet appareil/)).toBeTruthy();
   expect(calls(context)).toEqual([]);
   expect(search().disabled).toBe(true);
   expect(sortBox().disabled).toBe(true);
-  await user.click(more()!);
+  expect(letterKey("B").disabled).toBe(true);
+  await user.click(next());
   expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
-  expect(names()).toHaveLength(80);
+  expect(names()[0]).toBe("Jeu 1");
   expect(calls(context)).toEqual([]);
 });
 
-test("hors connexion : une liste qui montrait tout n'a pas de bouton « Afficher plus »", async () => {
+test("hors connexion : une page déjà lue se rouvre", async () => {
+  const context = appDeps(offlineRoutes);
+  keep(context, "discounts", games(1, 80), 300);
+  const { user } = await show(context, "discounts");
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(next());
+  await waitFor(() => expect(names()).toHaveLength(30));
+  expect(names()[0]).toBe("Jeu 51");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(calls(context)).toEqual([]);
+});
+
+test("hors connexion : une liste qui tenait sur une page n'a pas de pagination", async () => {
   const context = appDeps(offlineRoutes);
   keep(context, "news", games(1, 4), 4);
   await show(context, "news");
   await waitFor(() => expect(names()).toHaveLength(4));
-  expect(more()).toBeNull();
+  expect(pagination()).toBeNull();
 });
 
 test("hors connexion : une catégorie jamais ouverte le dit ; les autres restent consultables", async () => {
@@ -303,14 +382,14 @@ test("hors connexion : une copie faite avec une autre remise n'est pas montrée"
   expect(names()).toEqual([]);
 });
 
-test("le serveur injoignable à l'ouverture : la copie gardée est montrée, « Afficher plus » relit depuis le début", async () => {
+test("le serveur injoignable à l'ouverture : la copie gardée est montrée, changer de page relit depuis le début", async () => {
   const context = appDeps(routes({ [url()]: [fail("unreachable", 0), results(1, 50, 120)] }));
-  keep(context, "all", games(1, 80), 120);
+  keep(context, "all", games(1000, 50), 120);
   const { user } = await show(context);
-  await waitFor(() => expect(names()).toHaveLength(80));
+  await waitFor(() => expect(names()[0]).toBe("Jeu 1000"));
   expect(screen.queryByRole("alert")).toBeNull();
-  await user.click(more()!);
-  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(next());
+  await waitFor(() => expect(names()[0]).toBe("Jeu 1"));
   expect(calls(context)).toEqual([url(), url()]);
 });
 

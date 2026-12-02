@@ -114,7 +114,13 @@ div.notice > :last-child { margin-bottom: 0; }
 .toolbar-sort { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 400; color: var(--texte-doux); }
 .toolbar-sort select { width: 100%; }
 .toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.all-more { margin: 1rem 0; }
+.alphabet { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 1rem; }
+.alphabet .button { min-width: 2.25rem; padding-inline: 0.5rem; }
+.alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent, #fff); }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin: 1.5rem 0; }
+.pagination ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+.pagination-status { flex-basis: 100%; margin: 0; text-align: center; }
+.pagination .button { min-width: 2.25rem; padding-inline: 0.5rem; }
 .toolbar select[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; color: var(--texte-doux); }
 .check input { width: 1.125rem; height: 1.125rem; min-height: 0; accent-color: var(--accent); }

@@ -7,9 +7,9 @@ Application indépendante, non affiliée à Valve. Steam est une marque de Valve
 ## Ce qu'elle fait
 
 - Le serveur relève lui-même, avec sa clé, le catalogue de toutes les promotions (de -1 % à -100 %) (une fois toutes les 5 heures, par pays), rangées par semaine, avec un historique.
-- Une sélection **Pour vous** classée surtout d'après vos goûts (le temps passé sur vos jeux et leurs étiquettes rares ; sans temps de jeu, elle suit les avis), et les catégories **Mieux notés**, **Grosses remises**, **Nouveautés**, **À offrir** (vos jeux en promo) et **Tout** : chaque catégorie classe tout le catalogue de la semaine, avec recherche, tri et « Afficher plus ». Votre clé d'API personnelle ne sert qu'à lire une bibliothèque privée.
+- Une sélection **Pour vous** classée surtout d'après vos goûts (le temps passé sur vos jeux et leurs étiquettes rares ; sans temps de jeu, elle suit les avis), et les catégories **Mieux notés**, **Grosses remises**, **Nouveautés**, **À offrir** (vos jeux en promo) et **Tout** : chaque catégorie classe tout le catalogue de la semaine, avec recherche, tri, pagination par pages de 50 et alphabet (première lettre du nom). Votre clé d'API personnelle ne sert qu'à lire une bibliothèque privée.
 - Des notifications à activer sur chaque appareil, avec une notification de test ; les envois automatiques ne sont pas encore là.
-- La dernière semaine consultée et les listes affichées (jusqu'à 500 jeux chacune) restent lisibles hors connexion ; « Afficher plus » demande alors une connexion.
+- La dernière semaine consultée et les pages de liste déjà lues (10 au plus par liste) restent lisibles hors connexion ; une page jamais lue demande une connexion.
 - Connexion avec Steam : la première connexion crée le compte. Interface en français ou en anglais.
 
 ## L'installer

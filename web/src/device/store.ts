@@ -6,11 +6,23 @@ export interface Saved<T> {
   savedAt: string;
 }
 
-/** Une catégorie telle que l'écran la montrait : ses jeux déjà lus, avec la remise qui les filtrait. */
+/** Une page lue d'une catégorie, numérotée à partir de 1. */
+export interface KeptPage {
+  page: number;
+  games: Game[];
+}
+
+/** Une catégorie telle que l'écran la montrait : ses pages déjà lues, avec la remise qui les filtrait. */
 export interface KeptList {
   minDiscount: number;
-  games: Game[];
   total: number;
+  pages: KeptPage[];
+}
+
+/** La liste gardée augmentée d'une page lue ; une liste faite avec une autre remise est écartée. */
+export function withPage(kept: KeptList | null, minDiscount: number, total: number, page: KeptPage): KeptList {
+  const same = kept !== null && kept.minDiscount === minDiscount;
+  return { minDiscount, total, pages: [...(same ? kept.pages.filter((p) => p.page !== page.page) : []), page] };
 }
 
 export interface DeviceStore {
@@ -21,7 +33,7 @@ export interface DeviceStore {
   week(weekStart: string): Saved<WeekResponse> | null;
   saveWeek(data: WeekResponse, savedAt: string): void;
   list(weekStart: string, category: ListCategory): Saved<KeptList> | null;
-  /** Les jeux gardés sont les premiers lus ; une liste ancienne cède la place quand l'appareil est plein. */
+  /** Au plus 10 pages par liste, les plus récemment lues ; une liste ancienne cède la place quand l'appareil est plein. */
   saveList(weekStart: string, category: ListCategory, list: KeptList, savedAt: string): void;
   wipe(): void;
   logoutPending(): boolean;
@@ -38,7 +50,7 @@ const LISTS = `${PREFIX}listes`;
 const listKey = (weekStart: string, category: ListCategory) => `${PREFIX}liste:${weekStart}:${category}`;
 const KEPT_WEEKS = 12;
 const KEPT_LISTS = 6;
-const KEPT_GAMES = 500;
+const KEPT_PAGES = 10;
 
 export function createStore(storage: Storage | null): DeviceStore {
   // Si l'écriture échoue, l'attente reste connue tant que la page est ouverte.
@@ -88,7 +100,7 @@ export function createStore(storage: Storage | null): DeviceStore {
       const key = listKey(weekStart, category);
       const kept = (read<string[]>(LISTS) ?? []).filter((k) => k !== key);
       while (kept.length >= KEPT_LISTS) remove(kept.shift()!);
-      const value = { data: { ...list, games: list.games.slice(0, KEPT_GAMES) }, savedAt };
+      const value = { data: { ...list, pages: list.pages.slice(-KEPT_PAGES) }, savedAt };
       // Le stockage plein : la liste la plus ancienne part, jusqu'à ce que celle-ci tienne.
       let written = tryWrite(key, value);
       while (!written && kept.length > 0) {

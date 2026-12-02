@@ -36,7 +36,7 @@ test.each(["/", "/?categorie=pour-vous"])("%s : choisir une remise l'enregistre 
   expect(filter().value).toBe("50");
   expect([...filter().options].map((o) => o.textContent!.replace(/\s/g, " "))).toEqual(
     ["1 % et plus", "10 % et plus", "25 % et plus", "50 % et plus", "60 % et plus", "70 % et plus", "75 % et plus", "80 % et plus", "90 % et plus", "100 % et plus"]);
-  expect(shows(1)).toBe(true);
+  await waitFor(() => expect(shows(1)).toBe(true));
   const select = filter();
   select.focus();
   await context.user.selectOptions(select, "75");

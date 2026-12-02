@@ -1,7 +1,10 @@
+import { useEffect, useRef } from "react";
 import type { Game, ListCategory, ListDirection, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
+import { Alphabet } from "../../components/Alphabet.tsx";
 import { DiscountFilter, type Discount } from "../../components/DiscountFilter.tsx";
 import { GameDetails } from "../../components/GameDetails.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
+import { Pagination } from "../../components/Pagination.tsx";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, type ListQuery, type ListState } from "../../data/useList.ts";
 import { formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
@@ -12,7 +15,7 @@ const VARIANTS: Record<ListCategory, RowVariant> = {
 };
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts" } as const;
 
-/** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se prolonge page par page. */
+/** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
 export function ListView({ list, category, week, query, locale, t, selected, preview, discount, offline, weekSaved, onQuery, onOpen }: {
   list: ListState; category: ListCategory; week: WeekResponse; query: ListQuery; locale: Locale; t: Translate;
   selected: number | null; discount: Discount;
@@ -35,11 +38,18 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
   const hides = week.hidden > 0;
   // Sans connexion ni copie gardée : rien à montrer, et le dire.
   const unavailable = offline && list.games.length === 0 && list.total === null;
+  // Changer de page ramène en haut de la liste.
+  const top = useRef<HTMLDivElement>(null);
+  const turned = useRef(list.page);
+  useEffect(() => {
+    if (turned.current !== list.page) top.current?.scrollIntoView?.();
+    turned.current = list.page;
+  }, [list.page]);
 
   return (
     <>
       {category === "forYou" && !week.taste && <p className="muted">{t("category.noTaste")}</p>}
-      <div className="toolbar" role="group" aria-label={t("filters.label")}>
+      <div ref={top} className="toolbar" role="group" aria-label={t("filters.label")}>
         <input type="search" aria-label={t("filters.search")} placeholder={t("filters.search")} value={shown.search}
           disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
         <label className="toolbar-sort">
@@ -61,6 +71,7 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
         </label>
         <DiscountFilter discount={discount} t={t} />
       </div>
+      <Alphabet letter={shown.letter} disabled={frozen} t={t} onPick={(letter) => onQuery({ ...query, letter })} />
       {list.savedAt && !weekSaved && <p className="muted">{t("list.saved", { date: formatDate(list.savedAt, locale) })}</p>}
       {unavailable && <p className="notice">{t("list.offline")}</p>}
       {list.total !== null && <p className="muted">{t("all.count", { total: list.total.toLocaleString(locale) })}</p>}
@@ -91,11 +102,7 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
           )}
         </div>
       )}
-      {list.hasMore && (
-        <button type="button" className="button button-quiet all-more" onClick={list.more} disabled={list.loading}>
-          {t("all.more")}
-        </button>
-      )}
+      <Pagination page={list.page} pages={list.pages} busy={list.loading} t={t} onGo={list.goTo} />
     </>
   );
 }
