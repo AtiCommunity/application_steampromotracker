@@ -176,12 +176,12 @@ const tab = (name: string) => tabs().getByRole("link", { name });
 const back = async () => { await act(async () => { history.back(); }); };
 const OLDER = weeks({ weeks: [{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 2 }] });
 
-test("huit onglets, l'ouvert annoncé ; changer d'onglet change l'adresse sans redemander la semaine", async () => {
+test("neuf onglets, l'ouvert annoncé ; changer d'onglet change l'adresse sans redemander la semaine", async () => {
   const context = appDeps(routes());
   const { user } = renderApp(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
   expect(tabs().getAllByRole("link").map((l) => l.textContent))
-    .toEqual(["Accueil", "Pour vous", "Mieux notés", "Remises", "Nouveautés", "À offrir", "Tout", "Suivis"]);
+    .toEqual(["Accueil", "Pour vous", "Mieux notés", "Remises", "Nouveautés", "À offrir", "Tout", "Suivis", "Mes envies"]);
   expect(tab("Accueil").getAttribute("aria-current")).toBe("page");
   await user.click(tab("Remises"));
   expect(location.pathname + location.search).toBe("/?categorie=remises");

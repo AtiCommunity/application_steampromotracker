@@ -40,7 +40,7 @@ const MAX_TAGS = 3;
 const TAG_LIST_SIZE = 40;
 
 const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
-const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed"];
+const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"];
 /** Jeux de chaque catégorie montrés sur l'accueil de la semaine. */
 const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
 
@@ -48,8 +48,9 @@ const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
 const OWNED = `EXISTS (SELECT 1 FROM libraries lib CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)
   WHERE lib.account_id = a.id AND (owned.game->>'appid')::int = cg.appid)`;
 
-/** Ce qui fait chaque catégorie : ses jeux (`where`, `join`) et son ordre « recommandé » (les promos finies à la fin). */
-const RULES: Record<ListCategory, { join?: string; where?: string; order: string; owned: boolean }> = {
+/** Ce qui fait chaque catégorie : ses jeux (`where`, `join`) et son ordre « recommandé » (les promos finies à la fin).
+ * `owned` : vrai, seuls les jeux du compte ; faux, jamais les siens ; null, sans égard à la bibliothèque. */
+const RULES: Record<ListCategory, { join?: string; where?: string; order: string; owned: boolean | null }> = {
   forYou: {
     join: "JOIN account_scores s ON s.account_id = a.id AND s.week_start = cg.week_start AND s.appid = cg.appid",
     order: "s.score DESC, cg.discount_pct DESC, cg.appid", owned: false,
@@ -68,6 +69,11 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
   followed: {
     where: `cg.ended_at IS NULL AND EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow')`,
     order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: false,
+  },
+  // Une envie déjà possédée reste visible : la liste dit ce que le compte a voulu.
+  wishlist: {
+    where: "cg.appid = ANY(COALESCE((SELECT w.appids FROM wishlists w WHERE w.account_id = a.id), '{}'))",
+    order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: null,
   },
 };
 
@@ -183,7 +189,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
        ${GAME_JOINS} ${rule.join ?? ""}
        WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-         AND NOT ${HIDDEN} AND ${rule.owned ? "" : "NOT "}${OWNED}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+         AND NOT ${HIDDEN} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
     const [page, count] = await Promise.all([
       pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
         [id, day, minDiscount, pattern, offset]),
@@ -200,7 +206,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       const id = request.account!.id;
       const minDiscount = await minDiscountOf(id);
       const { rows: [last] } = await pool.query(
-        `SELECT taste FROM collections WHERE account_id = $1 AND week_start = $2
+        `SELECT taste, wishlist_state FROM collections WHERE account_id = $1 AND week_start = $2
          ORDER BY collected_at DESC, id DESC LIMIT 1`, [id, day]);
       // Les jeux que le filtre garde, et ceux qu'il masque ; les jeux du compte n'en font pas partie.
       const { rows: [counts] } = await pool.query(
@@ -211,7 +217,8 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       const leads = Object.fromEntries(await Promise.all(Object.entries(LEADS).map(async ([category, limit]) =>
         [category, (await listGames(id, day, minDiscount, category as ListCategory,
           { limit, activeOnly: true, withTotal: false })).games]))) as WeekResponse["leads"];
-      return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true, leads } satisfies WeekResponse;
+      return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true,
+        wishlistState: last?.wishlist_state ?? "none", leads } satisfies WeekResponse;
     });
 
   app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; letter?: unknown; sort?: unknown; dir?: unknown; offset?: unknown; tags?: unknown; maxPrice?: unknown } }>(

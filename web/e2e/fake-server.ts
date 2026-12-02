@@ -43,6 +43,10 @@ const profileOf = (request: IncomingMessage, change: Partial<Profile> = {}): Pro
 /** La remise du filtre, gardée dans un cookie comme la langue : chaque navigateur d'essai reste indépendant. */
 const minDiscountOf = (request: IncomingMessage) => Number(/(?:^|; )remise=(\d+)/.exec(request.headers.cookie ?? "")?.[1] ?? 50);
 
+/** L'état de la liste de souhaits, gardé dans le cookie « envies » (ok, stale, private ou none) ; privée par défaut. */
+const wishlistStateOf = (request: IncomingMessage): WeekResponse["wishlistState"] =>
+  (/(?:^|; )envies=(ok|stale|private|none)/.exec(request.headers.cookie ?? "")?.[1] ?? "private") as WeekResponse["wishlistState"];
+
 /** Les jeux suivis (« f ») et masqués (« h »), gardés dans un cookie comme la langue : un jeu n'a qu'une marque. */
 type Marks = Record<number, "f" | "h">;
 const marksOf = (request: IncomingMessage): Marks => Object.fromEntries(
@@ -58,7 +62,7 @@ const SORTS: Record<string, (a: Game, b: Game) => number> = {
   reviews: (a, b) => (b.reviewPercent ?? -1) - (a.reviewPercent ?? -1), name: (a, b) => plain(a.name).localeCompare(plain(b.name)),
 };
 
-const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed"];
+const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"];
 const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
 
 /** La première lettre du nom : « A » à « Z » sans casse ni accent, « 0-9 » ou « # » pour le reste. */
@@ -108,7 +112,7 @@ function weekOf(request: IncomingMessage, weekStart: string): WeekResponse | nul
   const kept = lists.all.filter((g) => g.discountPct >= minDiscount).length;
   const leads = Object.fromEntries(Object.entries(LEADS).map(([category, limit]) => [category,
     listOf(request, weekStart, category as ListCategory, "", "", "recommended").filter((g) => g.endedAt === null).slice(0, limit)]));
-  return { weekStart, minDiscount, total: kept, hidden: lists.all.length - kept, taste: true, leads: leads as WeekResponse["leads"] };
+  return { weekStart, minDiscount, total: kept, hidden: lists.all.length - kept, taste: true, wishlistState: wishlistStateOf(request), leads: leads as WeekResponse["leads"] };
 }
 
 async function api(request: IncomingMessage, response: ServerResponse, path: string) {

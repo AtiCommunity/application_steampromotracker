@@ -16,13 +16,13 @@ const catalogRun = (week: string, at: string, appids: number[], options: Paramet
 
 async function collection(
   account: number, collectedAt: string, week: string,
-  options: { country?: string; stale?: boolean; taste?: boolean } = {},
+  options: { country?: string; stale?: boolean; taste?: boolean; wishlistState?: string } = {},
 ) {
-  const { country = "FR", stale = false, taste = true } = options;
+  const { country = "FR", stale = false, taste = true, wishlistState = "none" } = options;
   const { rows } = await db.pool.query(
-    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
-     VALUES ($1, $2, $3, $4, '2026-11-01T00:00:00Z', $5, $6) RETURNING id`,
-    [account, collectedAt, week, country, stale, taste]);
+    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste, wishlist_state)
+     VALUES ($1, $2, $3, $4, '2026-11-01T00:00:00Z', $5, $6, $7) RETURNING id`,
+    [account, collectedAt, week, country, stale, taste, wishlistState]);
   return rows[0].id as number;
 }
 
@@ -252,6 +252,48 @@ test("« À offrir » : un compte sans bibliothèque enregistrée n'en a aucun",
   const me = await user("1");
   await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1]);
   expect((await list("gifts", me.cookies)).body).toEqual({ total: 0, games: [] });
+});
+
+const wishlist = (account: number, appids: number[]) => db.pool.query(
+  "INSERT INTO wishlists (account_id, appids, read_at) VALUES ($1, $2, now()) ON CONFLICT (account_id) DO UPDATE SET appids = EXCLUDED.appids",
+  [account, appids]);
+
+test("« Mes envies » : les jeux de la liste en promo, possédés compris, du plus remisé au moins remisé puis par nom ; masqués exclus", async () => {
+  const [me, other] = [await user("1"), await user("2")];
+  await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1, 2, 3, 4, 5, 6]);
+  await discount(1, 70);
+  await discount(2, 90);
+  await discount(3, 70);
+  await discount(4, 40);
+  await collection(me.id, "2026-11-30T04:00:00Z", WEEK, { wishlistState: "ok" });
+  await collection(other.id, "2026-11-30T04:00:00Z", WEEK, { wishlistState: "ok" });
+  await wishlist(me.id, [1, 2, 3, 4, 5, 99]);
+  await wishlist(other.id, [6]);
+  await library(me.id, [2]);
+  await db.pool.query("INSERT INTO game_marks (account_id, appid, mark, name, created_at) VALUES ($1, 5, 'hide', 'Jeu 5', now())", [me.id]);
+  await threshold(me.id, 50);
+  const { body } = await list("wishlist", me.cookies);
+  expect(order(body.games)).toEqual([2, 1, 3]);
+  expect(body.total).toBe(3);
+  // Un autre compte ne voit que sa propre liste.
+  expect(order((await list("wishlist", other.cookies)).body.games)).toEqual([6]);
+});
+
+test.each([["ok"], ["stale"], ["private"], ["none"]])("la semaine donne l'état de la liste de souhaits : %s", async (state) => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1]);
+  await collection(me.id, "2026-12-01T04:00:00Z", WEEK, { wishlistState: state });
+  expect((await get(`/api/weeks/${WEEK}`, me.cookies)).body.wishlistState).toBe(state);
+});
+
+test("l'état de la liste de souhaits : « none » sans collecte, celui de la dernière collecte de la semaine sinon, jamais celui d'un autre compte", async () => {
+  const [me, other] = [await user("1"), await user("2")];
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1]);
+  expect((await get(`/api/weeks/${WEEK}`, me.cookies)).body.wishlistState).toBe("none");
+  await collection(me.id, "2026-11-30T04:00:00Z", WEEK, { wishlistState: "private" });
+  await collection(me.id, "2026-12-01T04:00:00Z", WEEK, { wishlistState: "ok" });
+  await collection(other.id, "2026-12-02T04:00:00Z", WEEK, { wishlistState: "stale" });
+  expect((await get(`/api/weeks/${WEEK}`, me.cookies)).body.wishlistState).toBe("ok");
 });
 
 test("un pays différent : le compte ne voit que le catalogue de son pays", async () => {

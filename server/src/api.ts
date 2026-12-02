@@ -56,7 +56,7 @@ export interface Game {
 }
 
 /** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
-export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all" | "followed";
+export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all" | "followed" | "wishlist";
 /** « recommended » : l'ordre propre à la catégorie. */
 export type ListSort = "recommended" | "discount" | "price" | "reviews" | "name";
 /** Sens d'un tri choisi ; sans sens, chaque tri a le sien (remise et avis : décroissant, prix et nom : croissant). */
@@ -72,6 +72,8 @@ export interface WeekResponse {
   hidden: number;
   /** Faux : « Pour vous » suit les avis, faute de temps de jeu pour deviner les goûts. Vrai sans collection. */
   taste: boolean;
+  /** État de la liste de souhaits à la dernière collecte de la semaine : « ok » lue, « stale » ancienne, « private » privée, « none » pas encore lue. */
+  wishlistState: "ok" | "stale" | "private" | "none";
   /** Les premiers jeux en cours de chaque catégorie, pour l'accueil. */
   leads: Record<"forYou" | "topRated" | "discounts" | "news", Game[]>;
 }

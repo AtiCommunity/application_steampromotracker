@@ -10,7 +10,7 @@ import { expired, fail, offline, ok, type Answer } from "./helpers/fake-api.ts";
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const SLUGS: Record<Category, string> = {
-  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout", followed: "suivis",
+  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout", followed: "suivis", wishlist: "mes-envies",
 };
 const ADDRESS = "/api/weeks/2026-11-30/games";
 const url = (offset = 0, { category = "all", search = "", letter = "", sort = "recommended", dir = "", tags = "", maxPrice = 0 } = {}) =>
@@ -228,6 +228,33 @@ test.each([
   await show(context, category);
   expect(await screen.findByText(text)).toBeTruthy();
   expect(pagination()).toBeNull();
+});
+
+test.each([
+  ["private", "Votre liste de souhaits est privée : rendez-la publique sur Steam."],
+  ["none", "Pas encore lue."],
+  ["ok", "Aucun jeu de votre liste n'est en promo cette semaine."],
+  ["stale", "Aucun jeu de votre liste n'est en promo cette semaine."],
+] as const)("« Mes envies » vide, liste de souhaits %s : le message dit pourquoi", async (wishlistState, text) => {
+  const context = appDeps(routes({
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", undefined, { wishlistState })),
+    [url(0, { category: "wishlist" })]: ok(page([])),
+  }));
+  await show(context, "wishlist");
+  expect(await screen.findByText(text)).toBeTruthy();
+  expect(screen.getAllByText(/souhaits|lue\.|votre liste/i)).toHaveLength(1);
+  expect(pagination()).toBeNull();
+});
+
+test("« Mes envies » avec des jeux : la liste, sans message d'état vide ; l'onglet existe", async () => {
+  const context = appDeps(routes({
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", undefined, { wishlistState: "private" })),
+    [url(0, { category: "wishlist" })]: ok(page([game({ appid: 7 })])),
+  }));
+  await show(context, "wishlist");
+  expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
+  expect(screen.queryByText(/privée/)).toBeNull();
+  expect(tab("Mes envies").getAttribute("aria-current")).toBe("page");
 });
 
 test("une recherche sans résultat le dit ; la remise masquant des jeux est signalée", async () => {

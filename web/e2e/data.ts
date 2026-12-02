@@ -60,11 +60,12 @@ const LATEST: Record<ListCategory, Game[]> = {
   gifts,
   all: [...games, ...CATALOG],
   followed: [],
+  wishlist: [],
 };
 
 /** Semaine d'avant : trois jeux, tout relève de « Pour vous » et de « Tout ». */
 const OLDER: Record<ListCategory, Game[]> = {
-  forYou: games.slice(0, 3), topRated: [], discounts: [], news: [], gifts: [], all: games.slice(0, 3), followed: [],
+  forYou: games.slice(0, 3), topRated: [], discounts: [], news: [], gifts: [], all: games.slice(0, 3), followed: [], wishlist: [],
 };
 
 export const LISTS: Record<string, Record<ListCategory, Game[]>> = { "2026-11-30": LATEST, "2026-11-23": OLDER };

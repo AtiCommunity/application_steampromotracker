@@ -11,7 +11,7 @@ const PROFILE: Record<keyof Profile, true> = {
 };
 const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, minDiscount: true, lastSuccessAt: true, lastFailure: true, libraryWarning: true };
 const SUMMARY: Record<keyof WeekSummary, true> = { weekStart: true, count: true };
-const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, minDiscount: true, total: true, hidden: true, taste: true, leads: true };
+const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, minDiscount: true, total: true, hidden: true, taste: true, wishlistState: true, leads: true };
 const GAME: Record<keyof Game, true> = {
   appid: true, name: true, discountPct: true, finalCents: true, originalCents: true, formattedPrice: true,
   country: true, imageUrl: true, reviewPercent: true, reviewCount: true, tags: true, isNew: true, followed: true, endedAt: true,

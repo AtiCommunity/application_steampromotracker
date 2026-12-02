@@ -588,6 +588,24 @@ for (const width of [1440, 390]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`${width} px : l'onglet « Mes envies » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const problems = await watchProblems(page);
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await noSideScroll(page);
+    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Mes envies" }).click();
+    await expect(page).toHaveURL(/categorie=mes-envies/);
+    await expect(page.getByText("Votre liste de souhaits est privée : rendez-la publique sur Steam.")).toBeVisible();
+    await noSideScroll(page);
+    await context.addCookies([{ name: "envies", value: "ok", url: baseURL! }]);
+    await page.reload();
+    await expect(page.getByText("Aucun jeu de votre liste n'est en promo cette semaine.")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+}
+
 test("masquer un jeu : il quitte « Tout », « Annuler » le rend, puis les réglages le réaffichent", async ({ page, context, baseURL }) => {
   await signedIn(context, baseURL!);
   await page.goto("/?categorie=tout");

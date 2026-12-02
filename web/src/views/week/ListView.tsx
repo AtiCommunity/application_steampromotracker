@@ -15,9 +15,14 @@ import type { Translate } from "../../i18n/index.ts";
 
 const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 const VARIANTS: Record<ListCategory, RowVariant> = {
-  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain", followed: "plain",
+  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
 };
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
+
+/** « Mes envies » vide : selon l'état de la liste, la raison. Une liste ancienne se lit comme une liste lue. */
+const WISHLIST_EMPTY = {
+  private: "category.noWishlist.private", none: "category.noWishlist.none", ok: "category.noWishlist", stale: "category.noWishlist",
+} as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
 export function ListView({ list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, onQuery, onOpen }: {
@@ -94,6 +99,7 @@ export function ListView({ list, category, week, query, locale, country, weekTag
       {nothing && (
         <>
           <p>{t(query.search !== "" ? "all.empty"
+            : category === "wishlist" ? WISHLIST_EMPTY[week.wishlistState]
             : category === "news" || category === "gifts" || category === "followed" ? EMPTY[category]
             : week.total === 0 && hides ? "week.belowMinimum" : "category.empty", { min: week.minDiscount })}</p>
           {hides && category !== "gifts" && <p className="muted">{t("filters.discountHides")}</p>}

@@ -24,7 +24,7 @@ export const weeks = (over: Partial<WeeksResponse> = {}): WeeksResponse => ({
 export const week = (
   weekStart = "2026-11-30", games: Game[] = [game({ appid: 10 }), game({ appid: 20 })], over: Partial<WeekResponse> = {},
 ): WeekResponse => ({
-  weekStart, minDiscount: 50, total: games.length, hidden: 0, taste: true,
+  weekStart, minDiscount: 50, total: games.length, hidden: 0, taste: true, wishlistState: "ok",
   leads: { forYou: games, topRated: [], discounts: [], news: [] }, ...over,
 });
 
