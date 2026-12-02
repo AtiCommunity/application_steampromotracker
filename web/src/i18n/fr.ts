@@ -47,7 +47,7 @@ export const fr = {
   "category.followed": "Suivis",
   "category.noFollowed": "Vous ne suivez aucun jeu en promo cette semaine.",
   "category.wishlist": "Mes envies",
-  "category.noWishlist.private": "Votre liste de souhaits est privée : rendez-la publique sur Steam.",
+  "category.noWishlist.private": "Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam.",
   "category.noWishlist.none": "Pas encore lue.",
   "category.noWishlist": "Aucun jeu de votre liste n'est en promo cette semaine.",
   "mark.follow": "Suivre",

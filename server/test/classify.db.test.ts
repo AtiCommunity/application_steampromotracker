@@ -304,7 +304,7 @@ test("liste de souhaits privée sans ancienne liste : état private, classement 
   expect([await wishlistOf(id), await states()]).toEqual([[], ["private"]]);
 });
 
-test("liste de souhaits devenue privée : l'ancienne sert, état stale", async () => {
+test("liste de souhaits devenue privée ou vidée : l'ancienne est effacée, état private", async () => {
   const { api, run, nextDay } = world([1]);
   api.wishlist = [1];
   const id = await account();
@@ -312,7 +312,7 @@ test("liste de souhaits devenue privée : l'ancienne sert, état stale", async (
   nextDay();
   api.hiddenWishlist.add("SERVEUR");
   await run(id);
-  expect([await wishlistOf(id), await states()]).toEqual([[[1]], ["ok", "stale"]]);
+  expect([await wishlistOf(id), await states()]).toEqual([[], ["ok", "private"]]);
 });
 
 test("la liste de souhaits d'un compte n'est pas celle d'un autre", async () => {

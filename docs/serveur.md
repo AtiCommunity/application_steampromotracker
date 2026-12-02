@@ -316,7 +316,7 @@ Les alertes sont préparées à chaque classement d'un compte (table `alerts`), 
       docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, appid, kind, week_start, discount_pct, sent_at FROM alerts ORDER BY created_at DESC LIMIT 20"
 
   `sent_at` vide = pas encore envoyée ; les alertes de plus de 7 jours sont supprimées à chaque passage. Un résumé du jour est aussi lisible dans `accounts.last_digest_at`.
-- [ ] Un deuxième appel dans la même journée n'envoie rien de plus.
+- [ ] Un deuxième appel dans la même journée n'envoie rien de plus. Au moment de l'envoi, les alertes devenues sans objet (jeu masqué, plus suivi, type coupé, promo finie) sont closes sans message. Si tous les envois échouent, le compte n'est pas retenté avant une heure (`accounts.digest_attempt_at`).
 
 ### Contrôler la liste de souhaits
 
@@ -326,7 +326,7 @@ La liste de souhaits est lue à chaque classement d'un compte (table `wishlists`
 
       docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, collected_at, wishlist_state FROM collections ORDER BY collected_at DESC LIMIT 5"
 
-  `ok` : liste lue ; `stale` : lecture impossible cette fois, l'ancienne liste sert ; `private` : liste privée ou jamais lue ; `none` : aucune collecte.
+  `ok` : liste lue ; `stale` : panne ou forme inconnue cette fois, l'ancienne liste sert ; `private` : liste privée, vide ou jamais lue (la liste gardée est alors effacée) ; `none` : aucune collecte.
 - [ ] **Mes envies** montre les jeux en promo de la liste (les promos terminées en dernier) ; avec une liste privée, un message l'explique.
 
 **Pas essayé** : une vraie liste de souhaits (publique, privée, vide), et les résumés sur de vrais appareils (Android, Windows, Omarchy).

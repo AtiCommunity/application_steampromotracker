@@ -597,7 +597,7 @@ for (const width of [1440, 390]) {
     await noSideScroll(page);
     await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Mes envies" }).click();
     await expect(page).toHaveURL(/categorie=mes-envies/);
-    await expect(page.getByText("Votre liste de souhaits est privée : rendez-la publique sur Steam.")).toBeVisible();
+    await expect(page.getByText("Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam.")).toBeVisible();
     await noSideScroll(page);
     await context.addCookies([{ name: "envies", value: "ok", url: baseURL! }]);
     await page.reload();

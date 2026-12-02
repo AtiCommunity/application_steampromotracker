@@ -73,16 +73,18 @@ async function readLibrary(deps: ClassifyDeps, account: Account) {
 
 type WishlistState = "ok" | "stale" | "private";
 
-/** La liste de souhaits : jamais fatale. Panne ou forme inconnue : l'ancienne reste (stale) ; sans ancienne, private. */
+/**
+ * La liste de souhaits : jamais fatale. Une réponse « inaccessible » de Steam (privée ou vide) efface la liste
+ * gardée (private) ; une panne ou une forme inconnue garde l'ancienne (stale), ou private si on n'en a pas.
+ */
 async function readWishlist(deps: ClassifyDeps, account: Account): Promise<{ appids: number[] | null; state: WishlistState }> {
-  let appids: number[] | null = null;
   try {
-    appids = await fetchWishlist(deps.http, deps.serverKey, account.steamid);
+    const appids = await fetchWishlist(deps.http, deps.serverKey, account.steamid);
+    return appids ? { appids, state: "ok" } : { appids: null, state: "private" };
   } catch (error) {
     // Ni message ni cause : ils pourraient porter l'adresse, donc la clé.
     console.error(`compte ${account.id} : liste de souhaits illisible (${(error as Error)?.name})`);
   }
-  if (appids) return { appids, state: "ok" };
   const { rows } = await deps.pool.query("SELECT 1 FROM wishlists WHERE account_id = $1", [account.id]);
   return { appids: null, state: rows[0] ? "stale" : "private" };
 }
@@ -139,6 +141,8 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
         `INSERT INTO wishlists (account_id, appids, read_at) VALUES ($1, $2, $3)
          ON CONFLICT (account_id) DO UPDATE SET appids = EXCLUDED.appids, read_at = EXCLUDED.read_at`,
         [account.id, wishlist.appids, deps.now()]);
+    } else if (wishlist.state === "private") {
+      await client.query("DELETE FROM wishlists WHERE account_id = $1", [account.id]);
     }
     return { status: "ok", collectionId: created.id };
   });

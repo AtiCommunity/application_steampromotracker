@@ -231,7 +231,7 @@ test.each([
 });
 
 test.each([
-  ["private", "Votre liste de souhaits est privée : rendez-la publique sur Steam."],
+  ["private", "Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam."],
   ["none", "Pas encore lue."],
   ["ok", "Aucun jeu de votre liste n'est en promo cette semaine."],
   ["stale", "Aucun jeu de votre liste n'est en promo cette semaine."],

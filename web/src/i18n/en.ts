@@ -49,7 +49,7 @@ export const en: Record<MessageKey, string> = {
   "category.followed": "Followed",
   "category.noFollowed": "You are not following any game on sale this week.",
   "category.wishlist": "Wishlist",
-  "category.noWishlist.private": "Your wishlist is private: make it public on Steam.",
+  "category.noWishlist.private": "Your wishlist is private or empty: make it public on Steam.",
   "category.noWishlist.none": "Not read yet.",
   "category.noWishlist": "No game from your wishlist is on sale this week.",
   "mark.follow": "Follow",
