@@ -33,10 +33,14 @@ export function Shell({ route, t, offline, children }:
       </main>
       <footer className="footer">
         <div className="footer-in">
-          <div className="footer-brand"><Brand t={t} /></div>
-          <p className="footer-valve">{t("app.unaffiliated")}</p>
-          <p className="footer-data">{t("app.dataOrigin")}</p>
-          <p className="footer-version">{t("app.version", { version: __APP_VERSION__ })}</p>
+          <div className="footer-left">
+            <div className="footer-brand"><Brand t={t} /></div>
+            <p className="footer-version">{t("app.version", { version: __APP_VERSION__ })}</p>
+          </div>
+          <div className="footer-right">
+            <p>{t("app.unaffiliated")}</p>
+            <p>{t("app.dataOrigin")}</p>
+          </div>
         </div>
       </footer>
     </div>
