@@ -56,4 +56,4 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 - Les types de l'API viennent de `server/src/api.ts`, qui reste sans import.
 - La clé personnelle n'est ni gardée sur l'appareil ni journalisée.
 - Les tests du web se lancent avec `--configLoader runner` : dans l'image, `node` ne peut pas écrire à côté de la configuration.
-- Style inspiré de l'ambiance de Steam sans le copier (ni logo, ni police, ni images de Valve) ; la mention « non affiliée à Valve » reste visible.
+- Style inspiré de l'ambiance de Steam sans le copier (ni logo, ni police, ni images de Valve) ; la mention « non affilié à Valve » reste visible.

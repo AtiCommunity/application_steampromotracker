@@ -159,7 +159,7 @@ export const fr = {
   "settings.group.notifications": "Notifications",
   "settings.group.site": "Site",
   "settings.danger": "Zone sensible",
-  "settings.deleteIntro": "Supprime votre compte sur ce site et les données associées (réglages, alertes, jeux suivis ou masqués). Votre compte Steam n'est pas touché.",
+  "settings.deleteIntro": "Supprime votre compte sur ce site et les données associées (réglages, clé d'API, alertes, jeux suivis ou masqués…). Votre compte Steam n'est pas touché.",
   "settings.signOutWarning": "Vous serez déconnecté et les données gardées sur cet appareil seront effacées. Vos listes et vos réglages restent sur votre compte.",
   "settings.locale": "Langue",
   "settings.country": "Pays et devise",
@@ -175,7 +175,7 @@ export const fr = {
   "install.button": "Installer",
   "install.manual": "Si votre navigateur le permet, installez ce site depuis son menu (« Installer » ou « Ajouter à l'écran d'accueil »). Il fonctionne aussi dans un onglet.",
   "settings.delete": "Supprimer mes données du site",
-  "settings.deleteWarning": "Votre compte sur ce site et les données associées (réglages, alertes, jeux suivis ou masqués) seront effacés. Votre compte Steam n'est pas touché. Cette action est irréversible.",
+  "settings.deleteWarning": "Votre compte sur ce site et les données associées (réglages, clé d'API, alertes, jeux suivis ou masqués…) seront effacés. Votre compte Steam n'est pas touché. Cette action est irréversible.",
   "settings.deleteConfirm": "Supprimer définitivement",
   "week.title": "Semaine du {date}",
 

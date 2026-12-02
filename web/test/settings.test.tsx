@@ -273,7 +273,7 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
   expect(prompt).toHaveBeenCalledTimes(1);
 });
 
-test("les paramètres disent que le pays vaut pour les collectes suivantes et où se règle la remise", async () => {
+test("les paramètres disent que le pays choisit la devise, sans parler de collectes, et où se règle la remise", async () => {
   renderApp(appDeps({ "GET /api/me": ok(profile()), ...MARKS }), "/parametres");
   const intro = (await screen.findByText(/La remise minimale se règle directement dans les listes/)).textContent!;
   expect(intro).toContain("Le pays choisit la devise des prix du site.");

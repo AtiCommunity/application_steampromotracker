@@ -46,6 +46,7 @@ test("aucun texte ne parle de « l'application » ni de « the app »", () => {
 
 test("le texte des préférences ne parle que du pays et de la devise", () => {
   expect(fr["settings.preferencesIntro"]).not.toMatch(/collectes|recherche|tri\b/);
+  expect(en["settings.preferencesIntro"]).not.toMatch(/collections|search|sort/i);
 });
 
 test("la suppression dit que Steam n'est pas touché", () => {

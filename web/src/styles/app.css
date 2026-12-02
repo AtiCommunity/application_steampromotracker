@@ -74,7 +74,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .topbar:has(.brand:focus-visible) { top: var(--encoche); }
 /* Verre dépoli seulement là où le navigateur sait le faire ; ailleurs la barre reste opaque. */
 @supports (backdrop-filter: blur(1px)) {
-  .topbar, .tabs-bar { background: rgba(16, 24, 34, 0.6); border-bottom-color: rgba(255, 255, 255, 0.06); backdrop-filter: blur(10px); }
+  .topbar { background: rgba(16, 24, 34, 0.85); border-bottom-color: rgba(255, 255, 255, 0.06); backdrop-filter: blur(10px); }
 }
 .topbar-in { display: flex; flex-direction: column; }
 .brand { display: flex; align-items: center; gap: 0.625rem; height: var(--rang-marque); padding: 0 0.75rem; color: var(--texte); font-size: 1.0625rem; text-decoration: none; white-space: nowrap; }
@@ -99,7 +99,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .footer-right p { order: 1; }
 .footer-version { order: 2; }
 .footer p { margin: 0; }
-.footer-brand { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; color: var(--texte); font-size: 1.9rem; }
+.footer-brand { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; color: var(--texte); font-size: 1rem; }
 .footer-brand .brand-mark { width: 1.9rem; height: 1.9rem; }
 
 @media (min-width: 700px) {
@@ -107,6 +107,7 @@ div.notice > :last-child { margin-bottom: 0; }
   .footer-in { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1.5rem; }
   .footer-left, .footer-right { display: flex; flex-direction: column; gap: 0.25rem; }
   .footer-left { align-items: flex-start; }
+  .footer-brand { margin-bottom: 0; }
   .footer-right { align-items: flex-end; }
   :root { --haut-fixe: var(--encoche); }
   .topbar { position: static; }
@@ -153,7 +154,7 @@ div.notice > :last-child { margin-bottom: 0; }
   flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; color: inherit; text-decoration: none;
   background: var(--surface); background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-  transition: transform 200ms, box-shadow 200ms, background-color 200ms;
+  transition: transform 200ms, box-shadow 200ms;
 }
 @media (hover: hover) {
   .tile:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(127, 208, 255, 0.45), 0 12px 28px rgba(0, 0, 0, 0.4), 0 0 24px rgba(74, 168, 238, 0.18); }
@@ -176,9 +177,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .price-off em { color: var(--texte-doux); }
 
 .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; max-width: 40rem; }
-.history a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 3rem; padding: 0.75rem 1rem; background: var(--surface); border-radius: 3px; color: var(--texte); font-weight: 600; text-decoration: none; }
+.history a { transition: background-color 150ms; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 3rem; padding: 0.75rem 1rem; background: var(--surface); border-radius: 3px; color: var(--texte); font-weight: 600; text-decoration: none; }
 .history a:hover { background: var(--surface-haute); }
-.history a { transition: background-color 150ms; }
 
 /* Fiche d'un jeu : plein écran, puis panneau superposé, puis panneau à côté de la grille. */
 .sheet { position: fixed; z-index: 20; inset: var(--encoche) 0 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); animation: sheet-in 160ms ease-out; padding-bottom: env(safe-area-inset-bottom); }
@@ -215,6 +215,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .tabs a:hover { color: var(--texte); }
 .tabs a[aria-current="page"] { color: var(--sur-accent); font-weight: 700; border-bottom-color: var(--accent); border-radius: 6px 6px 0 0; background: var(--accent-survol); background: linear-gradient(135deg, var(--accent-survol), var(--bleu-vif)); }
 .tabs a:focus-visible { outline-offset: -3px; }
+.tabs a[aria-current="page"]:focus-visible { outline-color: var(--sur-accent); }
 
 /* Listes en lignes. Quand la place manque, le prix passe sous le nom. */
 .rows, .home-lead, .home-cards { list-style: none; margin: 0; padding: 0; }
@@ -343,7 +344,7 @@ div.notice > :last-child { margin-bottom: 0; }
 
 /* Cascade : seules les six premières cartes d'une liste montent, une après l'autre. */
 @keyframes monte { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.rows > li:nth-child(-n+6), .home-lead > li:nth-child(-n+6), .home-cards > li:nth-child(-n+6) { animation: monte 550ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.rows > li:nth-child(-n+6), .home-lead > li:nth-child(-n+6), .home-cards > li:nth-child(-n+6) { animation: monte 550ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .rows > li:nth-child(2), .home-lead > li:nth-child(2), .home-cards > li:nth-child(2) { animation-delay: 40ms; }
 .rows > li:nth-child(3), .home-lead > li:nth-child(3), .home-cards > li:nth-child(3) { animation-delay: 80ms; }
 .rows > li:nth-child(4), .home-lead > li:nth-child(4), .home-cards > li:nth-child(4) { animation-delay: 120ms; }

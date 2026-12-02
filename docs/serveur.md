@@ -155,6 +155,10 @@ Pour **À offrir** et **Tout** (après le premier classement de votre compte) :
 - [ ] La recherche ignore majuscules et accents (« epopee » trouve « Épopée ») ; `100%` et `a_b` se cherchent tels quels.
 - [ ] Hors connexion, un onglet déjà ouvert garde les pages déjà lues (10 au plus) ; une page jamais lue affiche « Pas de connexion au réseau. » ; un onglet jamais ouvert le dit.
 - [ ] Actualiser plus de 60 fois dans la minute affiche « Trop d'essais : attendez une minute ».
+- [ ] Cascade d'apparition : les six premières cartes d'une liste montent l'une après l'autre, pas les suivantes.
+- [ ] Mouvements réduits (réglage du système) : plus aucune animation.
+- [ ] Barre du haut sans `backdrop-filter` (navigateur ancien) : opaque et lisible.
+- [ ] Focus clavier visible sur la catégorie active et sur les boutons.
 
 Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonnement aux notifications échoue : essayez avec Firefox ou Chrome et notez le résultat.
 

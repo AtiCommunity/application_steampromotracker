@@ -29,8 +29,7 @@ function Group({ title, danger, children }: { title: string; danger?: boolean; c
 }
 
 export function Settings(props: ViewProps & { onSignOut(): void }) {
-  const { deps, t, onSession, onSignOut } = props;
-  const { offline } = props;
+  const { deps, t, onSession, onSignOut, offline } = props;
   return (
     <div className="page">
       <h1>{t("nav.settings")}</h1>

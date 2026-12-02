@@ -63,3 +63,13 @@ test.each(DANGER.flatMap(([sel, backs]) => backs.map((b) => [sel, b] as const)))
   (selector, back) => {
     expect(dangerRatio(alphaOf(selector), back)).toBeGreaterThanOrEqual(4.5);
   });
+
+test("la barre du haut en verre dépoli garde le texte doux lisible sur le pire fond (blanc)", () => {
+  const m = appCss.match(/@supports \(backdrop-filter[^{]*\{\s*\.topbar \{[^}]*background: rgba\(16, 24, 34, ([\d.]+)\)/);
+  if (!m) throw new Error("opacité de la barre introuvable");
+  const alpha = Number(m[1]);
+  const base = rgb(tokens["barre"]!);
+  const blended = base.map((v) => v * alpha + 255 * (1 - alpha));
+  const [high, low] = [lum(rgb(tokens["texte-doux"]!)), lum(blended)].sort((x, y) => y - x);
+  expect((high! + 0.05) / (low! + 0.05)).toBeGreaterThanOrEqual(4.5);
+});

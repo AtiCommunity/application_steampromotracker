@@ -100,7 +100,7 @@ test("une vérification de session en vol ne reconnecte pas après la déconnexi
   expect(context.deps.store.profile()).toBeNull();
 });
 
-test.each(["/", "/historique", "/parametres"])("%s : la barre n'a que Semaine, Historique, Réglages", async (url) => {
+test.each(["/", "/historique", "/parametres"])("%s : la barre n'a que Semaine, Historique, Paramètres", async (url) => {
   const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
   renderApp(context, url);
   const nav = await screen.findByRole("navigation", MAIN);
@@ -194,7 +194,7 @@ test("la mention de non-affiliation est une seule fois en pied de chaque écran"
   }
 });
 
-test("la page de connexion dit où l'on se connecte et ce que l'application ne reçoit pas", async () => {
+test("la page de connexion dit où l'on se connecte et ce que le site ne reçoit pas", async () => {
   renderApp(appDeps({ "GET /api/me": expired }), "/");
   await signInLink();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Steam Promo Tracker");
