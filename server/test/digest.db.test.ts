@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Scheduler } from "../src/collect/scheduler.ts";
 import { sendDigests } from "../src/push/digest.ts";
 import type { PushSender, PushTarget } from "../src/push/send.ts";
@@ -7,7 +7,7 @@ import { testDb } from "./helpers/db.ts";
 let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
-beforeEach(async () => { await db.pool.query("TRUNCATE accounts CASCADE"); });
+beforeEach(async () => { await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs CASCADE"); });
 
 // 2026-12-01 : heure d'hiver, Paris = UTC+1.
 const NOON = new Date("2026-12-01T11:00:00Z"); // 12 h à Paris
@@ -26,9 +26,34 @@ async function subscribe(id: number, endpoint: string) {
     "INSERT INTO push_subscriptions (account_id, session_hash, endpoint, p256dh, auth, created_at) VALUES ($1, $2, $3, 'p', 'a', $4)",
     [id, hash, endpoint, NOON]);
 }
-const alert = (id: number, appid: number, kind = "follow", name = `Jeu ${appid}`, created = NOON) => db.pool.query(
-  "INSERT INTO alerts (account_id, appid, kind, week_start, discount_pct, name, created_at) VALUES ($1, $2, $3, '2026-11-30', 50, $4, $5)",
-  [id, appid, kind, name, created]);
+// Le catalogue de la semaine, où l'alerte est encore valable ; une alerte est un suivi, sauf mention contraire.
+async function catalog(appid: number) {
+  let { rows: [run] } = await db.pool.query("SELECT id FROM catalog_runs LIMIT 1");
+  if (!run) ({ rows: [run] } = await db.pool.query(
+    "INSERT INTO catalog_runs (country, week_start, collected_at) VALUES ('FR', '2026-11-30', $1) RETURNING id", [NOON]));
+  await db.pool.query(
+    `INSERT INTO catalog_games (country, week_start, appid, name, search_name, discount_pct, best_discount_pct, final_cents,
+       original_cents, formatted_price, first_run_id, last_run_id, first_seen_at)
+     VALUES ('FR', '2026-11-30', $1, $2, $2, 50, 50, 400, 800, '4,00€', $3, $3, $4) ON CONFLICT DO NOTHING`,
+    [appid, `Jeu ${appid}`, run.id, NOON]);
+}
+async function alert(id: number, appid: number, kind = "follow", name = `Jeu ${appid}`, created = NOON) {
+  await catalog(appid);
+  if (kind === "follow") {
+    await db.pool.query("INSERT INTO game_marks (account_id, appid, mark, name, created_at) VALUES ($1, $2, 'follow', $3, $4) ON CONFLICT DO NOTHING",
+      [id, appid, name, NOON]);
+  } else if (kind === "wishlist") {
+    await db.pool.query(
+      `INSERT INTO wishlists (account_id, appids, read_at) VALUES ($1, ARRAY[$2::int], $3)
+       ON CONFLICT (account_id) DO UPDATE SET appids = wishlists.appids || $2::int`, [id, appid, NOON]);
+    await db.pool.query("UPDATE accounts SET notify_wishlist = true WHERE id = $1", [id]);
+  } else {
+    await db.pool.query("UPDATE accounts SET notify_taste = true WHERE id = $1", [id]);
+  }
+  await db.pool.query(
+    "INSERT INTO alerts (account_id, appid, kind, week_start, discount_pct, name, created_at) VALUES ($1, $2, $3, '2026-11-30', 50, $4, $5)",
+    [id, appid, kind, name, created]);
+}
 
 function fake(result: Record<string, "sent" | "gone" | "failed"> = {}) {
   const calls: [PushTarget, { title: string; body: string; url: string }][] = [];
@@ -117,15 +142,71 @@ test("seul abonnement gone : supprimé, alertes gardées", async () => {
   expect(await digestAt(id)).toBeNull();
 });
 
-test("tous failed : alertes intactes, last_digest_at inchangé, abonnement gardé", async () => {
+test("tous failed : alertes intactes, last_digest_at inchangé, essai noté, pause d'une heure", async () => {
   const id = await account("1");
   await subscribe(id, A);
   await alert(id, 1);
-  expect(await run(fake({ [A]: "failed" }).push)).toEqual({ accounts: 0, sent: 0 });
+  const failing = fake({ [A]: "failed" });
+  expect(await run(failing.push)).toEqual({ accounts: 0, sent: 0 });
   expect(await unsent()).toBe(1);
   expect(await digestAt(id)).toBeNull();
+  expect((await db.pool.query("SELECT digest_attempt_at FROM accounts")).rows[0].digest_attempt_at).toEqual(NOON);
   expect((await db.pool.query("SELECT 1 FROM push_subscriptions")).rowCount).toBe(1);
-  expect(await run(fake().push, new Date(NOON.getTime() + 60_000))).toEqual({ accounts: 1, sent: 1 });
+  expect(failing.calls).toHaveLength(1);
+  expect(await run(failing.push, new Date(NOON.getTime() + 59 * 60_000))).toEqual({ accounts: 0, sent: 0 });
+  expect(failing.calls).toHaveLength(1);
+  expect(await run(fake().push, new Date(NOON.getTime() + 3_600_000))).toEqual({ accounts: 1, sent: 1 });
+});
+
+describe("alertes périmées entre le classement et l'envoi", () => {
+  const stale = async (change: (id: number) => Promise<unknown>) => {
+    const id = await account("1");
+    await subscribe(id, A);
+    await alert(id, 1, "follow", "Périmé");
+    await alert(id, 2, "follow", "Valable");
+    await change(id);
+    const { push, calls } = fake();
+    expect(await run(push)).toEqual({ accounts: 1, sent: 1 });
+    expect(calls[0]![1].body).toBe("Valable en promo");
+    expect(await unsent()).toBe(0);
+  };
+  const alone = async (kind: string, change: (id: number) => Promise<unknown>) => {
+    const id = await account("1");
+    await subscribe(id, A);
+    await alert(id, 1, kind);
+    await change(id);
+    const { push, calls } = fake();
+    expect(await run(push)).toEqual({ accounts: 0, sent: 0 });
+    expect(calls).toHaveLength(0);
+    expect(await unsent()).toBe(0);
+    expect(await digestAt(id)).toBeNull();
+  };
+  test("masqué après coup", () => stale((id) => db.pool.query("UPDATE game_marks SET mark = 'hide' WHERE account_id = $1 AND appid = 1", [id])));
+  test("plus suivi", () => stale((id) => db.pool.query("DELETE FROM game_marks WHERE account_id = $1 AND appid = 1", [id])));
+  test("promo finie", () => stale(() => db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 1")));
+  test("type suivis coupé : rien à envoyer", () => alone("follow", (id) => db.pool.query("UPDATE accounts SET notify_follow = false WHERE id = $1", [id])));
+  test("type envies coupé : rien à envoyer", () => alone("wishlist", (id) => db.pool.query("UPDATE accounts SET notify_wishlist = false WHERE id = $1", [id])));
+  test("type goûts coupé : rien à envoyer", () => alone("taste", (id) => db.pool.query("UPDATE accounts SET notify_taste = false WHERE id = $1", [id])));
+  test("retiré de la liste de souhaits : rien à envoyer", () => alone("wishlist", (id) => db.pool.query("DELETE FROM wishlists WHERE account_id = $1", [id])));
+  test("seule alerte masquée : rien à envoyer", () => alone("taste", (id) => db.pool.query(
+    "INSERT INTO game_marks (account_id, appid, mark, name, created_at) VALUES ($1, 1, 'hide', 'x', now())", [id])));
+});
+
+test("alertes envoyées : seules celles d'avant la semaine précédente sont purgées", async () => {
+  const id = await account("1");
+  const sentAlert = (appid: number, week: string) => db.pool.query(
+    "INSERT INTO alerts (account_id, appid, kind, week_start, discount_pct, name, created_at, sent_at) VALUES ($1, $2, 'follow', $3, 50, 'x', $4, $4)",
+    [id, appid, week, NOON]);
+  await sentAlert(1, "2026-11-30"); await sentAlert(2, "2026-11-23"); await sentAlert(3, "2026-11-16");
+  await run(fake().push);
+  expect((await db.pool.query("SELECT appid FROM alerts ORDER BY appid")).rows).toEqual([{ appid: 1 }, { appid: 2 }]);
+});
+
+test("compte sans abonnement : pas candidat, ses alertes restent", async () => {
+  const id = await account("1");
+  await alert(id, 1);
+  expect(await run(fake().push)).toEqual({ accounts: 0, sent: 0 });
+  expect(await unsent()).toBe(1);
 });
 
 test("message en anglais pour un compte en", async () => {

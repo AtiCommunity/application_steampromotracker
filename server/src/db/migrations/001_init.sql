@@ -9,12 +9,13 @@ CREATE TABLE accounts (
   locale text NOT NULL DEFAULT 'fr',
   personal_key bytea,
   personal_key_invalid boolean NOT NULL DEFAULT false,
-  -- Alertes : les types voulus, l'heure (locale du serveur) du résumé, et celui du dernier résumé envoyé.
+  -- Alertes : les types voulus, l'heure (heure de Paris) du résumé, le dernier résumé envoyé et le dernier essai sans succès (pause d'une heure).
   notify_follow boolean NOT NULL DEFAULT true,
   notify_wishlist boolean NOT NULL DEFAULT true,
   notify_taste boolean NOT NULL DEFAULT false,
   notify_hour int NOT NULL DEFAULT 18 CHECK (notify_hour BETWEEN 0 AND 23),
-  last_digest_at timestamptz
+  last_digest_at timestamptz,
+  digest_attempt_at timestamptz
 );
 
 CREATE TABLE sessions (
@@ -36,7 +37,7 @@ CREATE TABLE libraries (
   read_at timestamptz NOT NULL
 );
 
--- Liste de souhaits du compte : lue à chaque classement, la dernière lecture est gardée si Steam ne la donne plus.
+-- Liste de souhaits du compte : lue à chaque classement, la dernière lecture est gardée si Steam est en panne, effacée s'il la dit privée ou vide.
 CREATE TABLE wishlists (
   account_id bigint PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
   appids int[] NOT NULL,
