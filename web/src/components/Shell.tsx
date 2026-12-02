@@ -11,8 +11,8 @@ const ITEMS: { to: Route; label: MessageKey }[] = [
   { to: { name: "settings" }, label: "nav.settings" },
 ];
 
-export function Shell({ route, t, offline, onSignOut, children }:
-  { route: Route; t: Translate; offline: boolean; onSignOut(): void; children: ReactNode }) {
+export function Shell({ route, t, offline, children }:
+  { route: Route; t: Translate; offline: boolean; children: ReactNode }) {
   return (
     <div className="shell">
       <header className="topbar">
@@ -24,8 +24,6 @@ export function Shell({ route, t, offline, onSignOut, children }:
                 <span>{t(item.label)}</span>
               </Link>
             ))}
-            {/* La déconnexion marche sans réseau : l'appareil est vidé d'abord. */}
-            <button type="button" className="nav-out" onClick={onSignOut}><span>{t("settings.signOut")}</span></button>
           </nav>
         </div>
       </header>
@@ -33,7 +31,18 @@ export function Shell({ route, t, offline, onSignOut, children }:
         {offline && <div className="page page-banner"><p className="banner" role="status">{t("banner.offline")}</p></div>}
         {children}
       </main>
-      <footer className="footer">{t("app.unaffiliated")}</footer>
+      <footer className="footer">
+        <div className="footer-in">
+          <div className="footer-left">
+            <div className="footer-brand"><Brand t={t} /></div>
+            <p className="footer-version">{t("app.version", { version: __APP_VERSION__ })}</p>
+          </div>
+          <div className="footer-right">
+            <p>{t("app.unaffiliated")}</p>
+            <p>{t("app.dataOrigin")}</p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

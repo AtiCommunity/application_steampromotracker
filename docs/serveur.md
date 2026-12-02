@@ -109,7 +109,7 @@ Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en di
 - [ ] Installation (bouton dans **Paramètres**, ou menu du navigateur), puis ouverture depuis l'icône.
 - [ ] **Connexion Steam dans l'application installée** : le passage par Steam doit revenir dans l'application, connecté. S'il s'ouvre ailleurs ou ne revient pas, notez le navigateur et ce qui s'est passé.
 - [ ] Hors connexion : après une visite, coupez le réseau et rouvrez ; la semaine s'affiche avec « Hors connexion ».
-- [ ] Déconnexion (bouton « Se déconnecter » de la barre, sur chaque page) hors connexion : plus aucun jeu à l'écran, même après réouverture.
+- [ ] Déconnexion (Paramètres, bloc « Compte Steam » : « Se déconnecter », puis confirmation) hors connexion : plus aucun jeu à l'écran, même après réouverture.
 - [ ] **Activer les notifications**, **Envoyer une notification de test**, puis l'appui sur la notification ouvre l'application.
 - [ ] Même test page fermée (sur PC, navigateur en marche) : fermez la page sur l'appareil, puis lancez sur le VPS la commande ci-dessous, avec le numéro donné par `account:list`.
 
@@ -155,6 +155,10 @@ Pour **À offrir** et **Tout** (après le premier classement de votre compte) :
 - [ ] La recherche ignore majuscules et accents (« epopee » trouve « Épopée ») ; `100%` et `a_b` se cherchent tels quels.
 - [ ] Hors connexion, un onglet déjà ouvert garde les pages déjà lues (10 au plus) ; une page jamais lue affiche « Pas de connexion au réseau. » ; un onglet jamais ouvert le dit.
 - [ ] Actualiser plus de 60 fois dans la minute affiche « Trop d'essais : attendez une minute ».
+- [ ] Cascade d'apparition : les six premières cartes d'une liste montent l'une après l'autre, pas les suivantes.
+- [ ] Mouvements réduits (réglage du système) : plus aucune animation.
+- [ ] Barre du haut sans `backdrop-filter` (navigateur ancien) : opaque et lisible.
+- [ ] Focus clavier visible sur la catégorie active et sur les boutons.
 
 Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonnement aux notifications échoue : essayez avec Firefox ou Chrome et notez le résultat.
 

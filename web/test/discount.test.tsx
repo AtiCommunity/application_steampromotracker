@@ -159,5 +159,5 @@ test("les paramètres n'ont plus de champ de remise", async () => {
   await screen.findByRole("heading", { level: 1, name: "Paramètres" });
   expect(screen.queryByRole("spinbutton")).toBeNull();
   expect(screen.queryByRole("button", { name: "Enregistrer la remise" })).toBeNull();
-  expect(screen.getByText(/La remise minimale se règle dans les listes/)).toBeTruthy();
+  expect(screen.getByText(/La remise minimale se règle directement dans les listes/)).toBeTruthy();
 });

@@ -39,7 +39,7 @@ for (const size of SIZES) {
         expect(Math.abs((nav.y + nav.height / 2) - (brand.y + brand.height / 2))).toBeLessThanOrEqual(2);
       }
       const foot = page.locator("footer");
-      await expect(foot).toContainText("non affiliée à Valve");
+      await expect(foot).toContainText("non affilié à Valve");
       expect(await foot.evaluate((e) => getComputedStyle(e).position)).toBe("static");
 
       await page.locator("a.tile").first().click();
@@ -61,9 +61,10 @@ for (const size of SIZES) {
       await expect(page.getByRole("link", { name: /Semaine du 23 novembre 2026/ })).toBeVisible();
       await noSideScroll(page);
       await page.getByRole("navigation", MAIN).getByRole("link", { name: "Paramètres" }).click();
-      await expect(page.getByRole("heading", { level: 2, name: "Compte Steam" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 3, name: "Compte Steam" })).toBeVisible();
       await noSideScroll(page);
       await page.getByRole("button", { name: "Se déconnecter" }).click();
+      await page.getByRole("region", { name: "Compte Steam" }).getByRole("button", { name: "Se déconnecter" }).click();
       await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
       expect(problems).toEqual([]);
     });
@@ -650,4 +651,48 @@ test("téléphone : la miniature d'une ligne fait au moins 128 px et le prix pas
   }
   await noSideScroll(page);
   await page.screenshot({ path: "test-results/mobile-lignes.png", fullPage: true });
+});
+
+test("à 320 px, ni la Semaine, ni l'Historique, ni les Paramètres ne défilent de côté", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: /Semaine du/ })).toBeVisible();
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(await fits()).toBe(true);
+  const nav = page.getByRole("navigation", MAIN);
+  await nav.getByRole("link", { name: "Historique" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Historique" })).toBeVisible();
+  expect(await fits()).toBe(true);
+  await nav.getByRole("link", { name: "Paramètres" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Compte Steam" })).toBeVisible();
+  expect(await fits()).toBe(true);
+});
+
+const animationNames = (page: import("@playwright/test").Page) =>
+  page.locator("ul.rows > li").evaluateAll((items) => items.map((item) => getComputedStyle(item).animationName));
+
+test.describe("cascade d'apparition", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("les six premières cartes montent, les suivantes non", async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    const names = await animationNames(page);
+    expect(names.length).toBeGreaterThan(6);
+    expect(names.slice(0, 6)).toEqual(Array(6).fill("monte"));
+    expect(names.slice(6).every((name) => name === "none")).toBe(true);
+  });
+});
+
+test.describe("mouvement réduit", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("aucune carte ne s'anime", async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    expect((await animationNames(page)).every((name) => name === "none")).toBe(true);
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    expect(await page.locator("ul.rows > li").first().evaluate((item) => getComputedStyle(item).opacity)).toBe("1");
+  });
 });
