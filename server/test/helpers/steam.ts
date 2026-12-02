@@ -1,8 +1,8 @@
 import { SteamError, SteamFormatError, SteamKeyRejected, SteamUnavailable } from "../../src/steam/errors.ts";
 import type { JsonGetter } from "../../src/steam/http.ts";
-import { DEALS_URL, ITEMS_URL, LIBRARY_URL, PLAYERS_URL, TAGS_URL } from "../../src/steam/requests.ts";
+import { DEALS_URL, ITEMS_URL, LIBRARY_URL, PLAYERS_URL, TAGS_URL, WISHLIST_URL } from "../../src/steam/requests.ts";
 
-export type Stage = "catalog" | "page2" | "library" | "details" | "check";
+export type Stage = "catalog" | "page2" | "library" | "wishlist" | "details" | "check";
 
 const offer = (discount_pct: number | undefined) => ({
   final_price_in_cents: 400, original_price_in_cents: 1000, formatted_final_price: "4,00€",
@@ -21,6 +21,9 @@ export class FakeSteamApi implements JsonGetter {
   owned = [{ appid: 900, name: "Possédé", playtime_forever: 100 }];
   /** Clés pour lesquelles la bibliothèque est inaccessible. */
   hidden = new Set<string>();
+  /** Liste de souhaits (forme supposée, non vérifiée) ; hiddenWishlist : clés pour lesquelles elle est privée. */
+  wishlist: number[] = [];
+  hiddenWishlist = new Set<string>();
   rejected = new Set<string>();
   /** Réponse de vérification des offres hors catalogue ; absent : réponse inexploitable. */
   offers = new Map<number, "ended" | "discounted">();
@@ -69,6 +72,11 @@ export class FakeSteamApi implements JsonGetter {
       this.#check("library");
       if (this.hidden.has(params["key"]!)) return { response: {} };
       return { response: { game_count: this.owned.length, games: this.owned } };
+    }
+    if (url === WISHLIST_URL) {
+      this.#check("wishlist");
+      if (this.hiddenWishlist.has(params["key"]!)) return { response: {} };
+      return { response: { items: this.wishlist.map((appid) => ({ appid })) } };
     }
     if (url === ITEMS_URL) {
       const details = ids.some((id) => this.owned.some((g) => g.appid === id));

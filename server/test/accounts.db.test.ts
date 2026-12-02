@@ -39,6 +39,7 @@ async function populated() {
   await db.pool.query(`INSERT INTO push_subscriptions (account_id, session_hash, endpoint, p256dh, auth, created_at)
     SELECT account_id, token_hash, 'https://x', 'p', 'a', now() FROM sessions`);
   await db.pool.query(`INSERT INTO libraries VALUES ($1, '[]', now())`, [id]);
+  await db.pool.query(`INSERT INTO wishlists VALUES ($1, '{1}', now())`, [id]);
   await db.pool.query(`INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
     VALUES ($1, now(), '2026-11-30', 'FR', now(), false, true)`, [id]);
   await db.pool.query("INSERT INTO collection_failures (account_id, failed_at, reason) VALUES ($1, now(), 'internal')", [id]);
@@ -58,7 +59,7 @@ test("désactiver ferme les sessions et les alertes, garde l'historique ; réact
 test("supprimer le compte ne laisse aucune de ses lignes", async () => {
   const { id } = await populated();
   await deleteAccount(db.pool, id);
-  for (const table of ["accounts", "sessions", "push_subscriptions", "libraries", "collections", "collection_failures"]) {
+  for (const table of ["accounts", "sessions", "push_subscriptions", "libraries", "wishlists", "collections", "collection_failures"]) {
     expect([table, await count(table)]).toEqual([table, 0]);
   }
 });

@@ -10,6 +10,7 @@ import { fetchGameInfo } from "../steam/details.ts";
 import { SteamError, SteamFormatError, SteamKeyRejected } from "../steam/errors.ts";
 import type { JsonGetter } from "../steam/http.ts";
 import { resolveLibrary } from "../steam/library.ts";
+import { fetchWishlist } from "../steam/wishlist.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
 import { COUNTRIES, type Country } from "../catalog/constants.ts";
 import type { CatalogCollector } from "./catalog-collector.ts";
@@ -69,6 +70,22 @@ async function readLibrary(deps: ClassifyDeps, account: Account) {
   return { games: rows[0].games as OwnedGame[], readAt: rows[0].read_at as Date, stale: true };
 }
 
+type WishlistState = "ok" | "stale" | "private";
+
+/** La liste de souhaits : jamais fatale. Panne ou forme inconnue : l'ancienne reste (stale) ; sans ancienne, private. */
+async function readWishlist(deps: ClassifyDeps, account: Account): Promise<{ appids: number[] | null; state: WishlistState }> {
+  let appids: number[] | null = null;
+  try {
+    appids = await fetchWishlist(deps.http, deps.serverKey, account.steamid);
+  } catch (error) {
+    // Ni message ni cause : ils pourraient porter l'adresse, donc la clé.
+    console.error(`compte ${account.id} : liste de souhaits illisible (${(error as Error)?.name})`);
+  }
+  if (appids) return { appids, state: "ok" };
+  const { rows } = await deps.pool.query("SELECT 1 FROM wishlists WHERE account_id = $1", [account.id]);
+  return { appids: null, state: rows[0] ? "stale" : "private" };
+}
+
 /** Les étiquettes des jeux possédés : celles déjà stockées, et seulement les absentes demandées à Steam. */
 async function ownedInfosOf(deps: ClassifyDeps, account: Account, owned: readonly OwnedGame[]): Promise<GameInfo[]> {
   const appids = owned.map((g) => g.appid);
@@ -88,6 +105,7 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
   const catalog = await loadOnSale(deps.pool, country, run.weekStart);
   if (catalog.length === 0) throw new SteamFormatError("aucune promo reçue");
   const library = await readLibrary(deps, account);
+  const wishlist = await readWishlist(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
   const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos });
 
@@ -97,9 +115,9 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
       "SELECT 1 FROM accounts WHERE id = $1 AND disabled_at IS NULL FOR UPDATE", [account.id]);
     if (alive.rowCount === 0) return { status: "skipped" };
     const { rows: [created] } = await client.query(
-      `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [account.id, deps.now(), run.weekStart, country, library.readAt, library.stale, byTaste]);
+      `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste, wishlist_state)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [account.id, deps.now(), run.weekStart, country, library.readAt, library.stale, byTaste, wishlist.state]);
     // Seul le dernier classement de la semaine est gardé : les précédents n'ont plus d'usage.
     await client.query("DELETE FROM account_scores WHERE account_id = $1 AND week_start = $2", [account.id, run.weekStart]);
     const appids = [...scores.keys()];
@@ -114,6 +132,12 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
         `INSERT INTO libraries (account_id, games, read_at) VALUES ($1, $2, $3)
          ON CONFLICT (account_id) DO UPDATE SET games = EXCLUDED.games, read_at = EXCLUDED.read_at`,
         [account.id, JSON.stringify(library.games), library.readAt]);
+    }
+    if (wishlist.appids) {
+      await client.query(
+        `INSERT INTO wishlists (account_id, appids, read_at) VALUES ($1, $2, $3)
+         ON CONFLICT (account_id) DO UPDATE SET appids = EXCLUDED.appids, read_at = EXCLUDED.read_at`,
+        [account.id, wishlist.appids, deps.now()]);
     }
     return { status: "ok", collectionId: created.id };
   });

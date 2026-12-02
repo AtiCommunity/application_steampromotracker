@@ -141,3 +141,16 @@ Ces deux points sont à vérifier avant d'ouvrir l'application à d'autres perso
 ### Décision
 
 **Continuer.** Les promos filtrées, les prix en euros et la bibliothèque (du compte de la clé) sont obtenus.
+
+
+## Vérifier la liste de souhaits (à lancer par vous)
+
+**Non vérifié.** Le point d'accès `IWishlistService/GetWishlist/v1` et la forme de la réponse (`{"response": {"items": [{"appid": 620}]}}`, et `{"response": {}}` pour une liste privée) sont des suppositions : les tests utilisent une fausse réponse. Rien n'est à conclure avant votre retour.
+
+Dans le terminal du VPS, avec votre clé du serveur (ne la collez nulle part ailleurs) et le SteamID64 d'un compte dont la liste est publique :
+
+    read -rs STEAM_SERVER_KEY; export STEAM_SERVER_KEY
+    curl -s "https://api.steampowered.com/IWishlistService/GetWishlist/v1/?key=$STEAM_SERVER_KEY&steamid=VOTRE_STEAMID64" | head -c 600; echo
+    unset STEAM_SERVER_KEY
+
+La sortie contient des identifiants de jeux, pas la clé. Rapportez : le statut, la forme du JSON (noms des champs, pas les valeurs utiles) pour une liste publique non vide, une liste vide et une liste privée. Si la forme diffère, seul `server/src/steam/wishlist.ts` est à adapter ; en attendant, la lecture échoue sans gravité (état `stale` ou `private`) et le classement continue.

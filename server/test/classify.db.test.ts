@@ -5,7 +5,7 @@ import { CatalogCollector } from "../src/collect/catalog-collector.ts";
 import { classifyAccount, type FailureReason } from "../src/collect/classify.ts";
 import { encryptSecret } from "../src/security/secrets.ts";
 import { SteamFormatError, SteamKeyRejected, type SteamError } from "../src/steam/errors.ts";
-import { DEALS_URL, ITEMS_URL, LIBRARY_URL } from "../src/steam/requests.ts";
+import { DEALS_URL, ITEMS_URL, LIBRARY_URL, WISHLIST_URL } from "../src/steam/requests.ts";
 import { testDb } from "./helpers/db.ts";
 import { FakeSteamApi, type Stage } from "./helpers/steam.ts";
 
@@ -237,10 +237,10 @@ test("un second classement le même jour ne rappelle ni le catalogue ni les dét
   const { api, run } = world();
   const id = await account();
   await run(id);
-  expect(api.calls.map((c) => c.url)).toEqual([DEALS_URL, LIBRARY_URL, ITEMS_URL]);
+  expect(api.calls.map((c) => c.url)).toEqual([DEALS_URL, LIBRARY_URL, WISHLIST_URL, ITEMS_URL]);
   api.calls.length = 0;
   await run(id);
-  expect(api.calls.map((c) => c.url)).toEqual([LIBRARY_URL]);
+  expect(api.calls.map((c) => c.url)).toEqual([LIBRARY_URL, WISHLIST_URL]);
 });
 
 test("collections.taste : faux pour une bibliothèque vide, vrai quand le temps de jeu parle", async () => {
@@ -255,4 +255,72 @@ test("collections.taste : faux pour une bibliothèque vide, vrai quand le temps 
   await run(id);
   expect((await db.pool.query("SELECT taste FROM collections ORDER BY id")).rows)
     .toEqual([{ taste: false }, { taste: true }]);
+});
+
+const wishlistOf = async (id: number) => (await db.pool.query(
+  "SELECT appids FROM wishlists WHERE account_id = $1", [id])).rows.map((r) => r.appids);
+const states = async () => (await db.pool.query(
+  "SELECT wishlist_state FROM collections ORDER BY id")).rows.map((r) => r.wishlist_state);
+
+test("liste de souhaits lue après la bibliothèque : stockée, état ok", async () => {
+  const { api, run } = world([1, 2]);
+  api.wishlist = [2, 1];
+  const id = await account();
+  expect((await run(id)).status).toBe("ok");
+  expect(await wishlistOf(id)).toEqual([[2, 1]]);
+  expect(await states()).toEqual(["ok"]);
+  const urls = api.calls.map((c) => c.url);
+  expect(urls.indexOf(WISHLIST_URL)).toBeGreaterThan(urls.indexOf(LIBRARY_URL));
+});
+
+test("liste de souhaits vide : état ok, liste vide gardée", async () => {
+  const { run } = world([1]);
+  const id = await account();
+  await run(id);
+  expect([await wishlistOf(id), await states()]).toEqual([[[]], ["ok"]]);
+});
+
+test.each<[string, SteamError | undefined]>([
+  ["panne", undefined],
+  ["forme inconnue", new SteamFormatError("x")],
+])("liste de souhaits en échec (%s) : classement poursuivi, ancienne liste gardée, état stale", async (_n, error) => {
+  const { api, run, nextDay } = world([1, 2]);
+  api.wishlist = [1];
+  const id = await account();
+  await run(id);
+  nextDay();
+  api.fail("wishlist", error);
+  expect((await run(id)).status).toBe("ok");
+  expect(await wishlistOf(id)).toEqual([[1]]);
+  expect(await states()).toEqual(["ok", "stale"]);
+  expect(await failures()).toEqual([]);
+});
+
+test("liste de souhaits privée sans ancienne liste : état private, classement poursuivi", async () => {
+  const { api, run } = world([1]);
+  const id = await account();
+  api.hiddenWishlist.add("SERVEUR");
+  expect((await run(id)).status).toBe("ok");
+  expect([await wishlistOf(id), await states()]).toEqual([[], ["private"]]);
+});
+
+test("liste de souhaits devenue privée : l'ancienne sert, état stale", async () => {
+  const { api, run, nextDay } = world([1]);
+  api.wishlist = [1];
+  const id = await account();
+  await run(id);
+  nextDay();
+  api.hiddenWishlist.add("SERVEUR");
+  await run(id);
+  expect([await wishlistOf(id), await states()]).toEqual([[[1]], ["ok", "stale"]]);
+});
+
+test("la liste de souhaits d'un compte n'est pas celle d'un autre", async () => {
+  const { api, run } = world([1]);
+  const [a, b] = [await account(), await account("2")];
+  api.wishlist = [5];
+  await run(a);
+  api.wishlist = [6];
+  await run(b);
+  expect([await wishlistOf(a), await wishlistOf(b)]).toEqual([[[5]], [[6]]]);
 });

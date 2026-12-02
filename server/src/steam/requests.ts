@@ -2,6 +2,8 @@
 const API = "https://api.steampowered.com";
 export const DEALS_URL = `${API}/IStoreQueryService/Query/v1/`;
 export const LIBRARY_URL = `${API}/IPlayerService/GetOwnedGames/v1/`;
+// Point d'accès SUPPOSÉ, non vérifié sur un vrai compte (voir docs/essai-steam.md).
+export const WISHLIST_URL = `${API}/IWishlistService/GetWishlist/v1/`;
 export const PLAYERS_URL = `${API}/ISteamUser/GetPlayerSummaries/v2/`;
 export const ITEMS_URL = `${API}/IStoreBrowseService/GetItems/v1/`;
 export const TAGS_URL = `${API}/IStoreService/GetTagList/v1/`;
@@ -39,6 +41,10 @@ export function dealsParams(
 
 export function libraryParams(key: string, steamid: string): Record<string, string> {
   return { key, steamid, include_appinfo: "1", include_played_free_games: "1", format: "json" };
+}
+
+export function wishlistParams(key: string, steamid: string): Record<string, string> {
+  return { key, steamid };
 }
 
 export function itemsParams(

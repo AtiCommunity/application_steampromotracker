@@ -30,6 +30,13 @@ CREATE TABLE libraries (
   read_at timestamptz NOT NULL
 );
 
+-- Liste de souhaits du compte : lue à chaque classement, la dernière lecture est gardée si Steam ne la donne plus.
+CREATE TABLE wishlists (
+  account_id bigint PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+  appids int[] NOT NULL,
+  read_at timestamptz NOT NULL
+);
+
 -- Catalogue partagé : collecté par le serveur seul, une fois par journée de collecte et par pays.
 CREATE TABLE catalog_runs (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -92,6 +99,8 @@ CREATE TABLE collections (
   country text NOT NULL,
   library_read_at timestamptz NOT NULL,
   library_stale boolean NOT NULL,
+  -- ok : lue ; stale : en panne, l'ancienne est gardée ; private : inaccessible, aucune ancienne ; none : pas lue.
+  wishlist_state text NOT NULL DEFAULT 'none' CHECK (wishlist_state IN ('ok', 'stale', 'private', 'none')),
   -- Faux : « Pour vous » suit les avis, faute de temps de jeu ou d'étiquettes pour deviner les goûts.
   taste boolean NOT NULL
 );
