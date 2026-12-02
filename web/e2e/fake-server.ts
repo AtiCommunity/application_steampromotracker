@@ -7,9 +7,9 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { ApiErrorCode, Game, ListCategory, Profile, PushTestResult, WeekResponse } from "../../server/src/api.ts";
+import type { ApiErrorCode, Game, ListCategory, Profile, PushTestResult, TagsResponse, WeekResponse } from "../../server/src/api.ts";
 import { CONTENT_POLICY } from "../../server/src/content-policy.ts";
-import { LISTS, PROFILE, WEEKS } from "./data.ts";
+import { LISTS, PROFILE, TAG_IDS, WEEKS } from "./data.ts";
 
 const ROOT = resolve(fileURLToPath(new URL("../dist/", import.meta.url)));
 const TYPES: Record<string, string> = {
@@ -59,10 +59,12 @@ function startsWith(name: string, letter: string): boolean {
 }
 
 /** Les jeux d'une catégorie que la remise du compte garde, recherchés et triés comme le fait le vrai serveur. */
-function listOf(request: IncomingMessage, weekStart: string, category: ListCategory, search: string, letter: string, sort: string) {
+function listOf(request: IncomingMessage, weekStart: string, category: ListCategory, search: string, letter: string, sort: string,
+  tags: string[] = [], maxPrice: number | null = null) {
   const ended = (g: Game) => Number(g.endedAt !== null);
   const found = (LISTS[weekStart]?.[category] ?? [])
-    .filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(plain(search)) && startsWith(g.name, letter));
+    .filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(plain(search)) && startsWith(g.name, letter)
+      && tags.every((tag) => g.tags.includes(tag)) && (maxPrice === null || g.finalCents <= maxPrice));
   // « recommandé » : l'ordre de la catégorie, les promos finies à la fin ; chaque tri est total.
   return sort === "recommended" ? found.map((g, i) => ({ g, i })).sort((a, b) => ended(a.g) - ended(b.g) || a.i - b.i).map(({ g }) => g)
     : [...found].sort((a, b) => SORTS[sort]!(a, b) || a.appid - b.appid);
@@ -74,7 +76,12 @@ function listPage(request: IncomingMessage, weekStart: string) {
   const category = query.get("category") ?? "all";
   const sort = query.get("sort") ?? "recommended";
   if (!CATEGORIES.includes(category) || (sort !== "recommended" && !SORTS[sort])) return null;
-  const found = listOf(request, weekStart, category as ListCategory, query.get("search") ?? "", query.get("letter") ?? "", sort);
+  const names = Object.fromEntries(Object.entries(TAG_IDS).map(([name, id]) => [id, name]));
+  const wanted = (query.get("tags") ?? "").split(",").filter(Boolean).map((id) => names[Number(id)] ?? "?");
+  if (wanted.length > 3 || wanted.includes("?")) return null;
+  const max = query.get("maxPrice");
+  const found = listOf(request, weekStart, category as ListCategory, query.get("search") ?? "", query.get("letter") ?? "", sort,
+    wanted, max === null ? null : Number(max));
   const offset = Number(query.get("offset") ?? 0);
   return { total: found.length, games: found.slice(offset, offset + 50) };
 }
@@ -116,6 +123,13 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   if (games) {
     const found = listPage(request, games[1]!);
     return found ? send(response, 200, found) : refuse(response, 400, "invalid_request");
+  }
+  const tags = request.method === "GET" ? /^\/api\/weeks\/(\d{4}-\d\d-\d\d)\/tags$/.exec(path) : null;
+  if (tags) {
+    const all = listOf(request, tags[1]!, "all", "", "", "recommended").filter((g) => g.endedAt === null);
+    const counted = Object.entries(TAG_IDS).map(([name, id]) => ({ id, name, count: all.filter((g) => g.tags.includes(name)).length }))
+      .filter((tag) => tag.count > 0).sort((a, b) => b.count - a.count || a.id - b.id);
+    return send(response, 200, { tags: counted } satisfies TagsResponse);
   }
   const week = request.method === "GET" ? weekOf(request, path.replace("/api/weeks/", "")) : null;
   if (week) return send(response, 200, week);

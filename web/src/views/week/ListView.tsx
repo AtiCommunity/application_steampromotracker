@@ -1,12 +1,15 @@
 import { useEffect, useRef } from "react";
-import type { Game, ListCategory, ListDirection, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
+import type { Country, Game, ListCategory, ListDirection, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { Alphabet } from "../../components/Alphabet.tsx";
 import { DiscountFilter, type Discount } from "../../components/DiscountFilter.tsx";
 import { GameDetails } from "../../components/GameDetails.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
+import { PriceFilter } from "../../components/PriceFilter.tsx";
+import { TagFilter } from "../../components/TagFilter.tsx";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, type ListQuery, type ListState } from "../../data/useList.ts";
-import { formatDate } from "../../format.ts";
+import type { WeekTags } from "../../data/useWeekTags.ts";
+import { currencySymbol, formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
 
 const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
@@ -16,8 +19,13 @@ const VARIANTS: Record<ListCategory, RowVariant> = {
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
-export function ListView({ list, category, week, query, locale, t, selected, preview, discount, offline, weekSaved, onQuery, onOpen }: {
+export function ListView({ list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, weekSaved, onQuery, onOpen }: {
   list: ListState; category: ListCategory; week: WeekResponse; query: ListQuery; locale: Locale; t: Translate;
+  /** Pays du compte : sa devise nomme le prix maximum. */
+  country: Country;
+  weekTags: WeekTags;
+  /** La liste des étiquettes est demandée : première ouverture du bouton. */
+  onTagsWanted(): void;
   selected: number | null; discount: Discount;
   /** Grand écran : un aperçu reste à côté de la liste. */
   preview: boolean;
@@ -70,6 +78,10 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
           </select>
         </label>
         <DiscountFilter discount={discount} t={t} />
+        <TagFilter tags={weekTags.tags} selected={shown.tags} disabled={frozen} loading={weekTags.loading} error={weekTags.error}
+          t={t} onOpen={onTagsWanted} onChange={(tags) => onQuery({ ...query, tags })} />
+        <PriceFilter value={shown.maxPrice} currency={currencySymbol(country, locale)} disabled={frozen} t={t}
+          onChange={(maxPrice) => onQuery({ ...query, maxPrice })} />
       </div>
       <Alphabet letter={shown.letter} disabled={frozen} t={t} onPick={(letter) => onQuery({ ...query, letter })} />
       {list.savedAt && !weekSaved && <p className="muted">{t("list.saved", { date: formatDate(list.savedAt, locale) })}</p>}

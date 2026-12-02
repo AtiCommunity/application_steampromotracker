@@ -12,8 +12,9 @@ const SLUGS: Record<ListCategory, string> = {
   forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout",
 };
 const ADDRESS = "/api/weeks/2026-11-30/games";
-const url = (offset = 0, { category = "all", search = "", letter = "", sort = "recommended", dir = "" } = {}) =>
-  `GET ${ADDRESS}?${new URLSearchParams({ category, search, ...(letter ? { letter } : {}), sort, ...(dir ? { dir } : {}), offset: String(offset) })}`;
+const url = (offset = 0, { category = "all", search = "", letter = "", sort = "recommended", dir = "", tags = "", maxPrice = 0 } = {}) =>
+  `GET ${ADDRESS}?${new URLSearchParams({ category, search, ...(letter ? { letter } : {}), sort, ...(dir ? { dir } : {}),
+    ...(tags ? { tags } : {}), ...(maxPrice ? { maxPrice: String(maxPrice) } : {}), offset: String(offset) })}`;
 const games = (from: number, count: number, over: Partial<Game> = {}): Game[] =>
   Array.from({ length: count }, (_, i) => game({ appid: from + i, ...over }));
 const results = (from: number, count: number, total: number): ApiResult<ListResponse> => ok(page(games(from, count), total));
@@ -508,4 +509,86 @@ test("sous 1100 px : la fiche, sans aperçu", async () => {
   await screen.findByRole("heading", { name: "Jeu 1", level: 3 });
   expect(preview()).toBeNull();
   expect(document.querySelector(".sheet")).toBeTruthy();
+});
+
+// --- Étiquettes et prix maximum ---
+
+const TAGS_ROUTE = "GET /api/weeks/2026-11-30/tags";
+const TAGS = { tags: [{ id: 7, name: "Action", count: 40 }, { id: 9, name: "Puzzle", count: 30 }, { id: 11, name: "Roguelike", count: 20 },
+  { id: 13, name: "Détente", count: 10 }] };
+const tagsButton = (count = 0) => screen.getByRole("button", { name: `Étiquettes (${count})` });
+const tagBox = (name: RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+const maxPrice = () => screen.getByRole("spinbutton", { name: "Prix maximum (€)" }) as HTMLInputElement;
+
+test("cocher une étiquette l'ajoute à la requête et repart de la première page ; la quatrième case se désactive", async () => {
+  const context = appDeps(routes({ [TAGS_ROUTE]: ok(TAGS), [url(0, { tags: "7" })]: results(800, 4, 4),
+    [url(0, { tags: "7,9" })]: results(810, 2, 2), [url(0, { tags: "7,9,11" })]: results(820, 1, 1), [url(0, { tags: "7,11" })]: results(830, 1, 1) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(next());
+  await waitFor(() => expect(names()[0]).toBe("Jeu 51"));
+  await user.click(tagsButton());
+  await user.click(await screen.findByRole("button", { name: /^Action/ }));
+  await waitFor(() => expect(names()).toEqual(["Jeu 800", "Jeu 801", "Jeu 802", "Jeu 803"]));
+  expect(tagBox(/^Action/).getAttribute("aria-pressed")).toBe("true");
+  expect(tagsButton(1)).toBeTruthy();
+  expect(pagination()).toBeNull();
+  await user.click(tagBox(/^Puzzle/));
+  await waitFor(() => expect(names()).toEqual(["Jeu 810", "Jeu 811"]));
+  expect(tagBox(/^Roguelike/).disabled).toBe(false);
+  await user.click(tagBox(/^Roguelike/));
+  await waitFor(() => expect(names()).toEqual(["Jeu 820"]));
+  expect(tagBox(/^Détente/).disabled).toBe(true);
+  expect(tagBox(/^Action/).disabled).toBe(false);
+  expect(calls(context)).toEqual([url(0), url(50), url(0, { tags: "7" }), url(0, { tags: "7,9" }), url(0, { tags: "7,9,11" })]);
+  await user.click(tagBox(/^Puzzle/));
+  await waitFor(() => expect(calls(context).at(-1)).toBe(url(0, { tags: "7,11" })));
+});
+
+test("le prix maximum se saisit en unité entière, se convertit en centimes et se retire en vidant le champ", async () => {
+  const context = appDeps(routes({ [url(0, { maxPrice: 1000 })]: results(900, 3, 3) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.type(maxPrice(), "10");
+  await waitFor(() => expect(names()).toEqual(["Jeu 900", "Jeu 901", "Jeu 902"]));
+  expect(calls(context)).toEqual([url(0), url(0, { maxPrice: 1000 })]);
+  await user.clear(maxPrice());
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(calls(context).at(-1)).toBe(url(0));
+  expect(context.deps.store.list("2026-11-30", "all")!.data.pages[0]!.games).toHaveLength(50);
+});
+
+test("changer d'onglet remet les étiquettes et le prix maximum à zéro", async () => {
+  const context = appDeps(routes({ [TAGS_ROUTE]: ok(TAGS), [url(0, { tags: "7" })]: results(800, 1, 1),
+    [url(0, { tags: "7", maxPrice: 500 })]: results(810, 1, 1), [url(0, { category: "forYou" })]: results(1, 3, 3) }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  await user.click(tagsButton());
+  await user.click(await screen.findByRole("button", { name: /^Action/ }));
+  await waitFor(() => expect(names()).toEqual(["Jeu 800"]));
+  await user.type(maxPrice(), "5");
+  await waitFor(() => expect(names()).toEqual(["Jeu 810"]));
+  await user.click(tab("Pour vous"));
+  await waitFor(() => expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 3"]));
+  expect(tagsButton(0)).toBeTruthy();
+  expect(maxPrice().value).toBe("");
+});
+
+test("hors connexion : les étiquettes et le prix maximum sont désactivés, sans appel", async () => {
+  const context = appDeps(offlineRoutes);
+  keep(context, "discounts", games(1, 50), 300);
+  await show(context, "discounts");
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect((tagsButton() as HTMLButtonElement).disabled).toBe(true);
+  expect(maxPrice().disabled).toBe(true);
+  expect(context.api.names().filter((n) => n.endsWith("/tags"))).toEqual([]);
+});
+
+test("la liste des étiquettes est lue à la première ouverture seulement ; une erreur s'affiche", async () => {
+  const context = appDeps(routes({ [TAGS_ROUTE]: [offline, ok(TAGS)] }));
+  const { user } = await show(context);
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect(context.api.names()).not.toContain(TAGS_ROUTE);
+  await user.click(tagsButton());
+  expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
 });

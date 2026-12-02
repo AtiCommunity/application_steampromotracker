@@ -265,3 +265,9 @@ div.notice > :last-child { margin-bottom: 0; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .preview { position: sticky; top: calc(var(--haut-fixe) + 1rem); max-height: calc(100vh - var(--haut-fixe) - 2rem); max-height: calc(100dvh - var(--haut-fixe) - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
 .preview .sheet-body .price { width: fit-content; margin: 1rem 0; }
+.tag-filter { display: grid; align-content: end; }
+.tag-filter > .button { width: 100%; min-height: 2.75rem; justify-content: center; }
+.tag-panel { grid-column: 1 / -1; }
+.tag-options { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.tag-options .button { max-width: 100%; overflow-wrap: anywhere; }
+.tag-options .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent, #fff); }

@@ -13,6 +13,10 @@ export interface ListQuery {
   search: string;
   /** Première lettre du nom : « A » à « Z », « 0-9 » ou « # » ; vide pour tous les jeux. */
   letter: string;
+  /** Identifiants d'étiquettes (3 au plus) : un jeu doit les porter toutes. */
+  tags: number[];
+  /** Prix maximum en centimes ; nul pour aucun. */
+  maxPrice: number | null;
   sort: ListSort;
   /** Sans effet pour l'ordre de la catégorie. */
   direction: ListDirection;
@@ -23,10 +27,10 @@ export const NATURAL_DIRECTION: Record<ListSort, ListDirection> = {
   recommended: "desc", discount: "desc", price: "asc", reviews: "desc", name: "asc",
 };
 
-export const DEFAULT_LIST_QUERY: ListQuery = { search: "", letter: "", sort: "recommended", direction: "desc" };
-/** Seule la liste sans recherche, sans lettre et dans l'ordre de la catégorie est gardée sur l'appareil. */
+export const DEFAULT_LIST_QUERY: ListQuery = { search: "", letter: "", tags: [], maxPrice: null, sort: "recommended", direction: "desc" };
+/** Seule la liste sans recherche, sans lettre, sans étiquette, sans prix maximum et dans l'ordre de la catégorie est gardée sur l'appareil. */
 const isDefault = (query: ListQuery) =>
-  query.search === "" && query.letter === "" && query.sort === DEFAULT_LIST_QUERY.sort;
+  query.search === "" && query.letter === "" && query.tags.length === 0 && query.maxPrice === null && query.sort === DEFAULT_LIST_QUERY.sort;
 
 export interface ListState {
   /** Les jeux de la page affichée. */
@@ -56,6 +60,7 @@ export function useList(
   const [settled, setSettled] = useState({ key, value: query.search });
   if (settled.key !== key) setSettled({ key, value: DEFAULT_LIST_QUERY.search });
   const search = settled.value;
+  const tagsKey = query.tags.join(",");
   const [retry, setRetry] = useState(0);
   const turn = useRef(0);
 
@@ -78,6 +83,8 @@ export function useList(
     if (query.letter !== "") params.set("letter", query.letter);
     params.set("sort", query.sort);
     if (query.sort !== "recommended") params.set("dir", query.direction);
+    if (query.tags.length > 0) params.set("tags", query.tags.join(","));
+    if (query.maxPrice !== null) params.set("maxPrice", String(query.maxPrice));
     params.set("offset", String((page - 1) * PAGE_SIZE));
     const result = await deps.api<ListResponse>("GET", `/api/weeks/${weekStart}/games?${params}`);
     // Une réponse arrivée après un changement de recherche, de tri, de remise, de catégorie ou de semaine est ignorée.
@@ -115,7 +122,7 @@ export function useList(
     return () => { turn.current++; };
     // `query` change de forme à chaque rendu : ses seuls champs envoyés sont listés.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weekStart, category, search, query.letter, query.sort, query.direction, appliedDiscount, offline, retry]);
+  }, [weekStart, category, search, query.letter, tagsKey, query.maxPrice, query.sort, query.direction, appliedDiscount, offline, retry]);
 
   const pages = state.total === null ? 0 : Math.ceil(state.total / PAGE_SIZE);
   const goTo = useCallback((page: number) => {

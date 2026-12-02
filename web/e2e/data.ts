@@ -1,6 +1,9 @@
 /** Données inventées des essais de navigateur : aucun jeu ni compte réel. */
 import type { Game, ListCategory, Profile, WeeksResponse } from "../../server/src/api.ts";
 
+/** Les étiquettes de la boutique et leur identifiant. */
+export const TAG_IDS: Record<string, number> = { Action: 19, Roguelike: 1719, Puzzle: 1664 };
+
 export const PROFILE: Profile = {
   steamid: "76561190000000001", personaName: "Compte d'essai", country: "FR", minDiscount: 50, locale: "fr",
   hasPersonalKey: false, personalKeyInvalid: false,
@@ -43,7 +46,7 @@ const gifts: Game[] = [
 const CATALOG: Game[] = Array.from({ length: 120 }, (_, i) => ({
   ...games[i % games.length]!, appid: 5000 + i, isNew: false, endedAt: null,
   name: i % 10 === 0 ? `Épopée du catalogue ${i}` : `Jeu du catalogue ${i}`,
-  discountPct: 50 + (i % 5) * 10, storeUrl: `https://store.steampowered.com/app/${5000 + i}/`,
+  tags: i % 2 === 0 ? ["Action"] : ["Puzzle"], discountPct: 50 + (i % 5) * 10, storeUrl: `https://store.steampowered.com/app/${5000 + i}/`,
 }));
 
 const rated = (g: Game) => g.reviewPercent !== null;

@@ -23,3 +23,9 @@ export function formatDate(iso: string, locale: Locale): string {
 export function formatPrice(cents: number, country: Country, locale: Locale): string {
   return new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES[country] }).format(cents / 100);
 }
+
+/** Le signe de la devise du pays (« € », « $ »). */
+export function currencySymbol(country: Country, locale: Locale): string {
+  return new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES[country] })
+    .formatToParts(0).find((part) => part.type === "currency")?.value ?? CURRENCIES[country];
+}

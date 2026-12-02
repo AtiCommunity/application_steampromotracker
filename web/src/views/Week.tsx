@@ -8,6 +8,7 @@ import { Notices } from "../components/Notices.tsx";
 import type { Category } from "../data/categories.ts";
 import { weekNotices } from "../data/notices.ts";
 import { DEFAULT_LIST_QUERY, useList, type ListQuery } from "../data/useList.ts";
+import { useWeekTags } from "../data/useWeekTags.ts";
 import { useWeek } from "../data/useWeek.ts";
 import { formatDate, formatWeek } from "../format.ts";
 import { closeGame, go } from "../router.ts";
@@ -38,6 +39,9 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const setListQuery = (query: ListQuery) => setTyped({ key: listKey, query });
   const applied = shownWeek?.minDiscount ?? profile.minDiscount;
   const list = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
+  // Les étiquettes ne sont lues qu'à la première ouverture de leur liste.
+  const [tagsWanted, setTagsWanted] = useState(false);
+  const weekTags = useWeekTags(category !== null && shownWeek ? shownWeek.weekStart : null, applied, tagsWanted, props);
   const leads = shownWeek ? Object.values(shownWeek.leads).flat() : [];
   const selected = game === null ? null
     : (category === null ? leads : list.games).find((item) => item.appid === game) ?? null;
@@ -108,6 +112,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
       )}
       {shownWeek && category !== null && (
         <ListView key={category} list={list} category={category} week={shownWeek} query={listQuery} locale={profile.locale}
+          country={profile.country} weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)}
           t={t} selected={game} preview={preview} discount={discount} offline={offline} weekSaved={savedAt !== null}
           onQuery={setListQuery} onOpen={open} />
       )}

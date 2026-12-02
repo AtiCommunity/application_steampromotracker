@@ -130,6 +130,34 @@ for (const size of SIZES) {
       expect(problems).toEqual([]);
     });
 
+    test("« Tout » : une étiquette puis un prix maximum réduisent la liste, les retirer la rétablit", async ({ page, context, baseURL }) => {
+      const problems = await watchProblems(page);
+      await signedIn(context, baseURL!);
+      await page.goto("/?categorie=tout");
+      const count = async () => Number((await page.getByText(/^Jeux : /).textContent())!.replace(/\D/g, ""));
+      await expect(page.getByText("Jeux : 128")).toBeVisible();
+      await noSideScroll(page);
+      await page.getByRole("button", { name: /^Étiquettes \(0\)/ }).click();
+      await page.getByRole("button", { name: /^Action \(/ }).click();
+      await expect(page.getByRole("button", { name: "Étiquettes (1)" })).toBeVisible();
+      await expect(page.getByText("Jeux : 128")).toHaveCount(0);
+      const withTag = await count();
+      expect(withTag).toBeLessThan(128);
+      expect(withTag).toBeGreaterThan(0);
+      await noSideScroll(page);
+      await page.getByRole("spinbutton", { name: "Prix maximum (€)" }).fill("5");
+      await expect(page.getByText(`Jeux : ${withTag}`)).toHaveCount(0);
+      const withPrice = await count();
+      expect(withPrice).toBeLessThan(withTag);
+      expect(withPrice).toBeGreaterThan(0);
+      await noSideScroll(page);
+      await page.getByRole("button", { name: /^Action \(/ }).click();
+      await page.getByRole("spinbutton", { name: "Prix maximum (€)" }).fill("");
+      await expect(page.getByText("Jeux : 128")).toBeVisible();
+      await noSideScroll(page);
+      expect(problems).toEqual([]);
+    });
+
     test("au clavier : un onglet, puis un jeu de sa liste", async ({ page, context, baseURL, browserName }) => {
       await signedIn(context, baseURL!);
       await page.goto("/");
