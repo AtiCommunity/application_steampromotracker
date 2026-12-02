@@ -668,3 +668,31 @@ test("à 320 px, ni la Semaine, ni l'Historique, ni les Paramètres ne défilent
   await expect(page.getByRole("heading", { level: 3, name: "Compte Steam" })).toBeVisible();
   expect(await fits()).toBe(true);
 });
+
+const animationNames = (page: import("@playwright/test").Page) =>
+  page.locator("ul.rows > li").evaluateAll((items) => items.map((item) => getComputedStyle(item).animationName));
+
+test.describe("cascade d'apparition", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("les six premières cartes montent, les suivantes non", async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    const names = await animationNames(page);
+    expect(names.length).toBeGreaterThan(6);
+    expect(names.slice(0, 6)).toEqual(Array(6).fill("monte"));
+    expect(names.slice(6).every((name) => name === "none")).toBe(true);
+  });
+});
+
+test.describe("mouvement réduit", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("aucune carte ne s'anime", async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    expect((await animationNames(page)).every((name) => name === "none")).toBe(true);
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    expect(await page.locator("ul.rows > li").first().evaluate((item) => getComputedStyle(item).opacity)).toBe("1");
+  });
+});
