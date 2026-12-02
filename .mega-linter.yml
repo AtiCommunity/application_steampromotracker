@@ -3,3 +3,18 @@ APPLY_FIXES: none
 SHOW_ELAPSED_TIME: true
 FILEIO_REPORTER: false
 FILTER_REGEX_EXCLUDE: '(node_modules/|/dist/|package-lock\.json|docs/superpowers/)'
+
+# Linters de style ou de langue sans configuration du projet : le style du code est fixé
+# par `tsc` et les tests, et le texte est en français (cspell n'y trouve que du bruit).
+DISABLE_LINTERS:
+  - COPYPASTE_JSCPD
+  - CSS_STYLELINT
+  - HTML_DJLINT
+  - JAVASCRIPT_STANDARD
+  - SPELL_CSPELL
+  - SPELL_LYCHEE
+  - TYPESCRIPT_STANDARD
+
+# zizmor lit les dépôts cités par `uses:` avec le jeton de la CI.
+ACTION_ZIZMOR_UNSECURED_ENV_VARIABLES:
+  - GITHUB_TOKEN

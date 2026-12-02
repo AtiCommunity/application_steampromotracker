@@ -1,0 +1,4 @@
+# Choix du Dockerfile : utilisateurs nommés (DL3066) et RUN séparés pour la lisibilité (DL3059).
+ignored:
+  - DL3066
+  - DL3059
