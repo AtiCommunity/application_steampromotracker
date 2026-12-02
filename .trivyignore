@@ -1,0 +1,2 @@
+# Le contrôle de santé est déclaré dans compose.yaml, pas dans l'image.
+DS-0026

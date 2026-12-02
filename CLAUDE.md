@@ -46,6 +46,7 @@ Application web installable (PC et mobile), avec un serveur sur VPS, qui présen
 - Compatibilité : versions à jour des navigateurs courants ; détecter les capacités, pas le nom du navigateur.
 - Développement piloté par les tests.
 - Sur le VPS, rien ne s'installe en dehors de Docker et Docker Compose : tout s'exécute en conteneur, y compris l'essai Steam (`docker compose run --rm steam`). Serveur : `docker compose up -d --build` ; tests avec base : `docker compose run --rm tests` (voir `docs/serveur.md`).
+- Vérifications automatiques (MegaLinter, tests, e2e) et versions (release-please) : `docs/ci.md`.
 - Commandes de développement : `npm test` (sans base), `npm run test:all` (exige `TEST_DATABASE_URL`), `npm run typecheck`, `npm run build -w @soldes/web` (construit et vérifie la politique de contenu), `npm run e2e -w @soldes/web` (`E2E_BROWSERS=chromium E2E_CHROMIUM_PATH=…` pour un Chromium déjà installé).
 
 ## Atelier web (`web/`)
