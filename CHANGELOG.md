@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 1.0.0
+## Notes de la 1.0.0
 
 Première version publiée.
 

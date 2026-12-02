@@ -206,7 +206,7 @@ test("version : les trois paquets, le verrou et le journal des changements porte
   const lock = JSON.parse(read("package-lock.json"));
   for (const key of ["", "server", "web"]) expect(lock.packages[key].version, key || "racine").toBe(version);
   const escaped = version.replaceAll(".", "\\.");
-  expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## \\[?${escaped}\\b`, "m"));
+  expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## (\\[?${escaped}\\b|Notes de la ${escaped}\\b)`, "m"));
 });
 
 test("la présentation renvoie au guide et dit que l'application est indépendante", () => {
