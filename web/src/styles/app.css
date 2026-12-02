@@ -114,8 +114,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .toolbar-sort { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 400; color: var(--texte-doux); }
 .toolbar-sort select { width: 100%; }
 .toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.alphabet { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 1rem; }
-.alphabet .button { min-width: 2.25rem; padding-inline: 0.5rem; }
+.alphabet { display: flex; flex-wrap: nowrap; gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; }
+.alphabet .button { flex: 1 0 auto; min-width: 1.75rem; padding-inline: 0.25rem; }
 .alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent, #fff); }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; margin: 1.5rem 0; }
 .pagination ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
@@ -261,6 +261,7 @@ div.notice > :last-child { margin-bottom: 0; }
 }
 
 /* Onglet sur grand écran : la liste et, à droite, l'aperçu du jeu qui reste en vue. */
+.list-column { min-width: 0; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .preview { position: sticky; top: calc(var(--haut-fixe) + 1rem); max-height: calc(100vh - var(--haut-fixe) - 2rem); max-height: calc(100dvh - var(--haut-fixe) - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
 .preview .sheet-body .price { width: fit-content; margin: 1rem 0; }

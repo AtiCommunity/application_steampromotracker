@@ -87,6 +87,7 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
       )}
       {list.games.length > 0 && (
         <div className={looked ? "split" : undefined}>
+          <div className="list-column">
           <ul className="rows">
             {list.games.map((item, index) => (
               <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
@@ -95,6 +96,8 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
                 locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
             ))}
           </ul>
+          <Pagination page={list.page} pages={list.pages} busy={list.loading} t={t} onGo={list.goTo} />
+          </div>
           {looked && (
             <aside className="preview" aria-label={t("preview.label")}>
               <GameDetails game={looked} locale={locale} t={t} headingId="preview-title" />
@@ -102,7 +105,6 @@ export function ListView({ list, category, week, query, locale, t, selected, pre
           )}
         </div>
       )}
-      <Pagination page={list.page} pages={list.pages} busy={list.loading} t={t} onGo={list.goTo} />
     </>
   );
 }
