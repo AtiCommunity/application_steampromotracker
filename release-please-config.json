@@ -59,7 +59,9 @@
           "hidden": true,
           "section": "Style"
         }
-      ]
+      ],
+      "last-release-sha": "c52a70f47d3851e7be8af21beea00f40d45bca7b"
     }
-  }
+  },
+  "include-component-in-tag": false
 }

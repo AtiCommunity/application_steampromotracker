@@ -28,3 +28,7 @@ Pour imposer une version : écrire `Release-As: X.Y.Z` en dernière ligne de la 
 ## Mettre à jour les actions
 
 Les actions sont épinglées par empreinte de commit, avec la version en commentaire (zizmor l'exige). Pour en changer, remplacer l'empreinte par celle de l'étiquette voulue (`git ls-remote https://github.com/<dépôt>.git refs/tags/<version>`) et le commentaire.
+
+## Titre et étiquette des releases
+
+Le nom d'une release est son étiquette seule (`v1.2.0`), sans le préfixe `soldes-steam` (`include-component-in-tag: false`). La release 1.1.0, créée avant ce réglage, s'appelait « soldes-steam: v1.1.0 » avec l'étiquette `soldes-steam-v1.1.0` ; `last-release-sha` indique à release-please où elle s'arrête, puisqu'il ne retrouve plus cette étiquette sous le nouveau nom.
