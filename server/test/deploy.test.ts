@@ -197,13 +197,16 @@ test("le passage aux catégories dit d'abord de quelle version il part, car le r
   expect(first).toContain("Passer de la page provisoire à l'application");
 });
 
-test("version 1.0.0 : les trois paquets et le journal des changements la portent", () => {
-  for (const name of ["package.json", "server/package.json", "web/package.json"]) {
-    expect(JSON.parse(read(name)).version, name).toBe("1.0.0");
+test("version : les trois paquets, le verrou et le journal des changements portent la même", () => {
+  const version = JSON.parse(read("package.json")).version as string;
+  expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+  for (const name of ["server/package.json", "web/package.json"]) {
+    expect(JSON.parse(read(name)).version, name).toBe(version);
   }
   const lock = JSON.parse(read("package-lock.json"));
-  for (const key of ["", "server", "web"]) expect(lock.packages[key].version, key || "racine").toBe("1.0.0");
-  expect(read("CHANGELOG.md")).toMatch(/^## 1\.0\.0\b/m);
+  for (const key of ["", "server", "web"]) expect(lock.packages[key].version, key || "racine").toBe(version);
+  const escaped = version.replaceAll(".", "\\.");
+  expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## (\\[?${escaped}\\b|Notes de la ${escaped}\\b)`, "m"));
 });
 
 test("la présentation renvoie au guide et dit que l'application est indépendante", () => {

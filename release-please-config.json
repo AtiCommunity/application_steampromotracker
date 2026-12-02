@@ -16,6 +16,16 @@
           "type": "json",
           "path": "web/package.json",
           "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "package-lock.json",
+          "jsonpath": "$.packages.server.version"
+        },
+        {
+          "type": "json",
+          "path": "package-lock.json",
+          "jsonpath": "$.packages.web.version"
         }
       ],
       "changelog-sections": [
@@ -59,7 +69,10 @@
           "hidden": true,
           "section": "Style"
         }
-      ]
+      ],
+      "last-release-sha": "c52a70f47d3851e7be8af21beea00f40d45bca7b",
+      "release-as": "1.0.0"
     }
-  }
+  },
+  "include-component-in-tag": false
 }
