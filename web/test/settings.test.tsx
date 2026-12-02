@@ -26,7 +26,7 @@ const bodies = (context: { api: { calls: { route: string; body: unknown }[] } },
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const section = (name: string) => within(screen.getByRole("region", { name }));
 
-test("les groupes et rubriques dans l'ordre, et la page se termine par la mention d'indépendance", async () => {
+test("les groupes et rubriques dans l'ordre, et la page se termine par le pied de page", async () => {
   await settings();
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
     "Compte", "Affichage", "Notifications", "Site", "Zone sensible",
@@ -37,7 +37,7 @@ test("les groupes et rubriques dans l'ordre, et la page se termine par la mentio
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
   expect(section("Compte Steam").getByText("76561190000000001")).toBeTruthy();
-  expect(screen.getByRole("contentinfo").textContent).toBe("Site indépendant, non affilié à Valve.");
+  expect(screen.getByRole("contentinfo").textContent).toContain("non affilié à Valve");
   expect(screen.getByRole("main").textContent).toContain(
     "Facultative. Elle sert à lire votre bibliothèque si votre profil la cache. Elle est chiffrée sur le serveur, mais la personne qui administre ce serveur peut techniquement la déchiffrer.");
   expect(screen.getByRole("main").textContent).toContain(

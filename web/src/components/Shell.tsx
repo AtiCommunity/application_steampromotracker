@@ -31,7 +31,14 @@ export function Shell({ route, t, offline, children }:
         {offline && <div className="page page-banner"><p className="banner" role="status">{t("banner.offline")}</p></div>}
         {children}
       </main>
-      <footer className="footer">{t("app.unaffiliated")}</footer>
+      <footer className="footer">
+        <div className="footer-in">
+          <div className="footer-brand"><Brand t={t} /></div>
+          <p className="footer-valve">{t("app.unaffiliated")}</p>
+          <p className="footer-data">{t("app.dataOrigin")}</p>
+          <p className="footer-version">{t("app.version", { version: __APP_VERSION__ })}</p>
+        </div>
+      </footer>
     </div>
   );
 }
