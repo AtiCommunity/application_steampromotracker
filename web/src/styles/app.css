@@ -22,10 +22,11 @@ a { color: var(--accent); }
 .button:active:not(:disabled) { transform: translateY(1px) scale(0.99); box-shadow: none; }
 .button:disabled { opacity: 0.55; cursor: default; }
 .button-quiet { background: var(--surface-haute); color: var(--texte); }
-.button-quiet:hover:not(:disabled) { background: #38506b; box-shadow: none; transform: none; }
+.button-quiet:hover:not(:disabled) { background: var(--surface-survol); box-shadow: none; transform: none; }
 .button-quiet:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
-.button-danger { background: rgba(255, 157, 138, 0.14); color: var(--alerte); }
-.button-danger:hover:not(:disabled) { background: rgba(255, 157, 138, 0.24); box-shadow: none; transform: none; }
+/* Opacités du destructif : test/contrast.test.ts les lit ici et garde le texte à 4,5 au moins. */
+.button-danger { background: rgba(255, 157, 138, 0.1); color: var(--alerte); }
+.button-danger:hover:not(:disabled) { background: rgba(255, 157, 138, 0.18); box-shadow: none; transform: none; }
 .button-danger:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } .button:hover:not(:disabled), .button:active:not(:disabled) { transform: none; } }
 input, select {
@@ -124,6 +125,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .alphabet { display: flex; flex-wrap: nowrap; gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; }
 .alphabet .button { flex: 1 0 auto; min-width: 1.75rem; padding-inline: 0.25rem; }
+/* Doit rester après .button-quiet:hover (même spécificité : l'ordre des sources départage). */
 .alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent); }
 .alphabet .button, .pagination .button { border-radius: 6px; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; margin: 1.5rem 0; }
