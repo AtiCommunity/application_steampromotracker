@@ -8,7 +8,13 @@ CREATE TABLE accounts (
   min_discount int NOT NULL DEFAULT 1 CHECK (min_discount BETWEEN 1 AND 100),
   locale text NOT NULL DEFAULT 'fr',
   personal_key bytea,
-  personal_key_invalid boolean NOT NULL DEFAULT false
+  personal_key_invalid boolean NOT NULL DEFAULT false,
+  -- Alertes : les types voulus, l'heure (locale du serveur) du résumé, et celui du dernier résumé envoyé.
+  notify_follow boolean NOT NULL DEFAULT true,
+  notify_wishlist boolean NOT NULL DEFAULT true,
+  notify_taste boolean NOT NULL DEFAULT false,
+  notify_hour int NOT NULL DEFAULT 18 CHECK (notify_hour BETWEEN 0 AND 23),
+  last_digest_at timestamptz
 );
 
 CREATE TABLE sessions (
@@ -123,6 +129,19 @@ CREATE TABLE game_marks (
   name text NOT NULL,
   created_at timestamptz NOT NULL,
   PRIMARY KEY (account_id, appid)
+);
+
+-- Alertes préparées par le classement : une par jeu, par semaine et par type ; sent_at vide tant que non envoyée.
+CREATE TABLE alerts (
+  account_id bigint NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  appid int NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('follow', 'wishlist', 'taste')),
+  week_start date NOT NULL,
+  discount_pct int NOT NULL,
+  name text NOT NULL,
+  created_at timestamptz NOT NULL,
+  sent_at timestamptz,
+  PRIMARY KEY (account_id, appid, week_start, kind)
 );
 
 CREATE TABLE collection_failures (

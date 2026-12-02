@@ -13,6 +13,7 @@ import { resolveLibrary } from "../steam/library.ts";
 import { fetchWishlist } from "../steam/wishlist.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
 import { COUNTRIES, type Country } from "../catalog/constants.ts";
+import { queueAlerts } from "./alerts.ts";
 import type { CatalogCollector } from "./catalog-collector.ts";
 
 export type { FailureReason };
@@ -99,7 +100,7 @@ async function ownedInfosOf(deps: ClassifyDeps, account: Account, owned: readonl
 }
 
 /** Une ligne par jeu : « Pour vous » dans son ordre, puis les venus des seuls classements. */
-async function classify(deps: ClassifyDeps, account: Account): Promise<CollectResult> {
+async function classify(deps: ClassifyDeps, account: Account): Promise<{ result: CollectResult; weekStart: string }> {
   const { country } = account;
   const run = await deps.catalog.ensure(country);
   const catalog = await loadOnSale(deps.pool, country, run.weekStart);
@@ -109,7 +110,7 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
   const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos });
 
-  return transaction<CollectResult>(deps.pool, async (client) => {
+  const result = await transaction<CollectResult>(deps.pool, async (client) => {
     // Verrou : le compte a pu être désactivé ou supprimé pendant les appels à Steam.
     const alive = await client.query(
       "SELECT 1 FROM accounts WHERE id = $1 AND disabled_at IS NULL FOR UPDATE", [account.id]);
@@ -141,6 +142,7 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<CollectRe
     }
     return { status: "ok", collectionId: created.id };
   });
+  return { result, weekStart: run.weekStart };
 }
 
 export async function classifyAccount(deps: ClassifyDeps, accountId: number): Promise<CollectResult> {
@@ -148,8 +150,9 @@ export async function classifyAccount(deps: ClassifyDeps, accountId: number): Pr
     `SELECT id, steamid, country, personal_key FROM accounts
      WHERE id = $1 AND disabled_at IS NULL`, [accountId]);
   if (!rows[0]) return { status: "skipped" };
+  let outcome: Awaited<ReturnType<typeof classify>>;
   try {
-    return await classify(deps, rows[0]);
+    outcome = await classify(deps, rows[0]);
   } catch (error) {
     const reason = reasonOf(error);
     // Sans le nom, une panne interne serait impossible à diagnostiquer ; le message reste tu.
@@ -160,4 +163,13 @@ export async function classifyAccount(deps: ClassifyDeps, accountId: number): Pr
       [accountId, deps.now(), reason]);
     return { status: "failed", reason };
   }
+  if (outcome.result.status === "ok") {
+    // Après la transaction : une panne d'alerte ne défait ni ne fait échouer le classement. Seul le nom est écrit.
+    try {
+      await queueAlerts(deps, accountId, outcome.weekStart);
+    } catch (error) {
+      console.error(`alertes du compte ${accountId} : préparation impossible (${(error as Error)?.name})`);
+    }
+  }
+  return outcome.result;
 }

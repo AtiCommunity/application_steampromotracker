@@ -2,6 +2,7 @@ import type { Game, ListResponse, Profile, WeekResponse, WeeksResponse } from ".
 
 export const profile = (over: Partial<Profile> = {}): Profile => ({
   steamid: "76561190000000001", personaName: "Joueuse A", country: "FR", minDiscount: 50, locale: "fr",
+  notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifyHour: 18,
   hasPersonalKey: false, personalKeyInvalid: false, ...over,
 });
 

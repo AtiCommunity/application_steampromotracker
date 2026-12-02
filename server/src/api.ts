@@ -14,6 +14,10 @@ export interface Profile {
   country: Country;
   minDiscount: number;
   locale: Locale;
+  notifyFollow: boolean;
+  notifyWishlist: boolean;
+  notifyTaste: boolean;
+  notifyHour: number;
   hasPersonalKey: boolean;
   personalKeyInvalid: boolean;
 }
