@@ -29,3 +29,8 @@ export function currencySymbol(country: Country, locale: Locale): string {
   return new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES[country] })
     .formatToParts(0).find((part) => part.type === "currency")?.value ?? CURRENCIES[country];
 }
+
+/** Un jour sans heure (« 2026-11-09 »), lu à minuit UTC pour ne pas changer de jour selon l'appareil. */
+export function formatDay(day: string, locale: Locale): string {
+  return written(new Intl.DateTimeFormat(TAGS[locale], { dateStyle: "long", timeZone: "UTC" }), new Date(`${day}T00:00:00Z`), locale);
+}

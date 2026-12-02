@@ -132,7 +132,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {shownWeek && category !== null && (
         <ListView key={category} list={list} category={category} week={shownWeek} query={listQuery} locale={profile.locale}
           country={profile.country} weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)}
-          t={t} selected={game} preview={preview} discount={discount} offline={offline} weekSaved={savedAt !== null}
+          t={t} selected={game} preview={preview} discount={discount} offline={offline} api={props.deps.api} weekSaved={savedAt !== null}
           onQuery={setListQuery} onOpen={open} />
       )}
       {shownWeek && category === null && total! > 0 && (
@@ -140,7 +140,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
       )}
       </div>
       </div>
-      {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} />}
+      {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} api={props.deps.api} offline={offline} />}
     </div>
     </MarksProvider>
   );

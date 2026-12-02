@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { ApiErrorCode, Game, ListCategory, Profile, PushTestResult, TagsResponse, WeekResponse } from "../../server/src/api.ts";
+import type { ApiErrorCode, Game, PriceHistory, ListCategory, Profile, PushTestResult, TagsResponse, WeekResponse } from "../../server/src/api.ts";
 import { CONTENT_POLICY } from "../../server/src/content-policy.ts";
 import { LISTS, PROFILE, TAG_IDS, WEEKS } from "./data.ts";
 
@@ -149,6 +149,19 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     }
     response.writeHead(204, marksCookie(marks));
     return response.end();
+  }
+  const history = request.method === "GET" ? /^\/api\/games\/(\d+)\/history$/.exec(path) : null;
+  if (history) {
+    // Huit semaines de prix pour tout jeu connu : le plus récent est le plus bas.
+    const known = Object.values(LISTS).flatMap((l) => l.all).find((g) => g.appid === Number(history[1]));
+    if (!known) return refuse(response, 404, "not_found");
+    const weekStarts = ["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"];
+    const points = weekStarts.map((weekStart, i) => ({
+      weekStart, discountPct: known.discountPct, bestDiscountPct: known.discountPct,
+      finalCents: known.finalCents + (weekStarts.length - 1 - i) * 100, originalCents: known.originalCents,
+    }));
+    const found: PriceHistory = { points, lowestCents: known.finalCents, lowestWeek: "2026-11-30", sinceWeek: weekStarts[0]! };
+    return send(response, 200, found);
   }
   if (route === "DELETE /api/me") return send(response, 200, { ok: true }, choose("deconnecte"));
   if (route === "GET /api/weeks") return send(response, 200, { ...WEEKS, minDiscount: minDiscountOf(request) });

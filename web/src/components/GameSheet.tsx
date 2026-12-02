@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { Game, Locale } from "../../../server/src/api.ts";
+import type { Api } from "../api/client.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameDetails } from "./GameDetails.tsx";
 
-export function GameSheet({ game, locale, t, modal, onClose }: {
-  game: Game; locale: Locale; t: Translate; modal: boolean; onClose(): void;
+export function GameSheet({ game, locale, t, modal, onClose, api, offline }: {
+  game: Game; locale: Locale; t: Translate; modal: boolean; onClose(): void; api: Api; offline: boolean;
 }) {
   const closeButton = useRef<HTMLButtonElement>(null);
   const appid = useRef(game.appid);
@@ -46,7 +47,7 @@ export function GameSheet({ game, locale, t, modal, onClose }: {
       <button ref={closeButton} type="button" className="button button-quiet sheet-close" onClick={onClose}>
         {t("action.close")}
       </button>
-      <GameDetails game={game} locale={locale} t={t} headingId="sheet-title" />
+      <GameDetails game={game} locale={locale} t={t} headingId="sheet-title" api={api} offline={offline} />
     </Box>
   );
 }

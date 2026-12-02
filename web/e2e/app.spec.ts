@@ -46,6 +46,11 @@ for (const size of SIZES) {
       const sheet = page.locator(".sheet");
       await expect(sheet.getByRole("link", { name: "Voir sur Steam" })).toBeVisible();
       await expect(sheet).toHaveAttribute("class", "sheet");
+      // La courbe de prix se charge à l'ouverture ; elle tient dans la largeur, sans style en ligne.
+      await expect(sheet.getByRole("img", { name: /Prix de .* sur 8 semaines/ })).toBeVisible();
+      await expect(sheet.getByText("Plus bas relevé")).toBeVisible();
+      await expect(sheet.getByText("relevé depuis le 12 octobre 2026")).toBeVisible();
+      await expect(sheet.locator("[style]")).toHaveCount(0);
       await expect(page.getByRole("dialog")).toHaveCount(size.width < 700 ? 1 : 0);
       await noSideScroll(page);
       await page.goBack();

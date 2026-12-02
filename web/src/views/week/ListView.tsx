@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Country, Game, ListCategory, ListDirection, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
+import type { Api } from "../../api/client.ts";
 import { Alphabet } from "../../components/Alphabet.tsx";
 import { DiscountFilter, type Discount } from "../../components/DiscountFilter.tsx";
 import { GameDetails } from "../../components/GameDetails.tsx";
@@ -19,7 +20,7 @@ const VARIANTS: Record<ListCategory, RowVariant> = {
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
-export function ListView({ list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, weekSaved, onQuery, onOpen }: {
+export function ListView({ list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, onQuery, onOpen }: {
   list: ListState; category: ListCategory; week: WeekResponse; query: ListQuery; locale: Locale; t: Translate;
   /** Pays du compte : sa devise nomme le prix maximum. */
   country: Country;
@@ -30,6 +31,7 @@ export function ListView({ list, category, week, query, locale, country, weekTag
   /** Grand écran : un aperçu reste à côté de la liste. */
   preview: boolean;
   offline: boolean;
+  api: Api;
   /** La semaine affichée est déjà annoncée comme gardée sur l'appareil. */
   weekSaved: boolean;
   onQuery(query: ListQuery): void;
@@ -112,7 +114,7 @@ export function ListView({ list, category, week, query, locale, country, weekTag
           </div>
           {looked && (
             <aside className="preview" aria-label={t("preview.label")}>
-              <GameDetails game={looked} locale={locale} t={t} headingId="preview-title" />
+              <GameDetails game={looked} locale={locale} t={t} headingId="preview-title" api={api} offline={offline} />
             </aside>
           )}
         </div>
