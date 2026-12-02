@@ -13,10 +13,12 @@ L'interface 1.0 est correcte mais inégale : des textes qui se contredisent ou e
 3. **Suppression** renommée « Supprimer mes données du site », isolée en bas dans une « zone sensible », avec une phrase visible dès le départ : le compte Steam n'est pas touché. Elle garde sa confirmation.
 4. **Textes** : « l'application » devient « le site » (français), « the app » devient « the site » (anglais). Texte de « Préférences » (`settings.preferencesIntro`) réécrit : il ne parle plus que du pays et de la devise, sans « collectes suivantes ». « Installer l'application » devient « Installer sur cet appareil ».
 5. **Boutons, option A** : principal plein (accent), secondaire plein discret (surface haute), destructif en fond rouge atténué, coins arrondis à 6 px, retour au survol, au clic et au focus. Remplace les boutons transparents à bordure bleue partout (25 usages).
-6. **Ambiance, option 1 « Nuit lumineuse »** : fond en dégradé, cartes de jeu en « verre » (fond translucide, filet clair), barre du haut translucide, pastille de remise en dégradé vert, catégorie active en dégradé bleu. Animations : apparition des listes en cascade (courte), carte qui se soulève avec un halo au survol, transitions de 150 à 250 ms sur boutons, onglets et catégories.
+6. **Pied de page simple** (demande d'Antoine), sans lien : « Steam Promo Tracker », « Application indépendante, non affiliée à Valve. », « Prix, images et noms de jeux : © Valve et leurs éditeurs. » et le numéro de version. Filet fin en haut, texte discret, une colonne sur téléphone. La mention « non affiliée à Valve » reste visible sur toutes les pages (règle du projet).
+7. **Ambiance, option 1 « Nuit lumineuse »** : fond en dégradé, cartes de jeu en « verre » (fond translucide, filet clair), barre du haut translucide, pastille de remise en dégradé vert, catégorie active en dégradé bleu. Animations : apparition des listes en cascade (courte), carte qui se soulève avec un halo au survol, transitions de 150 à 250 ms sur boutons, onglets et catégories.
 
 ## Non-objectifs
 
+- Le pied de page ne contient aucun lien (ni navigation, ni externe, ni réseaux sociaux).
 - Aucun changement de données, d'API ni de base (pas de migration `002_*`).
 - Pas de nouveau logo, pas de police nouvelle, rien emprunté à Valve ; la mention « non affiliée à Valve » reste visible.
 - Pas de thème clair.
