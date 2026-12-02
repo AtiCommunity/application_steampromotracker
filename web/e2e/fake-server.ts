@@ -43,13 +43,22 @@ const profileOf = (request: IncomingMessage, change: Partial<Profile> = {}): Pro
 /** La remise du filtre, gardée dans un cookie comme la langue : chaque navigateur d'essai reste indépendant. */
 const minDiscountOf = (request: IncomingMessage) => Number(/(?:^|; )remise=(\d+)/.exec(request.headers.cookie ?? "")?.[1] ?? 50);
 
+/** Les jeux suivis (« f ») et masqués (« h »), gardés dans un cookie comme la langue : un jeu n'a qu'une marque. */
+type Marks = Record<number, "f" | "h">;
+const marksOf = (request: IncomingMessage): Marks => Object.fromEntries(
+  (/(?:^|; )marques=([\d:fh,]*)/.exec(request.headers.cookie ?? "")?.[1] ?? "").split(",").filter(Boolean)
+    .map((pair) => pair.split(":")).map(([id, kind]) => [Number(id), kind as "f" | "h"]));
+const marksCookie = (marks: Marks) =>
+  ({ "set-cookie": `marques=${Object.entries(marks).map(([id, kind]) => `${id}:${kind}`).join(",")}; Path=/` });
+const nameOf = (appid: number) => Object.values(LISTS).flatMap((l) => l.all).find((g) => g.appid === appid)?.name;
+
 const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const SORTS: Record<string, (a: Game, b: Game) => number> = {
   discount: (a, b) => b.discountPct - a.discountPct, price: (a, b) => a.finalCents - b.finalCents,
   reviews: (a, b) => (b.reviewPercent ?? -1) - (a.reviewPercent ?? -1), name: (a, b) => plain(a.name).localeCompare(plain(b.name)),
 };
 
-const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
+const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed"];
 const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
 
 /** La première lettre du nom : « A » à « Z » sans casse ni accent, « 0-9 » ou « # » pour le reste. */
@@ -62,7 +71,12 @@ function startsWith(name: string, letter: string): boolean {
 function listOf(request: IncomingMessage, weekStart: string, category: ListCategory, search: string, letter: string, sort: string,
   tags: string[] = [], maxPrice: number | null = null) {
   const ended = (g: Game) => Number(g.endedAt !== null);
-  const found = (LISTS[weekStart]?.[category] ?? [])
+  const marks = marksOf(request);
+  // « Suivis » : les jeux suivis encore en promo ; ailleurs, les jeux masqués ne paraissent pas.
+  const source = category === "followed"
+    ? (LISTS[weekStart]?.all ?? []).filter((g) => marks[g.appid] === "f" && g.endedAt === null)
+    : (LISTS[weekStart]?.[category] ?? []).filter((g) => marks[g.appid] !== "h");
+  const found = source.map((g) => ({ ...g, followed: marks[g.appid] === "f" }))
     .filter((g) => g.discountPct >= minDiscountOf(request) && plain(g.name).includes(plain(search)) && startsWith(g.name, letter)
       && tags.every((tag) => g.tags.includes(tag)) && (maxPrice === null || g.finalCents <= maxPrice));
   // « recommandé » : l'ordre de la catégorie, les promos finies à la fin ; chaque tri est total.
@@ -116,6 +130,25 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
       ...(change.minDiscount ? [`remise=${change.minDiscount}; Path=/`] : []),
     ];
     return send(response, 200, profileOf(request, change), cookies.length > 0 ? { "set-cookie": cookies } : {});
+  }
+  if (route === "GET /api/marks") {
+    const marks = marksOf(request);
+    const of = (kind: string) => Object.entries(marks).filter(([, k]) => k === kind)
+      .map(([id]) => ({ appid: Number(id), name: nameOf(Number(id)) ?? "?" }));
+    return send(response, 200, { follow: of("f"), hide: of("h") });
+  }
+  const marked = /^\/api\/games\/(\d+)\/mark$/.exec(path);
+  if (marked && (request.method === "PUT" || request.method === "DELETE")) {
+    const appid = Number(marked[1]);
+    const marks = marksOf(request);
+    if (request.method === "DELETE") delete marks[appid];
+    else {
+      const kind = ((await body(request)) as { mark?: string }).mark;
+      if (kind !== "follow" && kind !== "hide") return refuse(response, 400, "invalid_request");
+      marks[appid] = kind === "follow" ? "f" : "h";
+    }
+    response.writeHead(204, marksCookie(marks));
+    return response.end();
   }
   if (route === "DELETE /api/me") return send(response, 200, { ok: true }, choose("deconnecte"));
   if (route === "GET /api/weeks") return send(response, 200, { ...WEEKS, minDiscount: minDiscountOf(request) });

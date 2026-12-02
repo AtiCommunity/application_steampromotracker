@@ -31,7 +31,8 @@ export function createApi(fetchFn: typeof fetch): Api {
       clearTimeout(timer);
     }
     if (abort.signal.aborted) return { ok: false, error: "offline", status: 0 };
-    if (response.ok && data !== undefined) return { ok: true, data: data as T };
+    // 204 : une réussite sans corps (suivre, masquer).
+    if (response.ok && (data !== undefined || response.status === 204)) return { ok: true, data: data as T };
     const code = (data as { error?: unknown } | null | undefined)?.error;
     // Ni réponse attendue ni refus de l'application : proxy, portail ou serveur en panne.
     return { ok: false, error: typeof code === "string" ? code as ApiErrorCode : "unreachable", status: response.status };

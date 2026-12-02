@@ -1,6 +1,8 @@
+import { useId } from "react";
 import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameArt } from "./GameArt.tsx";
+import { MarkButtons } from "./MarkButtons.tsx";
 import { PriceBlock } from "./PriceBlock.tsx";
 import { LIST_TAGS, Tags } from "./Tags.tsx";
 import { StateBadge } from "./StateBadge.tsx";
@@ -14,13 +16,14 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
   onOpen(appid: number): void;
 }) {
   const link = useGameLink(game.appid, onOpen);
+  const nameId = useId();
   return (
     <li>
       <a className={`tile tile-row tile-row-${variant}`} {...link} aria-current={selected ? "true" : undefined}>
         {position !== undefined && <span className="row-position">{position}</span>}
         <GameArt src={game.imageUrl} name={game.name} />
         <div className="row-body">
-          <h3>{game.name}</h3>
+          <h3 id={nameId}>{game.name}</h3>
           <p className="tile-meta">
             <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
             {variant === "rating" && game.reviewPercent !== null &&
@@ -31,6 +34,7 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
         </div>
         <PriceBlock game={game} locale={locale} t={t} />
       </a>
+      <MarkButtons game={game} t={t} describedBy={nameId} labelled={false} />
     </li>
   );
 }

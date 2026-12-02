@@ -29,6 +29,11 @@ test("réussite, refus connu et statut", async () => {
     .toEqual({ ok: false, error: "invalid_request", status: 400 });
 });
 
+test("204 sans corps (suivre, masquer) : réussite", async () => {
+  const api = createApi((async () => new Response(null, { status: 204 })) as typeof fetch);
+  expect(await api("PUT", "/x", { mark: "hide" })).toEqual({ ok: true, data: undefined });
+});
+
 test("réseau coupé : offline", async () => {
   const api = createApi((async () => { throw new TypeError("coupé"); }) as typeof fetch);
   expect(await api("GET", "/x")).toEqual({ ok: false, error: "offline", status: 0 });

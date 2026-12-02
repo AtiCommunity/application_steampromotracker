@@ -10,12 +10,13 @@ import { keysOf } from "./helpers/storage.ts";
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 // Valeur factice au bon format ; ce n'est la clé de personne.
+const MARKS = { "GET /api/marks": ok({ follow: [], hide: [] }) };
 const FAKE_KEY = "ab".repeat(16);
 const ENDPOINT = "https://push.test/1";
 
 async function settings(over: Record<string, Answer> = {}, options: Parameters<typeof fakePush>[0] = {}) {
   const device = fakePush(options);
-  const context = appDeps({ "GET /api/me": ok(profile()), ...over }, { push: device.push });
+  const context = appDeps({ "GET /api/me": ok(profile()), ...MARKS, ...over }, { push: device.push });
   const view = renderApp(context, "/parametres");
   await screen.findByRole("heading", { level: 1, name: "Paramètres" });
   return { ...context, ...view, device };
@@ -29,7 +30,7 @@ test("les rubriques dans l'ordre, et la page se termine par la mention d'indépe
   await settings();
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
     "Compte Steam", "Clé d'API personnelle", "Notifications sur cet appareil", "Préférences",
-    "Installer l'application", "Supprimer mon compte",
+    "Jeux masqués", "Installer l'application", "Supprimer mon compte",
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
   expect(section("Compte Steam").getByText("76561190000000001")).toBeTruthy();
@@ -215,7 +216,7 @@ test("supprimer en échec : un message, et le compte reste", async () => {
 
 test("hors connexion : les actions du serveur sont désactivées et expliquées", async () => {
   const device = fakePush();
-  const context = appDeps({ "GET /api/me": offline }, { push: device.push });
+  const context = appDeps({ "GET /api/me": offline, ...MARKS }, { push: device.push });
   context.deps.store.saveProfile(profile({ hasPersonalKey: true }));
   renderApp(context, "/parametres");
   await screen.findByRole("heading", { level: 1, name: "Paramètres" });
@@ -237,7 +238,7 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
     available: () => available, prompt,
     subscribe: (listener) => { notify = listener; return () => {}; },
   };
-  const context = appDeps({ "GET /api/me": ok(profile()) });
+  const context = appDeps({ "GET /api/me": ok(profile()), ...MARKS });
   context.deps.installer = installer;
   const { user } = renderApp(context, "/parametres");
   expect(await screen.findByText(
@@ -249,7 +250,7 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
 });
 
 test("les paramètres disent que le pays vaut pour les collectes suivantes et où se règle la remise", async () => {
-  renderApp(appDeps({ "GET /api/me": ok(profile()) }), "/parametres");
+  renderApp(appDeps({ "GET /api/me": ok(profile()), ...MARKS }), "/parametres");
   const intro = (await screen.findByText(/La remise minimale se règle dans les listes/)).textContent!;
   expect(intro).toContain("Le pays s'applique aux collectes suivantes.");
   expect(intro).toContain("avec la recherche et le tri");

@@ -16,7 +16,7 @@ const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"
 const VARIANTS: Record<ListCategory, RowVariant> = {
   forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain", followed: "plain",
 };
-const EMPTY = { news: "category.noNews", gifts: "category.noGifts" } as const;
+const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
 export function ListView({ list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, weekSaved, onQuery, onOpen }: {
@@ -92,7 +92,7 @@ export function ListView({ list, category, week, query, locale, country, weekTag
       {nothing && (
         <>
           <p>{t(query.search !== "" ? "all.empty"
-            : category === "news" || category === "gifts" ? EMPTY[category]
+            : category === "news" || category === "gifts" || category === "followed" ? EMPTY[category]
             : week.total === 0 && hides ? "week.belowMinimum" : "category.empty", { min: week.minDiscount })}</p>
           {hides && category !== "gifts" && <p className="muted">{t("filters.discountHides")}</p>}
         </>

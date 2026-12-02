@@ -271,3 +271,14 @@ div.notice > :last-child { margin-bottom: 0; }
 .tag-options { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0.5rem 0 0; padding: 0; }
 .tag-options .button { max-width: 100%; overflow-wrap: anywhere; }
 .tag-options .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent, #fff); }
+
+/* Suivre et masquer : une colonne d'icônes à droite de chaque ligne, des boutons écrits dans la fiche. */
+.marks { display: flex; gap: 0.25rem; }
+.rows > li > .marks, .home-lead > li > .marks { flex: none; flex-direction: column; justify-content: center; margin-left: 0.25rem; }
+.marks .button { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.marks-labelled { flex-wrap: wrap; margin-top: 0.5rem; }
+.mark-follow[aria-pressed="true"] { color: var(--alerte); }
+.undo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.hidden-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
+.hidden-games li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+.hidden-games span { min-width: 0; overflow-wrap: anywhere; }

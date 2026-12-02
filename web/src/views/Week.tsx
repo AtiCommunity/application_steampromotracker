@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Profile } from "../../../server/src/api.ts";
+import type { Game, Profile, WeekResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { Notices } from "../components/Notices.tsx";
 import type { Category } from "../data/categories.ts";
+import { MarksProvider, useMarksController } from "../data/marks.tsx";
 import { weekNotices } from "../data/notices.ts";
 import { DEFAULT_LIST_QUERY, useList, type ListQuery } from "../data/useList.ts";
 import { useWeekTags } from "../data/useWeekTags.ts";
@@ -38,11 +39,21 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const listQuery = typed.key === listKey ? typed.query : DEFAULT_LIST_QUERY;
   const setListQuery = (query: ListQuery) => setTyped({ key: listKey, query });
   const applied = shownWeek?.minDiscount ?? profile.minDiscount;
-  const list = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
+  const fetched = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
   // Les étiquettes ne sont lues qu'à la première ouverture de leur liste.
   const [tagsWanted, setTagsWanted] = useState(false);
   const weekTags = useWeekTags(category !== null && shownWeek ? shownWeek.weekStart : null, applied, tagsWanted, props);
-  const leads = shownWeek ? Object.values(shownWeek.leads).flat() : [];
+  const everyone = [...(shownWeek ? Object.values(shownWeek.leads).flat() : []), ...fetched.games];
+  // Suivre ou masquer : le jeu vient de l'accueil ou de la liste ouverte ; la fiche d'un jeu masqué se ferme.
+  const marks = useMarksController(props, (appid) => everyone.find((item) => item.appid === appid),
+    (appid) => { if (game === appid) closeGame(); });
+  // Un jeu masqué disparaît de l'accueil et de la liste sans attendre une relecture.
+  const visible = (games: Game[]) => games.filter((item) => !marks.hidden.has(item.appid));
+  const list = { ...fetched, games: visible(fetched.games) };
+  const shownLeads = shownWeek
+    ? { ...shownWeek, leads: Object.fromEntries(Object.entries(shownWeek.leads).map(([k, v]) => [k, visible(v)])) as WeekResponse["leads"] }
+    : null;
+  const leads = shownLeads ? Object.values(shownLeads.leads).flat() : [];
   const selected = game === null ? null
     : (category === null ? leads : list.games).find((item) => item.appid === game) ?? null;
   // Une adresse qui désigne un jeu absent de l'accueil perd son paramètre ; une liste n'est lue que par pages.
@@ -86,6 +97,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const tabs = <CategoryTabs weekStart={requested} current={category} t={t} />;
 
   return (
+    <MarksProvider value={marks}>
     <div className={sheetGame ? "week week-open" : "week"}>
       <div className="week-list" inert={sheetGame !== null && modal}>
       {/* Grand écran : les catégories forment une seconde barre, au-dessus du titre. */}
@@ -102,6 +114,13 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
       {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
+      {marks.error && <p className="notice notice-error" role="alert">{t(`error.${marks.error}`)}</p>}
+      {marks.undo && (
+        <p className="notice undo" role="status">
+          <span>{t("mark.hidden")}</span>
+          <button type="button" className="button button-quiet" onClick={() => void marks.undoHide()}>{t("mark.undo")}</button>
+        </p>
+      )}
       {choiceError && <p className="notice notice-error" role="alert">{t(`error.${choiceError}`)}</p>}
       {/* Sur l'accueil, le filtre est seul ; dans une catégorie, il est dans la barre de recherche. */}
       {shownWeek && category === null && (total! > 0 || hidden > 0) && (
@@ -117,11 +136,12 @@ export function Week({ weekStart: requested, category, game, ...props }:
           onQuery={setListQuery} onOpen={open} />
       )}
       {shownWeek && category === null && total! > 0 && (
-        <Home week={shownWeek} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />
+        <Home week={shownLeads!} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />
       )}
       </div>
       </div>
       {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} />}
     </div>
+    </MarksProvider>
   );
 }

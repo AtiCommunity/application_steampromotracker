@@ -6,7 +6,7 @@ import { expired, fail, hold, offline, ok } from "./helpers/fake-api.ts";
 
 afterEach(cleanup);
 
-const DATA = { "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()) };
+const DATA = { "GET /api/marks": ok({ follow: [], hide: [] }), "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()) };
 const MAIN = { name: /^(Navigation principale|Main navigation)$/ };
 const NOTICE = "Application indépendante, non affiliée à Valve.";
 
@@ -111,7 +111,7 @@ test.each(["/", "/historique", "/parametres"])("%s : « Se déconnecter » est d
 });
 
 test("la déconnexion quitte l'écran sans attendre le serveur", async () => {
-  const context = appDeps({ "GET /api/me": ok(profile()), "POST /api/logout": ok({ ok: true }) });
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA, "POST /api/logout": ok({ ok: true }) });
   context.deps.api = hold(context.deps.api, "POST /api/logout").api;
   const { user } = renderApp(context, "/parametres");
   await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
@@ -121,7 +121,7 @@ test("la déconnexion quitte l'écran sans attendre le serveur", async () => {
 
 test("une préférence enregistrée après la déconnexion n'écrit rien", async () => {
   const context = appDeps({
-    "GET /api/me": ok(profile()), "PATCH /api/me": ok(profile({ locale: "en" })), "POST /api/logout": ok({ ok: true }),
+    "GET /api/me": ok(profile()), ...DATA, "PATCH /api/me": ok(profile({ locale: "en" })), "POST /api/logout": ok({ ok: true }),
   });
   const slow = hold(context.deps.api, "PATCH /api/me");
   context.deps.api = slow.api;

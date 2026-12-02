@@ -15,7 +15,7 @@ const LIST = (category: string, search = "") =>
   `GET /api/weeks/2026-11-30/games?category=${category}&search=${search}&sort=recommended&offset=0`;
 /** Le serveur filtre : après l'enregistrement, la semaine relue est la seconde réponse. */
 const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
-  "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
+  "GET /api/me": ok(profile()), "GET /api/marks": ok({ follow: [], hide: [] }), "GET /api/weeks": ok(weeks()),
   [WEEK]: [filtered(50, GAMES, 0), filtered(75, [GAMES[1]!], 1)],
   [LIST("forYou")]: [ok(page(GAMES)), ok(page([GAMES[1]!]))],
   "PATCH /api/me": ok(profile({ minDiscount: 75 })), ...over,
