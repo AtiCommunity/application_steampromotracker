@@ -26,11 +26,14 @@ const bodies = (context: { api: { calls: { route: string; body: unknown }[] } },
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const section = (name: string) => within(screen.getByRole("region", { name }));
 
-test("les rubriques dans l'ordre, et la page se termine par la mention d'indépendance", async () => {
+test("les groupes et rubriques dans l'ordre, et la page se termine par la mention d'indépendance", async () => {
   await settings();
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-    "Compte Steam", "Clé d'API personnelle", "Notifications sur cet appareil", "Langue et pays",
-    "Jeux masqués", "Installer sur cet appareil", "Supprimer mes données du site",
+    "Compte", "Affichage", "Notifications", "Site", "Zone sensible",
+  ]);
+  expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+    "Compte Steam", "Clé d'API personnelle", "Langue et pays", "Jeux masqués",
+    "Notifications sur cet appareil", "Installer sur cet appareil", "Supprimer mes données du site",
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
   expect(section("Compte Steam").getByText("76561190000000001")).toBeTruthy();
@@ -176,9 +179,29 @@ test("désactivation en échec : un message, et l'abonnement reste", async () =>
   expect(button("Désactiver sur cet appareil")).toBeTruthy();
 });
 
-test("les paramètres n'ont plus de bouton « Se déconnecter » : il est dans la barre", async () => {
+test("se déconnecter : confirmation sur place, annulable", async () => {
+  const context = await settings({ "POST /api/logout": ok({ ok: true }) });
+  await context.user.click(section("Compte Steam").getByRole("button", { name: "Se déconnecter" }));
+  const area = section("Compte Steam");
+  expect(area.getByText(/données gardées sur cet appareil seront effacées/)).toBeTruthy();
+  expect(document.activeElement).toBe(area.getByRole("button", { name: "Annuler" }));
+  await context.user.click(area.getByRole("button", { name: "Annuler" }));
+  expect(document.activeElement).toBe(section("Compte Steam").getByRole("button", { name: "Se déconnecter" }));
+  expect(screen.queryByText(/données gardées sur cet appareil seront effacées/)).toBeNull();
+  expect(context.api.names()).not.toContain("POST /api/logout");
+});
+
+test("se déconnecter : la confirmation déconnecte", async () => {
+  const context = await settings({ "POST /api/logout": ok({ ok: true }) });
+  await context.user.click(section("Compte Steam").getByRole("button", { name: "Se déconnecter" }));
+  await context.user.click(section("Compte Steam").getByRole("button", { name: "Se déconnecter" }));
+  expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
+  expect(context.api.names()).toContain("POST /api/logout");
+});
+
+test("la suppression dit d'avance que Steam n'est pas touché", async () => {
   await settings();
-  expect(section("Compte Steam").queryByRole("button", { name: "Se déconnecter" })).toBeNull();
+  expect(section("Supprimer mes données du site").getByText(/Votre compte Steam n'est pas touché/)).toBeTruthy();
 });
 
 test("supprimer : une confirmation dans la page, qu'on peut annuler", async () => {
@@ -228,6 +251,7 @@ test("hors connexion : les actions du serveur sont désactivées et expliquées"
   }
   expect(screen.getByText("Hors connexion : les réglages ne peuvent pas être modifiés.")).toBeTruthy();
   expect(button("Se déconnecter").disabled).toBe(false);
+  expect(button("Supprimer mes données du site").disabled).toBe(true);
 });
 
 test("installer : le texte tant que rien n'est proposé, puis le bouton", async () => {

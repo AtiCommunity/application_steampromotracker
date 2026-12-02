@@ -93,27 +93,26 @@ test("une vérification de session en vol ne reconnecte pas après la déconnexi
   const leave = await screen.findByRole("button", { name: "Se déconnecter" });
   await act(async () => { window.dispatchEvent(new Event("online")); });
   await user.click(leave);
+  await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   await signInLink();
   await act(async () => { slow.release(); });
   expect(screen.queryByRole("navigation", MAIN)).toBeNull();
   expect(context.deps.store.profile()).toBeNull();
 });
 
-test.each(["/", "/historique", "/parametres"])("%s : « Se déconnecter » est dans la barre, une seule fois", async (url) => {
-  const context = appDeps({ "GET /api/me": ok(profile()), "POST /api/logout": ok({ ok: true }), ...DATA });
-  const { user } = renderApp(context, url);
+test.each(["/", "/historique", "/parametres"])("%s : la barre n'a que Semaine, Historique, Réglages", async (url) => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
+  renderApp(context, url);
   const nav = await screen.findByRole("navigation", MAIN);
-  const button = within(nav).getByRole("button", { name: "Se déconnecter" });
-  expect(screen.getAllByRole("button", { name: "Se déconnecter" })).toEqual([button]);
-  await user.click(button);
-  expect(await signInLink()).toBeTruthy();
-  expect(context.api.names()).toContain("POST /api/logout");
+  expect(within(nav).queryAllByRole("button")).toEqual([]);
+  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine", "Historique", "Paramètres"]);
 });
 
 test("la déconnexion quitte l'écran sans attendre le serveur", async () => {
   const context = appDeps({ "GET /api/me": ok(profile()), ...DATA, "POST /api/logout": ok({ ok: true }) });
   context.deps.api = hold(context.deps.api, "POST /api/logout").api;
   const { user } = renderApp(context, "/parametres");
+  await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   expect(await signInLink()).toBeTruthy();
   expect(screen.queryByRole("navigation", MAIN)).toBeNull();
@@ -128,6 +127,7 @@ test("une préférence enregistrée après la déconnexion n'écrit rien", async
   const { user } = renderApp(context, "/parametres");
   await user.selectOptions(await screen.findByLabelText("Langue"), "en");
   await user.click(screen.getByRole("button", { name: "Se déconnecter" }));
+  await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   await signInLink();
   await act(async () => { slow.release(); });
   expect(screen.queryByRole("navigation", MAIN)).toBeNull();

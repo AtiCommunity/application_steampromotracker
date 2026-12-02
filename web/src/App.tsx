@@ -110,11 +110,10 @@ export function App({ deps }: { deps: AppDeps }) {
     deps, t, profile: state.profile, offline: state.offline, onExpired, onProfile, onSession,
   };
   return (
-    <Shell route={route} t={t} offline={view.offline}
-      onSignOut={() => void signOut(deps, onSession).then(onSession)}>
+    <Shell route={route} t={t} offline={view.offline}>
       {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game} />}
       {route.name === "history" && <History {...view} />}
-      {route.name === "settings" && <Settings {...view} />}
+      {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
     </Shell>
   );
 }
