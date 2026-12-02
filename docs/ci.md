@@ -24,3 +24,7 @@ Pour imposer une version : écrire `Release-As: X.Y.Z` en dernière ligne de la 
 
 - Settings > Actions > General > « Allow GitHub Actions to create and approve pull requests » : nécessaire à release-please.
 - Règle de protection de `main` (quand le dépôt le permet) : exiger les vérifications `tests`, `e2e` et `megalinter`.
+
+## Mettre à jour les actions
+
+Les actions sont épinglées par empreinte de commit, avec la version en commentaire (zizmor l'exige). Pour en changer, remplacer l'empreinte par celle de l'étiquette voulue (`git ls-remote https://github.com/<dépôt>.git refs/tags/<version>`) et le commentaire.

@@ -15,7 +15,7 @@
 - Node 26, PostgreSQL 18 (comme `package.json`, `Dockerfile`, `compose.yaml`).
 - La CI n'appelle jamais Steam ni de vrai service de notification ; aucun secret dans un fichier.
 - Aucun contournement de la protection de `main` ; ni fusion, ni étiquette, ni suppression de branche sans demande de l'utilisateur.
-- Actions épinglées par version majeure : `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `oxsecurity/megalinter/flavors/javascript@v10`, `googleapis/release-please-action@v5`.
+- Actions épinglées par empreinte de commit, avec la version en commentaire (exigé par zizmor) : checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2, megalinter v10.2.0, release-please v5.0.0.
 - Permissions minimales par job. Commits en Conventional Commits français.
 - Noms de jobs exacts : `megalinter`, `tests`, `e2e` (vérifications obligatoires de la règle de protection).
 
