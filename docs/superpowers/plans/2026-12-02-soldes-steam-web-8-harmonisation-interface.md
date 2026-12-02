@@ -100,9 +100,9 @@
 
 **Interfaces:**
 - Produces: constante globale `__APP_VERSION__: string`, définie dans `vite.config.ts` (`define`) à partir de `version` de `web/package.json` ; elle sert aussi sous Vitest (même fichier de configuration).
-- Contenu du `contentinfo`, sans aucun lien : `t("app.name")`, `t("app.unaffiliated")`, `t("app.dataOrigin")`, `t("app.version", { version: __APP_VERSION__ })`.
+- Contenu du `contentinfo`, sans aucun lien : le composant `Brand` existant (logo Prisme décoratif + `t("app.name")`, comme dans la barre du haut ; réduit à 1,9 rem dans le pied de page), `t("app.unaffiliated")`, `t("app.dataOrigin")`, `t("app.version", { version: __APP_VERSION__ })`.
 
-- [ ] **Step 1: Écrire le test qui échoue** : `le pied de page porte le nom, la mention Valve, l'origine des données et la version, sans lien` : le `contentinfo` contient « Steam Promo Tracker », « non affilié à Valve », « © Valve et leurs éditeurs » et « Version 1.0.0 » (valeur de `web/package.json`, lue dans le test) ; `within(contentinfo).queryAllByRole("link")` est vide. Remplacer l'ancienne assertion d'égalité exacte du texte du pied de page.
+- [ ] **Step 1: Écrire le test qui échoue** : `le pied de page porte le nom, la mention Valve, l'origine des données et la version, sans lien` : le `contentinfo` contient « Steam Promo Tracker » (précédé de l'image du logo, `alt=""`), « non affilié à Valve », « © Valve et leurs éditeurs » et « Version 1.0.0 » (valeur de `web/package.json`, lue dans le test) ; `within(contentinfo).queryAllByRole("link")` est vide. Remplacer l'ancienne assertion d'égalité exacte du texte du pied de page.
 - [ ] **Step 2: Lancer** le test : attendu, échec.
 - [ ] **Step 3: Implémenter** la constante, sa déclaration de type, le pied de page (une colonne ; sur écran ≥ 700 px, nom à gauche et le reste à droite) et son style : filet fin en haut, texte `texte-doux`, marge basse `env(safe-area-inset-bottom)` conservée.
 - [ ] **Step 4: Lancer** `npm test -w @soldes/web`, `npm run typecheck`, `npm run build -w @soldes/web` (la politique de contenu doit passer).
