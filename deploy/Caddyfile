@@ -1,0 +1,4 @@
+# HTTPS automatique pour le nom de domaine de SITE_ADDRESS.
+{$SITE_ADDRESS} {
+	reverse_proxy server:3000
+}

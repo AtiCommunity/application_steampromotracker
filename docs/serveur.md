@@ -1,0 +1,377 @@
+# Installer le serveur sur le VPS
+
+Rien d'autre que Docker et Docker Compose n'est à installer. Toutes les commandes se lancent dans le dossier du projet. Si Docker exige `sudo`, ajoutez-le devant.
+
+Les clés et mots de passe ne vont que dans le fichier `.env` du VPS. Ne les collez ni dans la conversation ni dans un fichier versionné.
+
+## 1. Avant de commencer
+
+- **Un nom de domaine ou un sous-domaine** (par exemple `soldes.exemple.fr`), avec un enregistrement DNS de type `A` vers l'adresse IPv4 du VPS (et `AAAA` seulement si l'IPv6 du VPS fonctionne). Les notifications et la connexion exigent HTTPS.
+- **Les ports 80 et 443 libres** et ouverts dans le pare-feu. Cette commande ne doit rien afficher :
+
+      sudo ss -tlnp | grep -E ':(80|443) '
+
+  Si un autre serveur web les occupe, ne lancez pas Caddy : il faudra d'abord décider lequel les garde.
+- **Une clé d'API Steam** pour le serveur : https://steamcommunity.com/dev/apikey. N'utilisez pas celle écrite dans la tâche planifiée « Promos Steam » : remplacez-la.
+
+## 2. Récupérer le code
+
+Tant que la 1.0 n'est pas fusionnée, `main` ne contient pas encore l'application : pour l'essayer, remplacez `main` par `feat/barre-navigation` dans les commandes ci-dessous.
+
+Sur un serveur déjà installé, ne suivez pas cette section : suivez « Passer à la version 1.0 ».
+
+Le dépôt a été renommé. Dans un clone existant, indiquez la nouvelle adresse :
+
+    git remote set-url origin git@github.com:AtiCommunity/application_steampromotracker.git
+    git fetch
+    git switch main
+    git pull --ff-only
+
+Si Git refuse à cause de captures non suivies dans `server/test/fixtures/real/`, déplacez-les d'abord :
+
+    mkdir -p ~/captures-sauvegarde
+    mv server/test/fixtures/real/*.json ~/captures-sauvegarde/
+
+Sans Git sur le VPS, téléchargez le ZIP de la branche et copiez-le sous un **nouveau** nom de dossier. Le nom du dossier décide du nom des volumes Docker : ensuite, mettez à jour le code **dans ce même dossier**, ou la base paraîtrait vide.
+
+## 3. Créer le fichier `.env` (une seule fois)
+
+    grep -q '^POSTGRES_PASSWORD=.' .env && echo ".env contient déjà les secrets : passez à la suite sans relancer secrets"
+
+Si rien ne s'affiche en dehors d'une éventuelle erreur « No such file » (fichier absent, vide ou sans mot de passe, par exemple après une commande interrompue) :
+
+    docker compose build server
+    (umask 077; docker compose run --rm --no-deps -T server node src/admin.ts secrets >> .env)
+    chmod 600 .env
+
+La commande écrit quatre lignes directement dans le fichier, sans les afficher. Ajoutez ensuite ces trois lignes avec un éditeur (`nano .env`), complétées (les noms figurent dans `.env.example`) :
+
+    SITE_ADDRESS=soldes.exemple.fr
+    BASE_URL=https://soldes.exemple.fr
+    STEAM_SERVER_KEY=
+
+Vérifiez que la commande a réussi : `grep -c '=.' .env` doit répondre au moins `4` avant vos trois lignes.
+
+- **Ne relancez jamais `secrets` sur un serveur déjà démarré** : le mot de passe de la base est fixé à sa première création, et une nouvelle `ENCRYPTION_KEY` rendrait les clés personnelles illisibles.
+- **Sauvegardez `.env` hors du VPS**, dans un gestionnaire de mots de passe. Perdre `ENCRYPTION_KEY` oblige chacun à ressaisir sa clé ; changer les clés `VAPID` oblige à réactiver les notifications.
+- Une variable du même nom déjà définie dans le terminal passe avant `.env`. Après l'essai Steam, faites `unset STEAM_SERVER_KEY STEAM_TEST_ID STEAM_TEST_KEY`.
+
+## 4. Tester, puis démarrer
+
+    docker compose build tests
+    docker compose run --rm tests
+    docker compose --profile tests rm -sf db-test
+
+Les tests utilisent une base jetable et n'appellent ni Steam ni un service de notification. Tous doivent réussir. Puis :
+
+    docker compose up -d --build
+    docker compose ps
+    docker compose logs --tail 50 server caddy
+
+Vérification : `https://votre-domaine/api/health` répond `{"ok":true}`. Le certificat HTTPS peut demander une minute.
+
+| Symptôme | Cause probable |
+| --- | --- |
+| `server` redémarre en boucle, journal `Configuration : …` | La ligne nommée de `.env` manque ou est mal recopiée |
+| `server` redémarre, journal `ENCRYPTION_KEY ne correspond pas` | La clé n'est pas celle de la première installation : remettez-la (voir plus bas si elle est perdue) |
+| `db` ne devient pas saine, journal citant `POSTGRES_PASSWORD` | `.env` absent ou sans mot de passe |
+| `Démarrage impossible : error 28P01` (mot de passe refusé) | Le mot de passe de la base est celui de sa création : remettez l'ancien |
+| Pas de certificat, erreurs dans le journal de `caddy` | DNS pas encore à jour, ou port 80 ou 443 fermé |
+
+Si `ENCRYPTION_KEY` est définitivement perdue : mettez-en une nouvelle dans `.env`, puis lancez la commande ci-dessous. Elle efface les clés personnelles enregistrées (chacun devra ressaisir la sienne) ; comptes et historique restent.
+
+    docker compose run --rm server node src/admin.ts key:reset --confirm
+    docker compose up -d
+
+## 5. Créer votre compte
+
+Ouvrez le site et touchez **Se connecter avec Steam** : la première connexion crée votre compte, sans code ni autre étape. Il n'y a aucun plafond d'inscriptions. Le serveur relève seul, avec sa clé, le catalogue des promotions : une fois toutes les 5 heures (heure de Paris) et par pays, pour les seuls pays des comptes actifs. Chaque compte est ensuite classé à partir de ce catalogue ; il ne demande à Steam que sa bibliothèque, avec la clé du serveur, ou avec sa clé personnelle si elle est privée. Surveillez le nombre de comptes avec `account:list`. La première liste arrive en une minute environ : l'écran se met à jour seul pendant trois minutes, ensuite touchez **Actualiser**. Suivez les relevés du catalogue (`catalogue FR`) et les classements (`classement du compte`), avec leur durée :
+
+    docker compose logs -f server
+
+Autres commandes (`docker compose exec server node src/admin.ts …`) : `account:list`, `account:disable <id>`, `account:enable <id>`, `push:test <id du compte>`, `diagnose:foryou`.
+
+## 6. Essais à faire
+
+Les essais automatiques utilisent une fausse API et simulent les notifications : ce qui suit ne peut être vérifié que sur de vrais appareils.
+
+Sur le serveur, une fois :
+
+- [ ] HTTPS valide, sans avertissement.
+- [ ] Premier relevé du catalogue puis premier classement d'un compte : noter leurs durées (lignes `catalogue FR` et `classement du compte`) ; les images s'affichent. En cas d'échec, notez la ligne du journal.
+- [ ] Comparer cinq jeux (prix et remise) avec la boutique Steam.
+- [ ] Passage planifié de 5 h (heure de Paris) : une ligne `catalogue FR` puis une ligne « ok » par compte dans le journal.
+- [ ] `docker compose restart` : les données sont toujours là et le journal ne montre pas de seconde collecte.
+
+Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en disposez) :
+
+- [ ] Affichage : liste, fiche d'un jeu, historique, paramètres ; aucun défilement horizontal, rien de coupé.
+- [ ] Installation (bouton dans **Paramètres**, ou menu du navigateur), puis ouverture depuis l'icône.
+- [ ] **Connexion Steam dans l'application installée** : le passage par Steam doit revenir dans l'application, connecté. S'il s'ouvre ailleurs ou ne revient pas, notez le navigateur et ce qui s'est passé.
+- [ ] Hors connexion : après une visite, coupez le réseau et rouvrez ; la semaine s'affiche avec « Hors connexion ».
+- [ ] Déconnexion (bouton « Se déconnecter » de la barre, sur chaque page) hors connexion : plus aucun jeu à l'écran, même après réouverture.
+- [ ] **Activer les notifications**, **Envoyer une notification de test**, puis l'appui sur la notification ouvre l'application.
+- [ ] Même test page fermée (sur PC, navigateur en marche) : fermez la page sur l'appareil, puis lancez sur le VPS la commande ci-dessous, avec le numéro donné par `account:list`.
+
+      docker compose exec server node src/admin.ts push:test <numéro>
+
+Pour les cinq améliorations de la 1.0 (rien de tout cela n'a été essayé sur de vrais appareils) :
+
+- [ ] Filtres : choisir une étiquette puis un prix maximum dans **Tout** : « Jeux : N » baisse ; les retirer ramène la liste entière.
+- [ ] Suivre un jeu : il apparaît dans **Suivis** ; masquer un jeu : il disparaît des listes et se réaffiche depuis **Paramètres**, « Jeux masqués ».
+- [ ] Fiche d'un jeu : la courbe de prix et « plus bas relevé depuis le … » s'affichent (la mention ne parle que des relevés de ce serveur).
+- [ ] **Mes envies** : voir « Contrôler la liste de souhaits » ci-dessous.
+- [ ] Alertes : voir « Contrôler les alertes » ci-dessous.
+
+Pour la barre de navigation (version 1.0) :
+
+- [ ] Au téléphone : la marque et les trois liens sont en haut ; en défilant, les trois liens restent.
+- [ ] Sur grand écran, sur la Semaine : la barre des catégories reste en haut quand on défile.
+- [ ] Application installée sur un téléphone à encoche : rien ne passe sous l'encoche, avant et après défilement.
+- [ ] Le nouveau nom et la nouvelle icône apparaissent (onglet, application installée, notification de test).
+
+Pour le filtre **Remise** (il n'est plus dans **Paramètres**) :
+
+- [ ] Sur l'accueil de la Semaine puis dans un onglet, choisir « 80 % et plus » : les jeux sous 80 % disparaissent, le filtre reste choisi au clavier (Tab, flèches).
+- [ ] L'historique compte moins de jeux et une ligne dit que les nombres sont filtrés ; remettre « 1 % et plus » : tout revient.
+- [ ] Avec un deuxième appareil connecté au même compte : après un rechargement, il montre la même remise.
+- [ ] Un filtre qui masque tout le dit sur l'accueil et dans les onglets, et peut être baissé depuis la même place.
+- [ ] Hors connexion, le filtre est grisé.
+- [ ] Un compte qui avait réglé la remise avant la 1.0 la retrouve dans le filtre ; à la collecte suivante, « Pour vous » est composé à partir de 50 % (le catalogue, lui, contient toutes les promos).
+
+Pour les catégories, après la première collecte qui suit leur installation :
+
+- [ ] L'accueil montre les quatre sections ; chaque onglet se remplit ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
+- [ ] La collecte réussit ; noter sa durée.
+- [ ] Au téléphone : les onglets défilent, l'onglet ouvert reste visible, un jeu ouvre la fiche et le bouton retour revient à la liste au même endroit.
+- [ ] Sur un écran d'au moins 1100 px de large : dans un onglet, choisir un jeu l'affiche à droite.
+- [ ] Les vraies images des jeux ne sont ni déformées ni rognées, y compris le grand jeu de l'accueil.
+- [ ] Hors connexion, après une visite : passer d'un onglet à l'autre fonctionne.
+
+Pour **À offrir** et **Tout** (après le premier classement de votre compte) :
+
+- [ ] **À offrir** montre vos jeux possédés qui sont en promo ; le filtre de remise s'applique. Comparer deux jeux avec la boutique.
+- [ ] Chaque onglet (**Pour vous**, **Mieux notés**, **Remises**, **Nouveautés**, **Tout**) montre 50 jeux, « Jeux : N » et une pagination (Précédent, numéros, Suivant, « Page X sur Y ») ; la barre **Première lettre** (Tous, 0-9, A–Z, #) ne garde que les jeux dont le nom commence par la lettre choisie, et repart de la page 1. Aucun de vos jeux n'y figure (sauf dans **À offrir**).
+- [ ] La recherche ignore majuscules et accents (« epopee » trouve « Épopée ») ; `100%` et `a_b` se cherchent tels quels.
+- [ ] Hors connexion, un onglet déjà ouvert garde les pages déjà lues (10 au plus) ; une page jamais lue affiche « Pas de connexion au réseau. » ; un onglet jamais ouvert le dit.
+- [ ] Actualiser plus de 60 fois dans la minute affiche « Trop d'essais : attendez une minute ».
+
+Sur certains Chromium sans services Google (souvent le cas sous Linux), l'abonnement aux notifications échoue : essayez avec Firefox ou Chrome et notez le résultat.
+
+### Navigateurs
+
+Ne remplir qu'avec des essais réellement faits.
+
+| Navigateur | Application | Remarque |
+| --- | --- | --- |
+| Chrome sous Linux, dans l'atelier | essayé (automatique) | Fausse API, notifications simulées |
+| Chrome ou Edge sous Windows | non essayé | |
+| Chrome sous Android | non essayé | La page provisoire y avait reçu des notifications |
+| Samsung Internet | non essayé | |
+| Firefox (Linux, Windows) | non essayé | Moteur de Playwright absent de l'atelier |
+| Navigateur d'Omarchy (Chromium) | non essayé | |
+| Safari (macOS, iPhone, iPad), WebKit | non essayé | Moteur de Playwright absent de l'atelier |
+
+### Essais de navigateur automatiques
+
+Ils utilisent une fausse API : ni Steam, ni votre base, ni vos clés. La première construction télécharge une image volumineuse (plusieurs gigaoctets avec ses trois navigateurs) ; elle n'a pas encore pu être construite ni essayée.
+
+    docker compose --profile e2e run --rm --build e2e
+
+Pour libérer la place ensuite : `docker image rm soldes-steam-navigateurs`.
+
+## Passer de la page provisoire à l'application
+
+L'application est sur la branche `feat/application-web`. La base et le fichier `.env` ne changent pas.
+
+Si vous attendez encore la ligne d'une collecte planifiée dans le journal, relevez-la **avant** : reconstruire le serveur efface son journal.
+
+    docker compose logs -t server | grep "collecte du compte"
+
+Puis :
+
+    git fetch
+    git switch feat/application-web
+    git pull --ff-only
+    docker compose run --rm --build tests
+    docker compose --profile tests rm -sf db-test
+    docker compose up -d --build
+
+Sur un appareil qui utilisait la page provisoire : rechargez **deux fois**, puis dans **Paramètres**, envoyez une notification de test **sans réactiver**. Si le bouton **Activer les notifications** est proposé à la place, notez-le : l'abonnement n'a pas été conservé.
+
+Revenir à la version précédente :
+
+    git switch feat/serveur
+    docker compose up -d --build
+
+## Passer aux catégories
+
+Les catégories (**Pour vous**, **Mieux notés**, **Grosses remises**, **Nouveautés**) sont sur la branche `feat/categories-semaine`. Le fichier `.env` ne change pas. La base reçoit trois colonnes au démarrage.
+
+Cette section part de l'application, branche `feat/application-web` : le retour décrit plus bas y revient. Vérifiez avec `git branch --show-current`. Si la réponse est `feat/serveur`, suivez d'abord « Passer de la page provisoire à l'application » et vérifiez que l'application fonctionne ; sinon, un retour vous mènerait à une version jamais lancée sur votre VPS.
+
+1. Notez la ligne de la dernière collecte (sa durée servira de comparaison, et reconstruire le serveur efface son journal) :
+
+       docker compose logs -t server | grep "collecte du compte"
+
+2. **Sauvegardez la base** (le fichier contient des données personnelles : gardez-le privé), puis vérifiez qu'il n'est pas vide :
+
+       (umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-categories.sql)
+       ls -l ~/soldes-avant-categories.sql
+
+3. Récupérez la branche et lancez les tests. Ne continuez que s'ils réussissent :
+
+       git fetch
+       git switch feat/categories-semaine
+       git pull --ff-only
+       docker compose run --rm --build tests
+       docker compose --profile tests rm -sf db-test
+
+4. Démarrez, puis vérifiez que `https://votre-domaine/api/health` répond `{"ok":true}` :
+
+       docker compose up -d --build
+       docker compose ps
+       docker compose logs --tail 50 server
+
+Rechargez ensuite l'application **deux fois** sur chaque appareil.
+
+Les semaines déjà collectées montrent des catégories construites à partir des seuls jeux qui avaient été gardés, et l'application le signale. Les catégories complètes arrivent à la **collecte suivante** (5 h, heure de Paris). Notez alors sa durée avec la commande de l'étape 1 et comparez-la à la précédente (environ 30 s au premier essai).
+
+Revenir à la version précédente, sans restaurer la base (essayé dans l'atelier avec les tests, pas sur le VPS) :
+
+    git switch feat/application-web
+    git pull --ff-only
+    docker compose up -d --build
+
+Après un retour, la grille de l'ancienne version montre aussi les jeux entrés par les classements, pour les semaines collectées entre-temps.
+
+## Passer à la version 1.0
+
+La version 1.0 réunit tout ce qui précède : application, catégories, barre de navigation et nouveau nom, **Steam Promo Tracker**. Depuis n'importe quelle version déjà installée, suivez seulement cette section. Le fichier `.env` et le dossier du projet restent les mêmes. **La base, elle, est recréée** : la 1.0 n'a pas de migration, elle refait la structure de la base (étape 4 ci-dessous), y compris les tables `game_marks` (jeux suivis et masqués), `wishlists` (listes de souhaits) et `alerts` (alertes à envoyer) et de nouvelles colonnes de `accounts` (réglages des alertes), toutes dans `001_init.sql`. **Faites d'abord la sauvegarde `pg_dump` de l'étape 3.** Vos comptes, leurs notifications et leurs clés personnelles sont donc perdus : chacun se reconnecte avec Steam (le compte se crée tout seul), réactive ses notifications et ressaisit sa clé personnelle s'il en avait une. Les listes se reconstruisent à la première collecte. Sans cela, le serveur refuse de démarrer sur l'ancienne base et l'écrit dans son journal.
+
+1. **Notez votre point de départ** (le retour en arrière y mène) : le nom de la branche et le commit, que ces commandes affichent.
+
+       git branch --show-current
+       git rev-parse --short HEAD
+
+2. Notez la ligne de la dernière collecte : reconstruire le serveur efface son journal.
+
+       docker compose logs -t server | grep "collecte du compte"
+
+3. **Sauvegardez la base** (le fichier contient des données personnelles : gardez-le privé), puis vérifiez qu'il n'est pas vide :
+
+       (umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-avant-1.0.sql)
+       ls -l ~/soldes-avant-1.0.sql
+
+4. **Recréez la base** (étape propre à la 1.0 : à lire avant de taper). Arrêtez les services, trouvez le volume de la base, puis supprimez **celui-là seul** : jamais `docker compose down -v`, qui efface aussi les certificats HTTPS.
+
+       docker compose down
+       docker volume ls --filter name=pgdata
+       docker volume rm <le nom affiché, qui se termine par pgdata>
+
+   La sauvegarde de l'étape 3 reste, au cas où.
+
+5. Récupérez le code. **Pour essayer la 1.0 avant sa fusion**, prenez sa branche :
+
+       git fetch
+       git switch feat/pour-vous-gouts
+       git pull --ff-only
+
+   **Une fois la 1.0 fusionnée**, prenez `main`. Avant la fusion, `main` ne contient pas encore l'application : ne vous y placez pas.
+
+       git fetch
+       git switch main
+       git pull --ff-only
+
+6. Lancez les tests. Ne continuez que s'ils réussissent :
+
+       docker compose run --rm --build tests
+       docker compose --profile tests rm -sf db-test
+
+7. Démarrez, puis vérifiez que `https://votre-domaine/api/health` répond `{"ok":true}` :
+
+       docker compose up -d --build
+       docker compose ps
+       docker compose logs --tail 50 server
+
+Rechargez ensuite l'application **deux fois** sur chaque appareil, envoyez une notification de test **sans réactiver**, puis faites les essais de la section 6. Après la recréation de la base, aucune liste n'existe avant le premier relevé du catalogue et le premier classement du compte : ils partent une minute après la première connexion. Suivez-les avec `docker compose logs -t server | grep -E "catalogue|classement du compte"`.
+
+**Application déjà installée** : son nouveau nom et sa nouvelle icône peuvent tarder, ou demander de la désinstaller puis de la réinstaller. Dans ce cas, il faut se reconnecter et **réactiver les notifications**.
+
+Revenir à la version précédente, sans restaurer la base, avec le commit noté à l'étape 1 (essayé dans l'atelier avec les tests, pas sur le VPS) :
+
+    git switch --detach <commit ou étiquette notée avant la mise à jour>
+    docker compose up -d --build
+
+Pour reprendre ensuite les mises à jour, replacez-vous sur une branche avec `git switch`. Gardez la sauvegarde de l'étape 3 : la base d'avant la 1.0 ne se relit qu'avec une version d'avant la 1.0.
+
+### Contrôler les alertes
+
+Les alertes sont préparées à chaque classement d'un compte (table `alerts`), puis envoyées en **un seul résumé par jour et par compte**, à l'heure choisie dans **Paramètres** (heure de Paris, 18 h par défaut), si le compte a un appareil abonné. Une alerte par jeu et par semaine ; jamais pour un jeu que vous possédez. L'envoi est « au moins une fois » : après un plantage entre l'envoi et son enregistrement, le résumé peut arriver deux fois.
+
+- [ ] Dans **Paramètres**, activer les notifications, cocher « jeux suivis » et choisir une heure proche (par exemple l'heure suivante), après avoir suivi un jeu en promo. À cette heure, au passage du planificateur, un seul résumé arrive.
+- [ ] Journal : `docker compose logs -t server | grep "résumés envoyés"` donne une ligne `résumés envoyés : N message(s) pour M compte(s)` ; `docker compose logs -t server | grep "en échec"` montre `résumé du compte <numéro> en échec (<nom de l'erreur>)` pour un compte dont l'envoi a échoué (les autres comptes continuent).
+- [ ] Base (lecture seule) : les alertes en attente et envoyées.
+
+      docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, appid, kind, week_start, discount_pct, sent_at FROM alerts ORDER BY created_at DESC LIMIT 20"
+
+  `sent_at` vide = pas encore envoyée ; les alertes de plus de 7 jours sont supprimées à chaque passage. Un résumé du jour est aussi lisible dans `accounts.last_digest_at`.
+- [ ] Un deuxième appel dans la même journée n'envoie rien de plus. Au moment de l'envoi, les alertes devenues sans objet (jeu masqué, plus suivi, type coupé, promo finie) sont closes sans message. Si tous les envois échouent, le compte n'est pas retenté avant une heure (`accounts.digest_attempt_at`).
+
+### Contrôler la liste de souhaits
+
+La liste de souhaits est lue à chaque classement d'un compte (table `wishlists`). **Le point d'accès et la forme de la réponse de Steam n'ont jamais été vérifiés** : lancez d'abord la commande de contrôle de [essai-steam.md](essai-steam.md), « Vérifier la liste de souhaits (à lancer par vous) », et rapportez le résultat. Tant qu'elle n'a pas réussi, la lecture échoue sans gravité et le classement continue.
+
+- [ ] Après un classement, l'état lu par le serveur (lecture seule) :
+
+      docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, collected_at, wishlist_state FROM collections ORDER BY collected_at DESC LIMIT 5"
+
+  `ok` : liste lue ; `stale` : panne ou forme inconnue cette fois, l'ancienne liste sert ; `private` : liste privée, vide ou jamais lue (la liste gardée est alors effacée) ; `none` : aucune collecte.
+- [ ] **Mes envies** montre les jeux en promo de la liste (les promos terminées en dernier) ; avec une liste privée, un message l'explique.
+
+**Pas essayé** : une vraie liste de souhaits (publique, privée, vide), et les résumés sur de vrais appareils (Android, Windows, Omarchy).
+
+## Mettre à jour
+
+Les versions publiées sont sur `main`. Tant que la 1.0 n'est pas fusionnée, `main` ne contient pas encore l'application : suivez plutôt « Passer à la version 1.0 ».
+
+    git switch main
+    git pull --ff-only
+    docker compose run --rm --build tests
+    docker compose --profile tests rm -sf db-test
+    docker compose up -d --build
+
+## Vérifier « Pour vous » avec deux comptes
+
+Pour juger si la liste suit bien les goûts de chacun, faites collecter deux comptes réels (la collecte de 5 h, ou un rafraîchissement depuis l'application), puis lancez, sur le VPS :
+
+    docker compose exec server node src/admin.ts diagnose:foryou
+
+La commande lit seulement la base : aucun appel à Steam, aucun nom ni SteamID affiché. Pour chaque compte actif, elle indique le nombre de jeux possédés, ceux avec du temps de jeu, la taille de « Pour vous » (les 50 premiers jeux du classement) et si les goûts ont servi (`goûts : oui`) ou si la liste suit les avis (`goûts : non`). Pour chaque paire de comptes, elle donne les jeux communs : deux joueurs aux bibliothèques très différentes doivent partager peu de jeux (`k` bas par rapport au plus petit des deux listes). Un compte sans collecte affiche `aucune liste`.
+
+## Arrêter, sauvegarder
+
+    docker compose down
+
+`down` garde les données. **N'ajoutez jamais `-v`** : cela efface la base et les certificats.
+
+Une sauvegarde automatique est prévue plus tard. En attendant, à la main (le fichier contient des données personnelles : gardez-le privé) :
+
+    (umask 077; docker compose exec -T db pg_dump -U soldes soldes > ~/soldes-sauvegarde.sql)
+
+Les parenthèses limitent `umask 077` à cette commande. Une ancienne version de ce guide le laissait actif dans le terminal : si vous l'aviez lancée, des fichiers reçus ensuite par `git pull` dans ce terminal peuvent être illisibles pour les autres comptes. Pour les corriger, lancez ceci puis fermez ce terminal :
+
+    chmod -R a+rX server web deploy package.json package-lock.json
+
+## Surveiller le volume de la base
+
+Le catalogue et les classements sont conservés **sans limite** pour l'instant : la base ne fait que grossir. Relevez sa taille de temps en temps (lecture seule, rien n'est modifié) :
+
+    docker compose exec db psql -U soldes -d soldes -c "SELECT pg_size_pretty(pg_database_size('soldes')) AS base"
+    docker compose exec db psql -U soldes -d soldes -c "SELECT relname AS table, pg_size_pretty(pg_total_relation_size(oid)) AS taille FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY pg_total_relation_size(oid) DESC LIMIT 6"
+
+Notez les chiffres avec la date : s'ils grossissent vite, il faudra décider d'une durée de conservation.
+
+## Avant d'ouvrir à d'autres personnes
+
+Tester les bibliothèques publique et privée d'un autre compte, et publier une politique de confidentialité indiquant les données Steam conservées et le pays de stockage (conditions : https://steamcommunity.com/dev/apiterms).

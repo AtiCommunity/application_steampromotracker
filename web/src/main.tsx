@@ -1,0 +1,24 @@
+import "@fontsource-variable/figtree";
+import { createRoot } from "react-dom/client";
+import { createApi } from "./api/client.ts";
+import { App, type AppDeps } from "./App.tsx";
+import { createInstaller } from "./device/install.ts";
+import { browserPushEnv, createPushDevice } from "./device/push.ts";
+import { browserStorage, createStore } from "./device/store.ts";
+import "./styles/tokens.css";
+import "./styles/app.css";
+
+const deps: AppDeps = {
+  api: createApi((input, init) => fetch(input, init)),
+  store: createStore(browserStorage()),
+  push: createPushDevice(browserPushEnv()),
+  installer: createInstaller(window, () => matchMedia("(display-mode: standalone)").matches
+    || (navigator as { standalone?: boolean }).standalone === true),
+  now: () => new Date(),
+  assign: (url) => location.assign(url),
+};
+
+createRoot(document.getElementById("root")!).render(<App deps={deps} />);
+
+// Dès le démarrage : sans lui, pas d'ouverture hors connexion. En développement, il échoue sans effet.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

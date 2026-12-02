@@ -1,0 +1,112 @@
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import type { Game, WeekResponse } from "../../server/src/api.ts";
+import { appDeps, renderApp } from "./helpers/app.tsx";
+import { game, page, profile, week, weeks } from "./helpers/data.ts";
+import { ok } from "./helpers/fake-api.ts";
+
+afterEach(cleanup);
+
+/** Les premiers jeux de chaque catégorie, tels que le serveur les donne à l'accueil. */
+const seq = (from: number, to: number) =>
+  Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => `Jeu ${from + (to > from ? i : -i)}`);
+const ids = (from: number, to: number): Game[] =>
+  seq(from, to).map((name) => game({ appid: Number(name.slice(4)) }));
+const LEADS = { forYou: ids(1, 6), topRated: ids(1, 5), discounts: ids(12, 8), news: ids(1, 10) };
+
+async function show(leads: Partial<WeekResponse["leads"]> = LEADS, over: Partial<WeekResponse> = {}) {
+  const full = { forYou: [], topRated: [], discounts: [], news: [], ...leads };
+  const context = appDeps({
+    "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { leads: full, total: 12, ...over })),
+    // « Tout voir » ouvre la liste de la catégorie.
+    ...Object.fromEntries(Object.keys(full).map((category) => [
+      `GET /api/weeks/2026-11-30/games?category=${category}&search=&sort=recommended&offset=0`, ok(page(full[category as keyof typeof full]))])),
+  });
+  const view = renderApp(context);
+  await screen.findByRole("navigation", { name: "Catégories" });
+  await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
+  return view;
+}
+const titles = () => screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+const section = (name: string) => screen.getByRole("region", { name });
+const namesIn = (name: string) =>
+  within(section(name)).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+test("les quatre sections dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
+  await show();
+  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés"]);
+  expect(namesIn("Pour vous")).toEqual(seq(1, 6));
+  expect(namesIn("Mieux notés")).toEqual(seq(1, 5));
+  expect(namesIn("Grosses remises")).toEqual(seq(12, 8));
+  expect(namesIn("Nouveautés")).toEqual(seq(1, 10));
+});
+
+test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mieux notés » est numéroté", async () => {
+  await show();
+  const forYou = section("Pour vous");
+  expect(forYou.querySelectorAll("li.feature")).toHaveLength(1);
+  expect(forYou.querySelector("li.feature h3")!.textContent).toBe("Jeu 1");
+  expect(forYou.querySelectorAll("a.tile-row")).toHaveLength(5);
+  const rated = section("Mieux notés");
+  expect([...rated.querySelectorAll(".row-position")].map((e) => e.textContent)).toEqual(["1", "2", "3", "4", "5"]);
+  expect(rated.querySelectorAll(".row-count")).toHaveLength(5);
+});
+
+test.each([
+  ["Pour vous", "?categorie=pour-vous"], ["Mieux notés", "?categorie=mieux-notes"],
+  ["Grosses remises", "?categorie=remises"], ["Nouveautés", "?categorie=nouveautes"],
+])("« Tout voir » de %s ouvre son onglet", async (name, search) => {
+  const { user } = await show();
+  await user.click(screen.getByRole("link", { name: `Tout voir : ${name}` }));
+  expect(location.search).toBe(search);
+  expect(screen.getByRole("searchbox", { name: "Rechercher un jeu" })).toBeTruthy();
+});
+
+test("une section vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
+  await show({ forYou: [game({ appid: 1 })] });
+  expect(titles()).toEqual(["Pour vous"]);
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
+});
+
+test("semaine sans aucune promo en cours : le dire, et mener à « Pour vous »", async () => {
+  const context = appDeps({
+    "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { total: 2 })),
+    "GET /api/weeks/2026-11-30/games?category=forYou&search=&sort=recommended&offset=0": ok(page([game({ appid: 1 }), game({ appid: 2 })])),
+  });
+  const { user } = renderApp(context);
+  expect(await screen.findByText("Toutes les promos de cette semaine sont terminées.")).toBeTruthy();
+  expect(titles()).toEqual([]);
+  await user.click(screen.getByRole("link", { name: "Voir « Pour vous »" }));
+  expect(location.search).toBe("?categorie=pour-vous");
+  await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
+});
+
+test("aucun jeu cette semaine : pas d'accueil, le message de la semaine", async () => {
+  await show({}, { total: 0 });
+  expect(screen.getByText("Aucun jeu cette semaine.")).toBeTruthy();
+  expect(titles()).toEqual([]);
+});
+
+test("la remise masque tout : le message de remise, le filtre reste", async () => {
+  await show({}, { total: 0, hidden: 5 });
+  expect(screen.getByText("Aucun jeu de cette semaine n'atteint une remise de 50 %.")).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Remise" })).toBeTruthy();
+});
+
+test("ouvrir un jeu garde l'accueil", async () => {
+  const { user } = await show();
+  await user.click(within(section("Mieux notés")).getAllByRole("link", { name: /Jeu 2/ })[0]!);
+  expect(location.pathname + location.search).toBe("/?jeu=2");
+  expect(titles()).toContain("Mieux notés");
+});
+
+test("les jeux de l'accueil montrent leurs étiquettes, cinq au plus : grand jeu, lignes et nouveautés", async () => {
+  const tags = ["A", "B", "C", "D", "E", "F"];
+  const tagged = (from: number, to: number) => ids(from, to).map((g) => ({ ...g, tags }));
+  await show({ forYou: tagged(1, 3), topRated: tagged(4, 5), news: tagged(6, 7) });
+  const lists = screen.getAllByRole("list", { name: "Étiquettes" });
+  expect(lists).toHaveLength(7);
+  for (const list of lists) expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+});

@@ -1,0 +1,1907 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 1307580,
+        "success": 1,
+        "visible": true,
+        "name": "TOEM: A Photo Adventure",
+        "store_url_path": "app/1307580/TOEM_A_Photo_Adventure",
+        "store_url_slug": "TOEM_A_Photo_Adventure",
+        "appid": 1307580,
+        "type": 0,
+        "related_items": {
+          "demo_appid": [
+            1655680
+          ],
+          "demos": [
+            {
+              "appid": 1655680,
+              "show_above_purchase": false
+            }
+          ]
+        },
+        "tagids": [
+          97376,
+          552282,
+          1664,
+          21,
+          3834,
+          4726,
+          1654,
+          597,
+          6815,
+          809,
+          1738,
+          4136,
+          4182,
+          5350,
+          4166,
+          4562,
+          1621,
+          4252,
+          7948,
+          30358
+        ],
+        "categories": {
+          "supported_player_categoryids": [
+            2
+          ],
+          "feature_categoryids": [
+            22,
+            13,
+            65,
+            67,
+            68,
+            69,
+            74,
+            75,
+            79,
+            23,
+            62
+          ],
+          "controller_categoryids": [
+            55,
+            56,
+            57,
+            58,
+            60,
+            18
+          ]
+        },
+        "reviews": {
+          "summary_filtered": {
+            "review_count": 10429,
+            "percent_positive": 99,
+            "review_score": 9,
+            "review_score_label": "extrêmement positives"
+          }
+        },
+        "basic_info": {
+          "short_description": "Embarquez dans une expédition exquise, utilisez vos talents de photographe pour découvrir les secrets et la magie de TOEM dans ce jeu d'aventure dessiné à la main. Discutez avec des personnages excentriques, résolvez leurs problèmes en prenant de jolies photos et explorez un environnement relaxant!",
+          "publishers": [
+            {
+              "name": "Something We Made",
+              "creator_clan_account_id": 44063368
+            },
+            {
+              "name": "popagenda",
+              "creator_clan_account_id": 35888870
+            }
+          ],
+          "developers": [
+            {
+              "name": "Something We Made",
+              "creator_clan_account_id": 44063368
+            }
+          ],
+          "featured_creator_home_clan_account_ids": [
+            35888870
+          ],
+          "first_franchise_clan_account_id": 35888870
+        },
+        "tags": [
+          {
+            "tagid": 97376,
+            "weight": 620
+          },
+          {
+            "tagid": 552282,
+            "weight": 587
+          },
+          {
+            "tagid": 1664,
+            "weight": 587
+          },
+          {
+            "tagid": 21,
+            "weight": 579
+          },
+          {
+            "tagid": 3834,
+            "weight": 574
+          },
+          {
+            "tagid": 4726,
+            "weight": 548
+          },
+          {
+            "tagid": 1654,
+            "weight": 542
+          },
+          {
+            "tagid": 597,
+            "weight": 509
+          },
+          {
+            "tagid": 6815,
+            "weight": 503
+          },
+          {
+            "tagid": 809,
+            "weight": 501
+          },
+          {
+            "tagid": 1738,
+            "weight": 490
+          },
+          {
+            "tagid": 4136,
+            "weight": 483
+          },
+          {
+            "tagid": 4182,
+            "weight": 477
+          },
+          {
+            "tagid": 5350,
+            "weight": 473
+          },
+          {
+            "tagid": 4166,
+            "weight": 468
+          },
+          {
+            "tagid": 4562,
+            "weight": 445
+          },
+          {
+            "tagid": 1621,
+            "weight": 408
+          },
+          {
+            "tagid": 4252,
+            "weight": 408
+          },
+          {
+            "tagid": 7948,
+            "weight": 395
+          },
+          {
+            "tagid": 30358,
+            "weight": 393
+          }
+        ],
+        "assets": {
+          "asset_url_format": "steam/apps/1307580/${FILENAME}?t=1791210023",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "page_background": "page_bg_generated_v6b.jpg",
+          "hero_capsule": "hero_capsule.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "community_icon": "98afd67062fddd6635e4ece1e7b5f6c6d5a54386",
+          "page_background_path": "app/1307580?t=1791210023",
+          "raw_page_background": "page_bg_raw.jpg",
+          "last_modified": 1791210023
+        },
+        "best_purchase_option": {
+          "packageid": 456330,
+          "purchase_option_name": "TOEM",
+          "final_price_in_cents": "189",
+          "original_price_in_cents": "1899",
+          "formatted_final_price": "1,89€",
+          "formatted_original_price": "18,99€",
+          "discount_pct": 90,
+          "active_discounts": [
+            {
+              "discount_amount": "1710",
+              "discount_description": "#discount_desc_preset_special",
+              "discount_end_date": 1796148000
+            }
+          ],
+          "user_can_purchase_as_gift": true,
+          "hide_discount_pct_for_compliance": false,
+          "included_game_count": 1,
+          "lowest_recent_price_in_cents": "189",
+          "must_purchase_as_set": false,
+          "package_group": "default",
+          "price_cannot_be_displayed_as_discount": false,
+          "formatted_lowest_recent_price": "1,89€"
+        },
+        "purchase_options": [
+          {
+            "packageid": 456330,
+            "purchase_option_name": "TOEM",
+            "final_price_in_cents": "189",
+            "original_price_in_cents": "1899",
+            "formatted_final_price": "1,89€",
+            "formatted_original_price": "18,99€",
+            "discount_pct": 90,
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 1,
+            "lowest_recent_price_in_cents": "189",
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "formatted_lowest_recent_price": "1,89€"
+          },
+          {
+            "bundleid": 89668,
+            "purchase_option_name": "TOEM + TOEM 2 Bundle",
+            "final_price_in_cents": "1537",
+            "original_price_in_cents": "3418",
+            "formatted_final_price": "15,37€",
+            "formatted_original_price": "34,18€",
+            "discount_pct": 55,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "3798",
+            "formatted_price_before_bundle_discount": "37,98€",
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              },
+              {
+                "discount_amount": "380",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 60
+          },
+          {
+            "bundleid": 84714,
+            "purchase_option_name": "SULFUR x TOEM",
+            "final_price_in_cents": "2329",
+            "original_price_in_cents": "4408",
+            "formatted_final_price": "23,29€",
+            "formatted_original_price": "44,08€",
+            "discount_pct": 47,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "4898",
+            "formatted_price_before_bundle_discount": "48,98€",
+            "active_discounts": [
+              {
+                "discount_amount": "600",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1797012000
+              },
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 52
+          },
+          {
+            "bundleid": 22679,
+            "purchase_option_name": "TOEM Game & Soundtrack",
+            "final_price_in_cents": "239",
+            "original_price_in_cents": "2410",
+            "formatted_final_price": "2,39€",
+            "formatted_original_price": "24,10€",
+            "discount_pct": 90,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "2678",
+            "formatted_price_before_bundle_discount": "26,78€",
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              },
+              {
+                "discount_amount": "702",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 1,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 91
+          },
+          {
+            "bundleid": 69873,
+            "purchase_option_name": "Photo Adventure",
+            "final_price_in_cents": "1925",
+            "original_price_in_cents": "3464",
+            "formatted_final_price": "19,25€",
+            "formatted_original_price": "34,64€",
+            "discount_pct": 44,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "3849",
+            "formatted_price_before_bundle_discount": "38,49€",
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 50
+          },
+          {
+            "bundleid": 59936,
+            "purchase_option_name": "The Perfect Five Bundle",
+            "final_price_in_cents": "4838",
+            "original_price_in_cents": "7371",
+            "formatted_final_price": "48,38€",
+            "formatted_original_price": "73,71€",
+            "discount_pct": 34,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "8191",
+            "formatted_price_before_bundle_discount": "81,91€",
+            "active_discounts": [
+              {
+                "discount_amount": "1105",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796662800
+              },
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 5,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 41
+          },
+          {
+            "bundleid": 58543,
+            "purchase_option_name": "TOEM + Henry Halfhead",
+            "final_price_in_cents": "754",
+            "original_price_in_cents": "2878",
+            "formatted_final_price": "7,54€",
+            "formatted_original_price": "28,78€",
+            "discount_pct": 74,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "3198",
+            "formatted_price_before_bundle_discount": "31,98€",
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              },
+              {
+                "discount_amount": "650",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796407200
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 76
+          },
+          {
+            "bundleid": 82958,
+            "purchase_option_name": "Wonderful Walks Bundle",
+            "final_price_in_cents": "1069",
+            "original_price_in_cents": "2608",
+            "formatted_final_price": "10,69€",
+            "formatted_original_price": "26,08€",
+            "discount_pct": 59,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "2898",
+            "formatted_price_before_bundle_discount": "28,98€",
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 63
+          },
+          {
+            "bundleid": 72903,
+            "purchase_option_name": "TOEM + Henry Halfhead + Surmount",
+            "final_price_in_cents": "2085",
+            "original_price_in_cents": "4209",
+            "formatted_final_price": "20,85€",
+            "formatted_original_price": "42,09€",
+            "discount_pct": 50,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "4677",
+            "formatted_price_before_bundle_discount": "46,77€",
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              },
+              {
+                "discount_amount": "650",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796407200
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 3,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 55
+          },
+          {
+            "bundleid": 88698,
+            "purchase_option_name": "The Familiar Sounds",
+            "final_price_in_cents": "3219",
+            "original_price_in_cents": "4672",
+            "formatted_final_price": "32,19€",
+            "formatted_original_price": "46,72€",
+            "discount_pct": 31,
+            "bundle_discount_pct": 15,
+            "price_before_bundle_discount": "5498",
+            "formatted_price_before_bundle_discount": "54,98€",
+            "active_discounts": [
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 4,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 41
+          },
+          {
+            "bundleid": 27983,
+            "purchase_option_name": "Healing Puzzle Games",
+            "final_price_in_cents": "3795",
+            "original_price_in_cents": "6003",
+            "formatted_final_price": "37,95€",
+            "formatted_original_price": "60,03€",
+            "discount_pct": 37,
+            "bundle_discount_pct": 20,
+            "price_before_bundle_discount": "7505",
+            "formatted_price_before_bundle_discount": "75,05€",
+            "active_discounts": [
+              {
+                "discount_amount": "1050",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796493600
+              },
+              {
+                "discount_amount": "1710",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796148000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 5,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 49
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1422650,
+        "success": 1,
+        "visible": true,
+        "name": "Chicken Hill",
+        "store_url_path": "app/1422650/Chicken_Hill",
+        "store_url_slug": "Chicken_Hill",
+        "appid": 1422650,
+        "type": 0,
+        "tagids": [
+          1738,
+          1698,
+          916648,
+          10397,
+          5652,
+          9551,
+          1664,
+          3799,
+          4136,
+          1710,
+          1721,
+          5923,
+          7250,
+          597,
+          6971,
+          4182,
+          21,
+          6815,
+          1719,
+          1654
+        ],
+        "categories": {
+          "supported_player_categoryids": [
+            2
+          ],
+          "feature_categoryids": [
+            22,
+            29,
+            62
+          ]
+        },
+        "reviews": {
+          "summary_filtered": {
+            "review_count": 1165,
+            "percent_positive": 99,
+            "review_score": 9,
+            "review_score_label": "extrêmement positives"
+          }
+        },
+        "basic_info": {
+          "short_description": "Find 250 Genjouin of various species and hundreds of items for brother KUN. Rescue your frustrated and devastated brother KUN in the KUN space. We are the most devout believers.",
+          "publishers": [
+            {
+              "name": "梗立游戏",
+              "creator_clan_account_id": 45811436
+            }
+          ],
+          "developers": [
+            {
+              "name": "梗立游戏",
+              "creator_clan_account_id": 45811436
+            }
+          ],
+          "franchises": [
+            {
+              "name": "AIKUN"
+            }
+          ],
+          "first_franchise_clan_account_id": 45811436
+        },
+        "tags": [
+          {
+            "tagid": 1738,
+            "weight": 738
+          },
+          {
+            "tagid": 1698,
+            "weight": 699
+          },
+          {
+            "tagid": 916648,
+            "weight": 677
+          },
+          {
+            "tagid": 10397,
+            "weight": 671
+          },
+          {
+            "tagid": 5652,
+            "weight": 649
+          },
+          {
+            "tagid": 9551,
+            "weight": 609
+          },
+          {
+            "tagid": 1664,
+            "weight": 570
+          },
+          {
+            "tagid": 3799,
+            "weight": 537
+          },
+          {
+            "tagid": 4136,
+            "weight": 531
+          },
+          {
+            "tagid": 1710,
+            "weight": 514
+          },
+          {
+            "tagid": 1721,
+            "weight": 492
+          },
+          {
+            "tagid": 5923,
+            "weight": 492
+          },
+          {
+            "tagid": 7250,
+            "weight": 464
+          },
+          {
+            "tagid": 597,
+            "weight": 453
+          },
+          {
+            "tagid": 6971,
+            "weight": 436
+          },
+          {
+            "tagid": 4182,
+            "weight": 419
+          },
+          {
+            "tagid": 21,
+            "weight": 369
+          },
+          {
+            "tagid": 6815,
+            "weight": 307
+          },
+          {
+            "tagid": 1719,
+            "weight": 207
+          },
+          {
+            "tagid": 1654,
+            "weight": 156
+          }
+        ],
+        "assets": {
+          "asset_url_format": "steam/apps/1422650/${FILENAME}?t=1780270203",
+          "main_capsule": "d809174fab8a919f01cdca31f427d305d6af2536/capsule_616x353.jpg",
+          "main_capsule_2x": "d809174fab8a919f01cdca31f427d305d6af2536/capsule_616x353_2x.jpg",
+          "small_capsule": "c6c601092f05ec5325cff3da88f866c92e928414/capsule_231x87.jpg",
+          "small_capsule_2x": "c6c601092f05ec5325cff3da88f866c92e928414/capsule_231x87_2x.jpg",
+          "header": "header.jpg",
+          "header_2x": "header_2x.jpg",
+          "page_background": "page_bg_generated_v6b.jpg",
+          "hero_capsule": "e36f1856e263090bb2d4b61801f930ab34f3aef4/hero_capsule.jpg",
+          "hero_capsule_2x": "e36f1856e263090bb2d4b61801f930ab34f3aef4/hero_capsule_2x.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg",
+          "community_icon": "ece70c0bcd0bef29e9633da3e901b6ed092f7242",
+          "page_background_path": "app/1422650?t=1780270203",
+          "raw_page_background": "page_bg_raw.jpg",
+          "last_modified": 1780270203
+        },
+        "best_purchase_option": {
+          "packageid": 499528,
+          "purchase_option_name": "Chicken Hill",
+          "final_price_in_cents": "137",
+          "original_price_in_cents": "299",
+          "formatted_final_price": "1,37€",
+          "formatted_original_price": "2,99€",
+          "discount_pct": 54,
+          "active_discounts": [
+            {
+              "discount_amount": "162",
+              "discount_description": "#discount_desc_preset_special",
+              "discount_end_date": 1796493600
+            }
+          ],
+          "user_can_purchase_as_gift": true,
+          "hide_discount_pct_for_compliance": false,
+          "included_game_count": 1,
+          "lowest_recent_price_in_cents": "137",
+          "must_purchase_as_set": false,
+          "package_group": "default",
+          "price_cannot_be_displayed_as_discount": false,
+          "formatted_lowest_recent_price": "1,37€"
+        },
+        "purchase_options": [
+          {
+            "packageid": 499528,
+            "purchase_option_name": "Chicken Hill",
+            "final_price_in_cents": "137",
+            "original_price_in_cents": "299",
+            "formatted_final_price": "1,37€",
+            "formatted_original_price": "2,99€",
+            "discount_pct": 54,
+            "active_discounts": [
+              {
+                "discount_amount": "162",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796493600
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 1,
+            "lowest_recent_price_in_cents": "137",
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "formatted_lowest_recent_price": "1,37€"
+          },
+          {
+            "bundleid": 38696,
+            "purchase_option_name": "All for kunkun Value pack",
+            "final_price_in_cents": "1218",
+            "original_price_in_cents": "2205",
+            "formatted_final_price": "12,18€",
+            "formatted_original_price": "22,05€",
+            "discount_pct": 45,
+            "bundle_discount_pct": 25,
+            "price_before_bundle_discount": "2942",
+            "formatted_price_before_bundle_discount": "29,42€",
+            "active_discounts": [
+              {
+                "discount_amount": "162",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796493600
+              },
+              {
+                "discount_amount": "180",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796752800
+              },
+              {
+                "discount_amount": "210",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796493600
+              },
+              {
+                "discount_amount": "765",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796752800
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 8,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 59
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1089980,
+        "success": 1,
+        "visible": true,
+        "name": "The Henry Stickmin Collection",
+        "store_url_path": "app/1089980/The_Henry_Stickmin_Collection",
+        "store_url_slug": "The_Henry_Stickmin_Collection",
+        "appid": 1089980,
+        "type": 0,
+        "tagids": [
+          4136,
+          6971,
+          4486,
+          10397,
+          1719,
+          6426,
+          4182,
+          1693,
+          1698,
+          3871,
+          3965,
+          6815,
+          492,
+          21,
+          5350,
+          11014,
+          19,
+          597,
+          3916,
+          4878
+        ],
+        "categories": {
+          "supported_player_categoryids": [
+            2
+          ],
+          "feature_categoryids": [
+            22,
+            13,
+            41,
+            42,
+            62
+          ]
+        },
+        "reviews": {
+          "summary_filtered": {
+            "review_count": 56617,
+            "percent_positive": 98,
+            "review_score": 9,
+            "review_score_label": "extrêmement positives"
+          },
+          "summary_language_specific": {
+            "review_count": 349,
+            "percent_positive": 99,
+            "review_score": 8,
+            "review_score_label": "très positives"
+          }
+        },
+        "basic_info": {
+          "short_description": "A choose-your-own-path where failing is more fun than succeeding.",
+          "publishers": [
+            {
+              "name": "Innersloth",
+              "creator_clan_account_id": 37686237
+            }
+          ],
+          "developers": [
+            {
+              "name": "PuffballsUnited"
+            }
+          ],
+          "featured_creator_home_clan_account_ids": [
+            37686237
+          ],
+          "first_franchise_clan_account_id": 37686237
+        },
+        "tags": [
+          {
+            "tagid": 4136,
+            "weight": 771
+          },
+          {
+            "tagid": 6971,
+            "weight": 728
+          },
+          {
+            "tagid": 4486,
+            "weight": 725
+          },
+          {
+            "tagid": 10397,
+            "weight": 701
+          },
+          {
+            "tagid": 1719,
+            "weight": 626
+          },
+          {
+            "tagid": 6426,
+            "weight": 600
+          },
+          {
+            "tagid": 4182,
+            "weight": 595
+          },
+          {
+            "tagid": 1693,
+            "weight": 548
+          },
+          {
+            "tagid": 1698,
+            "weight": 543
+          },
+          {
+            "tagid": 3871,
+            "weight": 468
+          },
+          {
+            "tagid": 3965,
+            "weight": 416
+          },
+          {
+            "tagid": 6815,
+            "weight": 410
+          },
+          {
+            "tagid": 492,
+            "weight": 399
+          },
+          {
+            "tagid": 21,
+            "weight": 393
+          },
+          {
+            "tagid": 5350,
+            "weight": 366
+          },
+          {
+            "tagid": 11014,
+            "weight": 349
+          },
+          {
+            "tagid": 19,
+            "weight": 349
+          },
+          {
+            "tagid": 597,
+            "weight": 343
+          },
+          {
+            "tagid": 3916,
+            "weight": 330
+          },
+          {
+            "tagid": 4878,
+            "weight": 330
+          }
+        ],
+        "assets": {
+          "asset_url_format": "steam/apps/1089980/${FILENAME}?t=1781289354",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "community_icon": "7d4a1943cb0b40413ae66f83ce943d82f4962321",
+          "page_background_path": "app/1089980?t=1781289354",
+          "last_modified": 1781289354
+        },
+        "best_purchase_option": {
+          "packageid": 366897,
+          "purchase_option_name": "The Henry Stickmin Collection",
+          "final_price_in_cents": "559",
+          "original_price_in_cents": "1399",
+          "formatted_final_price": "5,59€",
+          "formatted_original_price": "13,99€",
+          "discount_pct": 60,
+          "active_discounts": [
+            {
+              "discount_amount": "840",
+              "discount_description": "#discount_desc_preset_special",
+              "discount_end_date": 1796490060
+            }
+          ],
+          "user_can_purchase_as_gift": true,
+          "hide_discount_pct_for_compliance": false,
+          "included_game_count": 1,
+          "lowest_recent_price_in_cents": "559",
+          "must_purchase_as_set": false,
+          "package_group": "default",
+          "price_cannot_be_displayed_as_discount": false,
+          "formatted_lowest_recent_price": "5,59€"
+        },
+        "purchase_options": [
+          {
+            "packageid": 366897,
+            "purchase_option_name": "The Henry Stickmin Collection",
+            "final_price_in_cents": "559",
+            "original_price_in_cents": "1399",
+            "formatted_final_price": "5,59€",
+            "formatted_original_price": "13,99€",
+            "discount_pct": 60,
+            "active_discounts": [
+              {
+                "discount_amount": "840",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796490060
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 1,
+            "lowest_recent_price_in_cents": "559",
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "formatted_lowest_recent_price": "5,59€"
+          }
+        ],
+        "package_groups": [
+          {
+            "name": "default"
+          },
+          {
+            "name": "subscriptions",
+            "display_type": 1
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1931770,
+        "success": 1,
+        "visible": true,
+        "name": "Chants of Sennaar",
+        "store_url_path": "app/1931770/Chants_of_Sennaar",
+        "store_url_slug": "Chants_of_Sennaar",
+        "appid": 1931770,
+        "type": 0,
+        "related_items": {
+          "demo_appid": [
+            2283300
+          ],
+          "demos": [
+            {
+              "appid": 2283300,
+              "show_above_purchase": true
+            }
+          ]
+        },
+        "tagids": [
+          1664,
+          21,
+          4182,
+          492,
+          4305,
+          24003,
+          1698,
+          4166,
+          5613,
+          4252,
+          16094,
+          3834,
+          1756,
+          1742,
+          1687,
+          21635,
+          5716,
+          1654,
+          5537,
+          4106
+        ],
+        "categories": {
+          "supported_player_categoryids": [
+            2
+          ],
+          "feature_categoryids": [
+            22,
+            29,
+            67,
+            68,
+            76,
+            77,
+            79,
+            23,
+            62
+          ],
+          "controller_categoryids": [
+            28,
+            55,
+            56,
+            57,
+            58
+          ]
+        },
+        "reviews": {
+          "summary_filtered": {
+            "review_count": 31916,
+            "percent_positive": 98,
+            "review_score": 9,
+            "review_score_label": "extrêmement positives"
+          },
+          "summary_language_specific": {
+            "review_count": 2052,
+            "percent_positive": 99,
+            "review_score": 9,
+            "review_score_label": "extrêmement positives"
+          }
+        },
+        "basic_info": {
+          "short_description": "Dans ce jeu primé d'aventure à énigmes, vous incarnez le voyageur, un personnage cherchant à réunir les Peuples de la Tour. Observez, écoutez et déchiffrez des langues oubliées dans un univers fascinant qui s'inspire du mythe de la Tour de Babel.",
+          "publishers": [
+            {
+              "name": "Focus Entertainment",
+              "creator_clan_account_id": 21394
+            }
+          ],
+          "developers": [
+            {
+              "name": "Rundisc"
+            }
+          ],
+          "featured_creator_home_clan_account_ids": [
+            21394
+          ],
+          "first_franchise_clan_account_id": 21394
+        },
+        "tags": [
+          {
+            "tagid": 1664,
+            "weight": 1441
+          },
+          {
+            "tagid": 21,
+            "weight": 917
+          },
+          {
+            "tagid": 4182,
+            "weight": 912
+          },
+          {
+            "tagid": 492,
+            "weight": 713
+          },
+          {
+            "tagid": 4305,
+            "weight": 684
+          },
+          {
+            "tagid": 24003,
+            "weight": 655
+          },
+          {
+            "tagid": 1698,
+            "weight": 650
+          },
+          {
+            "tagid": 4166,
+            "weight": 475
+          },
+          {
+            "tagid": 5613,
+            "weight": 417
+          },
+          {
+            "tagid": 4252,
+            "weight": 407
+          },
+          {
+            "tagid": 16094,
+            "weight": 339
+          },
+          {
+            "tagid": 3834,
+            "weight": 310
+          },
+          {
+            "tagid": 1756,
+            "weight": 305
+          },
+          {
+            "tagid": 1742,
+            "weight": 300
+          },
+          {
+            "tagid": 1687,
+            "weight": 286
+          },
+          {
+            "tagid": 21635,
+            "weight": 271
+          },
+          {
+            "tagid": 5716,
+            "weight": 257
+          },
+          {
+            "tagid": 1654,
+            "weight": 218
+          },
+          {
+            "tagid": 5537,
+            "weight": 218
+          },
+          {
+            "tagid": 4106,
+            "weight": 213
+          }
+        ],
+        "assets": {
+          "asset_url_format": "steam/apps/1931770/${FILENAME}?t=1774006124",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "page_background": "page_bg_generated_v6b.jpg",
+          "hero_capsule": "hero_capsule.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg",
+          "community_icon": "99618001a2111dd020f1fc957c5c47c0d6d5d327",
+          "page_background_path": "app/1931770?t=1774006124",
+          "raw_page_background": "page_bg_raw.jpg",
+          "last_modified": 1774006124
+        },
+        "best_purchase_option": {
+          "packageid": 695944,
+          "purchase_option_name": "Chants of Sennaar",
+          "final_price_in_cents": "999",
+          "original_price_in_cents": "1999",
+          "formatted_final_price": "9,99€",
+          "formatted_original_price": "19,99€",
+          "discount_pct": 50,
+          "active_discounts": [
+            {
+              "discount_amount": "1000",
+              "discount_description": "#discount_desc_preset_special",
+              "discount_end_date": 1797012000
+            }
+          ],
+          "user_can_purchase_as_gift": true,
+          "hide_discount_pct_for_compliance": false,
+          "included_game_count": 1,
+          "lowest_recent_price_in_cents": "999",
+          "must_purchase_as_set": false,
+          "package_group": "default",
+          "price_cannot_be_displayed_as_discount": false,
+          "formatted_lowest_recent_price": "9,99€"
+        },
+        "purchase_options": [
+          {
+            "packageid": 695944,
+            "purchase_option_name": "Chants of Sennaar",
+            "final_price_in_cents": "999",
+            "original_price_in_cents": "1999",
+            "formatted_final_price": "9,99€",
+            "formatted_original_price": "19,99€",
+            "discount_pct": 50,
+            "active_discounts": [
+              {
+                "discount_amount": "1000",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1797012000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 1,
+            "lowest_recent_price_in_cents": "999",
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "formatted_lowest_recent_price": "9,99€"
+          },
+          {
+            "bundleid": 33694,
+            "purchase_option_name": "Chants of Sennaar - Game + OST",
+            "final_price_in_cents": "1387",
+            "original_price_in_cents": "2490",
+            "formatted_final_price": "13,87€",
+            "formatted_original_price": "24,90€",
+            "discount_pct": 44,
+            "bundle_discount_pct": 11,
+            "price_before_bundle_discount": "2798",
+            "formatted_price_before_bundle_discount": "27,98€",
+            "active_discounts": [
+              {
+                "discount_amount": "1000",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1797012000
+              },
+              {
+                "discount_amount": "240",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1797012000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 1,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 50
+          },
+          {
+            "bundleid": 80608,
+            "purchase_option_name": "Chants of Sennaar x The Séance of Blake Manor",
+            "final_price_in_cents": "2654",
+            "original_price_in_cents": "3554",
+            "formatted_final_price": "26,54€",
+            "formatted_original_price": "35,54€",
+            "discount_pct": 25,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "3949",
+            "formatted_price_before_bundle_discount": "39,49€",
+            "active_discounts": [
+              {
+                "discount_amount": "1000",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1797012000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 33
+          },
+          {
+            "bundleid": 48191,
+            "purchase_option_name": "Mysteries in Civilization",
+            "final_price_in_cents": "5222",
+            "original_price_in_cents": "8072",
+            "formatted_final_price": "52,22€",
+            "formatted_original_price": "80,72€",
+            "discount_pct": 35,
+            "bundle_discount_pct": 5,
+            "price_before_bundle_discount": "8497",
+            "formatted_price_before_bundle_discount": "84,97€",
+            "active_discounts": [
+              {
+                "discount_amount": "2000",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796662800
+              },
+              {
+                "discount_amount": "1000",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1797012000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 3,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 39
+          }
+        ],
+        "package_groups": [
+          {
+            "name": "default"
+          },
+          {
+            "name": "subscriptions",
+            "display_type": 1
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1328840,
+        "success": 1,
+        "visible": true,
+        "name": "Lost in Play",
+        "store_url_path": "app/1328840/Lost_in_Play",
+        "store_url_slug": "Lost_in_Play",
+        "appid": 1328840,
+        "type": 0,
+        "related_items": {
+          "demo_appid": [
+            1897210
+          ],
+          "demos": [
+            {
+              "appid": 1897210,
+              "show_above_purchase": false
+            }
+          ]
+        },
+        "tagids": [
+          1664,
+          1698,
+          3871,
+          4136,
+          1710,
+          1742,
+          4305,
+          6815,
+          5350,
+          1684,
+          4166,
+          1719,
+          5716,
+          21,
+          4562,
+          597,
+          7208,
+          4182,
+          552282,
+          492
+        ],
+        "categories": {
+          "supported_player_categoryids": [
+            2
+          ],
+          "feature_categoryids": [
+            22,
+            23,
+            62
+          ],
+          "controller_categoryids": [
+            28
+          ]
+        },
+        "reviews": {
+          "summary_filtered": {
+            "review_count": 8578,
+            "percent_positive": 98,
+            "review_score": 9,
+            "review_score_label": "extrêmement positives"
+          }
+        },
+        "basic_info": {
+          "short_description": "Embarquez pour une chouette aventure avec un frère et une sœur explorant des paysages plein de créatures magiques Perdus dans leur imaginaire, Toto et Gal doivent résoudre des énigmes pour retourner chez eux. Ce jeu d'aventure et d'énigmes vous donnera l'impression de jouer à un dessin animé !",
+          "publishers": [
+            {
+              "name": "Joystick Ventures"
+            }
+          ],
+          "developers": [
+            {
+              "name": "Happy Juice Games"
+            }
+          ],
+          "franchises": [
+            {
+              "name": "Joystick Ventures"
+            }
+          ],
+          "featured_creator_home_clan_account_ids": [
+            42990367
+          ]
+        },
+        "tags": [
+          {
+            "tagid": 1664,
+            "weight": 586
+          },
+          {
+            "tagid": 1698,
+            "weight": 576
+          },
+          {
+            "tagid": 3871,
+            "weight": 569
+          },
+          {
+            "tagid": 4136,
+            "weight": 567
+          },
+          {
+            "tagid": 1710,
+            "weight": 563
+          },
+          {
+            "tagid": 1742,
+            "weight": 559
+          },
+          {
+            "tagid": 4305,
+            "weight": 553
+          },
+          {
+            "tagid": 6815,
+            "weight": 551
+          },
+          {
+            "tagid": 5350,
+            "weight": 541
+          },
+          {
+            "tagid": 1684,
+            "weight": 537
+          },
+          {
+            "tagid": 4166,
+            "weight": 533
+          },
+          {
+            "tagid": 1719,
+            "weight": 529
+          },
+          {
+            "tagid": 5716,
+            "weight": 520
+          },
+          {
+            "tagid": 21,
+            "weight": 501
+          },
+          {
+            "tagid": 4562,
+            "weight": 486
+          },
+          {
+            "tagid": 597,
+            "weight": 428
+          },
+          {
+            "tagid": 7208,
+            "weight": 386
+          },
+          {
+            "tagid": 4182,
+            "weight": 371
+          },
+          {
+            "tagid": 552282,
+            "weight": 357
+          },
+          {
+            "tagid": 492,
+            "weight": 275
+          }
+        ],
+        "assets": {
+          "asset_url_format": "steam/apps/1328840/${FILENAME}?t=1787045740",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "page_background": "page_bg_generated_v6b.jpg",
+          "hero_capsule": "hero_capsule.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg",
+          "community_icon": "c6c9f705ce5488a75b985c39e6825b3da83f554b",
+          "page_background_path": "app/1328840?t=1787045740",
+          "raw_page_background": "page_bg_raw.jpg",
+          "last_modified": 1787045740
+        },
+        "best_purchase_option": {
+          "packageid": 464122,
+          "purchase_option_name": "Lost in Play Game",
+          "final_price_in_cents": "285",
+          "original_price_in_cents": "1425",
+          "formatted_final_price": "2,85€",
+          "formatted_original_price": "14,25€",
+          "discount_pct": 80,
+          "active_discounts": [
+            {
+              "discount_amount": "1140",
+              "discount_description": "#discount_desc_preset_special",
+              "discount_end_date": 1796409000
+            }
+          ],
+          "user_can_purchase_as_gift": true,
+          "hide_discount_pct_for_compliance": false,
+          "included_game_count": 1,
+          "lowest_recent_price_in_cents": "285",
+          "must_purchase_as_set": false,
+          "package_group": "default",
+          "price_cannot_be_displayed_as_discount": false,
+          "formatted_lowest_recent_price": "2,85€"
+        },
+        "purchase_options": [
+          {
+            "packageid": 464122,
+            "purchase_option_name": "Lost in Play Game",
+            "final_price_in_cents": "285",
+            "original_price_in_cents": "1425",
+            "formatted_final_price": "2,85€",
+            "formatted_original_price": "14,25€",
+            "discount_pct": 80,
+            "active_discounts": [
+              {
+                "discount_amount": "1140",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 1,
+            "lowest_recent_price_in_cents": "285",
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "formatted_lowest_recent_price": "2,85€"
+          },
+          {
+            "bundleid": 81183,
+            "purchase_option_name": "Lost in Tukoni",
+            "final_price_in_cents": "1137",
+            "original_price_in_cents": "2163",
+            "formatted_final_price": "11,37€",
+            "formatted_original_price": "21,63€",
+            "discount_pct": 47,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "2404",
+            "formatted_price_before_bundle_discount": "24,04€",
+            "active_discounts": [
+              {
+                "discount_amount": "1140",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 53
+          },
+          {
+            "bundleid": 51839,
+            "purchase_option_name": "The first 8",
+            "final_price_in_cents": "7093",
+            "original_price_in_cents": "13603",
+            "formatted_final_price": "70,93€",
+            "formatted_original_price": "136,03€",
+            "discount_pct": 48,
+            "bundle_discount_pct": 15,
+            "price_before_bundle_discount": "16003",
+            "formatted_price_before_bundle_discount": "160,03€",
+            "active_discounts": [
+              {
+                "discount_amount": "1140",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "1127",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "1084",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "1155",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "765",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "1230",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "130",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "147",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "755",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              },
+              {
+                "discount_amount": "125",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 8,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 56
+          },
+          {
+            "bundleid": 38588,
+            "purchase_option_name": "Lost in Play + Boxes: Lost Fragments",
+            "final_price_in_cents": "1605",
+            "original_price_in_cents": "2631",
+            "formatted_final_price": "16,05€",
+            "formatted_original_price": "26,31€",
+            "discount_pct": 39,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "2924",
+            "formatted_price_before_bundle_discount": "29,24€",
+            "active_discounts": [
+              {
+                "discount_amount": "1140",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 45
+          },
+          {
+            "bundleid": 36747,
+            "purchase_option_name": "Lost in Mystery",
+            "final_price_in_cents": "768",
+            "original_price_in_cents": "1794",
+            "formatted_final_price": "7,68€",
+            "formatted_original_price": "17,94€",
+            "discount_pct": 57,
+            "bundle_discount_pct": 10,
+            "price_before_bundle_discount": "1994",
+            "formatted_price_before_bundle_discount": "19,94€",
+            "active_discounts": [
+              {
+                "discount_amount": "1140",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796409000
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 2,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "combined_discount_pct": 61
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4520360,
+        "success": 1,
+        "visible": true,
+        "name": "Forza Horizon 6 Premium Upgrade",
+        "store_url_path": "app/4520360/Forza_Horizon_6_Premium_Upgrade",
+        "store_url_slug": "Forza_Horizon_6_Premium_Upgrade",
+        "appid": 4520360,
+        "type": 4,
+        "related_items": {
+          "parent_appid": 2483190
+        },
+        "tagids": [
+          599,
+          699,
+          701
+        ],
+        "categories": {
+          "supported_player_categoryids": [
+            2,
+            1,
+            49,
+            36,
+            9,
+            38
+          ],
+          "feature_categoryids": [
+            62
+          ],
+          "controller_categoryids": [
+            28,
+            60
+          ]
+        },
+        "reviews": {
+          "summary_filtered": {
+            "review_count": 17,
+            "percent_positive": 88,
+            "review_score": 7,
+            "review_score_label": "positives"
+          }
+        },
+        "basic_info": {
+          "short_description": "Forza Horizon 6 Premium Upgrade représente le meilleur rapport qualité-prix pour les possesseurs de la Standard ou Deluxe Edition qui veulent aller plus loin dans leur aventure au festival Horizon.",
+          "publishers": [
+            {
+              "name": "Xbox Game Studios"
+            }
+          ],
+          "developers": [
+            {
+              "name": "Playground Games"
+            }
+          ]
+        },
+        "tags": [
+          {
+            "tagid": 599,
+            "weight": 3333
+          },
+          {
+            "tagid": 699,
+            "weight": 3333
+          },
+          {
+            "tagid": 701,
+            "weight": 3333
+          }
+        ],
+        "assets": {
+          "asset_url_format": "steam/apps/4520360/${FILENAME}?t=1784323031",
+          "main_capsule": "16a072d820922358ff604d3d70fafa3cc94dfb04/capsule_616x353.jpg",
+          "main_capsule_2x": "16a072d820922358ff604d3d70fafa3cc94dfb04/capsule_616x353_2x.jpg",
+          "small_capsule": "aab4103c904b4c60ffb756d4e22a36e3010526c2/capsule_231x87.jpg",
+          "small_capsule_2x": "aab4103c904b4c60ffb756d4e22a36e3010526c2/capsule_231x87_2x.jpg",
+          "header": "da0a30ab552b49f79a4a7d072f457460effded19/header.jpg",
+          "header_2x": "da0a30ab552b49f79a4a7d072f457460effded19/header_2x.jpg",
+          "page_background": "5ce35cb7c29431e9c58ec2228f6eaa8842953bc2/page_bg_v6.jpg",
+          "hero_capsule": "b3aacaf0b5d28c50dac07348619a7be213456249/hero_capsule.jpg",
+          "hero_capsule_2x": "b3aacaf0b5d28c50dac07348619a7be213456249/hero_capsule_2x.jpg",
+          "page_background_path": "app/4520360?t=1784323031",
+          "raw_page_background": "5ce35cb7c29431e9c58ec2228f6eaa8842953bc2/page_bg_raw.jpg",
+          "last_modified": 1784323031
+        },
+        "best_purchase_option": {
+          "packageid": 1576677,
+          "purchase_option_name": "Forza Horizon 6 Premium Upgrade",
+          "final_price_in_cents": "4499",
+          "original_price_in_cents": "5999",
+          "formatted_final_price": "44,99€",
+          "formatted_original_price": "59,99€",
+          "discount_pct": 25,
+          "active_discounts": [
+            {
+              "discount_amount": "1500",
+              "discount_description": "#discount_desc_preset_special",
+              "discount_end_date": 1796320800
+            }
+          ],
+          "user_can_purchase_as_gift": true,
+          "hide_discount_pct_for_compliance": false,
+          "included_game_count": 0,
+          "lowest_recent_price_in_cents": "4499",
+          "must_purchase_as_set": false,
+          "package_group": "default",
+          "price_cannot_be_displayed_as_discount": false,
+          "formatted_lowest_recent_price": "44,99€"
+        },
+        "purchase_options": [
+          {
+            "packageid": 1576677,
+            "purchase_option_name": "Forza Horizon 6 Premium Upgrade",
+            "final_price_in_cents": "4499",
+            "original_price_in_cents": "5999",
+            "formatted_final_price": "44,99€",
+            "formatted_original_price": "59,99€",
+            "discount_pct": 25,
+            "active_discounts": [
+              {
+                "discount_amount": "1500",
+                "discount_description": "#discount_desc_preset_special",
+                "discount_end_date": 1796320800
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 0,
+            "lowest_recent_price_in_cents": "4499",
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false,
+            "formatted_lowest_recent_price": "44,99€"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+/* Direction visuelle du plan 3 : les valeurs sont vérifiées par test/contrast.test.ts. */
+:root {
+  --fond: #18212d;
+  --surface: #212d3c;
+  --surface-haute: #2c3d52;
+  --barre: #101822;
+  --texte: #e3e9f0;
+  --texte-doux: #a9b8c9;
+  --accent: #6cc4f5;
+  --sur-accent: #06202f;
+  --remise-fond: #3d5a22;
+  --remise-texte: #d2f07c;
+  --alerte: #ff9d8a;
+}

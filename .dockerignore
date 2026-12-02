@@ -1,0 +1,26 @@
+# Seul ce qui est listé avec « ! » est envoyé à Docker : un fichier .env ne peut pas entrer dans l'image.
+*
+!package.json
+!package-lock.json
+!server
+!web
+!deploy
+!docs/serveur.md
+!docs/superpowers/specs/2026-12-01-logo-prisme.svg
+!README.md
+!CHANGELOG.md
+!Dockerfile
+!compose.yaml
+!.gitignore
+!.dockerignore
+**/node_modules
+web/dist
+**/test-results
+**/playwright-report
+**/.env*
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.egg-info
+# Modèle sans aucune valeur.
+!.env.example

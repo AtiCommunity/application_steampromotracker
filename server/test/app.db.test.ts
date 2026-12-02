@@ -1,0 +1,67 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { ConfigError } from "../src/config.ts";
+import { migrate } from "../src/db/migrate.ts";
+import { testApp } from "./helpers/app.ts";
+import { testDb } from "./helpers/db.ts";
+
+let db: Awaited<ReturnType<typeof testDb>>;
+beforeAll(async () => { db = await testDb(); });
+afterAll(async () => { await db.close(); });
+
+test("migrer deux fois ne change rien : un seul fichier, les tables attendues", async () => {
+  await migrate(db.pool);
+  const { rows } = await db.pool.query("SELECT name FROM schema_migrations");
+  expect(rows.map((r) => r.name)).toEqual(["001_init.sql"]);
+  const tables = await db.pool.query(
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1");
+  expect(tables.rows.map((r) => r.table_name)).toEqual([
+    "account_scores", "accounts", "alerts", "catalog_games", "catalog_runs", "collection_failures", "collections",
+    "game_infos", "game_marks", "libraries", "openid_nonces", "push_subscriptions", "schema_migrations", "sessions", "settings", "tags", "wishlists"]);
+});
+
+test("une base d'une version précédente fait échouer migrate, sans rien modifier", async () => {
+  const old = await testDb();
+  await old.pool.query("INSERT INTO schema_migrations (name) VALUES ('002_settings.sql')");
+  await expect(migrate(old.pool)).rejects.toThrow("Base d'une version précédente");
+  // Seuls les messages de ConfigError sont affichés au démarrage : sans cela l'utilisateur lirait « Error ».
+  await expect(migrate(old.pool)).rejects.toBeInstanceOf(ConfigError);
+  expect((await old.pool.query("SELECT name FROM schema_migrations ORDER BY 1")).rows.map((r) => r.name))
+    .toEqual(["001_init.sql", "002_settings.sql"]);
+  await old.close();
+});
+
+test("le seuil 0 est refusé par la base ; les identifiants sont des nombres", async () => {
+  await expect(db.pool.query("INSERT INTO accounts (steamid, min_discount) VALUES ('1', 0)")).rejects.toThrow();
+  const { rows } = await db.pool.query("INSERT INTO accounts (steamid) VALUES ('2') RETURNING id, country, min_discount, locale");
+  expect([typeof rows[0].id, rows[0].country, rows[0].min_discount, rows[0].locale]).toEqual(["number", "FR", 1, "fr"]);
+});
+
+test("santé", async () => {
+  const { app } = await testApp(db.pool);
+  const response = await app.inject("/api/health");
+  expect([response.statusCode, response.json()]).toEqual([200, { ok: true }]);
+});
+
+test("santé : base injoignable", async () => {
+  const other = await testDb();
+  const { app } = await testApp(other.pool);
+  await other.pool.end();
+  expect((await app.inject("/api/health")).statusCode).toBe(503);
+  await other.close();
+});
+
+test.each(["/api/health?secret=SECRET", "/inconnu?secret=SECRET"])("les journaux n'ont jamais la chaîne de requête : %s", async (url) => {
+  const { app, logs } = await testApp(db.pool);
+  await app.inject(url);
+  expect(logs.join("")).toContain(url.split("?")[0]);
+  expect(logs.join("")).not.toContain("SECRET");
+});
+
+test("erreur interne : aucun détail, ni au client ni au journal", async () => {
+  const { app, logs } = await testApp(db.pool);
+  app.get("/api/panne", async () => { throw new TypeError("SECRET"); });
+  const response = await app.inject("/api/panne");
+  expect([response.statusCode, response.json()]).toEqual([500, { error: "internal" }]);
+  expect(logs.join("")).toContain("TypeError");
+  expect(logs.join("")).not.toContain("SECRET");
+});

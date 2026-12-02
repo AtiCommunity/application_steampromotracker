@@ -1,0 +1,36 @@
+import type { Country, Locale } from "../../server/src/api.ts";
+import { translator } from "./i18n/index.ts";
+
+const TAGS: Record<Locale, string> = { fr: "fr-FR", en: "en-US" };
+const CURRENCIES: Record<Country, string> = { FR: "EUR", US: "USD" };
+
+/** En français, le premier du mois s'écrit « 1er », ce qu'Intl ne fait pas. */
+const written = (format: Intl.DateTimeFormat, date: Date, locale: Locale) => format.formatToParts(date)
+  .map((part) => (locale === "fr" && part.type === "day" && part.value === "1" ? "1er" : part.value)).join("");
+
+/** Une date sans heure : lue et écrite à minuit UTC, elle ne change pas de jour selon l'appareil. */
+export function formatWeek(weekStart: string, locale: Locale): string {
+  const date = written(new Intl.DateTimeFormat(TAGS[locale], { dateStyle: "long", timeZone: "UTC" }),
+    new Date(`${weekStart}T00:00:00Z`), locale);
+  return translator(locale)("week.title", { date });
+}
+
+export function formatDate(iso: string, locale: Locale): string {
+  return written(new Intl.DateTimeFormat(TAGS[locale], { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+    new Date(iso), locale);
+}
+
+export function formatPrice(cents: number, country: Country, locale: Locale): string {
+  return new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES[country] }).format(cents / 100);
+}
+
+/** Le signe de la devise du pays (« € », « $ »). */
+export function currencySymbol(country: Country, locale: Locale): string {
+  return new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES[country] })
+    .formatToParts(0).find((part) => part.type === "currency")?.value ?? CURRENCIES[country];
+}
+
+/** Un jour sans heure (« 2026-11-09 »), lu à minuit UTC pour ne pas changer de jour selon l'appareil. */
+export function formatDay(day: string, locale: Locale): string {
+  return written(new Intl.DateTimeFormat(TAGS[locale], { dateStyle: "long", timeZone: "UTC" }), new Date(`${day}T00:00:00Z`), locale);
+}

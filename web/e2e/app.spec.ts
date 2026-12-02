@@ -1,0 +1,653 @@
+import { expect, test } from "@playwright/test";
+import { localImages, noSideScroll, signedIn, SIZES, watchProblems } from "./helpers.ts";
+
+const MAIN = { name: /^(Navigation principale|Main navigation)$/ };
+
+test.beforeEach(({ context }) => localImages(context));
+
+for (const size of SIZES) {
+  test.describe(`${size.width}×${size.height}`, () => {
+    test.use({ viewport: size });
+
+    test("parcours complet, sans violation ni défilement horizontal", async ({ page }) => {
+      const problems = await watchProblems(page);
+      await page.goto("/");
+      await noSideScroll(page);
+      await page.getByRole("link", { name: "Se connecter avec Steam" }).click();
+
+      await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      await noSideScroll(page);
+
+      // La barre est en haut : marque et liens côte à côte sur PC, liens sous la marque au téléphone.
+      const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+      const brand = (await page.getByRole("link", { name: "Steam Promo Tracker" }).boundingBox())!;
+      expect(nav.y).toBeLessThan(120);
+      if (size.width < 700) {
+        expect(nav.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+        expect(nav.width).toBeGreaterThanOrEqual(size.width - 1);
+        const widths: number[] = [];
+        for (const link of await page.getByRole("navigation", MAIN).getByRole("link").all()) {
+          const box = (await link.boundingBox())!;
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          widths.push(box.width);
+        }
+        expect(widths).toHaveLength(3);
+        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+      } else {
+        expect(nav.x).toBeGreaterThanOrEqual(brand.x + brand.width);
+        expect(Math.abs((nav.y + nav.height / 2) - (brand.y + brand.height / 2))).toBeLessThanOrEqual(2);
+      }
+      const foot = page.locator("footer");
+      await expect(foot).toContainText("non affiliée à Valve");
+      expect(await foot.evaluate((e) => getComputedStyle(e).position)).toBe("static");
+
+      await page.locator("a.tile").first().click();
+      const sheet = page.locator(".sheet");
+      await expect(sheet.getByRole("link", { name: "Voir sur Steam" })).toBeVisible();
+      await expect(sheet).toHaveAttribute("class", "sheet");
+      // La courbe de prix se charge à l'ouverture ; elle tient dans la largeur, sans style en ligne.
+      await expect(sheet.getByRole("img", { name: /Prix de .* sur 8 semaines/ })).toBeVisible();
+      await expect(sheet.getByText("Plus bas relevé")).toBeVisible();
+      await expect(sheet.getByText("relevé depuis le 12 octobre 2026")).toBeVisible();
+      await expect(sheet.locator("[style]")).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(size.width < 700 ? 1 : 0);
+      await noSideScroll(page);
+      await page.goBack();
+      await expect(sheet).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
+
+      await page.getByRole("navigation", MAIN).getByRole("link", { name: "Historique" }).click();
+      await expect(page.getByRole("link", { name: /Semaine du 23 novembre 2026/ })).toBeVisible();
+      await noSideScroll(page);
+      await page.getByRole("navigation", MAIN).getByRole("link", { name: "Paramètres" }).click();
+      await expect(page.getByRole("heading", { level: 2, name: "Compte Steam" })).toBeVisible();
+      await noSideScroll(page);
+      await page.getByRole("button", { name: "Se déconnecter" }).click();
+      await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
+      expect(problems).toEqual([]);
+    });
+
+    test("accueil : chaque section montre ce que la largeur permet", async ({ page, context, baseURL }) => {
+      const problems = await watchProblems(page);
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      const section = (name: string) => page.getByRole("region", { name });
+      await expect(section("Nouveautés")).toBeVisible();
+      const visible = (name: string) => section(name).locator("li:not(.tags > li)").filter({ visible: true });
+      await expect(visible("Pour vous")).toHaveCount(6);
+      await expect(visible("Mieux notés")).toHaveCount(size.width < 700 ? 3 : 5);
+      await expect(visible("Grosses remises")).toHaveCount(size.width < 700 ? 3 : 5);
+      await expect(section("Mieux notés").locator(".row-count").first())
+        .toBeVisible({ visible: size.width >= 700 });
+      const cards = section("Nouveautés").locator(".home-cards");
+      if (size.width < 700) {
+        // Les cartes défilent dans leur rangée, pas la page.
+        expect(await cards.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+      } else {
+        await expect(visible("Nouveautés")).toHaveCount(size.width >= 1100 ? 4 : 5);
+        expect(await cards.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+      }
+      // Le grand jeu de « Pour vous » est à côté des autres sur PC, au-dessus sur téléphone.
+      const feature = (await section("Pour vous").locator("li.feature").boundingBox())!;
+      const next = (await section("Pour vous").locator("a.tile-row").first().boundingBox())!;
+      if (size.width >= 900) expect(next.x).toBeGreaterThanOrEqual(feature.x + feature.width);
+      else expect(next.y).toBeGreaterThanOrEqual(feature.y + feature.height);
+      await noSideScroll(page);
+      expect(problems).toEqual([]);
+    });
+
+    test("onglets : liste, aperçu ou fiche selon la largeur", async ({ page, context, baseURL }) => {
+      const problems = await watchProblems(page);
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      const tabs = page.getByRole("navigation", { name: "Catégories" });
+      await tabs.getByRole("link", { name: "Mieux notés" }).click();
+      await expect(page).toHaveURL(/categorie=mieux-notes/);
+      await expect(page.locator(".rows > li")).toHaveCount(7);
+      await noSideScroll(page);
+      const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
+      const row = page.locator("a.tile-row").nth(1);
+      const name = (await row.getByRole("heading").textContent())!;
+      // Chaque ligne tient dans la fenêtre, avec son prix.
+      const box = (await row.boundingBox())!;
+      const price = (await row.locator(".price").boundingBox())!;
+      expect(price.x + price.width).toBeLessThanOrEqual(box.x + box.width + 1);
+      await row.click();
+      if (size.width >= 1100) {
+        await expect(preview.getByRole("heading", { name })).toBeVisible();
+        await expect(page.locator(".sheet")).toHaveCount(0);
+        const list = (await page.locator("ul.rows").boundingBox())!;
+        const side = (await preview.boundingBox())!;
+        expect(side.x).toBeGreaterThanOrEqual(list.x + list.width);
+        expect(side.x + side.width).toBeLessThanOrEqual(size.width);
+      } else {
+        await expect(preview).toHaveCount(0);
+        await expect(page.locator(".sheet").getByRole("heading", { name })).toBeVisible();
+        await page.goBack();
+        await expect(page.locator(".sheet")).toHaveCount(0);
+        await expect(page).toHaveURL(/categorie=mieux-notes$/);
+        await expect(row).toBeFocused();
+      }
+      await noSideScroll(page);
+      await page.goBack();
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      expect(problems).toEqual([]);
+    });
+
+    test("« Tout » : une étiquette puis un prix maximum réduisent la liste, les retirer la rétablit", async ({ page, context, baseURL }) => {
+      const problems = await watchProblems(page);
+      await signedIn(context, baseURL!);
+      await page.goto("/?categorie=tout");
+      const count = async () => Number((await page.getByText(/^Jeux : /).textContent())!.replace(/\D/g, ""));
+      await expect(page.getByText("Jeux : 128")).toBeVisible();
+      await noSideScroll(page);
+      await page.getByRole("button", { name: /^Étiquettes \(0\)/ }).click();
+      await page.getByRole("button", { name: /^Action \(/ }).click();
+      await expect(page.getByRole("button", { name: "Étiquettes (1)" })).toBeVisible();
+      await expect(page.getByText("Jeux : 128")).toHaveCount(0);
+      const withTag = await count();
+      expect(withTag).toBeLessThan(128);
+      expect(withTag).toBeGreaterThan(0);
+      await noSideScroll(page);
+      await page.getByRole("spinbutton", { name: "Prix maximum (€)" }).fill("5");
+      await expect(page.getByText(`Jeux : ${withTag}`)).toHaveCount(0);
+      const withPrice = await count();
+      expect(withPrice).toBeLessThan(withTag);
+      expect(withPrice).toBeGreaterThan(0);
+      await noSideScroll(page);
+      await page.getByRole("button", { name: /^Action \(/ }).click();
+      await page.getByRole("spinbutton", { name: "Prix maximum (€)" }).fill("");
+      await expect(page.getByText("Jeux : 128")).toBeVisible();
+      await noSideScroll(page);
+      expect(problems).toEqual([]);
+    });
+
+    test("au clavier : un onglet, puis un jeu de sa liste", async ({ page, context, baseURL, browserName }) => {
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      const key = browserName === "webkit" ? "Alt+Tab" : "Tab";
+      const reach = async (target: ReturnType<typeof page.locator>) => {
+        for (let i = 0; i < 80 && !(await target.evaluate((e) => e === document.activeElement)); i++) {
+          await page.keyboard.press(key);
+        }
+        await expect(target).toBeFocused();
+      };
+      const discounts = page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Remises" });
+      await reach(discounts);
+      await page.keyboard.press("Enter");
+      await expect(discounts).toHaveAttribute("aria-current", "page");
+      const row = page.locator("a.tile-row").nth(1);
+      await reach(row);
+      await page.keyboard.press("Enter");
+      if (size.width >= 1100) {
+        await expect(row).toHaveAttribute("aria-current", "true");
+        await expect(row).toBeFocused();
+      } else {
+        await expect(page.locator(".sheet")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".sheet")).toHaveCount(0);
+        await expect(row).toBeFocused();
+      }
+    });
+
+    test("au clavier : atteindre un jeu, ouvrir sa fiche, la fermer", async ({ page, context, baseURL, browserName }) => {
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      const tile = page.locator("a.tile").first();
+      // Safari ne parcourt les liens qu'avec la touche Option.
+      const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+      for (let i = 0; i < 30 && !(await tile.evaluate((e) => e === document.activeElement)); i++) {
+        await page.keyboard.press(tab);
+      }
+      await expect(tile).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".sheet")).toBeVisible();
+      // Le bouton de fermeture ne colle pas au visuel du jeu.
+      await page.locator(".sheet").evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+      const close = (await page.locator(".sheet-close").boundingBox())!;
+      const art = (await page.locator(".sheet .art").boundingBox())!;
+      expect(art.y - (close.y + close.height)).toBeGreaterThanOrEqual(12);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".sheet")).toHaveCount(0);
+      await expect(tile).toBeFocused();
+    });
+  });
+}
+
+test("la police vient du site et elle est bien chargée", async ({ page, context, baseURL }) => {
+  const fonts: string[] = [];
+  page.on("request", (request) => { if (request.resourceType() === "font") fonts.push(new URL(request.url()).origin); });
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === "loaded" && f.family.includes("Figtree")).length;
+  });
+  expect(loaded).toBeGreaterThan(0);
+  expect(new Set(fonts)).toEqual(new Set([new URL(baseURL!).origin]));
+});
+
+test("en anglais, les prix et les dates suivent la langue", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.goto("/parametres");
+  await page.getByRole("combobox", { name: "Langue" }).selectOption("en");
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await page.getByRole("navigation", MAIN).getByRole("link", { name: "Week" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /November 30, 2026/ })).toBeVisible();
+  await expect(page.locator("a.tile").first()).toContainText("€19.96");
+});
+
+for (const width of [900, 1100, 1279, 1280, 1440]) {
+  test(`${width} px : le grand jeu de « Pour vous » n'a pas de vide entre son nom et son prix`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    const feature = page.locator("li.feature");
+    await expect(feature).toBeVisible();
+    const body = (await feature.locator(".tile-body").boundingBox())!;
+    const price = (await feature.locator(".price").boundingBox())!;
+    expect(price.y - (body.y + body.height)).toBeLessThanOrEqual(48);
+    // Le visuel garde le format des images de Steam : pas de recadrage.
+    const art = (await feature.locator(".art").boundingBox())!;
+    expect(art.width / art.height).toBeCloseTo(460 / 215, 1);
+  });
+}
+
+test("sur téléphone, l'onglet ouvert est toujours visible dans sa rangée", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signedIn(context, baseURL!);
+  const tabs = page.getByRole("navigation", { name: "Catégories" });
+  const shown = async (name: string) => {
+    const link = tabs.getByRole("link", { name });
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(link).toBeInViewport({ ratio: 0.99 });  // aux arrondis de pixels près
+  };
+  await page.goto("/?categorie=nouveautes");
+  await shown("Nouveautés");
+  await noSideScroll(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Tout voir : Grosses remises" }).click();
+  await shown("Remises");
+  // « Tout voir », touché plus bas dans l'accueil, ouvre la liste à son début.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // Le retour rend la position quittée sur l'accueil.
+  await page.goBack();
+  await expect(page.getByRole("region", { name: "Grosses remises" })).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await tabs.getByRole("link", { name: "Accueil" }).scrollIntoViewIfNeeded();
+  await shown("Accueil");
+});
+
+test("sur téléphone, après défilement, seuls les liens restent en haut", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+  expect(nav.y).toBeGreaterThanOrEqual(-0.5);
+  expect(nav.y).toBeLessThanOrEqual(1);
+  await expect(page.getByRole("link", { name: "Steam Promo Tracker" })).not.toBeInViewport();
+});
+
+test("avec une encoche, rien d'utile ne passe dessous, avant et après défilement", async ({ page, context, baseURL, browserName }) => {
+  test.skip(browserName !== "chromium", "L'encoche ne se simule qu'avec Chromium.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const session = await context.newCDPSession(page);
+  await session.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 47, bottom: 34 } } as never);
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  const brand = page.getByRole("link", { name: "Steam Promo Tracker" });
+  expect((await brand.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+  expect(Math.abs(nav.y - 47)).toBeLessThanOrEqual(1);
+  // Sous l'encoche : seulement le fond de la barre, ni marque ni jeu.
+  for (const x of [20, 195, 370]) {
+    for (const y of [4, 24, 44]) {
+      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.matches(".shell"), [x, y])).toBe(true);
+    }
+  }
+});
+
+for (const [locale, nav] of [["fr-FR", MAIN], ["en-GB", MAIN]] as const) {
+  test(`à 320 px (${locale}), le nom et les trois liens tiennent sans coupure`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await signedIn(context, baseURL!);
+    if (locale === "en-GB") await context.addCookies([{ name: "langue", value: "en", url: baseURL! }]);
+    await page.goto("/");
+    await expect(page.getByRole("navigation", nav)).toBeVisible();
+    for (const link of [page.locator(".brand"), ...(await page.getByRole("navigation", nav).getByRole("link").all())]) {
+      expect(await link.evaluate((e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= 320)).toBe(true);
+    }
+    await noSideScroll(page);
+  });
+}
+
+const TABS = { name: "Catégories" };
+const stuckBottom = (page: import("@playwright/test").Page, width: number) =>
+  page.locator(width >= 700 ? ".tabs-bar" : "nav.nav").evaluate((e) => e.getBoundingClientRect().bottom);
+
+for (const width of [900, 1440]) {
+  test(`${width} px : la bande des catégories fait la largeur de la fenêtre et reste en haut`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 600 });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+    const band = (await page.locator(".tabs-bar").boundingBox())!;
+    expect(band.x).toBe(0);
+    expect(band.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+    // Le texte du premier onglet tombe sous le début du titre.
+    const first = page.getByRole("navigation", TABS).getByRole("link").first();
+    const text = await first.evaluate((e) => e.getBoundingClientRect().x + parseFloat(getComputedStyle(e).paddingLeft));
+    const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(Math.abs(text - title.x)).toBeLessThanOrEqual(1);
+    expect(band.y + band.height).toBeLessThanOrEqual(title.y);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    expect(Math.abs((await page.locator(".tabs-bar").boundingBox())!.y)).toBeLessThanOrEqual(0.5);
+    // Atteindre un onglet de la bande collée ne fait pas bouger la page.
+    const before = await page.evaluate(() => scrollY);
+    await first.focus();
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+    await noSideScroll(page);
+  });
+}
+
+test("1440 px : après défilement, l'aperçu commence sous la bande", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
+  await expect(preview).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 300));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(150);
+  expect((await preview.boundingBox())!.y).toBeGreaterThanOrEqual(await stuckBottom(page, 1440));
+});
+
+test("sur téléphone, les catégories défilent avec la page", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  await expect(page.locator("a.tile-row").first()).toBeVisible();
+  await expect(page.locator(".tabs-bar")).toHaveCount(0);
+  const before = (await page.getByRole("navigation", TABS).boundingBox())!.y;
+  await page.evaluate(() => window.scrollTo(0, 200));
+  expect((await page.getByRole("navigation", TABS).boundingBox())!.y).toBeCloseTo(before - 200, 0);
+  // Atteindre un lien de la barre collée ne fait pas bouger la page.
+  const y = await page.evaluate(() => scrollY);
+  await page.getByRole("navigation", MAIN).getByRole("link").first().focus();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+});
+
+for (const width of [390, 900]) {
+  test(`${width} px : en remontant au clavier, rien d'actif ne se cache sous la barre collée`, async ({ page, context, baseURL, browserName }) => {
+    await page.setViewportSize({ width, height: 500 });
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    const rows = page.locator("a.tile-row");
+    await expect(rows.first()).toBeVisible();
+    await rows.last().focus();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const key = browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab";
+    for (let i = (await rows.count()) - 2; i >= 0; i--) {
+      // Entre deux lignes, les boutons « Suivre » et « Masquer » de la ligne reprennent aussi le focus.
+      for (let press = 0; press < 3 && !(await rows.nth(i).evaluate((e) => e === document.activeElement)); press++) {
+        await page.keyboard.press(key);
+        const box = (await page.evaluate(() => {
+          const r = document.activeElement!.getBoundingClientRect();
+          return { y: r.y };
+        }));
+        expect(box.y).toBeGreaterThanOrEqual(await stuckBottom(page, width) - 0.5);
+      }
+      await expect(rows.nth(i)).toBeFocused();
+    }
+  });
+
+  test(`${width} px : la fiche et son bouton « Fermer » passent au-dessus des barres`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 600 });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await page.locator("a.tile").nth(2).click();
+    await page.locator(".sheet").evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    const close = page.locator(".sheet-close");
+    expect(await close.evaluate((e) => {
+      const box = e.getBoundingClientRect();
+      return [[box.left + 2, box.top + 2], [box.right - 2, box.bottom - 2]]
+        .every(([x, y]) => e.contains(document.elementFromPoint(x!, y!)));
+    })).toBe(true);
+  });
+}
+
+test("de large à étroit et retour : la recherche et le jeu ouvert restent", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  const field = page.getByRole("searchbox", { name: "Rechercher un jeu" });
+  await field.fill("phare");
+  await page.locator("a.tile-row").first().click();
+  await expect(page.locator(".sheet")).toBeVisible();
+  for (const width of [600, 900]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect(page.getByRole("navigation", TABS)).toHaveCount(1);
+    await expect(page.locator(".sheet")).toBeVisible();
+    await expect(field).toHaveValue("phare");
+    await expect(page).toHaveURL(/jeu=\d+/);
+    await noSideScroll(page);
+  }
+});
+
+test("à 1920 px, le contenu et l'intérieur des barres tiennent en 1200 px, centrés", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  for (const selector of [".topbar-in", ".tabs-bar .tabs", ".week-list .page"]) {
+    const box = (await page.locator(selector).boundingBox())!;
+    expect(box.width, selector).toBeLessThanOrEqual(1200);
+    expect(Math.abs(box.x - (1920 - box.x - box.width)), selector).toBeLessThanOrEqual(1);
+  }
+  for (const path of ["/historique", "/parametres"]) {
+    await page.goto(path);
+    const box = (await page.locator("main .page").first().boundingBox())!;
+    expect(box.width).toBeLessThanOrEqual(1200);
+    expect(Math.abs(box.x - (1920 - box.x - box.width))).toBeLessThanOrEqual(1);
+  }
+});
+
+type Cdp = Awaited<ReturnType<import("@playwright/test").BrowserContext["newCDPSession"]>>;
+const notch = (session: Cdp, top: number) =>
+  session.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top, bottom: top ? 34 : 0 } } as never);
+
+for (const top of [0, 47]) {
+  test(`au clavier après défilement, le logo atteint reste visible (encoche : ${top} px)`, async ({ page, context, baseURL, browserName }) => {
+    test.skip(browserName !== "chromium", "L'encoche ne se simule qu'avec Chromium.");
+    await page.setViewportSize({ width: 390, height: 600 });
+    await notch(await context.newCDPSession(page), top);
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=pour-vous");
+    await expect(page.locator("a.tile-row").first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.getByRole("navigation", MAIN).getByRole("link").first().focus();
+    await page.keyboard.press("Shift+Tab");
+    const brand = page.getByRole("link", { name: "Steam Promo Tracker" });
+    await expect(brand).toBeFocused();
+    expect((await brand.boundingBox())!.y).toBeGreaterThanOrEqual(top - 0.5);
+  });
+}
+
+for (const width of [390, 900]) {
+  test(`${width} px avec une encoche : le bouton « Fermer » de la fiche reste dessous, même après défilement`, async ({ page, context, baseURL, browserName }) => {
+    test.skip(browserName !== "chromium", "L'encoche ne se simule qu'avec Chromium.");
+    await page.setViewportSize({ width, height: 500 });
+    await notch(await context.newCDPSession(page), 47);
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await page.locator("a.tile").first().click();
+    const sheet = page.locator(".sheet");
+    await sheet.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    const close = page.locator(".sheet-close");
+    expect((await close.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+    await sheet.evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    expect((await close.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+    // Le contenu de la fiche qui défile ne paraît pas sous l'encoche.
+    expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(47);
+  });
+}
+
+test("le filtre de remise : l'accueil, une catégorie et l'historique suivent, et le clavier garde sa place", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  const filter = page.getByRole("combobox", { name: "Remise" });
+  await expect(page.locator("a.tile-row")).toHaveCount(8);
+  await filter.focus();
+  await filter.selectOption("80");
+  // Seuls restent les jeux à 80 % et plus (85 % et 90 %).
+  await expect(page.locator("a.tile-row")).toHaveCount(2);
+  await expect(filter).toBeFocused();
+  await filter.selectOption("90");
+  await expect(page.locator("a.tile-row")).toHaveCount(1);
+  await expect(filter).toBeFocused();
+  // L'accueil porte le même filtre ; la valeur est celle du compte.
+  await page.goto("/");
+  await expect(page.getByRole("combobox", { name: "Remise" })).toHaveValue("90");
+  await page.goto("/historique");
+  await expect(page.getByText("Nombres filtrés : remise de 90 % et plus.")).toBeVisible();
+  await page.goto("/parametres");
+  await expect(page.getByRole("heading", { level: 1, name: "Paramètres" })).toBeVisible();
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+});
+
+test("« À offrir » montre les jeux possédés en promo", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=a-offrir");
+  await expect(page.locator("a.tile-row")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 3, name: "Jeu d'essai : déjà possédé A" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Remise" }).selectOption("70");
+  await expect(page.locator("a.tile-row")).toHaveCount(1);
+});
+
+test("« Tout » : pages de 50, alphabet et recherche", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=tout");
+  await expect(page.locator("a.tile-row")).toHaveCount(50);
+  await expect(page.getByText("Jeux : 128")).toBeVisible();
+  await expect(page.getByText("Page 1 sur 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Afficher plus" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.getByText("Page 2 sur 3")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(50);
+  await page.getByRole("button", { name: "Page 3" }).click();
+  await expect(page.locator("a.tile-row")).toHaveCount(28);
+  await expect(page.getByRole("button", { name: "Suivant" })).toBeDisabled();
+  // L'alphabet filtre sur la première lettre, sans casse ni accent, et repart de la première page.
+  await page.getByRole("group", { name: "Première lettre" }).getByRole("button", { name: "E", exact: true }).click();
+  await expect(page.getByText("Jeux : 12")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(12);
+  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Tous" }).click();
+  await expect(page.getByText("Jeux : 128")).toBeVisible();
+  await expect(page.getByText("Page 1 sur 3")).toBeVisible();
+  // La recherche ignore casse et accents, côté serveur.
+  await page.getByRole("searchbox", { name: "Rechercher un jeu" }).fill("EPOPEE");
+  await expect(page.getByText("Jeux : 12")).toBeVisible();
+  await expect(page.locator("a.tile-row")).toHaveCount(12);
+});
+
+const ROW = "Jeu d'essai : le phare";
+const row = (page: import("@playwright/test").Page, name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name }) });
+
+for (const width of [1440, 390]) {
+  test(`${width} px : suivre un jeu, le trouver dans « Suivis », puis ne plus le suivre`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const problems = await watchProblems(page);
+    await signedIn(context, baseURL!);
+    await page.goto("/?categorie=tout");
+    const heart = row(page, ROW).getByRole("button", { name: "Suivre" });
+    await expect(heart).toHaveAttribute("aria-pressed", "false");
+    await noSideScroll(page);
+    await heart.click();
+    await expect(heart).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Suivis" }).click();
+    await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
+    await expect(page.locator("a.tile-row")).toHaveCount(1);
+    await noSideScroll(page);
+    await row(page, ROW).getByRole("button", { name: "Suivre" }).click();
+    await page.reload();
+    await expect(page.getByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+}
+
+for (const width of [1440, 390]) {
+  test(`${width} px : l'onglet « Mes envies » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const problems = await watchProblems(page);
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    await noSideScroll(page);
+    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Mes envies" }).click();
+    await expect(page).toHaveURL(/categorie=mes-envies/);
+    await expect(page.getByText("Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam.")).toBeVisible();
+    await noSideScroll(page);
+    await context.addCookies([{ name: "envies", value: "ok", url: baseURL! }]);
+    await page.reload();
+    await expect(page.getByText("Aucun jeu de votre liste n'est en promo cette semaine.")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+}
+
+test("masquer un jeu : il quitte « Tout », « Annuler » le rend, puis les réglages le réaffichent", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=tout");
+  await row(page, ROW).getByRole("button", { name: "Masquer" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: ROW })).toHaveCount(0);
+  await expect(page.getByText("Jeu masqué.")).toBeVisible();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
+  // Masqué pour de bon : absent après rechargement, listé dans les réglages.
+  await row(page, ROW).getByRole("button", { name: "Masquer" }).click();
+  await expect(page.getByText("Jeu masqué.")).toBeHidden({ timeout: 12_000 });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 3, name: ROW })).toHaveCount(0);
+  await page.goto("/parametres");
+  const section = page.getByRole("region", { name: "Jeux masqués" });
+  await expect(section.getByText(ROW)).toBeVisible();
+  await noSideScroll(page);
+  await section.getByRole("button", { name: `Réafficher ${ROW}` }).click();
+  await expect(section.getByText("Aucun jeu masqué.")).toBeVisible();
+  await page.goto("/?categorie=tout");
+  await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
+});
+
+test("téléphone : la miniature d'une ligne fait au moins 128 px et le prix passe sous l'image", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=pour-vous");
+  await expect(page.locator("a.tile-row").first()).toBeVisible();
+  for (const variant of ["tile-row-plain", "tile-row-rating"]) {
+    const row = page.locator(`a.${variant}`).first();
+    if (await row.count() === 0) continue;
+    const art = (await row.locator(".art").boundingBox())!;
+    const body = (await row.locator(".row-body").boundingBox())!;
+    const price = (await row.locator(".price").boundingBox())!;
+    const box = (await row.boundingBox())!;
+    expect(art.width).toBeGreaterThanOrEqual(127);
+    expect(price.y).toBeGreaterThanOrEqual(art.y + art.height);
+    expect(body.x).toBeGreaterThanOrEqual(art.x + art.width);
+    // L'image et le prix sont centrés en hauteur dans la ligne (à 2 px près).
+    const top = art.y - box.y, bottom = box.y + box.height - (price.y + price.height);
+    expect(Math.abs(top - bottom)).toBeLessThanOrEqual(2);
+  }
+  await noSideScroll(page);
+  await page.screenshot({ path: "test-results/mobile-lignes.png", fullPage: true });
+});

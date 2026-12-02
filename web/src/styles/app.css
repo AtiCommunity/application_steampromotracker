@@ -1,0 +1,311 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fond); color: var(--texte);
+  font: 400 1rem/1.5 "Figtree Variable", system-ui, sans-serif;
+}
+h1 { font-size: 1.5625rem; line-height: 1.25; margin: 0 0 0.5rem; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.5rem; }
+h3 { font-size: 1rem; margin: 0; }
+p { margin: 0 0 0.75rem; max-width: 70ch; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 1.25rem;
+  border: 1px solid var(--accent); border-radius: 2px; background: var(--accent); color: var(--sur-accent);
+  font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.button:disabled { opacity: 0.55; cursor: default; }
+.button-quiet { background: transparent; color: var(--accent); }
+.button-danger { background: transparent; border-color: var(--alerte); color: var(--alerte); }
+input, select {
+  min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--surface-haute); border-radius: 2px;
+  background: var(--fond); color: var(--texte); font: inherit;
+}
+label { font-weight: 600; }
+.panel { background: var(--surface); border-radius: 3px; padding: 1rem; margin-bottom: 1rem; }
+.notice { max-width: 40rem; margin: 0 0 0.75rem; border-left: 3px solid var(--accent); background: var(--surface); padding: 0.75rem 1rem; }
+div.notice > :last-child { margin-bottom: 0; }
+.notice-error { border-color: var(--alerte); color: var(--alerte); }
+.banner { background: var(--surface-haute); border-radius: 3px; padding: 0.5rem 1rem; font-weight: 600; }
+.loading { padding: 2rem; color: var(--texte-doux); }
+.muted { color: var(--texte-doux); font-size: 0.875rem; }
+
+.welcome { max-width: 28rem; margin: 0 auto; padding: 3rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.welcome > * { margin: 0; }
+.welcome-intro { color: var(--texte-doux); }
+.welcome-card { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; border-radius: 4px; background: var(--surface); }
+.welcome-card > * { margin: 0; }
+.welcome-button { align-self: stretch; text-align: center; }
+.welcome-points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5rem; color: var(--texte-doux); font-size: 0.875rem; }
+.welcome-brand { display: flex; align-items: center; gap: 0.75rem; }
+.brand-mark { flex: none; width: 2.25rem; height: 2.25rem; }
+.brand-name { font-weight: 700; letter-spacing: -0.015em; }
+.welcome form { display: flex; flex-direction: column; gap: 0.75rem; }
+.welcome form > * { margin: 0; }
+.unaffiliated { color: var(--texte-doux); font-size: 0.875rem; }
+
+/* Barre en haut. Téléphone d'abord : la marque défile, les trois liens restent. */
+:root { --encoche: env(safe-area-inset-top, 0px); --rang-marque: 3.375rem; --rang-liens: 2.875rem; --haut-fixe: calc(var(--encoche) + var(--rang-liens)); }
+/* Au clavier, un élément atteint s'arrête sous ce qui reste collé. La marge est posée sur le
+   contenu : un « scroll-padding » ferait remonter la page quand on atteint un lien de la barre collée. */
+.page :where(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: calc(var(--haut-fixe) + 0.25rem); }
+.shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-top: var(--encoche); }
+/* Un fond opaque couvre l'encoche : le contenu qui défile n'y paraît pas. */
+.shell::before { content: ""; position: fixed; z-index: 3; inset: 0 0 auto 0; height: var(--encoche); background: var(--barre); }
+.topbar {
+  position: sticky; z-index: 2; top: calc(var(--encoche) - var(--rang-marque));
+  background: var(--barre); border-bottom: 1px solid var(--surface-haute);
+}
+/* La marque atteinte au clavier fait revenir toute la barre. */
+.topbar:has(.brand:focus-visible) { top: var(--encoche); }
+.topbar-in { display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 0.625rem; height: var(--rang-marque); padding: 0 0.75rem; color: var(--texte); font-size: 1.0625rem; text-decoration: none; white-space: nowrap; }
+.nav { display: flex; }
+.nav a {
+  flex: 1; display: flex; align-items: center; justify-content: center; height: var(--rang-liens); padding: 0 0.25rem;
+  color: var(--texte-doux); font-size: 0.875rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+  border-block: 3px solid transparent;
+}
+.nav a, .nav-out { font: inherit; }
+.nav-out {
+  flex: none; display: flex; align-items: center; justify-content: center; height: var(--rang-liens); padding: 0 0.625rem;
+  color: var(--texte-doux); font-size: 0.8125rem; font-weight: 400; white-space: nowrap; cursor: pointer;
+  background: none; border: 0; border-block: 3px solid transparent;
+}
+.nav-out:hover { color: var(--texte); }
+.nav a[aria-current="page"] { color: var(--texte); background: var(--surface-haute); border-bottom-color: var(--accent); }
+@media (max-width: 359px) { .nav a, .nav-out { padding: 0 0.25rem; font-size: 0.75rem; } }
+.main { flex: 1; width: 100%; }
+/* La colonne du contenu. La bande des catégories, elle, court sur toute la fenêtre. */
+.page { width: 100%; max-width: 75rem; margin-inline: auto; padding: 1.125rem 0.875rem; }
+.page-banner { padding-bottom: 0; }
+.page-banner .banner { margin: 0; }
+.footer { padding: 1.25rem 0.875rem calc(1.25rem + env(safe-area-inset-bottom)); color: var(--texte-doux); font-size: 0.8125rem; text-align: center; }
+
+@media (min-width: 700px) {
+  :root { --haut-fixe: var(--encoche); }
+  .topbar { position: static; }
+  .topbar-in { max-width: 75rem; margin-inline: auto; flex-direction: row; align-items: center; gap: 2.25rem; width: 100%; height: 4rem; padding: 0 1.5rem; }
+  .brand { height: 2.75rem; padding: 0; font-size: 1.1875rem; }
+  .nav { align-self: stretch; flex: 1; }
+  .nav a { flex: none; height: auto; padding: 0 1.125rem; font-size: 1rem; }
+  .nav-out { height: auto; margin-left: auto; padding: 0 0.75rem; font-size: 0.9375rem; }
+  .page { padding: 1.5rem; }
+  .page-banner { padding-bottom: 0; }
+  /* Sur la Semaine, la bande des catégories reste en haut quand la barre de la marque défile. */
+  :root:has(.tabs-bar) { --haut-fixe: calc(var(--encoche) + 3rem); }
+}
+.tabs-bar { position: sticky; z-index: 2; top: var(--encoche); background: var(--barre); border-bottom: 1px solid var(--surface-haute); }
+/* Le texte du premier onglet tombe sous le début du titre. */
+.tabs-bar .tabs { width: 100%; max-width: 75rem; height: calc(3rem - 1px); margin: 0 auto; padding: 0 0.75rem; border-bottom: 0; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.view-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.view-header h1 { margin: 0; }
+
+/* Une grille : la recherche sur toute la largeur, puis tri et remise côte à côte, puis les cases. */
+.toolbar { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); align-items: end; gap: 0.5rem 0.75rem; background: var(--surface); border-radius: 3px; padding: 0.75rem; margin-bottom: 1rem; }
+.toolbar > input[type="search"], .toolbar-checks { grid-column: 1 / -1; }
+.toolbar input[type="search"] { min-width: 0; border-color: var(--surface-haute); }
+.toolbar-single { grid-template-columns: minmax(10rem, 16rem); }
+.toolbar-sort { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 400; color: var(--texte-doux); }
+.toolbar-sort select { width: 100%; }
+.toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.alphabet { display: flex; flex-wrap: nowrap; gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; }
+.alphabet .button { flex: 1 0 auto; min-width: 1.75rem; padding-inline: 0.25rem; }
+.alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent, #fff); }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; margin: 1.5rem 0; }
+.pagination ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+.pagination-status { flex-basis: 100%; margin: 0; text-align: center; }
+.pagination .button { min-width: 2.25rem; min-height: 2.25rem; padding-block: 0; padding-inline: 0.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.pagination li { display: flex; align-items: center; color: var(--texte-doux); }
+.toolbar select[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; color: var(--texte-doux); }
+.check input { width: 1.125rem; height: 1.125rem; min-height: 0; accent-color: var(--accent); }
+
+.tile { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-radius: 3px; overflow: hidden; color: inherit; text-decoration: none; }
+.tile:hover, .tile[aria-current="true"] { background: var(--surface-haute); }
+.tile[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.art { display: block; width: 100%; height: auto; aspect-ratio: 460 / 215; object-fit: cover; }
+.art-missing { display: flex; align-items: center; justify-content: center; padding: 0.75rem; text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--texte-doux); background: var(--surface-haute); overflow: hidden; }
+.tile-body { padding: 0.625rem 0.75rem 0.5rem; }
+.tile-body h3 { font-weight: 600; overflow-wrap: anywhere; }
+.tile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.125rem 0 0; color: var(--texte-doux); font-size: 0.875rem; }
+.badge { border: 1px solid var(--accent); border-radius: 2px; padding: 0 0.3125rem; color: var(--accent); font-size: 0.75rem; font-weight: 700; }
+.badge-ended { border-color: var(--texte-doux); color: var(--texte-doux); }
+
+.price { display: flex; align-self: flex-end; margin: auto 0.75rem 0.75rem; border-radius: 2px; overflow: hidden; background: var(--fond); white-space: nowrap; }
+.price strong { display: flex; align-items: center; padding: 0 0.625rem; background: var(--remise-fond); color: var(--remise-texte); font-size: 1.25rem; font-weight: 800; }
+.price-values { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 5.25rem; padding: 0.1875rem 0.625rem; }
+.price s { color: var(--texte-doux); font-size: 0.75rem; line-height: 1.25; }
+.price em { color: var(--remise-texte); font-style: normal; font-weight: 700; line-height: 1.25; }
+.price-off strong { background: var(--surface-haute); color: var(--texte-doux); }
+.price-off em { color: var(--texte-doux); }
+
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; max-width: 40rem; }
+.history a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 3rem; padding: 0.75rem 1rem; background: var(--surface); border-radius: 3px; color: var(--texte); font-weight: 600; text-decoration: none; }
+.history a:hover { background: var(--surface-haute); }
+
+/* Fiche d'un jeu : plein écran, puis panneau superposé, puis panneau à côté de la grille. */
+.sheet { position: fixed; z-index: 20; inset: var(--encoche) 0 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); animation: sheet-in 160ms ease-out; padding-bottom: env(safe-area-inset-bottom); }
+.sheet-close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem 0.5rem 0.75rem 0; background: var(--surface); }
+.sheet .art { clear: both; }
+.sheet-body { padding: 0.75rem 1rem 1.5rem; }
+.sheet-body .price { width: fit-content; margin: 1rem 0; }
+.sheet-store { display: inline-flex; align-items: center; text-decoration: none; margin-top: 0.5rem; }
+@keyframes sheet-in { from { transform: translateX(2rem); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 700px) {
+  .sheet { inset: var(--encoche) 0 0 auto; width: min(24rem, 100%); border-left: 1px solid var(--surface-haute); }
+}
+@media (min-width: 1100px) {
+  .week-open .week-list { margin-right: 24rem; }
+}
+
+.settings { display: grid; gap: 0.875rem; max-width: 40rem; }
+.settings-section h2 { margin-top: 0; }
+.settings-section > :last-child { margin-bottom: 0; }
+.field { display: grid; gap: 0.375rem; margin-block: 0.75rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.actions input[type="number"] { width: 6rem; }
+.identity { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 1rem; margin: 0 0 0.875rem; }
+.identity dt { color: var(--texte-doux); }
+.identity dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Les onglets défilent dans leur boîte quand la place manque ; la page, jamais. */
+.tabs { display: flex; gap: 0.25rem; overflow-x: auto; margin: 0 0 1rem; border-bottom: 1px solid var(--surface-haute); }
+.tabs a { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem;
+  color: var(--texte-doux); text-decoration: none; border-bottom: 3px solid transparent; }
+.tabs a[aria-current="page"] { color: var(--texte); border-bottom-color: var(--accent); }
+.tabs a:focus-visible { outline-offset: -3px; }
+
+/* Listes en lignes. Quand la place manque, le prix passe sous le nom. */
+.rows, .home-lead, .home-cards { list-style: none; margin: 0; padding: 0; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; align-content: start; }
+.rows > li, .home-lead > li, .home-cards > li { display: flex; min-width: 0; }
+.tile-row .price { position: relative; }
+.tile-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.5rem 0.625rem; }
+.tile-row .art { flex: none; width: 4.5rem; }
+.tile-row .art-missing { padding: 0.125rem; font-size: 0.625rem; line-height: 1.2; }
+.row-position { flex: none; width: 1.5rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--texte-doux); }
+.tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.375rem 0 0; padding: 0; list-style: none; min-width: 0; max-width: 100%; }
+.tags li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.0625rem 0.5rem; background: var(--surface-haute); border-radius: 999px; color: var(--texte-doux); font-size: 0.75rem; height: 1.25rem; line-height: 1.125rem; box-sizing: border-box; }
+/* Dans les listes, deux lignes au plus à l'écran ; la fiche montre tout. */
+.row-body .tags, .tile-body .tags { max-height: 2.75rem; overflow: hidden; }
+.row-body { flex: 1 1 8rem; min-width: 0; }
+.row-body h3 { overflow-wrap: anywhere; }
+.tile-row .price { flex: none; align-self: center; margin: 0 0 0 auto; }
+.tile-row-discount .price strong { justify-content: center; min-width: 5.5rem; font-size: 1.5rem; }
+/* Téléphone : l'image et le prix en colonne à gauche, centrés en hauteur ; le texte prend le reste. */
+@media (max-width: 699.98px) {
+  .tile-row { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-content: center; align-items: center; gap: 0.375rem 0.75rem; }
+  .tile-row-numbered { grid-template-columns: 1.5rem 8rem minmax(0, 1fr); }
+  .tile-row .art { width: 8rem; grid-row: 1; grid-column: 1; align-self: end; }
+  .tile-row .price { grid-row: 2; grid-column: 1; align-self: start; width: 100%; margin: 0; }
+  .tile-row .price strong, .tile-row-discount .price strong { min-width: 0; padding: 0 0.375rem; font-size: 1rem; }
+  .tile-row .price-values { flex: 1; min-width: 0; padding: 0.1875rem 0.375rem; }
+  .tile-row .row-body { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .tile-row-numbered .row-position { grid-row: 1 / span 2; grid-column: 1; }
+  .tile-row-numbered .art, .tile-row-numbered .price { grid-column: 2; }
+  .tile-row-numbered .row-body { grid-column: 3; }
+}
+@media (min-width: 700px) {
+  .tile-row .art { width: 7.5rem; }
+  .tile-row-rating .row-body .tile-meta > span:first-child { color: var(--accent); font-weight: 700; }
+}
+
+/* Accueil. Téléphone d'abord : tout l'un sous l'autre, les nouveautés défilent dans leur rangée. */
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+.home-section > header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.375rem; }
+.home-section h2 { margin: 0; }
+.home-section > header a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; font-weight: 700; text-decoration: none; }
+.home-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
+.feature h3 { font-size: 1.25rem; font-weight: 800; }
+/* Le grand jeu s'étire sur les lignes voisines : le prix suit son texte, le vide reste en bas. */
+.feature .price { margin-top: 0.5rem; }
+/* « relative » : les textes pour lecteurs d'écran (en absolu) restent dans la rangée et n'élargissent pas la page. */
+.home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem; margin: -0.25rem; }
+.home-cards > li { flex: 0 0 14.5rem; }
+@media (max-width: 699.98px) {
+  .home-section-topRated li:nth-child(n + 4), .home-section-discounts li:nth-child(n + 4) { display: none; }
+  .home .row-count { display: none; }
+}
+@media (min-width: 700px) {
+  .home-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
+  .home-cards > li:nth-child(n + 5) { display: none; }
+}
+@media (min-width: 900px) {
+  /* Le premier jeu en grand, les cinq suivants à côté. */
+  .home-lead { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.375rem 0.75rem; }
+  .home-lead > li { grid-column: 2; }
+  .home-lead > li.feature { grid-column: 1; grid-row: 1 / span 5; }
+  /* Lignes voisines, comme sur la maquette : le nom sur une ligne, le prix réduit et empilé.
+     La colonne garde ainsi la hauteur du grand jeu. Le prix d'origine reste lu à voix haute. */
+  .home-lead .tile-row { flex-wrap: nowrap; }
+  .home-lead .tile-row .art { width: 5.5rem; }
+  .home-lead .row-body { flex-basis: 0; }
+  .home-lead .row-body h3, .home-lead .row-body .tile-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .home-lead .row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .home-lead .row-body .badge { flex: none; }
+  /* Dans une ligne serrée de l'accueil, une seule rangée d'étiquettes, coupée à la largeur. */
+  .home-lead .row-body .tags { flex-wrap: nowrap; max-height: none; }
+  .home-lead .row-body .tags li { flex: 0 1 auto; }
+  .home-lead .tile-row .price { flex-direction: column-reverse; align-items: flex-end; background: transparent; }
+  .home-lead .tile-row .price strong { padding: 0 0.25rem; font-size: 0.875rem; }
+  .home-lead .tile-row .price-values { min-width: 0; padding: 0; }
+  .home-lead .tile-row .price s { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 1100px) {
+  .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1.25rem; }
+  .home-section-forYou, .home-section-news { grid-column: 1 / -1; }
+  .home-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Colonne voisine étroite : sans les vignettes, le prix reste à côté du nom et la colonne
+   garde à peu près la hauteur du grand jeu. */
+@media (min-width: 900px) and (max-width: 1279.98px) {
+  .home-lead .tile-row .art { display: none; }
+}
+
+/* Onglet sur grand écran : la liste et, à droite, l'aperçu du jeu qui reste en vue. */
+.list-column { min-width: 0; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
+.preview { position: sticky; top: calc(var(--haut-fixe) + 1rem); max-height: calc(100vh - var(--haut-fixe) - 2rem); max-height: calc(100dvh - var(--haut-fixe) - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
+.preview .sheet-body .price { width: fit-content; margin: 1rem 0; }
+.tag-filter { display: grid; align-content: end; }
+.tag-filter > .button { width: 100%; min-height: 2.75rem; justify-content: center; }
+.tag-panel { grid-column: 1 / -1; }
+.tag-options { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.tag-options .button { max-width: 100%; overflow-wrap: anywhere; }
+.tag-options .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent, #fff); }
+
+/* Suivre et masquer : une colonne d'icônes à droite de chaque ligne, des boutons écrits dans la fiche. */
+.marks { display: flex; gap: 0.25rem; }
+.rows > li > .marks, .home-lead > li > .marks { flex: none; flex-direction: column; justify-content: center; margin-left: 0.25rem; }
+.marks .button { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.marks-labelled { flex-wrap: wrap; margin-top: 0.5rem; }
+.mark-follow[aria-pressed="true"] { color: var(--alerte); }
+.undo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.hidden-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
+.hidden-games li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+.hidden-games span { min-width: 0; overflow-wrap: anywhere; }
+
+/* La courbe de prix de la fiche */
+.chart { margin: 1rem 0; }
+.chart-title { margin: 0 0 0.25rem; font-size: 1rem; }
+.chart-lowest { display: inline-block; margin-bottom: 0.25rem; }
+.chart-svg { display: block; width: 100%; max-width: 100%; height: auto; background: var(--fond); border-radius: 3px; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-dot { fill: var(--accent); }
+.chart-since { margin: 0.25rem 0 0; }
+
+.alerts { border: 0; padding: 0; margin: 1rem 0 0; min-inline-size: 0; }
+.alerts legend { font-weight: 600; padding: 0; margin-block-end: 0.25rem; }
+.check { display: flex; align-items: center; gap: 0.5rem; min-block-size: 2.75rem; }
+.check input { inline-size: 1.25rem; block-size: 1.25rem; }

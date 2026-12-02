@@ -1,0 +1,87 @@
+/** Démarrage du serveur : configuration, base, planificateur, puis écoute. */
+import { buildApp } from "./app.ts";
+import { activeCountries, CatalogCollector } from "./collect/catalog-collector.ts";
+import { classifyAccount } from "./collect/classify.ts";
+import { Scheduler } from "./collect/scheduler.ts";
+import { lastRun } from "./catalog/store.ts";
+import { ConfigError, loadConfig, type Config } from "./config.ts";
+import { migrate } from "./db/migrate.ts";
+import { describeError } from "./describe-error.ts";
+import { createPool } from "./db/pool.ts";
+import { sendDigests } from "./push/digest.ts";
+import { webPushSender } from "./push/send.ts";
+import { verifyEncryptionKey } from "./security/key-check.ts";
+import { SteamHttp } from "./steam/http.ts";
+
+async function main(config: Config): Promise<void> {
+  const now = () => new Date();
+  const log = (line: string) => console.log(`${now().toISOString()} ${line}`);
+  const http = new SteamHttp();
+  const pool = createPool(config.databaseUrl);
+  await migrate(pool);
+  await verifyEncryptionKey(pool, config.encryptionKey);
+
+  const collector = new CatalogCollector({ pool, http, serverKey: config.steamServerKey, now });
+  const classifyDeps = {
+    pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
+    catalog: collector,
+  };
+  const push = webPushSender(config.vapid);
+  const scheduler = new Scheduler({
+    pool, now, log,
+    catalogs: async () => {
+      for (const country of await activeCountries(pool)) {
+        const started = Date.now();
+        const before = await lastRun(pool, country);
+        try {
+          const run = await collector.ensure(country);
+          if (run.id !== before?.id) log(`catalogue ${country} : ${((Date.now() - started) / 1000).toFixed(1)} s`);
+        } catch (error) {
+          log(`catalogue ${country} en échec (${error instanceof Error ? error.name : "erreur inconnue"})`);
+        }
+      }
+    },
+    digests: async () => {
+      const result = await sendDigests({ pool, push, now, log });
+      if (result.sent > 0) log(`résumés envoyés : ${result.sent} message(s) pour ${result.accounts} compte(s)`);
+    },
+    collect: async (id) => {
+      const started = Date.now();
+      const result = await classifyAccount(classifyDeps, id);
+      const outcome = result.status === "failed" ? `échec : ${result.reason}` : result.status;
+      log(`classement du compte ${id} : ${outcome} en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    },
+  });
+  const app = await buildApp({
+    config, pool, http, now,
+    fetch: (url, init) => fetch(url, init),
+    push,
+    collectSoon: (id) => scheduler.collectSoon(id),
+  });
+  await app.listen({ host: "0.0.0.0", port: config.port });
+  scheduler.start();
+
+  const shutdown = async () => {
+    await app.close();
+    await scheduler.stop();
+    await pool.end();
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void shutdown());
+  process.once("SIGINT", () => void shutdown());
+}
+
+let config: Config;
+try {
+  config = loadConfig(process.env);
+} catch (error) {
+  if (!(error instanceof ConfigError)) throw error;
+  console.error(`Configuration : ${error.message}`);
+  process.exit(2);
+}
+try {
+  await main(config);
+} catch (error) {
+  console.error(`Démarrage impossible : ${describeError(error)}`);
+  process.exit(error instanceof ConfigError ? 2 : 1);
+}

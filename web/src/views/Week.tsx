@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useState } from "react";
+import type { Game, Profile, WeekResponse } from "../../../server/src/api.ts";
+import type { ClientError } from "../api/client.ts";
+import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
+import { CategoryTabs } from "../components/CategoryTabs.tsx";
+import { GameSheet } from "../components/GameSheet.tsx";
+import { Notices } from "../components/Notices.tsx";
+import type { Category } from "../data/categories.ts";
+import { MarksProvider, useMarksController } from "../data/marks.tsx";
+import { weekNotices } from "../data/notices.ts";
+import { DEFAULT_LIST_QUERY, useList, type ListQuery } from "../data/useList.ts";
+import { useWeekTags } from "../data/useWeekTags.ts";
+import { useWeek } from "../data/useWeek.ts";
+import { formatDate, formatWeek } from "../format.ts";
+import { closeGame, go } from "../router.ts";
+import { useMediaQuery } from "../useMediaQuery.ts";
+import type { ViewProps } from "./types.ts";
+import { Home } from "./week/Home.tsx";
+import { ListView } from "./week/ListView.tsx";
+
+export function Week({ weekStart: requested, category, game, ...props }:
+  ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
+  const { profile, t, deps, offline, onProfile, onExpired } = props;
+  const { weeks, weekStart, week, refresh, reload } = useWeek(requested, props);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const data = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data : null;
+  const shownWeek = week?.kind === "fresh" || week?.kind === "saved" ? week.data : null;
+  const total = shownWeek?.total ?? null;
+  const hidden = shownWeek?.hidden ?? 0;
+  const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
+  const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !shownWeek ? weeks.error : null;
+
+  const wide = useMediaQuery("(min-width: 700px)");
+  const modal = !wide;
+  // Recherche et tri repartent à zéro d'une catégorie ou d'une semaine à l'autre.
+  const listKey = `${weekStart}:${category}`;
+  const [typed, setTyped] = useState<{ key: string; query: ListQuery }>({ key: listKey, query: DEFAULT_LIST_QUERY });
+  const listQuery = typed.key === listKey ? typed.query : DEFAULT_LIST_QUERY;
+  const setListQuery = (query: ListQuery) => setTyped({ key: listKey, query });
+  const applied = shownWeek?.minDiscount ?? profile.minDiscount;
+  const fetched = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
+  // Les étiquettes ne sont lues qu'à la première ouverture de leur liste.
+  const [tagsWanted, setTagsWanted] = useState(false);
+  const weekTags = useWeekTags(category !== null && shownWeek ? shownWeek.weekStart : null, applied, tagsWanted, props);
+  const everyone = [...(shownWeek ? Object.values(shownWeek.leads).flat() : []), ...fetched.games];
+  // Suivre ou masquer : le jeu vient de l'accueil ou de la liste ouverte ; la fiche d'un jeu masqué se ferme.
+  const marks = useMarksController(props, (appid) => everyone.find((item) => item.appid === appid),
+    (appid) => { if (game === appid) closeGame(); });
+  // Un jeu masqué disparaît de l'accueil et de la liste sans attendre une relecture.
+  const visible = (games: Game[]) => games.filter((item) => !marks.hidden.has(item.appid));
+  const list = { ...fetched, games: visible(fetched.games) };
+  const shownLeads = shownWeek
+    ? { ...shownWeek, leads: Object.fromEntries(Object.entries(shownWeek.leads).map(([k, v]) => [k, visible(v)])) as WeekResponse["leads"] }
+    : null;
+  const leads = shownLeads ? Object.values(shownLeads.leads).flat() : [];
+  const selected = game === null ? null
+    : (category === null ? leads : list.games).find((item) => item.appid === game) ?? null;
+  // Une adresse qui désigne un jeu absent de l'accueil perd son paramètre ; une liste n'est lue que par pages.
+  const unknown = game !== null && category === null && shownWeek !== null && selected === null
+    && (requested === null || shownWeek.weekStart === requested);
+  useEffect(() => {
+    if (unknown) go({ name: "week", weekStart: requested, category, game: null }, { replace: true });
+  }, [unknown, requested, category]);
+  // Dans une catégorie, un grand écran montre le jeu à côté de la liste : pas de fiche par-dessus.
+  const preview = useMediaQuery("(min-width: 1100px)") && category !== null;
+  const sheetGame = preview ? null : selected;
+  const close = useCallback(() => closeGame(), []);
+
+  // Parcourir l'aperçu ne remplit pas l'historique.
+  const open = (appid: number) =>
+    go({ name: "week", weekStart: requested, category, game: appid }, { replace: preview });
+
+  // La remise est enregistrée sur le compte, puis la semaine relue : le serveur applique le filtre.
+  const [choice, setChoice] = useState<number | null>(null);
+  const [choiceError, setChoiceError] = useState<ClientError | null>(null);
+  async function chooseDiscount(value: number) {
+    if (choice !== null || value === applied) return;
+    setChoice(value);
+    setChoiceError(null);
+    const result = await deps.api<Profile>("PATCH", "/api/me", { minDiscount: value });
+    if (result.ok) {
+      onProfile(result.data);
+      await reload();
+    } else if (result.error === "not_signed_in") onExpired();
+    else setChoiceError(result.error);
+    setChoice(null);
+  }
+  const discount: Discount = { value: choice ?? applied, busy: choice !== null, disabled: offline, onChange: (v) => void chooseDiscount(v) };
+
+  async function update() {
+    setRefreshing(true);
+    await refresh();
+    setRefreshing(false);
+  }
+
+  const tabs = <CategoryTabs weekStart={requested} current={category} t={t} />;
+
+  return (
+    <MarksProvider value={marks}>
+    <div className={sheetGame ? "week week-open" : "week"}>
+      <div className="week-list" inert={sheetGame !== null && modal}>
+      {/* Grand écran : les catégories forment une seconde barre, au-dessus du titre. */}
+      {wide && <div className="tabs-bar">{tabs}</div>}
+      <div className="page">
+      <header className="view-header">
+        <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
+        <button type="button" className="button button-quiet" onClick={() => void update()} disabled={refreshing}>
+          {t("action.refresh")}
+        </button>
+      </header>
+      {!wide && tabs}
+      {savedAt && <p className="muted">{t("week.saved", { date: formatDate(savedAt, profile.locale) })}</p>}
+      {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
+      {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
+      {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
+      {marks.error && <p className="notice notice-error" role="alert">{t(`error.${marks.error}`)}</p>}
+      {marks.undo && (
+        <p className="notice undo" role="status">
+          <span>{t("mark.hidden")}</span>
+          <button type="button" className="button button-quiet" onClick={() => void marks.undoHide()}>{t("mark.undo")}</button>
+        </p>
+      )}
+      {choiceError && <p className="notice notice-error" role="alert">{t(`error.${choiceError}`)}</p>}
+      {/* Sur l'accueil, le filtre est seul ; dans une catégorie, il est dans la barre de recherche. */}
+      {shownWeek && category === null && (total! > 0 || hidden > 0) && (
+        <div className="toolbar toolbar-single"><DiscountFilter discount={discount} t={t} /></div>
+      )}
+      {shownWeek && category === null && total === 0 && (
+        hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p> : <p>{t("week.empty")}</p>
+      )}
+      {shownWeek && category !== null && (
+        <ListView key={category} list={list} category={category} week={shownWeek} query={listQuery} locale={profile.locale}
+          country={profile.country} weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)}
+          t={t} selected={game} preview={preview} discount={discount} offline={offline} api={props.deps.api} weekSaved={savedAt !== null}
+          onQuery={setListQuery} onOpen={open} />
+      )}
+      {shownWeek && category === null && total! > 0 && (
+        <Home week={shownLeads!} weekStart={requested} locale={profile.locale} t={t} selected={game} onOpen={open} />
+      )}
+      </div>
+      </div>
+      {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} api={props.deps.api} offline={offline} />}
+    </div>
+    </MarksProvider>
+  );
+}

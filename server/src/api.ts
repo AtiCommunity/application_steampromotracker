@@ -1,0 +1,131 @@
+/**
+ * Contrat de l'API, partagé avec l'application web.
+ * Types seuls : aucun import ni code, pour que le navigateur n'embarque rien du serveur.
+ */
+export type Country = "FR" | "US";
+export type Locale = "fr" | "en";
+
+export type FailureReason =
+  "steam_unavailable" | "steam_key_rejected" | "steam_format" | "library_inaccessible" | "internal";
+
+export interface Profile {
+  steamid: string;
+  personaName: string | null;
+  country: Country;
+  minDiscount: number;
+  locale: Locale;
+  notifyFollow: boolean;
+  notifyWishlist: boolean;
+  notifyTaste: boolean;
+  notifyHour: number;
+  hasPersonalKey: boolean;
+  personalKeyInvalid: boolean;
+}
+
+export interface WeekSummary {
+  weekStart: string;
+  count: number;
+}
+
+export interface WeeksResponse {
+  weeks: WeekSummary[];
+  /** La remise minimale du compte, appliquée aux nombres de jeux de `weeks`. */
+  minDiscount: number;
+  lastSuccessAt: string | null;
+  lastFailure: { at: string; reason: FailureReason } | null;
+  libraryWarning: { readAt: string } | null;
+}
+
+export interface Game {
+  appid: number;
+  name: string;
+  discountPct: number;
+  finalCents: number;
+  originalCents: number;
+  formattedPrice: string;
+  country: Country;
+  imageUrl: string | null;
+  reviewPercent: number | null;
+  reviewCount: number;
+  /** Toutes les étiquettes de la boutique, les plus votées d'abord, dans la langue du compte. */
+  tags: string[];
+  /** Apparu au dernier relevé du catalogue de la semaine, qui en avait déjà eu un. */
+  isNew: boolean;
+  /** Le compte suit ce jeu. */
+  followed: boolean;
+  endedAt: string | null;
+  endsAt: string | null;
+  collectedAt: string;
+  storeUrl: string;
+}
+
+/** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
+export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all" | "followed" | "wishlist";
+/** « recommended » : l'ordre propre à la catégorie. */
+export type ListSort = "recommended" | "discount" | "price" | "reviews" | "name";
+/** Sens d'un tri choisi ; sans sens, chaque tri a le sien (remise et avis : décroissant, prix et nom : croissant). */
+export type ListDirection = "asc" | "desc";
+
+export interface WeekResponse {
+  weekStart: string;
+  /** La remise minimale du compte, appliquée à toutes les listes. */
+  minDiscount: number;
+  /** Jeux de la semaine (hors les siens) que la remise minimale garde. */
+  total: number;
+  /** Jeux de la semaine (hors les siens) que la remise minimale masque. */
+  hidden: number;
+  /** Faux : « Pour vous » suit les avis, faute de temps de jeu pour deviner les goûts. Vrai sans collection. */
+  taste: boolean;
+  /** État de la liste de souhaits à la dernière collecte de la semaine : « ok » lue, « stale » ancienne, « private » privée, « none » pas encore lue. */
+  wishlistState: "ok" | "stale" | "private" | "none";
+  /** Les premiers jeux en cours de chaque catégorie, pour l'accueil. */
+  leads: Record<"forYou" | "topRated" | "discounts" | "news", Game[]>;
+}
+
+/** Une page d'une catégorie. */
+export interface ListResponse {
+  /** Nombre de jeux correspondant à la recherche, toutes pages confondues. */
+  total: number;
+  games: Game[];
+}
+
+/** Les étiquettes les plus présentes de la semaine, avec le nombre de jeux visibles qui les portent. */
+export interface TagsResponse {
+  tags: { id: number; name: string; count: number }[];
+}
+
+export type MarkKind = "follow" | "hide";
+
+export interface Mark {
+  appid: number;
+  name: string;
+}
+
+/** Les jeux que le compte suit et ceux qu'il masque. */
+export interface MarksResponse {
+  follow: Mark[];
+  hide: Mark[];
+}
+
+/** Un point de l'historique : une semaine relevée par le serveur. */
+export interface PricePoint {
+  weekStart: string;
+  discountPct: number;
+  bestDiscountPct: number;
+  finalCents: number;
+  originalCents: number;
+}
+
+/** Les prix qu'a relevés ce serveur pour un jeu (26 semaines au plus) ; le plus bas ne vaut que depuis `sinceWeek`. */
+export interface PriceHistory {
+  points: PricePoint[];
+  lowestCents: number | null;
+  lowestWeek: string | null;
+  sinceWeek: string | null;
+}
+
+export type PushTestResult = { result: "sent" | "gone" | "failed" };
+
+export type ApiErrorCode =
+  | "invalid_request" | "too_many_requests" | "internal" | "not_signed_in" | "bad_origin" | "not_found"
+  | "invalid_key_format" | "unsupported_push_service" | "unknown_subscription" | "too_many_marks";
