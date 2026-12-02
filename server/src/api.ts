@@ -81,6 +81,11 @@ export interface ListResponse {
   games: Game[];
 }
 
+/** Les étiquettes les plus présentes de la semaine, avec le nombre de jeux visibles qui les portent. */
+export interface TagsResponse {
+  tags: { id: number; name: string; count: number }[];
+}
+
 export type PushTestResult = { result: "sent" | "gone" | "failed" };
 
 export type ApiErrorCode =

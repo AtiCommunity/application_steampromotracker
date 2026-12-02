@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from "../security/sessions.ts";
 import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking-rules.ts";
 import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
-import type { Game, ListCategory, ListDirection, ListSort, WeekResponse } from "../api.ts";
+import type { Game, ListCategory, ListDirection, ListSort, TagsResponse, WeekResponse } from "../api.ts";
 
 function isMonday(day: string): boolean {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
@@ -34,6 +34,9 @@ const withStoreUrl = <T extends { appid: number }>(game: T) =>
 const PAGE_SIZE = 50;
 const MAX_SEARCH = 100;
 const MAX_OFFSET = 10_000_000;
+const MAX_ID = 2_147_483_647;
+const MAX_TAGS = 3;
+const TAG_LIST_SIZE = 40;
 
 const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
@@ -82,6 +85,27 @@ function letterClause(letter: string): string {
   if (letter === "#") return " AND cg.search_name !~ '^[a-z0-9]'";
   // Validée par LETTER : une seule lettre ascii.
   return ` AND cg.search_name LIKE '${letter.toLowerCase()}%'`;
+}
+
+/** Les jeux qui portent toutes ces étiquettes ; les identifiants sont des entiers validés, jamais du texte brut. */
+export function tagsClause(ids: number[]): string {
+  if (ids.length === 0) return "";
+  if (!ids.every((id) => Number.isSafeInteger(id) && id >= 0 && id <= MAX_ID)) throw new Error("identifiant d'étiquette invalide");
+  return ` AND i.tag_ids @> ARRAY[${ids.join(",")}]::int[]`;
+}
+
+/** Les jeux dont le prix final ne dépasse pas ce montant, en centimes du pays. */
+export function priceClause(maxPrice: number | undefined): string {
+  if (maxPrice === undefined) return "";
+  if (!Number.isSafeInteger(maxPrice) || maxPrice < 1 || maxPrice > MAX_ID) throw new Error("prix maximum invalide");
+  return ` AND cg.final_cents <= ${maxPrice}`;
+}
+
+/** Une liste de 1 à 3 identifiants d'étiquettes séparés par des virgules ; `null` si elle est mal formée. */
+function parseTags(value: string): number[] | null {
+  const parts = value.split(",");
+  if (parts.length > MAX_TAGS || !parts.every((part) => /^\d{1,9}$/.test(part))) return null;
+  return parts.map(Number);
 }
 
 const likeEscaped = (text: string) => text.replace(/[\\%_]/g, "\\$&");
@@ -142,15 +166,16 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   /** Une page d'une catégorie : le catalogue de la semaine au pays du compte, filtré et classé par le serveur. */
   async function listGames(id: number, day: string, minDiscount: number, category: ListCategory, options: {
     search?: string; letter?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number; activeOnly?: boolean; withTotal?: boolean;
+    tagIds?: number[]; maxPrice?: number;
   }): Promise<{ total: number | null; games: Game[] }> {
-    const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true } = options;
+    const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true, tagIds = [], maxPrice } = options;
     const rule = RULES[category];
     const pattern = `%${likeEscaped(plain(search.trim()))}%`;
     const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
     const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
        ${GAME_JOINS} ${rule.join ?? ""}
        WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-         AND ${rule.owned ? "" : "NOT "}${OWNED}${letterClause(letter)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+         AND ${rule.owned ? "" : "NOT "}${OWNED}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
     const [page, count] = await Promise.all([
       pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
         [id, day, minDiscount, pattern, offset]),
@@ -181,21 +206,49 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true, leads } satisfies WeekResponse;
     });
 
-  app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; letter?: unknown; sort?: unknown; dir?: unknown; offset?: unknown } }>(
+  app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; letter?: unknown; sort?: unknown; dir?: unknown; offset?: unknown; tags?: unknown; maxPrice?: unknown } }>(
     "/api/weeks/:weekStart/games", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
-      const { category = "all", search = "", letter = "", sort = "recommended", dir, offset = "0" } = request.query;
+      const { category = "all", search = "", letter = "", sort = "recommended", dir, offset = "0", tags, maxPrice } = request.query;
+      const tagIds = tags === undefined ? [] : typeof tags === "string" ? parseTags(tags) : null;
       if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH || search.includes("\u0000")
         || typeof letter !== "string" || (letter !== "" && !LETTER.test(letter))
         || typeof category !== "string" || !CATEGORIES.includes(category as ListCategory)
         || typeof sort !== "string" || !SORTS.includes(sort as ListSort)
         || (dir !== undefined && (typeof dir !== "string" || !DIRECTIONS.includes(dir as ListDirection)))
-        || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET) {
+        || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET
+        || tagIds === null
+        || (maxPrice !== undefined && (typeof maxPrice !== "string" || !/^\d{1,9}$/.test(maxPrice) || Number(maxPrice) < 1))) {
         return reply.code(400).send({ error: "invalid_request" });
       }
       const id = request.account!.id;
       return listGames(id, day, await minDiscountOf(id), category as ListCategory,
-        { search, letter, sort: sort as ListSort, direction: dir as ListDirection | undefined, offset: Number(offset) });
+        { search, letter, sort: sort as ListSort, direction: dir as ListDirection | undefined, offset: Number(offset),
+          tagIds, maxPrice: maxPrice === undefined ? undefined : Number(maxPrice) });
+    });
+
+  /** Les étiquettes les plus présentes parmi les jeux de la semaine que le compte peut voir (remise minimale comprise). */
+  app.get<{ Params: { weekStart: string } }>(
+    "/api/weeks/:weekStart/tags", reading,
+    async (request, reply) => {
+      const day = request.params.weekStart;
+      if (!isMonday(day)) return reply.code(400).send({ error: "invalid_request" });
+      const id = request.account!.id;
+      const { rows } = await pool.query(
+        `SELECT t.tag_id AS id, count(*)::int AS count
+         FROM accounts a
+           JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2 AND cg.discount_pct >= $3
+           JOIN game_infos i ON i.appid = cg.appid
+           CROSS JOIN LATERAL unnest(i.tag_ids) AS t(tag_id)
+         WHERE a.id = $1 AND NOT ${OWNED}
+         GROUP BY t.tag_id`, [id, day, await minDiscountOf(id)]);
+      const { rows: [account] } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [id]);
+      const names = await loadTagNames(pool, account?.locale === "en" ? "en" : "fr", rows.map((r) => r.id as number));
+      // Une étiquette sans nom connu n'est pas montrée ; le tri et la coupe se font après les noms.
+      const tags = rows.flatMap((r) => names.has(r.id) ? [{ id: r.id as number, name: names.get(r.id)!, count: r.count as number }] : [])
+        .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id))
+        .slice(0, TAG_LIST_SIZE);
+      return { tags } satisfies TagsResponse;
     });
 }

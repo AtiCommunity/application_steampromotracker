@@ -385,3 +385,93 @@ test("chaque jeu porte toutes ses étiquettes, dans l'ordre de Steam et la langu
   expect(tagsOf((await list("all", en.cookies)).body, 7)).toEqual(["Roguelite", "Action"]);
   expect(JSON.stringify(all)).not.toContain("tagIds");
 });
+
+/** Pose des étiquettes sur des jeux, et leurs noms en français. */
+async function tagGames(byApp: Record<number, number[]>, names: Record<number, string> = {}) {
+  for (const [appid, ids] of Object.entries(byApp)) {
+    await db.pool.query("UPDATE game_infos SET tag_ids = $2::int[] WHERE appid = $1", [Number(appid), ids]);
+  }
+  for (const [id, name] of Object.entries(names)) {
+    await db.pool.query("INSERT INTO tags (language, id, name, read_at) VALUES ('french', $1, $2, now())", [Number(id), name]);
+  }
+}
+
+test.each(["a", "1,2,3,4", "1,,2", "1,a", "", "1.5", "-1", "1,1,1,1", "99999999999"])(
+  "filtre étiquettes : requête refusée tags=%s", async (tags) => {
+    const me = await user("1");
+    expect((await list("all", me.cookies, `&tags=${tags}`)).status).toBe(400);
+  });
+
+test.each(["0", "-5", "1.5", "abc", "", "99999999999999"])("filtre prix : requête refusée maxPrice=%s", async (price) => {
+  const me = await user("1");
+  expect((await list("all", me.cookies, `&maxPrice=${price}`)).status).toBe(400);
+});
+
+test("tags : une étiquette garde les jeux qui la portent, deux étiquettes celles qui portent les deux ; le total suit", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3, 4]);
+  await tagGames({ 1: [10, 20], 2: [10], 3: [20, 30, 10], 4: [] });
+  const one = (await list("all", me.cookies, "&tags=10")).body;
+  expect(order(one.games).sort()).toEqual([1, 2, 3]);
+  expect(one.total).toBe(3);
+  const two = (await list("all", me.cookies, "&tags=10,20")).body;
+  expect(order(two.games).sort()).toEqual([1, 3]);
+  expect(two.total).toBe(2);
+  expect((await list("all", me.cookies, "&tags=10,20,30")).body.total).toBe(1);
+  expect((await list("all", me.cookies, "&tags=99")).body).toEqual({ total: 0, games: [] });
+});
+
+test("maxPrice : garde les jeux dont le prix final ne dépasse pas la valeur ; le total suit", async () => {
+  const me = await user("1");
+  const prices: Record<number, number> = { 1: 300, 2: 500, 3: 501, 4: 1200 };
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3, 4], { each: (appid) => ({ finalCents: prices[appid] }) });
+  const { body } = await list("all", me.cookies, "&maxPrice=500");
+  expect(order(body.games).sort()).toEqual([1, 2]);
+  expect(body.total).toBe(2);
+  const both = (await list("all", me.cookies, "&maxPrice=500&sort=price")).body;
+  expect(order(both.games)).toEqual([1, 2]);
+});
+
+test("tags et prix se cumulent", async () => {
+  const me = await user("1");
+  const prices: Record<number, number> = { 1: 300, 2: 900 };
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3], { each: (appid) => ({ finalCents: prices[appid] ?? 100 }) });
+  await tagGames({ 1: [10], 2: [10], 3: [20] });
+  expect(order((await list("all", me.cookies, "&tags=10&maxPrice=500")).body.games)).toEqual([1]);
+});
+
+test("/tags : sans session 401, semaine invalide 400", async () => {
+  expect((await get(`/api/weeks/${WEEK}/tags`)).status).toBe(401);
+  const me = await user("1");
+  expect((await get("/api/weeks/2026-12-01/tags", me.cookies)).status).toBe(400);
+});
+
+test("/tags : triées par nombre décroissant puis par nom, noms de la langue du compte", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3, 4]);
+  await tagGames({ 1: [10, 20, 30], 2: [10, 20], 3: [10, 40], 4: [] }, { 10: "Action", 20: "Zèbre", 30: "Aventure", 40: "Course" });
+  const { body } = await get(`/api/weeks/${WEEK}/tags`, me.cookies);
+  expect(body).toEqual({ tags: [
+    { id: 10, name: "Action", count: 3 }, { id: 20, name: "Zèbre", count: 2 },
+    { id: 30, name: "Aventure", count: 1 }, { id: 40, name: "Course", count: 1 },
+  ] });
+  await db.pool.query("INSERT INTO tags (language, id, name, read_at) VALUES ('english', 10, 'Action EN', now())");
+  await db.pool.query("UPDATE accounts SET locale = 'en' WHERE id = $1", [me.id]);
+  expect((await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body.tags).toEqual([{ id: 10, name: "Action EN", count: 3 }]);
+});
+
+test("/tags : au plus 40 étiquettes, remise minimale respectée, jeux possédés et autre pays exclus", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3, 4], { each: (appid) => ({ discount: appid === 2 ? 20 : 60 }) });
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [5], { country: "US" });
+  const many = Array.from({ length: 45 }, (_, i) => 100 + i);
+  const names = Object.fromEntries(many.map((id) => [id, `T${id}`]));
+  await tagGames({ 1: many, 2: [100, 101], 3: [100], 4: [100], 5: [100] }, names);
+  await library(me.id, [4]);
+  await threshold(me.id, 50);
+  const { tags } = (await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body;
+  expect(tags).toHaveLength(40);
+  // 100 : jeux 1 et 3 seulement (2 sous la remise, 4 possédé, 5 hors pays) ; 101 : jeu 1 seul.
+  expect(tags[0]).toEqual({ id: 100, name: "T100", count: 2 });
+  expect(tags[1]).toEqual({ id: 101, name: "T101", count: 1 });
+});
