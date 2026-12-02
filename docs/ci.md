@@ -31,4 +31,4 @@ Les actions sont épinglées par empreinte de commit, avec la version en comment
 
 ## Titre et étiquette des releases
 
-Le nom d'une release est son étiquette seule (`v1.2.0`), sans le préfixe `soldes-steam` (`include-component-in-tag: false`). La release 1.1.0, créée avant ce réglage, s'appelait « soldes-steam: v1.1.0 » avec l'étiquette `soldes-steam-v1.1.0` ; `last-release-sha` indique à release-please où elle s'arrête, puisqu'il ne retrouve plus cette étiquette sous le nouveau nom.
+Le nom d'une release est son étiquette seule (`v1.2.0`), sans le préfixe `soldes-steam` (`include-component-in-tag: false`). Une première release, créée avant ce réglage, avait le titre « soldes-steam: v1.1.0 » et l'étiquette `soldes-steam-v1.1.0` ; elle a été remplacée par `v1.0.0`. `last-release-sha` donne à release-please un point de départ tant que l'étiquette `v1.0.0` n'existe pas.
