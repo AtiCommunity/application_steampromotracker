@@ -101,6 +101,23 @@ export interface MarksResponse {
   hide: Mark[];
 }
 
+/** Un point de l'historique : une semaine relevée par le serveur. */
+export interface PricePoint {
+  weekStart: string;
+  discountPct: number;
+  bestDiscountPct: number;
+  finalCents: number;
+  originalCents: number;
+}
+
+/** Les prix qu'a relevés ce serveur pour un jeu (26 semaines au plus) ; le plus bas ne vaut que depuis `sinceWeek`. */
+export interface PriceHistory {
+  points: PricePoint[];
+  lowestCents: number | null;
+  lowestWeek: string | null;
+  sinceWeek: string | null;
+}
+
 export type PushTestResult = { result: "sent" | "gone" | "failed" };
 
 export type ApiErrorCode =
