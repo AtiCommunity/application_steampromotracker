@@ -18,9 +18,10 @@ export interface DigestDeps {
   pool: pg.Pool;
   push: PushSender;
   now(): Date;
+  log?(line: string): void;
 }
 
-export async function sendDigests({ pool, push, now }: DigestDeps): Promise<{ accounts: number; sent: number }> {
+export async function sendDigests({ pool, push, now, log }: DigestDeps): Promise<{ accounts: number; sent: number }> {
   const start = now();
   await pool.query("DELETE FROM alerts WHERE sent_at IS NULL AND created_at < $1", [new Date(start.getTime() - MAX_AGE_MS)]);
   const { rows: candidates } = await pool.query(
@@ -28,13 +29,22 @@ export async function sendDigests({ pool, push, now }: DigestDeps): Promise<{ ac
   let accounts = 0;
   let sent = 0;
   for (const { account_id: id } of candidates) {
-    const delivered = await digestOne({ pool, push, now }, id as number);
-    if (delivered) { accounts++; sent += delivered; }
+    try {
+      const delivered = await digestOne({ pool, push, now }, id as number);
+      if (delivered) { accounts++; sent += delivered; }
+    } catch (error) {
+      // Un compte en échec ne doit pas empêcher les suivants.
+      log?.(`résumé du compte ${id} en échec (${error instanceof Error ? error.name : "erreur inconnue"})`);
+    }
   }
   return { accounts, sent };
 }
 
-/** Renvoie le nombre d'envois réussis. La ligne du compte est verrouillée : deux tours ne peuvent pas envoyer en double. */
+/**
+ * Renvoie le nombre d'envois réussis. La ligne du compte est verrouillée : deux tours ne peuvent pas envoyer en double.
+ * Le verrou est tenu pendant les envois (borné par abonnements × 10 s). Les envois sont « au moins une fois » :
+ * un arrêt entre l'envoi et le COMMIT peut provoquer un nouvel envoi au tour suivant.
+ */
 async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Promise<number> {
   const client = await pool.connect();
   try {

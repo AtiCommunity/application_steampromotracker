@@ -176,3 +176,78 @@ test("le planificateur appelle digests à chaque tour, même si elle échoue", a
   expect(calls).toBe(2);
   expect(logs.some((l) => l.includes("résumés"))).toBe(true);
 });
+
+const sendsAt = async (iso: string, lastDigest: string | null = null) => {
+  const id = await account("9", "fr", 9);
+  await subscribe(id, A);
+  await alert(id, 1);
+  if (lastDigest) await db.pool.query("UPDATE accounts SET last_digest_at = $2 WHERE id = $1", [id, lastDigest]);
+  const { push, calls } = fake();
+  await run(push, new Date(iso));
+  return calls.length === 1;
+};
+
+test.each([
+  ["hiver : 8 h à Paris, trop tôt", "2026-12-01T07:30:00Z", false],
+  ["hiver : 9 h à Paris, envoie", "2026-12-01T08:30:00Z", true],
+  ["hiver : exactement l'heure choisie", "2026-12-01T08:00:00Z", true],
+  ["été : 8 h à Paris, trop tôt", "2026-07-01T06:30:00Z", false],
+  ["été : 9 h à Paris, envoie", "2026-07-01T07:30:00Z", true],
+])("fuseau de Paris, %s", async (_name, iso, expected) => {
+  expect(await sendsAt(iso)).toBe(expected);
+});
+
+test.each([
+  ["moins de 20 h après", "2026-11-30T20:01:00Z", false],
+  ["exactement 20 h après : rien", "2026-11-30T19:00:00Z", false],
+  ["plus de 20 h après : envoie", "2026-11-30T18:59:00Z", true],
+])("seuil de 20 h, %s", async (_name, last, expected) => {
+  // maintenant : 2026-12-01T15:00Z (16 h à Paris)
+  expect(await sendsAt("2026-12-01T15:00:00Z", last)).toBe(expected);
+});
+
+test("un jeu suivi, en envies et goûts : groupe suivis, url suivis, toutes les lignes envoyées", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await alert(id, 5, "taste", "Taste");
+  for (const kind of ["follow", "wishlist", "taste"]) await alert(id, 1, kind, "Hades");
+  const { push, calls } = fake();
+  await run(push);
+  expect(calls[0]![1].url).toBe("/?categorie=suivis");
+  expect(calls[0]![1].body).toBe("Hades, Taste en promo");
+  expect((await db.pool.query("SELECT count(*) FROM alerts WHERE sent_at = $1", [NOON])).rows[0].count).toBe(4);
+});
+
+test("plus de 3 jeux avec doublons : « +N » compte chaque jeu une fois", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  for (let i = 1; i <= 5; i++) { await alert(id, i, "follow"); await alert(id, i, "wishlist"); await alert(id, i, "taste"); }
+  const { push, calls } = fake();
+  await run(push);
+  expect(calls[0]![1].body).toBe("Jeu 1, Jeu 2, Jeu 3 +2 en promo");
+  expect(await unsent()).toBe(0);
+});
+
+test("un compte en échec n'empêche pas le suivant", async () => {
+  const a = await account("1"); const b = await account("2");
+  await subscribe(a, A); await subscribe(b, "https://fcm.googleapis.com/b");
+  await alert(a, 1); await alert(b, 2);
+  const logs: string[] = [];
+  const push: PushSender = { send: async (t) => { if (t.endpoint === A) throw new Error("secret"); return "sent"; } };
+  expect(await sendDigests({ pool: db.pool, push, now: () => NOON, log: (l) => logs.push(l) })).toEqual({ accounts: 1, sent: 1 });
+  expect(await unsent()).toBe(1);
+  expect(logs).toHaveLength(1);
+  expect(logs[0]).toContain("Error");
+  expect(logs[0]).not.toContain("secret");
+});
+
+test("un compte désactivé ne reçoit rien", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await alert(id, 1);
+  await db.pool.query("UPDATE accounts SET disabled_at = $2 WHERE id = $1", [id, NOON]);
+  const { push, calls } = fake();
+  expect(await run(push)).toEqual({ accounts: 0, sent: 0 });
+  expect(calls).toHaveLength(0);
+  expect(await unsent()).toBe(1);
+});

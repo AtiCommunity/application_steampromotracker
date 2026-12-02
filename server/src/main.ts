@@ -42,7 +42,7 @@ async function main(config: Config): Promise<void> {
       }
     },
     digests: async () => {
-      const result = await sendDigests({ pool, push, now });
+      const result = await sendDigests({ pool, push, now, log });
       if (result.sent > 0) log(`résumés envoyés : ${result.sent} message(s) pour ${result.accounts} compte(s)`);
     },
     collect: async (id) => {
