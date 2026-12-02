@@ -1,4 +1,4 @@
-/* Direction visuelle du plan 3 : les valeurs sont vérifiées par test/contrast.test.ts. */
+/* Direction visuelle du plan 3 : les valeurs sont vérifiées par test/contrast.test.ts (ajuster le jeton, jamais le seuil). */
 :root {
   --fond: #18212d;
   --surface: #212d3c;
@@ -11,4 +11,11 @@
   --remise-fond: #3d5a22;
   --remise-texte: #d2f07c;
   --alerte: #ff9d8a;
+  --accent-survol: #8fd3fa;
+  --bleu-vif: #4aa8ee;
+  --halo-haut: #25406a;
+  --fond-bas: #0d131c;
+  --vert-vif: #a6e04a;
+  --vert-franc: #6fb92a;
+  --sur-vert: #10230a;
 }

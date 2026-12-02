@@ -14,12 +14,20 @@ a { color: var(--accent); }
 
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 1.25rem;
-  border: 1px solid var(--accent); border-radius: 2px; background: var(--accent); color: var(--sur-accent);
+  border: 1px solid transparent; border-radius: 6px; background: var(--accent); color: var(--sur-accent);
   font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: background-color 150ms, box-shadow 150ms, transform 150ms;
 }
+.button:hover:not(:disabled) { background: var(--accent-survol); box-shadow: 0 4px 14px rgba(108, 196, 245, 0.28); transform: translateY(-1px); }
+.button:active:not(:disabled) { transform: translateY(1px) scale(0.99); box-shadow: none; }
 .button:disabled { opacity: 0.55; cursor: default; }
-.button-quiet { background: transparent; color: var(--accent); }
-.button-danger { background: transparent; border-color: var(--alerte); color: var(--alerte); }
+.button-quiet { background: var(--surface-haute); color: var(--texte); }
+.button-quiet:hover:not(:disabled) { background: #38506b; box-shadow: none; transform: none; }
+.button-quiet:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+.button-danger { background: rgba(255, 157, 138, 0.14); color: var(--alerte); }
+.button-danger:hover:not(:disabled) { background: rgba(255, 157, 138, 0.24); box-shadow: none; transform: none; }
+.button-danger:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } .button:hover:not(:disabled), .button:active:not(:disabled) { transform: none; } }
 input, select {
   min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--surface-haute); border-radius: 2px;
   background: var(--fond); color: var(--texte); font: inherit;
@@ -116,7 +124,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .alphabet { display: flex; flex-wrap: nowrap; gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; }
 .alphabet .button { flex: 1 0 auto; min-width: 1.75rem; padding-inline: 0.25rem; }
-.alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent, #fff); }
+.alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent); }
+.alphabet .button, .pagination .button { border-radius: 6px; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; margin: 1.5rem 0; }
 .pagination ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
 .pagination-status { flex-basis: 100%; margin: 0; text-align: center; }
