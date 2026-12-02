@@ -104,7 +104,7 @@ export const fr = {
   "game.tags": "Étiquettes",
   "sheet.store": "Voir sur Steam",
   "chart.title": "Prix relevés",
-  "chart.summary": "Prix de {min} à {max} sur {count} semaines",
+  "chart.summary": "Prix de {first} à {last} sur {count} semaines",
   "chart.lowest": "Plus bas relevé",
   "chart.since": "relevé depuis le {date}",
   "action.cancel": "Annuler",

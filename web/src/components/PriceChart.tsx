@@ -24,12 +24,13 @@ export function PriceChart({ points, lowestCents, sinceWeek, currentCents, count
   const y = (cents: number) => (max === min ? H / 2 : PAD + ((max - cents) * (H - 2 * PAD)) / (max - min));
   const coords = points.map((p, i) => [x(i), y(p.finalCents)] as const);
   const summary = t("chart.summary", {
-    min: formatPrice(min, country, locale), max: formatPrice(max, country, locale), count: points.length,
+    first: formatPrice(prices[0]!, country, locale), last: formatPrice(prices[prices.length - 1]!, country, locale),
+    count: points.length,
   });
   return (
     <div className="chart">
       <h3 className="chart-title">{t("chart.title")}</h3>
-      {lowestCents !== null && currentCents === lowestCents && <span className="badge chart-lowest">{t("chart.lowest")}</span>}
+      {lowestCents !== null && max > min && currentCents === lowestCents && <span className="badge chart-lowest">{t("chart.lowest")}</span>}
       <svg className="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} focusable="false">
         <polyline className="chart-line" points={coords.map(([cx, cy]) => `${cx},${cy}`).join(" ")} />
         {coords.map(([cx, cy], i) => <circle key={points[i]!.weekStart} className="chart-dot" cx={cx} cy={cy} r={3} />)}

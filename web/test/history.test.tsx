@@ -28,7 +28,7 @@ const pricePoint = (weekStart: string, finalCents: number) => ({
   weekStart, discountPct: 50, bestDiscountPct: 50, finalCents, originalCents: 2000,
 });
 const curve = (over: Partial<PriceHistory> = {}): PriceHistory => ({
-  points: [pricePoint("2026-11-09", 999), pricePoint("2026-11-16", 799), pricePoint("2026-11-23", 799), pricePoint("2026-11-30", 499)],
+  points: [pricePoint("2026-11-09", 799), pricePoint("2026-11-16", 999), pricePoint("2026-11-23", 599), pricePoint("2026-11-30", 699)],
   lowestCents: 499, lowestWeek: "2026-11-30", sinceWeek: "2026-11-09", ...over,
 });
 const sheetRoutes = (extra: Record<string, Answer>, current = game({ appid: 10 })) => appDeps({
@@ -47,7 +47,7 @@ describe("courbe de prix de la fiche", () => {
     renderApp(context, "/?jeu=10");
     const panel = await screen.findByRole("complementary");
     const chart = await within(panel).findByRole("img");
-    expect(chart.getAttribute("aria-label")).toMatch(/de 4,99.* à 9,99.* sur 4 semaines/);
+    expect(chart.getAttribute("aria-label")).toMatch(/de 7,99.* à 6,99.* sur 4 semaines/);
     expect(panel.querySelectorAll("svg").length).toBeGreaterThanOrEqual(1);
     expect(panel.querySelectorAll("circle").length).toBe(4);
     expect(within(panel).getByText("Plus bas relevé")).toBeTruthy();
@@ -58,6 +58,14 @@ describe("courbe de prix de la fiche", () => {
 
   test("le prix actuel n'est pas le plus bas : pas de badge, la courbe reste", async () => {
     renderApp(sheetRoutes({ "GET /api/games/10/history": ok(curve({ lowestCents: 299 })) }), "/?jeu=10");
+    const panel = await screen.findByRole("complementary");
+    await within(panel).findByRole("img");
+    expect(within(panel).queryByText("Plus bas relevé")).toBeNull();
+  });
+
+  test("courbe plate : pas de badge « Plus bas relevé »", async () => {
+    renderApp(sheetRoutes({ "GET /api/games/10/history": ok(curve({
+      points: [pricePoint("2026-11-23", 499), pricePoint("2026-11-30", 499)], lowestCents: 499 })) }), "/?jeu=10");
     const panel = await screen.findByRole("complementary");
     await within(panel).findByRole("img");
     expect(within(panel).queryByText("Plus bas relevé")).toBeNull();
