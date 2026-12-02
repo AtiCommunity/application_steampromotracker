@@ -26,4 +26,4 @@ Les essais automatiques utilisent une fausse API Steam, des notifications simul�
 
 ## Développer
 
-Node 26 et une base PostgreSQL jetable (`TEST_DATABASE_URL`). `npm run test:all`, `npm run typecheck`, `npm run build -w @soldes/web`, `npm run e2e -w @soldes/web`. Les règles du projet sont dans [CLAUDE.md](CLAUDE.md).
+Node 26 et une base PostgreSQL jetable (`TEST_DATABASE_URL`). `npm run test:all`, `npm run typecheck`, `npm run build -w @soldes/web`, `npm run e2e -w @soldes/web`. Les règles du projet sont dans [CLAUDE.md](CLAUDE.md). Vérifications automatiques et versions : [docs/ci.md](docs/ci.md).
