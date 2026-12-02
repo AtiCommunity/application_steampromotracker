@@ -18,7 +18,7 @@ test("les deux dictionnaires ont les mêmes clés, sans texte vide, avec les mê
 const ERRORS: Record<ApiErrorCode | "offline" | "unreachable", true> = {
   invalid_request: true, too_many_requests: true, internal: true, not_signed_in: true, bad_origin: true,
   not_found: true, invalid_key_format: true,
-  unsupported_push_service: true, unknown_subscription: true, offline: true, unreachable: true,
+  unsupported_push_service: true, unknown_subscription: true, too_many_marks: true, offline: true, unreachable: true,
 };
 const FAILURES: Record<FailureReason, true> = {
   steam_unavailable: true, steam_key_rejected: true, steam_format: true, library_inaccessible: true, internal: true,

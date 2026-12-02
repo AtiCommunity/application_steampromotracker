@@ -47,6 +47,8 @@ export interface Game {
   tags: string[];
   /** Apparu au dernier relevé du catalogue de la semaine, qui en avait déjà eu un. */
   isNew: boolean;
+  /** Le compte suit ce jeu. */
+  followed: boolean;
   endedAt: string | null;
   endsAt: string | null;
   collectedAt: string;
@@ -54,7 +56,7 @@ export interface Game {
 }
 
 /** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
-export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all";
+export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all" | "followed";
 /** « recommended » : l'ordre propre à la catégorie. */
 export type ListSort = "recommended" | "discount" | "price" | "reviews" | "name";
 /** Sens d'un tri choisi ; sans sens, chaque tri a le sien (remise et avis : décroissant, prix et nom : croissant). */
@@ -86,8 +88,21 @@ export interface TagsResponse {
   tags: { id: number; name: string; count: number }[];
 }
 
+export type MarkKind = "follow" | "hide";
+
+export interface Mark {
+  appid: number;
+  name: string;
+}
+
+/** Les jeux que le compte suit et ceux qu'il masque. */
+export interface MarksResponse {
+  follow: Mark[];
+  hide: Mark[];
+}
+
 export type PushTestResult = { result: "sent" | "gone" | "failed" };
 
 export type ApiErrorCode =
   | "invalid_request" | "too_many_requests" | "internal" | "not_signed_in" | "bad_origin" | "not_found"
-  | "invalid_key_format" | "unsupported_push_service" | "unknown_subscription";
+  | "invalid_key_format" | "unsupported_push_service" | "unknown_subscription" | "too_many_marks";

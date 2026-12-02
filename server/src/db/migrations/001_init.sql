@@ -106,6 +106,16 @@ CREATE TABLE account_scores (
   PRIMARY KEY (account_id, week_start, appid)
 );
 
+-- Les jeux que le compte suit ou masque ; le nom est gardé pour les afficher même hors catalogue.
+CREATE TABLE game_marks (
+  account_id bigint NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  appid int NOT NULL,
+  mark text NOT NULL CHECK (mark IN ('follow', 'hide')),
+  name text NOT NULL,
+  created_at timestamptz NOT NULL,
+  PRIMARY KEY (account_id, appid)
+);
+
 CREATE TABLE collection_failures (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   account_id bigint NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,

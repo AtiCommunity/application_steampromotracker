@@ -88,7 +88,7 @@ test("la semaine rend l'accueil : un extrait de chaque catégorie, le total et l
   expect(order(body.leads.forYou)).toEqual([2, 3, 1]);
   expect(body.leads.forYou[0]).toEqual({
     appid: 2, name: "Jeu 2", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
-    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, endedAt: null, endsAt: null,
+    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, followed: false, endedAt: null, endsAt: null,
     collectedAt: "2026-12-01T04:00:00.000Z", storeUrl: "https://store.steampowered.com/app/2/",
   });
   expect(body.leads.discounts).toEqual([]);

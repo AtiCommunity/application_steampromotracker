@@ -154,6 +154,7 @@ export const en: Record<MessageKey, string> = {
   "error.not_found": "Not found.",
   "error.invalid_key_format": "This key does not have the expected form: 32 digits and letters from A to F.",
   "error.unsupported_push_service": "This browser's notification service is not supported.",
+  "error.too_many_marks": "Too many followed or hidden games: remove a few first.",
   "error.unknown_subscription": "This subscription is no longer valid: turn notifications on again.",
   "error.offline": "No network connection.",
   "error.unreachable": "The server cannot be reached. Try again later.",

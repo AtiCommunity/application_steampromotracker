@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { Game, ListCategory, ListResponse } from "../../server/src/api.ts";
+import type { Category } from "../src/data/categories.ts";
+import type { Game, ListResponse } from "../../server/src/api.ts";
 import type { Api, ApiResult } from "../src/api/client.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, page, profile, week, weeks } from "./helpers/data.ts";
@@ -8,7 +9,7 @@ import { expired, fail, offline, ok, type Answer } from "./helpers/fake-api.ts";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-const SLUGS: Record<ListCategory, string> = {
+const SLUGS: Record<Category, string> = {
   forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout",
 };
 const ADDRESS = "/api/weeks/2026-11-30/games";
@@ -23,7 +24,7 @@ const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
   "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()),
   [url()]: results(1, 50, 120), [url(50)]: results(51, 50, 120), [url(100)]: results(101, 20, 120), ...over,
 });
-const show = async (context: ReturnType<typeof appDeps>, category: ListCategory = "all") => {
+const show = async (context: ReturnType<typeof appDeps>, category: Category = "all") => {
   const view = renderApp(context, `/?categorie=${SLUGS[category]}`);
   await screen.findByRole("navigation", { name: "Catégories" });
   return view;
@@ -40,7 +41,7 @@ const search = () => screen.getByRole("searchbox", { name: "Rechercher un jeu" }
 const sortBox = () => screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
 const SAVED_AT = "2026-12-01T04:00:00.000Z";
 
-test.each(Object.entries(SLUGS) as [ListCategory, string][])(
+test.each(Object.entries(SLUGS) as [Category, string][])(
   "l'onglet %s lit sa catégorie, 50 jeux et le total, dans l'ordre de la catégorie", async (category, slug) => {
     const context = appDeps(routes({ [url(0, { category })]: results(1, 50, 120) }));
     await show(context, category);
@@ -222,7 +223,7 @@ test.each([
   ["gifts", "Aucun de vos jeux n'est en promo cette semaine."],
   ["topRated", "Aucun jeu ne remplit les critères de cette catégorie cette semaine."],
   ["discounts", "Aucun jeu ne remplit les critères de cette catégorie cette semaine."],
-] as [ListCategory, string][])("la catégorie vide %s dit pourquoi", async (category, text) => {
+] as [Category, string][])("la catégorie vide %s dit pourquoi", async (category, text) => {
   const context = appDeps(routes({ [url(0, { category })]: ok(page([])) }));
   await show(context, category);
   expect(await screen.findByText(text)).toBeTruthy();
@@ -298,7 +299,7 @@ test("la connexion se perd en changeant de page : l'erreur s'affiche, la page af
 
 // --- Hors connexion : ce qui était affiché est gardé sur l'appareil ---
 
-const keep = (context: ReturnType<typeof appDeps>, category: ListCategory, shown: Game[], total: number, minDiscount = 50) => {
+const keep = (context: ReturnType<typeof appDeps>, category: Category, shown: Game[], total: number, minDiscount = 50) => {
   context.deps.store.saveProfile(profile());
   context.deps.store.saveWeeks(weeks(), SAVED_AT);
   context.deps.store.saveWeek(week(), SAVED_AT);
@@ -435,7 +436,7 @@ const NO_TASTE = "Pas assez de temps de jeu pour deviner vos goûts : cette list
 
 test.each([
   ["forYou", false, true], ["forYou", true, false], ["topRated", false, false],
-] as [ListCategory, boolean, boolean][])("le message des goûts : %s, goûts %s → affiché %s", async (category, taste, shown) => {
+] as [Category, boolean, boolean][])("le message des goûts : %s, goûts %s → affiché %s", async (category, taste, shown) => {
   const context = appDeps(routes({ "GET /api/weeks/2026-11-30": ok(week("2026-11-30", undefined, { taste })),
     [url(0, { category })]: ok(page(games(1, 2))) }));
   await show(context, category);

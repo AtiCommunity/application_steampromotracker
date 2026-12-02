@@ -20,7 +20,8 @@ const GAME_COLUMNS = `cg.appid, cg.name, cg.discount_pct AS "discountPct", cg.fi
   cg.original_cents AS "originalCents", cg.formatted_price AS "formattedPrice", cg.country,
   i.image_url AS "imageUrl", i.tag_ids AS "tagIds", i.review_percent AS "reviewPercent", i.review_count AS "reviewCount",
   (cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id) AS "isNew",
-  cg.ended_at AS "endedAt", cg.ends_at AS "endsAt", lr.collected_at AS "collectedAt"`;
+  cg.ended_at AS "endedAt", cg.ends_at AS "endsAt", lr.collected_at AS "collectedAt",
+  EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow') AS "followed"`;
 const GAME_JOINS = `JOIN game_infos i ON i.appid = cg.appid
   JOIN catalog_runs lr ON lr.id = cg.last_run_id
   CROSS JOIN LATERAL (SELECT min(id) AS first_id, max(id) AS last_id FROM catalog_runs
@@ -39,7 +40,7 @@ const MAX_TAGS = 3;
 const TAG_LIST_SIZE = 40;
 
 const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
-const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
+const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed"];
 /** Jeux de chaque catégorie montrés sur l'accueil de la semaine. */
 const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10 } as const;
 
@@ -64,7 +65,14 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
   all: { order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: false },
+  followed: {
+    where: `cg.ended_at IS NULL AND EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow')`,
+    order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: false,
+  },
 };
+
+/** Le compte a masqué ce jeu : il n'apparaît dans aucune liste, aucun total. */
+const HIDDEN = `EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'hide')`;
 
 /** Tris au choix : chacun est total, le nom puis l'identifiant départagent. */
 const ORDERS: Record<Exclude<ListSort, "recommended">, (direction: ListDirection) => string> = {
@@ -146,7 +154,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
        FROM (SELECT DISTINCT week_start FROM collections WHERE account_id = $1) w
          JOIN accounts a ON a.id = $1
          LEFT JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = w.week_start
-           AND cg.discount_pct >= $2 AND NOT ${OWNED}
+           AND cg.discount_pct >= $2 AND NOT ${OWNED} AND NOT ${HIDDEN}
        GROUP BY w.week_start ORDER BY w.week_start DESC`, [id, minDiscount]);
     const { rows: [latest] } = await pool.query(
       `SELECT collected_at, library_read_at, library_stale FROM collections
@@ -175,7 +183,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
        ${GAME_JOINS} ${rule.join ?? ""}
        WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-         AND ${rule.owned ? "" : "NOT "}${OWNED}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+         AND NOT ${HIDDEN} AND ${rule.owned ? "" : "NOT "}${OWNED}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
     const [page, count] = await Promise.all([
       pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
         [id, day, minDiscount, pattern, offset]),
@@ -199,7 +207,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
         `SELECT count(*) FILTER (WHERE cg.discount_pct >= $3)::int AS total,
                 count(*) FILTER (WHERE cg.discount_pct < $3)::int AS hidden
          FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
-         WHERE a.id = $1 AND NOT ${OWNED}`, [id, day, minDiscount]);
+         WHERE a.id = $1 AND NOT ${OWNED} AND NOT ${HIDDEN}`, [id, day, minDiscount]);
       const leads = Object.fromEntries(await Promise.all(Object.entries(LEADS).map(async ([category, limit]) =>
         [category, (await listGames(id, day, minDiscount, category as ListCategory,
           { limit, activeOnly: true, withTotal: false })).games]))) as WeekResponse["leads"];
@@ -241,7 +249,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
            JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2 AND cg.discount_pct >= $3
            JOIN game_infos i ON i.appid = cg.appid
            CROSS JOIN LATERAL unnest(i.tag_ids) AS t(tag_id)
-         WHERE a.id = $1 AND NOT ${OWNED}
+         WHERE a.id = $1 AND NOT ${OWNED} AND NOT ${HIDDEN}
          GROUP BY t.tag_id`, [id, day, await minDiscountOf(id)]);
       const { rows: [account] } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [id]);
       const names = await loadTagNames(pool, account?.locale === "en" ? "en" : "fr", rows.map((r) => r.id as number));

@@ -152,6 +152,7 @@ export const fr = {
   "error.not_found": "Introuvable.",
   "error.invalid_key_format": "Cette clé n'a pas la forme attendue : 32 chiffres et lettres de A à F.",
   "error.unsupported_push_service": "Le service de notification de ce navigateur n'est pas pris en charge.",
+  "error.too_many_marks": "Trop de jeux suivis ou masqués : retirez-en d'abord quelques-uns.",
   "error.unknown_subscription": "Cet abonnement n'est plus valable : réactivez les notifications.",
   "error.offline": "Pas de connexion au réseau.",
   "error.unreachable": "Le serveur est injoignable. Réessayez plus tard.",

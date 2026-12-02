@@ -14,7 +14,7 @@ import type { Translate } from "../../i18n/index.ts";
 
 const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 const VARIANTS: Record<ListCategory, RowVariant> = {
-  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain",
+  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain", followed: "plain",
 };
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts" } as const;
 

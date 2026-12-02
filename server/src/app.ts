@@ -8,6 +8,7 @@ import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
 import type { PushSender } from "./push/send.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { marksRoutes } from "./routes/marks.ts";
 import { meRoutes } from "./routes/me.ts";
 import { pushRoutes } from "./routes/push.ts";
 import { weekRoutes } from "./routes/weeks.ts";
@@ -94,6 +95,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   authRoutes(app, deps);
   meRoutes(app, deps);
   weekRoutes(app, deps);
+  marksRoutes(app, deps);
   pushRoutes(app, deps);
 
   return app;
