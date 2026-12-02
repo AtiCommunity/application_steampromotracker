@@ -40,7 +40,7 @@ test("les rubriques dans l'ordre, et la page se termine par la mention d'indépe
   expect(screen.getByRole("main").textContent).toContain(
     "Le pays s'applique aux collectes suivantes.");
   expect(screen.getByRole("main").textContent).toContain(
-    "Les envois automatiques de la semaine arriveront dans une prochaine version.");
+    "Un seul résumé par jour, à l'heure choisie (heure de Paris), si un jeu correspond.");
 });
 
 test("la langue : seule sa propriété est envoyée, et l'écran change", async () => {
@@ -254,4 +254,67 @@ test("les paramètres disent que le pays vaut pour les collectes suivantes et o�
   const intro = (await screen.findByText(/La remise minimale se règle dans les listes/)).textContent!;
   expect(intro).toContain("Le pays s'applique aux collectes suivantes.");
   expect(intro).toContain("avec la recherche et le tri");
+});
+
+const alerts = () => section("Notifications sur cet appareil");
+const box = (name: string) => alerts().getByRole("checkbox", { name }) as HTMLInputElement;
+const hour = () => alerts().getByRole("combobox", { name: "Heure du résumé (heure de Paris)" }) as HTMLSelectElement;
+
+test("alertes : sans appareil abonné, tout est désactivé, avec la raison", async () => {
+  await settings();
+  for (const name of ["Jeux suivis", "Liste de souhaits", "Jeux proches de vos goûts"]) expect(box(name).matches(":disabled")).toBe(true);
+  expect(hour().matches(":disabled")).toBe(true);
+  expect(alerts().getByText("Activez d'abord les notifications sur cet appareil pour régler les alertes.")).toBeTruthy();
+});
+
+test("alertes : les valeurs du profil, 18 h par défaut, 24 heures au choix", async () => {
+  await settings({}, { endpoint: ENDPOINT });
+  await waitFor(() => expect(box("Jeux suivis").matches(":disabled")).toBe(false));
+  expect(box("Jeux suivis").checked).toBe(true);
+  expect(box("Liste de souhaits").checked).toBe(true);
+  expect(box("Jeux proches de vos goûts").checked).toBe(false);
+  expect(hour().value).toBe("18");
+  expect([...hour().options]).toHaveLength(24);
+  expect(hour().selectedOptions[0]!.textContent).toBe("18 h");
+  expect(alerts().queryByText(/Activez d'abord/)).toBeNull();
+  expect(alerts().getByRole("button", { name: "Envoyer une notification de test" })).toBeTruthy();
+});
+
+test("alertes : cocher envoie seulement cette propriété", async () => {
+  const context = await settings({ "PATCH /api/me": ok(profile({ notifyTaste: true })) }, { endpoint: ENDPOINT });
+  await waitFor(() => expect(box("Jeux proches de vos goûts").matches(":disabled")).toBe(false));
+  await context.user.click(box("Jeux proches de vos goûts"));
+  await waitFor(() => expect(box("Jeux proches de vos goûts").checked).toBe(true));
+  expect(bodies(context, "PATCH /api/me")).toEqual([{ notifyTaste: true }]);
+});
+
+test("alertes : décocher envoie false", async () => {
+  const context = await settings({ "PATCH /api/me": ok(profile({ notifyFollow: false })) }, { endpoint: ENDPOINT });
+  await waitFor(() => expect(box("Jeux suivis").matches(":disabled")).toBe(false));
+  await context.user.click(box("Jeux suivis"));
+  await waitFor(() => expect(box("Jeux suivis").checked).toBe(false));
+  expect(bodies(context, "PATCH /api/me")).toEqual([{ notifyFollow: false }]);
+});
+
+test("alertes : l'heure est envoyée en nombre", async () => {
+  const context = await settings({ "PATCH /api/me": ok(profile({ notifyHour: 7 })) }, { endpoint: ENDPOINT });
+  await waitFor(() => expect(hour().matches(":disabled")).toBe(false));
+  await context.user.selectOptions(hour(), "7");
+  await waitFor(() => expect(hour().value).toBe("7"));
+  expect(bodies(context, "PATCH /api/me")).toEqual([{ notifyHour: 7 }]);
+});
+
+test("alertes : erreur 400 affichée, l'ancienne valeur revient", async () => {
+  const context = await settings({ "PATCH /api/me": fail("invalid_request", 400) }, { endpoint: ENDPOINT });
+  await waitFor(() => expect(hour().matches(":disabled")).toBe(false));
+  await context.user.selectOptions(hour(), "7");
+  expect((await alerts().findByRole("alert")).textContent).toBe("La demande a été refusée.");
+  expect(hour().value).toBe("18");
+});
+
+test("alertes : session expirée, retour à la connexion", async () => {
+  const context = await settings({ "PATCH /api/me": expired }, { endpoint: ENDPOINT });
+  await waitFor(() => expect(box("Jeux suivis").matches(":disabled")).toBe(false));
+  await context.user.click(box("Jeux suivis"));
+  expect(await screen.findByText(/session est terminée/)).toBeTruthy();
 });

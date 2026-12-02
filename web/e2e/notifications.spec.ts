@@ -3,7 +3,7 @@
  * Recevoir une vraie notification reste un essai à la main.
  */
 import { expect, test } from "@playwright/test";
-import { localImages, signedIn, watchProblems } from "./helpers.ts";
+import { localImages, noSideScroll, SIZES, signedIn, watchProblems } from "./helpers.ts";
 
 test.beforeEach(async ({ context, baseURL }) => {
   await localImages(context);
@@ -49,3 +49,37 @@ test("sans les notifications : une explication, et le reste fonctionne", async (
   await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+const SUBSCRIBED = () => {
+  const subscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/essai",
+    toJSON: () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/essai", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }),
+    unsubscribe: async () => true,
+  };
+  if (!("PushManager" in window)) Object.assign(window, { PushManager: class {} });
+  Object.defineProperty(ServiceWorkerRegistration.prototype, "pushManager", {
+    configurable: true, get: () => ({ getSubscription: async () => subscription, subscribe: async () => subscription }),
+  });
+  Object.defineProperty(window, "Notification", { configurable: true, value: { permission: "granted", requestPermission: async () => "granted" } });
+};
+
+for (const size of SIZES.filter((s) => s.width !== 640)) {
+  test(`alertes : types et heure enregistrés, sans défilement horizontal à ${size.width} px`, async ({ page }) => {
+    const problems = await watchProblems(page);
+    await page.setViewportSize(size);
+    await page.addInitScript(SUBSCRIBED);
+    await page.goto("/parametres");
+    const area = page.getByRole("region", { name: "Notifications sur cet appareil" });
+    await expect(area.getByText(/un seul résumé par jour/i)).toBeVisible();
+    await expect(area.getByRole("combobox", { name: "Heure du résumé (heure de Paris)" })).toBeEnabled();
+    await area.getByRole("checkbox", { name: "Jeux proches de vos goûts" }).click();
+    await expect(area.getByRole("checkbox", { name: "Jeux proches de vos goûts" })).toBeChecked();
+    await area.getByRole("combobox", { name: "Heure du résumé (heure de Paris)" }).selectOption("7");
+    await expect(area.getByRole("status")).toBeVisible();
+    await page.reload();
+    await expect(area.getByRole("checkbox", { name: "Jeux proches de vos goûts" })).toBeChecked();
+    await expect(area.getByRole("combobox", { name: "Heure du résumé (heure de Paris)" })).toHaveValue("7");
+    await noSideScroll(page);
+    expect(problems).toEqual([]);
+  });
+}

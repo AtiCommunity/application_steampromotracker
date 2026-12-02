@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { PushTestResult } from "../../../../server/src/api.ts";
+import type { Profile, PushTestResult } from "../../../../server/src/api.ts";
 import { Section } from "../Settings.tsx";
 import type { ViewProps } from "../types.ts";
 import { FeedbackLine } from "./FeedbackLine.tsx";
 import { useServerAction } from "./useServerAction.ts";
 
 export function NotificationsSection(props: ViewProps) {
-  const { deps, t, offline } = props;
+  const { deps, t, offline, profile, onProfile } = props;
   const { busy, feedback, run } = useServerAction(props);
   // undefined : pas encore su ; null : cet appareil n'est pas abonné.
   const [endpoint, setEndpoint] = useState<string | null | undefined>(undefined);
@@ -48,6 +48,20 @@ export function NotificationsSection(props: ViewProps) {
     return { error: false, text: t("push.disabled") };
   });
 
+  // Réglage enregistré par le serveur : les champs montrent le profil, l'ancienne valeur reste en cas d'échec.
+  const save = (change: Partial<Pick<Profile, "notifyFollow" | "notifyWishlist" | "notifyTaste" | "notifyHour">>) =>
+    run(async () => {
+      const result = await deps.api<Profile>("PATCH", "/api/me", change);
+      if (!result.ok) return result.error;
+      onProfile(result.data);
+      return { error: false, text: t("settings.saved") };
+    });
+  const subscribed = typeof endpoint === "string";
+  const locked = busy || offline || !subscribed;
+  const kinds = [
+    ["notifyFollow", "alerts.follow"], ["notifyWishlist", "alerts.wishlist"], ["notifyTaste", "alerts.taste"],
+  ] as const;
+
   return (
     <Section title={t("settings.notifications")}>
       <p className="muted">{t("push.later")}</p>
@@ -69,6 +83,22 @@ export function NotificationsSection(props: ViewProps) {
           )}
         </div>
       )}
+      <fieldset className="alerts" disabled={locked}>
+        <legend>{t("alerts.legend")}</legend>
+        {!subscribed && <p className="muted">{t("alerts.needDevice")}</p>}
+        {kinds.map(([key, label]) => (
+          <label key={key} className="check">
+            <input type="checkbox" checked={profile[key]} onChange={(e) => void save({ [key]: e.target.checked })} />
+            <span>{t(label)}</span>
+          </label>
+        ))}
+        <label className="field">
+          <span>{t("alerts.hour")}</span>
+          <select value={profile.notifyHour} onChange={(e) => void save({ notifyHour: Number(e.target.value) })}>
+            {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{t("alerts.hourOption", { hour: h })}</option>)}
+          </select>
+        </label>
+      </fieldset>
       <FeedbackLine feedback={feedback} />
     </Section>
   );

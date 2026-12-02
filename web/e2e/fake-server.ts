@@ -37,8 +37,17 @@ async function body(request: IncomingMessage): Promise<Record<string, unknown>> 
 // La langue choisie est gardée dans un cookie : chaque navigateur d'essai reste indépendant.
 const profileOf = (request: IncomingMessage, change: Partial<Profile> = {}): Profile => ({
   ...PROFILE, locale: /(?:^|; )langue=en/.test(request.headers.cookie ?? "") ? "en" : "fr",
-  minDiscount: minDiscountOf(request), ...change,
+  minDiscount: minDiscountOf(request), ...alertsOf(request), ...change,
 });
+
+/** Les réglages d'alertes, gardés dans le cookie « alertes » (JSON encodé) comme la langue. */
+const alertsOf = (request: IncomingMessage): Partial<Profile> => {
+  try {
+    const raw = /(?:^|; )alertes=([^;]*)/.exec(request.headers.cookie ?? "")?.[1];
+    return raw ? JSON.parse(decodeURIComponent(raw)) as Partial<Profile> : {};
+  } catch { return {}; }
+};
+const ALERT_KEYS = ["notifyFollow", "notifyWishlist", "notifyTaste", "notifyHour"] as const;
 
 /** La remise du filtre, gardée dans un cookie comme la langue : chaque navigateur d'essai reste indépendant. */
 const minDiscountOf = (request: IncomingMessage) => Number(/(?:^|; )remise=(\d+)/.exec(request.headers.cookie ?? "")?.[1] ?? 50);
@@ -129,7 +138,13 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   if (route === "GET /api/me") return send(response, 200, profileOf(request));
   if (route === "PATCH /api/me") {
     const change = (await body(request)) as Partial<Profile>;
+    if (change.notifyHour !== undefined && !(Number.isInteger(change.notifyHour) && change.notifyHour >= 0 && change.notifyHour <= 23)) {
+      return refuse(response, 400, "invalid_request");
+    }
+    const alerts = Object.fromEntries(ALERT_KEYS.filter((k) => change[k] !== undefined).map((k) => [k, change[k]]));
     const cookies = [
+      ...(Object.keys(alerts).length > 0
+        ? [`alertes=${encodeURIComponent(JSON.stringify({ ...alertsOf(request), ...alerts }))}; Path=/`] : []),
       ...(change.locale ? [`langue=${change.locale}; Path=/`] : []),
       ...(change.minDiscount ? [`remise=${change.minDiscount}; Path=/`] : []),
     ];

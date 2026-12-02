@@ -304,3 +304,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart-dot { fill: var(--accent); }
 .chart-since { margin: 0.25rem 0 0; }
+
+.alerts { border: 0; padding: 0; margin: 1rem 0 0; min-inline-size: 0; }
+.alerts legend { font-weight: 600; padding: 0; margin-block-end: 0.25rem; }
+.check { display: flex; align-items: center; gap: 0.5rem; min-block-size: 2.75rem; }
+.check input { inline-size: 1.25rem; block-size: 1.25rem; }
