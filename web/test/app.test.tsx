@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 const DATA = { "GET /api/marks": ok({ follow: [], hide: [] }), "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()) };
 const MAIN = { name: /^(Navigation principale|Main navigation)$/ };
-const NOTICE = "Application indépendante, non affiliée à Valve.";
+const NOTICE = "Site indépendant, non affilié à Valve.";
 
 test("déconnecté : connexion avec Steam et mention de non-affiliation", async () => {
   renderApp(appDeps({ "GET /api/me": expired }));
@@ -201,7 +201,7 @@ test("la page de connexion dit où l'on se connecte et ce que l'application ne r
   expect(screen.getByRole("heading", { level: 2, name: "Connexion" })).toBeTruthy();
   const points = within(screen.getByRole("list", { name: "À savoir avant de vous connecter" })).getAllByRole("listitem");
   expect(points.map((li) => li.textContent)).toEqual([
-    "La connexion se fait sur le site de Steam : l'application ne voit jamais votre mot de passe.",
+    "La connexion se fait sur le site de Steam : ce site ne voit jamais votre mot de passe.",
     "Votre compte est créé à la première connexion.",
     "Votre clé d'API Steam personnelle est facultative.",
   ]);

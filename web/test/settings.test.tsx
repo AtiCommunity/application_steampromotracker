@@ -29,16 +29,16 @@ const section = (name: string) => within(screen.getByRole("region", { name }));
 test("les rubriques dans l'ordre, et la page se termine par la mention d'indépendance", async () => {
   await settings();
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-    "Compte Steam", "Clé d'API personnelle", "Notifications sur cet appareil", "Préférences",
-    "Jeux masqués", "Installer l'application", "Supprimer mon compte",
+    "Compte Steam", "Clé d'API personnelle", "Notifications sur cet appareil", "Langue et pays",
+    "Jeux masqués", "Installer sur cet appareil", "Supprimer mes données du site",
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
   expect(section("Compte Steam").getByText("76561190000000001")).toBeTruthy();
-  expect(screen.getByRole("contentinfo").textContent).toBe("Application indépendante, non affiliée à Valve.");
+  expect(screen.getByRole("contentinfo").textContent).toBe("Site indépendant, non affilié à Valve.");
   expect(screen.getByRole("main").textContent).toContain(
     "Facultative. Elle sert à lire votre bibliothèque si votre profil la cache. Elle est chiffrée sur le serveur, mais la personne qui administre ce serveur peut techniquement la déchiffrer.");
   expect(screen.getByRole("main").textContent).toContain(
-    "Le pays s'applique aux collectes suivantes.");
+    "Le pays choisit la devise des prix du site.");
   expect(screen.getByRole("main").textContent).toContain(
     "Un seul résumé par jour, à l'heure choisie (heure de Paris), si un jeu correspond.");
 });
@@ -65,7 +65,7 @@ test("échec d'une préférence : un message, et l'ancienne valeur revient", asy
   const context = await settings({ "PATCH /api/me": fail("internal", 500) });
   const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
   await context.user.selectOptions(select, "US");
-  expect(await section("Préférences").findByRole("alert")).toBeTruthy();
+  expect(await section("Langue et pays").findByRole("alert")).toBeTruthy();
   expect(select.value).toBe("FR");
 });
 
@@ -185,9 +185,9 @@ test("supprimer : une confirmation dans la page, qu'on peut annuler", async () =
   const confirm = vi.fn(() => true);
   window.confirm = confirm;
   const context = await settings();
-  await context.user.click(button("Supprimer mon compte"));
-  const area = section("Supprimer mon compte");
-  expect(area.getByText(/compte, l'historique et les alertes seront effacés/)).toBeTruthy();
+  await context.user.click(button("Supprimer mes données du site"));
+  const area = section("Supprimer mes données du site");
+  expect(area.getByText(/Votre compte Steam n'est pas touché/)).toBeTruthy();
   expect(area.getByText(/irréversible/)).toBeTruthy();
   expect(context.api.names()).not.toContain("DELETE /api/me");
   expect(document.activeElement).toBe(button("Annuler"));
@@ -199,7 +199,7 @@ test("supprimer : une confirmation dans la page, qu'on peut annuler", async () =
 
 test("supprimer : la confirmation efface le compte", async () => {
   const context = await settings({ "DELETE /api/me": ok({ ok: true }) });
-  await context.user.click(button("Supprimer mon compte"));
+  await context.user.click(button("Supprimer mes données du site"));
   await context.user.click(button("Supprimer définitivement"));
   expect(await screen.findByText(/compte et ses données ont été supprimés/)).toBeTruthy();
   expect(context.api.names()).toContain("DELETE /api/me");
@@ -208,9 +208,9 @@ test("supprimer : la confirmation efface le compte", async () => {
 
 test("supprimer en échec : un message, et le compte reste", async () => {
   const context = await settings({ "DELETE /api/me": fail("internal", 500) });
-  await context.user.click(button("Supprimer mon compte"));
+  await context.user.click(button("Supprimer mes données du site"));
   await context.user.click(button("Supprimer définitivement"));
-  expect(await section("Supprimer mon compte").findByRole("alert")).toBeTruthy();
+  expect(await section("Supprimer mes données du site").findByRole("alert")).toBeTruthy();
   expect(context.deps.store.profile()).not.toBeNull();
 });
 
@@ -220,7 +220,7 @@ test("hors connexion : les actions du serveur sont désactivées et expliquées"
   context.deps.store.saveProfile(profile({ hasPersonalKey: true }));
   renderApp(context, "/parametres");
   await screen.findByRole("heading", { level: 1, name: "Paramètres" });
-  for (const name of ["Enregistrer la clé", "Retirer la clé", "Activer les notifications", "Supprimer mon compte"]) {
+  for (const name of ["Enregistrer la clé", "Retirer la clé", "Activer les notifications", "Supprimer mes données du site"]) {
     expect((await screen.findByRole("button", { name }) as HTMLButtonElement).disabled, name).toBe(true);
   }
   for (const name of ["Langue", "Pays et devise"]) {
@@ -242,7 +242,7 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
   context.deps.installer = installer;
   const { user } = renderApp(context, "/parametres");
   expect(await screen.findByText(
-    "Si votre navigateur le permet, installez l'application depuis son menu (« Installer » ou « Ajouter à l'écran d'accueil »). Elle fonctionne aussi dans un onglet.")).toBeTruthy();
+    "Si votre navigateur le permet, installez ce site depuis son menu (« Installer » ou « Ajouter à l'écran d'accueil »). Il fonctionne aussi dans un onglet.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Installer" })).toBeNull();
   act(() => { available = true; notify(); });
   await user.click(screen.getByRole("button", { name: "Installer" }));
@@ -251,9 +251,9 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
 
 test("les paramètres disent que le pays vaut pour les collectes suivantes et où se règle la remise", async () => {
   renderApp(appDeps({ "GET /api/me": ok(profile()), ...MARKS }), "/parametres");
-  const intro = (await screen.findByText(/La remise minimale se règle dans les listes/)).textContent!;
-  expect(intro).toContain("Le pays s'applique aux collectes suivantes.");
-  expect(intro).toContain("avec la recherche et le tri");
+  const intro = (await screen.findByText(/La remise minimale se règle directement dans les listes/)).textContent!;
+  expect(intro).toContain("Le pays choisit la devise des prix du site.");
+  expect(intro).not.toContain("collectes");
 });
 
 const alerts = () => section("Notifications sur cet appareil");
