@@ -117,10 +117,11 @@ div.notice > :last-child { margin-bottom: 0; }
 .alphabet { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 1rem; }
 .alphabet .button { min-width: 2.25rem; padding-inline: 0.5rem; }
 .alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent, #fff); }
-.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin: 1.5rem 0; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; margin: 1.5rem 0; }
 .pagination ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
 .pagination-status { flex-basis: 100%; margin: 0; text-align: center; }
-.pagination .button { min-width: 2.25rem; padding-inline: 0.5rem; }
+.pagination .button { min-width: 2.25rem; min-height: 2.25rem; padding-block: 0; padding-inline: 0.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.pagination li { display: flex; align-items: center; color: var(--texte-doux); }
 .toolbar select[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; color: var(--texte-doux); }
 .check input { width: 1.125rem; height: 1.125rem; min-height: 0; accent-color: var(--accent); }
@@ -194,9 +195,9 @@ div.notice > :last-child { margin-bottom: 0; }
 .tile-row .art-missing { padding: 0.125rem; font-size: 0.625rem; line-height: 1.2; }
 .row-position { flex: none; width: 1.5rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--texte-doux); }
 .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.375rem 0 0; padding: 0; list-style: none; min-width: 0; max-width: 100%; }
-.tags li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.0625rem 0.5rem; background: var(--surface-haute); border-radius: 999px; color: var(--texte-doux); font-size: 0.75rem; line-height: 1.4; }
+.tags li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.0625rem 0.5rem; background: var(--surface-haute); border-radius: 999px; color: var(--texte-doux); font-size: 0.75rem; height: 1.25rem; line-height: 1.125rem; box-sizing: border-box; }
 /* Dans les listes, deux lignes au plus à l'écran ; la fiche montre tout. */
-.row-body .tags, .tile-body .tags { max-height: 3.25rem; overflow: hidden; }
+.row-body .tags, .tile-body .tags { max-height: 2.75rem; overflow: hidden; }
 .row-body { flex: 1 1 8rem; min-width: 0; }
 .row-body h3 { overflow-wrap: anywhere; }
 .tile-row .price { flex: none; align-self: center; margin: 0 0 0 auto; }
