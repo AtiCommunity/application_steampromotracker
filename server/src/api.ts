@@ -2,7 +2,7 @@
  * Contrat de l'API, partagé avec l'application web.
  * Types seuls : aucun import ni code, pour que le navigateur n'embarque rien du serveur.
  */
-export type Country = "FR" | "US";
+export type Country = "FR" | "US" | "GB" | "CA" | "AU" | "CH" | "PL" | "BR" | "JP";
 export type Locale = "fr" | "en";
 
 export type FailureReason =

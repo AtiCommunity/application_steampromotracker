@@ -17,6 +17,23 @@ test("un instant est donné à l'heure de l'appareil", () => {
 test("prix d'origine dans la devise du pays du relevé", () => {
   expect(formatPrice(1999, "FR", "fr").replace(/\s/g, " ")).toBe("19,99 €");
   expect(formatPrice(1999, "US", "en")).toBe("$19.99");
+  expect(formatPrice(1999, "GB", "en")).toBe("£19.99");
+  expect(formatPrice(1999, "CH", "en").replace(/\s/g, " ")).toBe("CHF 19.99");
+  expect(formatPrice(1999, "PL", "fr").replace(/\s/g, " ")).toBe("19,99 PLN");
+  expect(formatPrice(1999, "BR", "en").replace(/\s/g, " ")).toBe("R$19.99");
+});
+
+test("chaque pays a une devise, un libellé français et un libellé anglais, et le serveur le connaît", async () => {
+  const { CURRENCIES, currencySymbol } = await import("../src/format.ts");
+  const { fr } = await import("../src/i18n/fr.ts");
+  const { en } = await import("../src/i18n/en.ts");
+  const { COUNTRIES } = await import("../../server/src/catalog/constants.ts");
+  expect(Object.keys(CURRENCIES)).toEqual(Object.keys(COUNTRIES));
+  for (const country of Object.keys(CURRENCIES) as (keyof typeof CURRENCIES)[]) {
+    expect(fr).toHaveProperty(`settings.country.${country}`);
+    expect(en).toHaveProperty(`settings.country.${country}`);
+    expect(currencySymbol(country, "en")).toBeTruthy();
+  }
 });
 
 test("en français, le premier du mois s'écrit « 1er » ; les autres jours restent des nombres", () => {
