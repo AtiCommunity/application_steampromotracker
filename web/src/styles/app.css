@@ -141,6 +141,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .view-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .view-header h1 { margin: 0; }
+.back-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; font-weight: 700; text-decoration: none; }
+.view-header .rubric { margin: 0.25rem 0 0; font-size: 1.125rem; color: var(--texte-doux); }
 .view-actions { display: flex; align-items: center; gap: 0.5rem; }
 .view-actions .discount-compact select { width: auto; }
 
@@ -283,7 +285,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem; margin: -0.25rem; }
 .home-cards > li { flex: 0 0 14.5rem; }
 @media (max-width: 699.98px) {
-  .home-section-topRated li:nth-child(n + 4), .home-section-discounts li:nth-child(n + 4) { display: none; }
+  .home-section-topRated li:nth-child(n + 4), .home-section-discounts li:nth-child(n + 4),
+  .home-section-gifts li:nth-child(n + 4), .home-section-wishlist li:nth-child(n + 4), .home-section-followed li:nth-child(n + 4) { display: none; }
   .home .row-count { display: none; }
 }
 @media (min-width: 700px) {
@@ -313,7 +316,7 @@ div.notice > :last-child { margin-bottom: 0; }
 }
 @media (min-width: 1100px) {
   .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1.25rem; }
-  .home-section-forYou, .home-section-news { grid-column: 1 / -1; }
+  .home-section-forYou, .home-section-news, .home-section-followed { grid-column: 1 / -1; }
   .home-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

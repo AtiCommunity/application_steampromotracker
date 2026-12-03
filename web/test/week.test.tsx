@@ -176,20 +176,24 @@ const tab = (name: string) => tabs().getByRole("link", { name });
 const back = async () => { await act(async () => { history.back(); }); };
 const OLDER = weeks({ weeks: [{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 2 }] });
 
-test("neuf onglets, l'ouvert annoncé ; changer d'onglet change l'adresse sans redemander la semaine", async () => {
+test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre une rubrique avec son retour, sans redemander la semaine", async () => {
   const context = appDeps(routes());
   const { user } = renderApp(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
-  expect(tabs().getAllByRole("link").map((l) => l.textContent))
-    .toEqual(["Accueil", "Pour vous", "Mieux notés", "Remises", "Nouveautés", "À offrir", "Tout", "Suivis", "Mes envies"]);
+  expect(tabs().getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Tout"]);
   expect(tab("Accueil").getAttribute("aria-current")).toBe("page");
-  await user.click(tab("Remises"));
-  expect(location.pathname + location.search).toBe("/?categorie=remises");
-  expect(tab("Remises").getAttribute("aria-current")).toBe("page");
+  await user.click(screen.getByRole("link", { name: "Tout voir : Pour vous" }));
+  expect(location.pathname + location.search).toBe("/?categorie=pour-vous");
+  expect(screen.getByRole("heading", { level: 2, name: "Pour vous" })).toBeTruthy();
   expect(tab("Accueil").hasAttribute("aria-current")).toBe(false);
+  expect(tab("Tout").hasAttribute("aria-current")).toBe(false);
   expect(context.api.names().filter((n) => n === "GET /api/weeks/2026-11-30")).toHaveLength(1);
-  await back();
+  await user.click(screen.getByRole("link", { name: "← Accueil" }));
+  expect(location.search).toBe("");
   await waitFor(() => expect(tab("Accueil").getAttribute("aria-current")).toBe("page"));
+  await user.click(tab("Tout"));
+  expect(tab("Tout").getAttribute("aria-current")).toBe("page");
+  expect(screen.queryByRole("link", { name: "← Accueil" })).toBeNull();
 });
 
 test("sur une semaine passée, les onglets et les jeux gardent la semaine", async () => {
@@ -197,7 +201,7 @@ test("sur une semaine passée, les onglets et les jeux gardent la semaine", asyn
     "/semaines/2026-11-23?categorie=remises");
   await screen.findByRole("heading", { name: "Jeu 10" });
   expect(tab("Accueil").getAttribute("href")).toBe("/semaines/2026-11-23");
-  expect(tab("Nouveautés").getAttribute("href")).toBe("/semaines/2026-11-23?categorie=nouveautes");
+  expect(tab("Tout").getAttribute("href")).toBe("/semaines/2026-11-23?categorie=tout");
   expect(document.querySelector("a[data-appid='10']")!.getAttribute("href"))
     .toBe("/semaines/2026-11-23?categorie=remises&jeu=10");
 });

@@ -59,6 +59,7 @@ export const fr = {
   "mark.hidden": "Jeu masqué.",
   "mark.undo": "Annuler",
   "category.noTaste": "Pas assez de temps de jeu pour deviner vos goûts : cette liste suit les avis.",
+  "home.back": "← Accueil",
   "home.seeAll": "Tout voir",
   "home.seeAllOf": "Tout voir : {category}",
   "home.allEnded": "Toutes les promos de cette semaine sont terminées.",

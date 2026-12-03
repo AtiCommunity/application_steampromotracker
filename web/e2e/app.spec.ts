@@ -98,12 +98,11 @@ for (const size of SIZES) {
       expect(problems).toEqual([]);
     });
 
-    test("onglets : liste, aperçu ou fiche selon la largeur", async ({ page, context, baseURL }) => {
+    test("rubrique ouverte par « Tout voir » : liste, aperçu ou fiche selon la largeur", async ({ page, context, baseURL }) => {
       const problems = await watchProblems(page);
       await signedIn(context, baseURL!);
       await page.goto("/");
-      const tabs = page.getByRole("navigation", { name: "Catégories" });
-      await tabs.getByRole("link", { name: "Mieux notés" }).click();
+      await page.getByRole("link", { name: "Tout voir : Mieux notés" }).click();
       await expect(page).toHaveURL(/categorie=mieux-notes/);
       await expect(page.locator(".rows > li")).toHaveCount(7);
       await noSideScroll(page);
@@ -175,7 +174,7 @@ for (const size of SIZES) {
         }
         await expect(target).toBeFocused();
       };
-      const discounts = page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Remises" });
+      const discounts = page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Tout", exact: true });
       await reach(discounts);
       await page.keyboard.press("Enter");
       await expect(discounts).toHaveAttribute("aria-current", "page");
@@ -258,29 +257,22 @@ for (const width of [900, 1100, 1279, 1280, 1440]) {
   });
 }
 
-test("sur téléphone, l'onglet ouvert est toujours visible dans sa rangée", async ({ page, context, baseURL }) => {
+test("sur téléphone, « Tout voir » ouvre la rubrique à son début, et le retour rend la position quittée", async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signedIn(context, baseURL!);
   const tabs = page.getByRole("navigation", { name: "Catégories" });
-  const shown = async (name: string) => {
-    const link = tabs.getByRole("link", { name });
-    await expect(link).toHaveAttribute("aria-current", "page");
-    await expect(link).toBeInViewport({ ratio: 0.99 });  // aux arrondis de pixels près
-  };
-  await page.goto("/?categorie=nouveautes");
-  await shown("Nouveautés");
-  await noSideScroll(page);
   await page.goto("/");
+  await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
+  await noSideScroll(page);
   await page.getByRole("link", { name: "Tout voir : Grosses remises" }).click();
-  await shown("Remises");
-  // « Tout voir », touché plus bas dans l'accueil, ouvre la liste à son début.
+  await expect(page.getByRole("link", { name: "← Accueil" })).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  // Le retour rend la position quittée sur l'accueil.
   await page.goBack();
   await expect(page.getByRole("region", { name: "Grosses remises" })).toBeInViewport();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-  await tabs.getByRole("link", { name: "Accueil" }).scrollIntoViewIfNeeded();
-  await shown("Accueil");
+  await tabs.getByRole("link", { name: "Tout" }).click();
+  await expect(tabs.getByRole("link", { name: "Tout" })).toHaveAttribute("aria-current", "page");
+  await noSideScroll(page);
 });
 
 test("sur téléphone, après défilement, seuls les liens restent en haut", async ({ page, context, baseURL }) => {
