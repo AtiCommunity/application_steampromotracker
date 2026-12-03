@@ -33,6 +33,10 @@ Les comptes peuvent choisir d'autres devises que l'euro et le dollar. Les prix r
 - Affichage : `Intl.NumberFormat` avec la devise du pays. Steam rend les montants en centièmes de l'unité, y compris pour JPY (à confirmer par l'essai réel) ; si JPY n'était pas en centièmes, une exception par devise est isolée dans `format.ts`.
 - Tests (sans appel Steam) : noms servis dans la langue du compte, secours sur le nom du relevé ; recherche et tri par nom dans la bonne langue ; liste serveur et liste web alignées ; `formatPrice` pour chaque pays ; la préférence accepte les nouveaux pays et refuse un code inconnu ; l'e2e change de pays.
 
+## Réglages par défaut à la première connexion (demande d'Antoine)
+
+À la création du compte, la langue et le pays sont choisis d'après le profil Steam au lieu de `fr`/`FR` : `loccountrycode` de `GetPlayerSummaries` (déjà appelé dans `steam/profile.ts`). Langue : `fr` si le code est FR, BE, LU, MC, CH ou CA, sinon `en`. Pays : le code s'il est dans la liste, sinon FR pour la zone euro, sinon US. Sans code (profil qui ne le publie pas), repli sur la langue du navigateur (`fr` → `fr`/FR, sinon `en`/US). Les réglages restent modifiables à tout moment ; un compte existant n'est pas touché. À confirmer par l'essai réel : la présence de `loccountrycode`.
+
 ## Essai réel (à lancer par Antoine, avec ses clés)
 
 `docs/essai-steam.md` : `--country` accepte déjà GB, CH, CA ; ajouter BR, JP, PL, AU. À noter : format des prix (JPY, BRL), durée d'un relevé par pays, plafond de promos. Mise à jour de `docs/serveur.md` (section 6).
