@@ -340,6 +340,12 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li, .home-lead > li { position: relative; }
 .rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 3.25rem; }
 .rows > li > .marks, .home-lead > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; flex-direction: column; gap: 0; }
+/* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
+.rows > li > .marks, .home-lead > li > .marks { transition: transform 200ms; }
+@media (hover: hover) {
+  .rows > li:hover > .tile, .home-lead > li:hover > .tile { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(127, 208, 255, 0.45), 0 12px 28px rgba(0, 0, 0, 0.4), 0 0 24px rgba(74, 168, 238, 0.18); }
+  .rows > li:hover > .marks, .home-lead > li:hover > .marks { transform: translateY(-3px); }
+}
 .rows > li > .marks:has(.mark-menu), .home-lead > li > .marks:has(.mark-menu) { z-index: 6; }
 .rows > li > .marks .mark-menu, .home-lead > li > .marks .mark-menu { top: 2.75rem; }
 .marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
@@ -381,5 +387,5 @@ div.notice > :last-child { margin-bottom: 0; }
 /* Doit rester le dernier bloc : il coupe tout mouvement. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .tile:hover { transform: none; }
+  .tile:hover, .rows > li:hover > .tile, .home-lead > li:hover > .tile, .rows > li:hover > .marks, .home-lead > li:hover > .marks { transform: none; }
 }
