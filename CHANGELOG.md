@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.4.0...v1.4.1) (2026-12-03)
+
+
+### Corrections
+
+* **web:** le bouton « ⋯ » suit le survol de la carte, ♥ à sa gauche ([#25](https://github.com/AtiCommunity/application_steampromotracker/issues/25)) ([0137d9a](https://github.com/AtiCommunity/application_steampromotracker/commit/0137d9a9cf5a7a7c0eeddfe0a6748e5c97583427))
+
 ## [1.4.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.3.0...v1.4.0) (2026-12-03)
 
 
