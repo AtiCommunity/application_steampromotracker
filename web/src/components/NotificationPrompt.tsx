@@ -7,7 +7,7 @@ import type { Translate } from "../i18n/index.ts";
  * la demande d'autorisation part de l'appui sur « Activer ». Si l'autorisation est déjà accordée,
  * l'appareil est réabonné sans rien demander, sauf si la personne l'a désactivé ici.
  */
-export function NotificationPrompt({ deps, t, offline }: { deps: AppDeps; t: Translate; offline: boolean }) {
+export function NotificationPrompt({ deps, t, offline, hidden }: { deps: AppDeps; t: Translate; offline: boolean; hidden: boolean }) {
   const { push, store, api } = deps;
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,8 @@ export function NotificationPrompt({ deps, t, offline }: { deps: AppDeps; t: Tra
     }
   }, [offline, push, store, api]);
 
-  if (!visible || offline) return null;
+  // Dans les Paramètres, les mêmes commandes sont déjà sous les yeux.
+  if (!visible || offline || hidden) return null;
 
   const enable = async () => {
     setBusy(true);

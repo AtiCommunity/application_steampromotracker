@@ -15,8 +15,8 @@ async function home(options: Parameters<typeof fakePush>[0], choice?: "later" | 
   // Le profil d'abord : un appareil d'une autre personne est vidé à la connexion, choix compris.
   context.deps.store.saveProfile(profile());
   if (choice) context.deps.store.setPushChoice(choice);
-  const view = renderApp(context, "/parametres");
-  await screen.findByRole("heading", { level: 1, name: "Paramètres" });
+  const view = renderApp(context, "/historique");
+  await screen.findByRole("heading", { level: 1, name: "Historique" });
   return { ...context, ...view, device };
 }
 const prompt = () => screen.queryByRole("region", { name: "Recevoir les alertes de promos ?" });
@@ -39,8 +39,8 @@ test("« Plus tard » masque le bandeau et s'en souvient sur l'appareil", async 
   const second = appDeps(ROUTES, { push: fakePush({ permission: "default" }).push });
   second.deps.store.saveProfile(profile());
   second.deps.store.setPushChoice("later");
-  renderApp(second, "/parametres");
-  await screen.findByRole("heading", { level: 1, name: "Paramètres" });
+  renderApp(second, "/historique");
+  await screen.findByRole("heading", { level: 1, name: "Historique" });
   expect(prompt()).toBeNull();
 });
 
@@ -58,5 +58,13 @@ test("appareil désactivé par la personne : jamais réabonné tout seul", async
 
 test.each(["denied", null] as const)("autorisation %s : aucun bandeau", async (permission) => {
   await home({ permission, support: permission === "denied" ? "denied" : "unsupported" });
+  expect(prompt()).toBeNull();
+});
+
+test("dans les Paramètres, le bandeau se retire : les commandes y sont déjà", async () => {
+  const device = fakePush({ permission: "default" });
+  const context = appDeps(ROUTES, { push: device.push });
+  renderApp(context, "/parametres");
+  await screen.findByRole("heading", { level: 1, name: "Paramètres" });
   expect(prompt()).toBeNull();
 });

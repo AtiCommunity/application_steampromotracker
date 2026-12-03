@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { ApiErrorCode, Game, PriceHistory, ListCategory, Profile, PushTestResult, TagsResponse, WeekResponse } from "../../server/src/api.ts";
+import type { ApiErrorCode, Game, PriceHistory, ListCategory, Profile, PushDevicesResponse, PushTestResult, TagsResponse, WeekResponse } from "../../server/src/api.ts";
 import { CONTENT_POLICY } from "../../server/src/content-policy.ts";
 import { LISTS, PROFILE, TAG_IDS, WEEKS } from "./data.ts";
 
@@ -198,6 +198,10 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   }
   const week = request.method === "GET" ? weekOf(request, path.replace("/api/weeks/", "")) : null;
   if (week) return send(response, 200, week);
+  if (path === "/api/push/devices") {
+    return send(response, 200, { devices: [{ id: 1, name: "Chrome · Linux", enabled: true, current: true,
+      createdAt: "2026-12-01T09:00:00Z", lastSeenAt: "2026-12-03T10:00:00Z" }] } satisfies PushDevicesResponse);
+  }
   if (path === "/api/push/subscription") return send(response, 200, { ok: true });
   if (route === "POST /api/push/test") return send(response, 200, { result: "sent" } satisfies PushTestResult);
   return refuse(response, 404, "not_found");

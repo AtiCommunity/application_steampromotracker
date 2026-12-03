@@ -112,7 +112,7 @@ export function App({ deps }: { deps: AppDeps }) {
   };
   return (
     <Shell route={route} t={t} offline={view.offline}>
-      <NotificationPrompt key={view.profile.steamid} deps={deps} t={t} offline={view.offline} />
+      <NotificationPrompt key={view.profile.steamid} deps={deps} t={t} offline={view.offline} hidden={route.name === "settings"} />
       {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game} />}
       {route.name === "history" && <History {...view} />}
       {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
