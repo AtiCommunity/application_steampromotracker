@@ -68,24 +68,22 @@ export function NotificationsSection(props: ViewProps) {
     <Section title={t("settings.notifications")}>
       <p className="muted">{t("push.later")}</p>
       {support !== "ok" && <p>{t(`push.${support}`)}</p>}
-      {support === "ok" && endpoint !== undefined && (
-        <div className="actions">
-          {endpoint === null ? (
-            <button type="button" className="button" disabled={busy || offline} onClick={() => setHelp(true)}>
-              {t("push.enable")}
+      <div className="actions">
+        {support === "ok" && endpoint !== undefined && (endpoint === null ? (
+          <button type="button" className="button" disabled={busy || offline} onClick={() => setHelp(true)}>
+            {t("push.enable")}
+          </button>
+        ) : (
+          <>
+            <button type="button" className="button" disabled={busy || offline} onClick={() => void test()}>
+              {t("push.test")}
             </button>
-          ) : (
-            <>
-              <button type="button" className="button" disabled={busy || offline} onClick={() => void test()}>
-                {t("push.test")}
-              </button>
-              <button type="button" className="button button-quiet" disabled={busy || offline}
-                onClick={() => void disable()}>{t("push.disable")}</button>
-            </>
-          )}
-        </div>
-      )}
-      <button type="button" className="button button-quiet" onClick={() => setHelp(true)}>{t("push.help")}</button>
+            <button type="button" className="button button-quiet" disabled={busy || offline}
+              onClick={() => void disable()}>{t("push.disable")}</button>
+          </>
+        ))}
+        <button type="button" className="button button-quiet" onClick={() => setHelp(true)}>{t("push.help")}</button>
+      </div>
       {help && (
         <NotificationHelp t={t} info={deps.push.platform()} busy={busy}
           canEnable={support === "ok" && endpoint === null && !offline}
