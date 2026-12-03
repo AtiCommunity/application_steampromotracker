@@ -100,6 +100,7 @@ Sur le serveur, une fois :
 - [ ] HTTPS valide, sans avertissement.
 - [ ] Premier relevé du catalogue puis premier classement d'un compte : noter leurs durées (lignes `catalogue FR` et `classement du compte`) ; les images s'affichent. En cas d'échec, notez la ligne du journal.
 - [ ] Comparer cinq jeux (prix et remise) avec la boutique Steam.
+- [ ] Devises : choisir tour à tour GB, CA, AU, CH, PL, BR et JP dans les réglages. Pour chacune, le relevé `catalogue XX` réussit (noter sa durée) et cinq prix sont ceux de la boutique de ce pays. Le yen (JP) est le point à surveiller : il n'a pas de centimes.
 - [ ] Passage planifié de 5 h (heure de Paris) : une ligne `catalogue FR` puis une ligne « ok » par compte dans le journal.
 - [ ] `docker compose restart` : les données sont toujours là et le journal ne montre pas de seconde collecte.
 

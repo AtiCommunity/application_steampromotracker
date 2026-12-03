@@ -63,7 +63,10 @@ test("la langue : seule sa propriété est envoyée, et l'écran change", async 
 test("pays et devise : seule la propriété country est envoyée", async () => {
   const context = await settings({ "PATCH /api/me": ok(profile({ country: "US" })) });
   const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
-  expect([...select.options].map((o) => o.textContent)).toEqual(["Euro (France)", "Dollar (États-Unis)"]);
+  expect([...select.options].map((o) => o.textContent)).toEqual([
+    "Euro (France)", "Dollar (États-Unis)", "Livre sterling (Royaume-Uni)", "Dollar canadien (Canada)",
+    "Dollar australien (Australie)", "Franc suisse (Suisse)", "Złoty (Pologne)", "Réal (Brésil)", "Yen (Japon)",
+  ]);
   await context.user.selectOptions(select, "US");
   await waitFor(() => expect(context.deps.store.profile()?.country).toBe("US"));
   expect(select.value).toBe("US");

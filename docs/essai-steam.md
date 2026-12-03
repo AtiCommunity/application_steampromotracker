@@ -23,7 +23,7 @@
 
 Le rapport n'écrit aucun fichier et n'affiche ni la clé ni le SteamID. Il affiche des nombres, trois exemples de prix et d'images, et la durée. Les exemples sont des jeux en promotion, pas des jeux de votre bibliothèque.
 
-Attendu : `belowThreshold : 0`, au moins 50 `candidates` à 50 %, des prix en euros en FR et en dollars aux US. `--country` accepte aussi GB, CH ou CA.
+Attendu : `belowThreshold : 0`, au moins 50 `candidates` à 50 %, des prix en euros en FR et en dollars aux US. `--country` accepte aussi GB, CA, AU, CH, PL, BR ou JP : pour chacun, vérifiez que les prix sont dans la bonne devise, et surtout pour JP et BR que le montant affiché sur le site (en yen, en réais) est celui de la boutique.
 
 ## Lancer la capture (sur le VPS, avec Docker)
 

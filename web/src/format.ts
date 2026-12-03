@@ -2,7 +2,10 @@ import type { Country, Locale } from "../../server/src/api.ts";
 import { translator } from "./i18n/index.ts";
 
 const TAGS: Record<Locale, string> = { fr: "fr-FR", en: "en-US" };
-const CURRENCIES: Record<Country, string> = { FR: "EUR", US: "USD" };
+/** Les pays proposés dans les réglages, dans l'ordre d'affichage, avec leur devise. */
+export const CURRENCIES: Record<Country, string> = {
+  FR: "EUR", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD", CH: "CHF", PL: "PLN", BR: "BRL", JP: "JPY",
+};
 
 /** En français, le premier du mois s'écrit « 1er », ce qu'Intl ne fait pas. */
 const written = (format: Intl.DateTimeFormat, date: Date, locale: Locale) => format.formatToParts(date)

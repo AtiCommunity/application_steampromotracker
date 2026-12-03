@@ -1,4 +1,5 @@
-import type { Profile } from "../../../../server/src/api.ts";
+import type { Country, Profile } from "../../../../server/src/api.ts";
+import { CURRENCIES } from "../../format.ts";
 import { translator } from "../../i18n/index.ts";
 import { Section } from "../Settings.tsx";
 import type { ViewProps } from "../types.ts";
@@ -34,8 +35,9 @@ export function PreferencesSection(props: ViewProps) {
         <span>{t("settings.country")}</span>
         <select value={profile.country} disabled={busy || offline}
           onChange={(e) => void save({ country: e.target.value as Profile["country"] })}>
-          <option value="FR">{t("settings.country.FR")}</option>
-          <option value="US">{t("settings.country.US")}</option>
+          {(Object.keys(CURRENCIES) as Country[]).map((country) => (
+            <option key={country} value={country}>{t(`settings.country.${country}`)}</option>
+          ))}
         </select>
       </label>
       <FeedbackLine feedback={feedback} />
