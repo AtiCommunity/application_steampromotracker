@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from "react";
-import { Brand } from "../components/Brand.tsx";
+import { Shell } from "../components/Shell.tsx";
 import type { MessageKey, Translate } from "../i18n/index.ts";
 import { flushPendingLogout, type SessionState } from "../session/session.ts";
 import type { AppDeps } from "../App.tsx";
@@ -21,23 +21,22 @@ export function SignedOut({ deps, t, state }: {
   }
 
   return (
-    <main className="welcome">
-      <h1 className="welcome-brand"><Brand t={t} /></h1>
-      <p className="welcome-intro">{t("signedout.intro")}</p>
-      <section className="welcome-card" aria-labelledby="signin-title">
-        <h2 id="signin-title">{t("signedout.title")}</h2>
-        {state.notice && <p className="notice" role="status">{t(`notice.${state.notice}`)}</p>}
-        {error && <p className="notice notice-error" role="alert">{t(error)}</p>}
-        <a className="button welcome-button" href={STEAM_START} onClick={signIn}>
-          {t("signedout.steam")}
-        </a>
-        <ul className="welcome-points" aria-label={t("signedout.points")}>
-          <li>{t("signedout.noPassword")}</li>
-          <li>{t("signedout.autoAccount")}</li>
-          <li>{t("signedout.optionalKey")}</li>
-        </ul>
-      </section>
-      <p className="unaffiliated">{t("app.unaffiliated")}</p>
-    </main>
+    <Shell route={null} t={t} offline={false}>
+      <div className="welcome">
+        <section className="welcome-card" aria-labelledby="signin-title">
+          <h1 id="signin-title">{t("signedout.title")}</h1>
+          <p className="welcome-intro">{t("signedout.intro")}</p>
+          {state.notice && <p className="notice" role="status">{t(`notice.${state.notice}`)}</p>}
+          {error && <p className="notice notice-error" role="alert">{t(error)}</p>}
+          <a className="button welcome-button" href={STEAM_START} onClick={signIn}>
+            {t("signedout.steam")}
+          </a>
+          <ul className="welcome-points" aria-label={t("signedout.points")}>
+            <li>{t("signedout.noPassword")}</li>
+            <li>{t("signedout.autoAccount")}</li>
+          </ul>
+        </section>
+      </div>
+    </Shell>
   );
 }
