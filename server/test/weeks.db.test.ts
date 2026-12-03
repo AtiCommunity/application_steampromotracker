@@ -84,7 +84,7 @@ test("la semaine rend l'accueil : un extrait de chaque catégorie, le total et l
   await scores(me.id, WEEK, [[1, 0.2], [2, 0.9], [3, 0.5]]);
   const { body } = await get(`/api/weeks/${WEEK}`, me.cookies);
   expect(body).toMatchObject({ weekStart: WEEK, minDiscount: 1, total: 3, hidden: 0, taste: true });
-  expect(Object.keys(body.leads).sort()).toEqual(["discounts", "forYou", "news", "topRated"]);
+  expect(Object.keys(body.leads).sort()).toEqual(["discounts", "followed", "forYou", "gifts", "news", "topRated", "wishlist"]);
   expect(order(body.leads.forYou)).toEqual([2, 3, 1]);
   expect(body.leads.forYou[0]).toEqual({
     appid: 2, name: "Jeu 2", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",

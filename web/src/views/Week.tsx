@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Game, Profile, WeekResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
+import { Link } from "../components/Link.tsx";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { Notices } from "../components/Notices.tsx";
@@ -104,7 +105,13 @@ export function Week({ weekStart: requested, category, game, ...props }:
       {wide && <div className="tabs-bar">{tabs}</div>}
       <div className="page">
       <header className="view-header">
-        <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
+        <div>
+          {category !== null && category !== "all" && (
+            <Link to={{ name: "week", weekStart: requested, category: null, game: null }} className="back-link">{t("home.back")}</Link>
+          )}
+          <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
+          {category !== null && category !== "all" && <h2 className="rubric">{t(`category.${category}`)}</h2>}
+        </div>
         <div className="view-actions">
           {/* Sur l'accueil, la remise est dans l'en-tête ; dans une catégorie, elle est dans la barre de recherche. */}
           {shownWeek && category === null && (total! > 0 || hidden > 0) && <DiscountFilter discount={discount} t={t} compact />}

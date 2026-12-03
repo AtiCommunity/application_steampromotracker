@@ -12,10 +12,10 @@ const seq = (from: number, to: number) =>
   Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => `Jeu ${from + (to > from ? i : -i)}`);
 const ids = (from: number, to: number): Game[] =>
   seq(from, to).map((name) => game({ appid: Number(name.slice(4)) }));
-const LEADS = { forYou: ids(1, 6), topRated: ids(1, 5), discounts: ids(12, 8), news: ids(1, 10) };
+const LEADS = { forYou: ids(1, 6), topRated: ids(1, 5), discounts: ids(12, 8), news: ids(1, 10), gifts: ids(20, 24), wishlist: ids(30, 32), followed: ids(40, 41) };
 
 async function show(leads: Partial<WeekResponse["leads"]> = LEADS, over: Partial<WeekResponse> = {}) {
-  const full = { forYou: [], topRated: [], discounts: [], news: [], ...leads };
+  const full = { forYou: [], topRated: [], discounts: [], news: [], gifts: [], wishlist: [], followed: [], ...leads };
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { leads: full, total: 12, ...over })),
@@ -32,9 +32,12 @@ const titles = () => screen.queryAllByRole("heading", { level: 2 }).map((h) => h
 const section = (name: string) => screen.getByRole("region", { name });
 const namesIn = (name: string) =>
   within(section(name)).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-test("les quatre sections dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
+test("les sept rubriques dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
   await show();
-  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés"]);
+  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés", "À offrir", "Mes envies", "Suivis"]);
+  expect(namesIn("À offrir")).toEqual(seq(20, 24));
+  expect(namesIn("Mes envies")).toEqual(seq(30, 32));
+  expect(namesIn("Suivis")).toEqual(seq(40, 41));
   expect(namesIn("Pour vous")).toEqual(seq(1, 6));
   expect(namesIn("Mieux notés")).toEqual(seq(1, 5));
   expect(namesIn("Grosses remises")).toEqual(seq(12, 8));
@@ -55,6 +58,7 @@ test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mi
 test.each([
   ["Pour vous", "?categorie=pour-vous"], ["Mieux notés", "?categorie=mieux-notes"],
   ["Grosses remises", "?categorie=remises"], ["Nouveautés", "?categorie=nouveautes"],
+  ["À offrir", "?categorie=a-offrir"], ["Mes envies", "?categorie=mes-envies"], ["Suivis", "?categorie=suivis"],
 ])("« Tout voir » de %s ouvre son onglet", async (name, search) => {
   const { user } = await show();
   await user.click(screen.getByRole("link", { name: `Tout voir : ${name}` }));
@@ -62,11 +66,19 @@ test.each([
   expect(screen.getByRole("searchbox", { name: "Rechercher un jeu" })).toBeTruthy();
 });
 
-test("une section vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
+test("une rubrique de la semaine vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
   await show({ forYou: [game({ appid: 1 })] });
-  expect(titles()).toEqual(["Pour vous"]);
+  expect(titles()).toEqual(["Pour vous", "À offrir", "Mes envies", "Suivis"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
+});
+
+test("une rubrique du compte sans jeu reste, réduite à son explication", async () => {
+  await show({ forYou: [game({ appid: 1 })] }, { wishlistState: "private" });
+  expect(within(section("À offrir")).getByText("Aucun de vos jeux n'est en promo cette semaine.")).toBeTruthy();
+  expect(within(section("Suivis")).getByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeTruthy();
+  expect(within(section("Mes envies")).getByText(/privée ou vide/)).toBeTruthy();
+  expect(within(section("Suivis")).queryAllByRole("heading", { level: 3 })).toEqual([]);
 });
 
 test("semaine sans aucune promo en cours : le dire, et mener à « Pour vous »", async () => {

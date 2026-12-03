@@ -26,7 +26,7 @@ export const week = (
   weekStart = "2026-11-30", games: Game[] = [game({ appid: 10 }), game({ appid: 20 })], over: Partial<WeekResponse> = {},
 ): WeekResponse => ({
   weekStart, minDiscount: 50, total: games.length, hidden: 0, taste: true, wishlistState: "ok",
-  leads: { forYou: games, topRated: [], discounts: [], news: [] }, ...over,
+  leads: { forYou: games, topRated: [], discounts: [], news: [], gifts: [], wishlist: [], followed: [] }, ...over,
 });
 
 /** Une page d'une catégorie. */

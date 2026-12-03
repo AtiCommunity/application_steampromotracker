@@ -3,7 +3,7 @@ import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
 import { Link } from "../../components/Link.tsx";
-import type { Category } from "../../data/categories.ts";
+import { WISHLIST_EMPTY, type Category } from "../../data/categories.ts";
 import type { MessageKey, Translate } from "../../i18n/index.ts";
 
 /** Les sections de l'accueil ; le serveur en donne les premiers jeux, les réductions pour petits écrans sont dans la feuille de style. */
@@ -12,7 +12,13 @@ const SECTIONS: { category: keyof WeekResponse["leads"]; title: MessageKey }[] =
   { category: "topRated", title: "category.topRated" },
   { category: "discounts", title: "category.discounts.title" },
   { category: "news", title: "category.news" },
+  { category: "gifts", title: "category.gifts" },
+  { category: "wishlist", title: "category.wishlist" },
+  { category: "followed", title: "category.followed" },
 ];
+/** Les rubriques du compte : sans jeu, la section reste, réduite à son explication. */
+const PERSONAL = ["gifts", "wishlist", "followed"] as const;
+const isPersonal = (category: keyof WeekResponse["leads"]) => (PERSONAL as readonly string[]).includes(category);
 
 /**
  * La liste ouverte commence en haut. Après le changement d'adresse : avant lui, le navigateur
@@ -30,10 +36,11 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
 }) {
   const sections = SECTIONS
     .map((s) => ({ ...s, games: week.leads[s.category] }))
-    .filter((s) => s.games.length > 0);
+    .filter((s) => s.games.length > 0 || isPersonal(s.category));
+  const nothing = sections.every((s) => s.games.length === 0);
   const to = (category: Category) => ({ name: "week" as const, weekStart, category, game: null });
 
-  if (sections.length === 0) {
+  if (nothing) {
     return (
       <>
         <p>{t("home.allEnded")}</p>
@@ -48,7 +55,11 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
           game: games[index]!, locale, t, onOpen, selected: games[index]!.appid === selected,
         });
         let list: ReactNode;
-        if (category === "news") {
+        if (games.length === 0) {
+          const message = category === "gifts" ? "category.noGifts" : category === "followed" ? "category.noFollowed"
+            : WISHLIST_EMPTY[week.wishlistState];
+          list = <p className="muted">{t(message)}</p>;
+        } else if (category === "news") {
           list = <ul className="home-cards">{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</ul>;
         } else {
           list = (

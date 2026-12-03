@@ -8,7 +8,8 @@ import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
 import { PriceFilter } from "../../components/PriceFilter.tsx";
 import { TagFilter } from "../../components/TagFilter.tsx";
-import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, type ListQuery, type ListState } from "../../data/useList.ts";
+import { WISHLIST_EMPTY } from "../../data/categories.ts";
+import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, PAGE_SIZE, type ListQuery, type ListState } from "../../data/useList.ts";
 import type { WeekTags } from "../../data/useWeekTags.ts";
 import { currencySymbol, formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
@@ -18,11 +19,6 @@ const VARIANTS: Record<ListCategory, RowVariant> = {
   forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
 };
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
-
-/** « Mes envies » vide : selon l'état de la liste, la raison. Une liste ancienne se lit comme une liste lue. */
-const WISHLIST_EMPTY = {
-  private: "category.noWishlist.private", none: "category.noWishlist.none", ok: "category.noWishlist", stale: "category.noWishlist",
-} as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
 export function ListView({ list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, onQuery, onOpen }: {
@@ -111,8 +107,8 @@ export function ListView({ list, category, week, query, locale, country, weekTag
           <ul className="rows">
             {list.games.map((item, index) => (
               <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
-                // La place dans le classement, pas dans une liste cherchée ou retriée.
-                position={category === "topRated" && ranked ? index + 1 : undefined}
+                // La place dans le classement (comptée depuis la première page), pas dans une liste cherchée ou retriée.
+                position={category === "topRated" && ranked ? (list.page - 1) * PAGE_SIZE + index + 1 : undefined}
                 locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
             ))}
           </ul>

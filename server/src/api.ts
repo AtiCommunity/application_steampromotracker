@@ -79,7 +79,7 @@ export interface WeekResponse {
   /** État de la liste de souhaits à la dernière collecte de la semaine : « ok » lue, « stale » ancienne, « private » privée, « none » pas encore lue. */
   wishlistState: "ok" | "stale" | "private" | "none";
   /** Les premiers jeux en cours de chaque catégorie, pour l'accueil. */
-  leads: Record<"forYou" | "topRated" | "discounts" | "news", Game[]>;
+  leads: Record<"forYou" | "topRated" | "discounts" | "news" | "gifts" | "wishlist" | "followed", Game[]>;
 }
 
 /** Une page d'une catégorie. */

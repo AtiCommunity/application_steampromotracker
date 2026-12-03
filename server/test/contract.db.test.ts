@@ -56,7 +56,7 @@ test("les réponses de l'API ont exactement la forme des types partagés", async
   expect(keys(weeks.libraryWarning)).toEqual(["readAt"]);
   const week = await get("/api/weeks/2026-11-30");
   expect(keys(week)).toEqual(keys(WEEK));
-  expect(keys(week.leads)).toEqual(["discounts", "forYou", "news", "topRated"]);
+  expect(keys(week.leads)).toEqual(["discounts", "followed", "forYou", "gifts", "news", "topRated", "wishlist"]);
   expect(keys(week.leads.forYou[0])).toEqual(keys(GAME));
   expect(typeof week.leads.forYou[0].collectedAt).toBe("string");
   const list = await get("/api/weeks/2026-11-30/games?category=gifts");

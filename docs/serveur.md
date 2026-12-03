@@ -145,7 +145,7 @@ Pour le filtre **Remise** (il n'est plus dans **Paramètres**) :
 
 Pour les catégories, après la première collecte qui suit leur installation :
 
-- [ ] L'accueil montre les quatre sections ; chaque onglet se remplit ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
+- [ ] L'accueil montre toutes les rubriques (Pour vous, Mieux notés, Grosses remises, Nouveautés, À offrir, Mes envies, Suivis ; une rubrique du compte sans jeu se réduit à son explication) ; la barre ne garde que **Accueil** et **Tout** ; « Tout voir » ouvre la rubrique avec « ← Accueil » ; le rang de **Mieux notés** continue d'une page à l'autre (51 en haut de la page 2) ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
 - [ ] La collecte réussit ; noter sa durée.
 - [ ] Au téléphone : les onglets défilent, l'onglet ouvert reste visible, un jeu ouvre la fiche et le bouton retour revient à la liste au même endroit.
 - [ ] Sur un écran d'au moins 1100 px de large : dans un onglet, choisir un jeu l'affiche à droite.
