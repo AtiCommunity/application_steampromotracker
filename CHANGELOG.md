@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.2.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.1.0...v1.2.0) (2026-12-03)
+
+
+### Nouveautés
+
+* **web:** activer les notifications par appareil et lister les appareils ([#13](https://github.com/AtiCommunity/application_steampromotracker/issues/13)) ([547e397](https://github.com/AtiCommunity/application_steampromotracker/commit/547e397472adab4448d7434503145d7a58c269b2))
+* **web:** afficher les étiquettes populaires sur la fiche ([#17](https://github.com/AtiCommunity/application_steampromotracker/issues/17)) ([990cae5](https://github.com/AtiCommunity/application_steampromotracker/commit/990cae55cdc278f839a53690723d4a996df54c2f))
+* **web:** regrouper Suivre et Masquer dans un menu « ⋯ » sur les cartes ([#16](https://github.com/AtiCommunity/application_steampromotracker/issues/16)) ([4bff838](https://github.com/AtiCommunity/application_steampromotracker/commit/4bff8385b01f1f94be7e200ca43c30a923a41056))
+
+
+### Corrections
+
+* **serveur:** terminer les promos dont la fin prévue est passée ([#14](https://github.com/AtiCommunity/application_steampromotracker/issues/14)) ([ecbde12](https://github.com/AtiCommunity/application_steampromotracker/commit/ecbde1287a5a0b3e98f67a9cbd57d5f36eeb1140))
+
+
+### Remaniements
+
+* **web:** retirer le filtre de remise de la page d'accueil ([#15](https://github.com/AtiCommunity/application_steampromotracker/issues/15)) ([a439b74](https://github.com/AtiCommunity/application_steampromotracker/commit/a439b74f57669eeb94388436ef2620ed58d05273))
+
 ## [1.1.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
