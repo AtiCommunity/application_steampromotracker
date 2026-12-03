@@ -162,13 +162,16 @@ test("un événement de stockage sans changement de compte ne touche à rien", a
   expect(context.api.names().filter((n) => n === "GET /api/me")).toHaveLength(1);
 });
 
-test.each([
-  ["connexion", expired],
-  ["serveur injoignable", offline],
-])("écran « %s » : le titre porte le logo et le nom", async (_, answer) => {
-  renderApp(appDeps({ "GET /api/me": answer }));
+test("écran « serveur injoignable » : le titre porte le logo et le nom", async () => {
+  renderApp(appDeps({ "GET /api/me": offline }));
   const title = await screen.findByRole("heading", { level: 1, name: "Steam Promo Tracker" });
   expect(title.querySelector('img[src="/icon.svg"]')?.getAttribute("alt")).toBe("");
+});
+
+test("écran « connexion » : la barre du haut porte le logo et le nom", async () => {
+  renderApp(appDeps({ "GET /api/me": expired }));
+  await signInLink();
+  expect(screen.getByRole("banner").querySelector('img[src="/icon.svg"]')?.getAttribute("alt")).toBe("");
 });
 
 test("barre en haut : la marque mène à la semaine en cours, la page courante est signalée", async () => {
@@ -197,12 +200,14 @@ test("la mention de non-affiliation est une seule fois en pied de chaque écran"
 test("la page de connexion dit où l'on se connecte et ce que le site ne reçoit pas", async () => {
   renderApp(appDeps({ "GET /api/me": expired }), "/");
   await signInLink();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Steam Promo Tracker");
-  expect(screen.getByRole("heading", { level: 2, name: "Connexion" })).toBeTruthy();
+  const banner = screen.getByRole("banner");
+  expect(banner.textContent).toContain("Steam Promo Tracker");
+  expect(within(banner).queryByRole("navigation")).toBeNull();
+  expect(screen.getByRole("heading", { level: 1, name: "Connexion" })).toBeTruthy();
+  expect(within(screen.getByRole("contentinfo")).getByText("Site indépendant, non affilié à Valve.")).toBeTruthy();
   const points = within(screen.getByRole("list", { name: "À savoir avant de vous connecter" })).getAllByRole("listitem");
   expect(points.map((li) => li.textContent)).toEqual([
     "La connexion se fait sur le site de Steam : ce site ne voit jamais votre mot de passe.",
     "Votre compte est créé à la première connexion.",
-    "Votre clé d'API Steam personnelle est facultative.",
   ]);
 });

@@ -11,20 +11,27 @@ const ITEMS: { to: Route; label: MessageKey }[] = [
   { to: { name: "settings" }, label: "nav.settings" },
 ];
 
+/** `route` à null : visiteur non connecté, la barre ne porte que la marque (sans lien ni navigation). */
 export function Shell({ route, t, offline, children }:
-  { route: Route; t: Translate; offline: boolean; children: ReactNode }) {
+  { route: Route | null; t: Translate; offline: boolean; children: ReactNode }) {
   return (
-    <div className="shell">
+    <div className={route ? "shell" : "shell shell-guest"}>
       <header className="topbar">
         <div className="topbar-in">
-          <Link className="brand" to={HOME}><Brand t={t} /></Link>
-          <nav className="nav" aria-label={t("nav.label")}>
-            {ITEMS.map((item) => (
-              <Link key={item.label} to={item.to} aria-current={route.name === item.to.name ? "page" : undefined}>
-                <span>{t(item.label)}</span>
-              </Link>
-            ))}
-          </nav>
+          {route ? (
+            <>
+              <Link className="brand" to={HOME}><Brand t={t} /></Link>
+              <nav className="nav" aria-label={t("nav.label")}>
+                {ITEMS.map((item) => (
+                  <Link key={item.label} to={item.to} aria-current={route.name === item.to.name ? "page" : undefined}>
+                    <span>{t(item.label)}</span>
+                  </Link>
+                ))}
+              </nav>
+            </>
+          ) : (
+            <p className="brand"><Brand t={t} /></p>
+          )}
         </div>
       </header>
       <main className="main">
