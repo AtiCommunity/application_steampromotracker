@@ -335,11 +335,11 @@ div.notice > :last-child { margin-bottom: 0; }
 .tag-options .button { max-width: 100%; overflow-wrap: anywhere; }
 .tag-options .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent, #fff); }
 
-/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée) et à côté du titre de la fiche ; un ♥ dit qu'un jeu est suivi. */
+/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec la place du ♥ à sa gauche) et à côté du titre de la fiche ; un ♥ dit qu'un jeu est suivi. */
 .marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
 .rows > li, .home-lead > li { position: relative; }
-.rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 3.25rem; }
-.rows > li > .marks, .home-lead > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; flex-direction: column; gap: 0; }
+.rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 4.5rem; }
+.rows > li > .marks, .home-lead > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; }
 /* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
 .rows > li > .marks, .home-lead > li > .marks { transition: transform 200ms; }
 @media (hover: hover) {
