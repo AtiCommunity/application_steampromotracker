@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.4.1...v1.5.0) (2026-12-03)
+
+
+### Nouveautés
+
+* **web:** ajouter des devises (GB, CA, AU, CH, PL, BR, JP) ([#28](https://github.com/AtiCommunity/application_steampromotracker/issues/28)) ([503bbaa](https://github.com/AtiCommunity/application_steampromotracker/commit/503bbaa971fae61c73189eb3e4d5f2548a4fd874))
+* **web:** regrouper les rubriques sur l'accueil ([#27](https://github.com/AtiCommunity/application_steampromotracker/issues/27)) ([26626f8](https://github.com/AtiCommunity/application_steampromotracker/commit/26626f81ffcfc048678658ab5b85de09ba91979b))
+
 ## [1.4.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.4.0...v1.4.1) (2026-12-03)
 
 
