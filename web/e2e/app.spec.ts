@@ -572,7 +572,8 @@ for (const width of [1440, 390]) {
     await noSideScroll(page);
     await page.getByRole("menuitem", { name: "Suivre" }).click();
     await expect(heart).toBeVisible();
-    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Suivis" }).click();
+    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Accueil" }).click();
+    await page.getByRole("link", { name: "Tout voir : Suivis" }).click();
     await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
     await expect(page.locator("a.tile-row")).toHaveCount(1);
     await noSideScroll(page);
@@ -585,13 +586,13 @@ for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 390]) {
-  test(`${width} px : l'onglet « Mes envies » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
+  test(`${width} px : la rubrique « Mes envies » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 844 });
     const problems = await watchProblems(page);
     await signedIn(context, baseURL!);
     await page.goto("/");
     await noSideScroll(page);
-    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Mes envies" }).click();
+    await page.getByRole("link", { name: "Tout voir : Mes envies" }).click();
     await expect(page).toHaveURL(/categorie=mes-envies/);
     await expect(page.getByText("Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam.")).toBeVisible();
     await noSideScroll(page);
