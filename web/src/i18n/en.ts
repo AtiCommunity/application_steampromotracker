@@ -61,6 +61,7 @@ export const en: Record<MessageKey, string> = {
   "mark.hidden": "Game hidden.",
   "mark.undo": "Undo",
   "category.noTaste": "Not enough playtime to guess your tastes: this list follows reviews.",
+  "home.back": "← Home",
   "home.seeAll": "See all",
   "home.seeAllOf": "See all: {category}",
   "home.allEnded": "All of this week's deals have ended.",

@@ -136,7 +136,8 @@ test("l'onglet « Suivis » liste les jeux suivis", async () => {
   const followed = [game({ appid: 7, followed: true })];
   const context = appDeps(routes({ [LIST("followed")]: ok(page(followed)) }));
   const { user } = await show(context);
-  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Suivis" }));
+  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Accueil" }));
+  await user.click(await screen.findByRole("link", { name: "Tout voir : Suivis" }));
   expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
   expect(location.search).toBe("?categorie=suivis");
   expect(followedMark("Jeu 7")).not.toBeNull();

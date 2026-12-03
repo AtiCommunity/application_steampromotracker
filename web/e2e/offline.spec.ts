@@ -35,7 +35,7 @@ const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test("hors connexion, un onglet déjà ouvert s'affiche avec ses jeux gardés, même après rechargement", async ({ page, context }) => {
   await visitThenCut(page, context, async (open) => {
-    await tab(open, "Pour vous").click();
+    await open.getByRole("link", { name: "Tout voir : Pour vous" }).click();
     await expect(open.locator(".rows > li")).toHaveCount(8);
   });
   await page.reload();
@@ -65,7 +65,7 @@ test("hors connexion, « Tout » garde les pages lues ; une page non lue renvoie
 test("hors connexion, une catégorie jamais ouverte le dit et ne montre aucun jeu", async ({ page, context }) => {
   await visitThenCut(page, context);
   await page.reload();
-  await tab(page, "Remises").click();
+  await page.getByRole("link", { name: "Tout voir : Grosses remises" }).click();
   await expect(page.getByText("Pas de connexion : cette liste n'a pas été gardée sur cet appareil.")).toBeVisible();
   await expect(page.locator("a.tile-row")).toHaveCount(0);
 });

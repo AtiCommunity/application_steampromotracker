@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { Category } from "../src/data/categories.ts";
 import type { Game, ListResponse } from "../../server/src/api.ts";
 import type { Api, ApiResult } from "../src/api/client.ts";
+import { go } from "../src/router.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, page, profile, week, weeks } from "./helpers/data.ts";
 import { expired, fail, offline, ok, type Answer } from "./helpers/fake-api.ts";
@@ -36,7 +37,8 @@ const previous = () => screen.getByRole("button", { name: "Précédent" }) as HT
 const goTo = (n: number) => screen.getByRole("button", { name: `Page ${n}` });
 const letterKey = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const calls = (context: ReturnType<typeof appDeps>) => context.api.names().filter((n) => n.startsWith(`GET ${ADDRESS}`));
-const tab = (name: string) => within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name });
+/** Les rubriques ne sont plus des onglets : on les ouvre par leur adresse, comme le fait « Tout voir ». */
+const open = (category: Category) => act(async () => { go({ name: "week", weekStart: null, category, game: null }); });
 const search = () => screen.getByRole("searchbox", { name: "Rechercher un jeu" }) as HTMLInputElement;
 const sortBox = () => screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
 const SAVED_AT = "2026-12-01T04:00:00.000Z";
@@ -123,7 +125,7 @@ test("changer d'onglet remet la lettre à « Tous »", async () => {
   await waitFor(() => expect(names()).toHaveLength(50));
   await user.click(letterKey("C"));
   await waitFor(() => expect(names()).toEqual(["Jeu 700"]));
-  await user.click(tab("Pour vous"));
+  await open("forYou");
   await waitFor(() => expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 3"]));
   expect(letterKey("Tous").getAttribute("aria-pressed")).toBe("true");
 });
@@ -139,6 +141,20 @@ test("une ligne : nom, deux prix, remise ; en « Mieux notés », la place et le
   expect(first!.querySelector(".row-count")!.textContent!.replace(/\s/g, " ")).toBe("12 500 avis");
   expect(first!.textContent).toContain("-60 %");
   expect(within(second!).getByText("Nouveau")).toBeTruthy();
+});
+
+test("en « Mieux notés », le rang suit la page : la page 2 commence à 51", async () => {
+  const context = appDeps(routes({
+    [url(0, { category: "topRated" })]: results(1, 50, 120), [url(50, { category: "topRated" })]: results(51, 50, 120),
+  }));
+  const { user } = await show(context, "topRated");
+  await screen.findByRole("heading", { name: "Jeu 1" });
+  expect(document.querySelector(".row-position")!.textContent).toBe("1");
+  await user.click(next());
+  await screen.findByRole("heading", { name: "Jeu 51" });
+  const ranks = [...document.querySelectorAll(".row-position")].map((e) => e.textContent);
+  expect(ranks[0]).toBe("51");
+  expect(ranks.at(-1)).toBe("100");
 });
 
 test("en « Mieux notés », plus de numéro dès qu'une recherche ou un tri change l'ordre", async () => {
@@ -175,7 +191,7 @@ test("recherche et tri repartent à zéro d'un onglet à l'autre", async () => {
   await screen.findByRole("heading", { name: "Jeu 1" });
   await user.type(search(), "a");
   await screen.findByRole("heading", { name: "Jeu 500" });
-  await user.click(tab("Pour vous"));
+  await open("forYou");
   await screen.findByRole("heading", { name: "Jeu 1" });
   expect(search().value).toBe("");
   expect(sortBox().value).toBe("recommended");
@@ -254,7 +270,7 @@ test("« Mes envies » avec des jeux : la liste, sans message d'état vide ; l'o
   await show(context, "wishlist");
   expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
   expect(screen.queryByText(/privée/)).toBeNull();
-  expect(tab("Mes envies").getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("heading", { level: 2, name: "Mes envies" })).toBeTruthy();
 });
 
 test("une recherche sans résultat le dit ; la remise masquant des jeux est signalée", async () => {
@@ -399,7 +415,7 @@ test("hors connexion : une catégorie jamais ouverte le dit ; les autres restent
   const { user } = await show(context, "topRated");
   expect(await screen.findByText("Pas de connexion : cette liste n'a pas été gardée sur cet appareil.")).toBeTruthy();
   expect(calls(context)).toEqual([]);
-  await user.click(tab("Pour vous"));
+  await open("forYou");
   await waitFor(() => expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 3"]));
 });
 
@@ -598,7 +614,7 @@ test("changer d'onglet remet les étiquettes et le prix maximum à zéro", async
   await waitFor(() => expect(names()).toEqual(["Jeu 800"]));
   await user.type(maxPrice(), "5");
   await waitFor(() => expect(names()).toEqual(["Jeu 810"]));
-  await user.click(tab("Pour vous"));
+  await open("forYou");
   await waitFor(() => expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 3"]));
   expect(tagsButton(0)).toBeTruthy();
   expect(maxPrice().value).toBe("");
