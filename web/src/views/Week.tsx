@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Game, Profile, WeekResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
-import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
+import { type Discount } from "../components/DiscountFilter.tsx";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { Notices } from "../components/Notices.tsx";
@@ -122,10 +122,6 @@ export function Week({ weekStart: requested, category, game, ...props }:
         </p>
       )}
       {choiceError && <p className="notice notice-error" role="alert">{t(`error.${choiceError}`)}</p>}
-      {/* Sur l'accueil, le filtre est seul ; dans une catégorie, il est dans la barre de recherche. */}
-      {shownWeek && category === null && (total! > 0 || hidden > 0) && (
-        <div className="toolbar toolbar-single"><DiscountFilter discount={discount} t={t} /></div>
-      )}
       {shownWeek && category === null && total === 0 && (
         hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p> : <p>{t("week.empty")}</p>
       )}

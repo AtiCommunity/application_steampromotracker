@@ -138,7 +138,6 @@ div.notice > :last-child { margin-bottom: 0; }
 .toolbar { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); align-items: end; gap: 0.5rem 0.75rem; background: var(--surface); border-radius: 3px; padding: 0.75rem; margin-bottom: 1rem; }
 .toolbar > input[type="search"], .toolbar-checks { grid-column: 1 / -1; }
 .toolbar input[type="search"] { min-width: 0; border-color: var(--surface-haute); }
-.toolbar-single { grid-template-columns: minmax(10rem, 16rem); }
 .toolbar-sort { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 400; color: var(--texte-doux); }
 .toolbar-sort select { width: 100%; }
 .toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }

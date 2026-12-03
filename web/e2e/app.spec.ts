@@ -504,7 +504,7 @@ for (const width of [390, 900]) {
   });
 }
 
-test("le filtre de remise : l'accueil, une catégorie et l'historique suivent, et le clavier garde sa place", async ({ page, context, baseURL }) => {
+test("le filtre de remise : une catégorie et l'historique le portent, l'accueil l'applique sans le proposer, et le clavier garde sa place", async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
   await signedIn(context, baseURL!);
   await page.goto("/?categorie=pour-vous");
@@ -518,9 +518,9 @@ test("le filtre de remise : l'accueil, une catégorie et l'historique suivent, e
   await filter.selectOption("90");
   await expect(page.locator("a.tile-row")).toHaveCount(1);
   await expect(filter).toBeFocused();
-  // L'accueil porte le même filtre ; la valeur est celle du compte.
+  // L'accueil n'a plus de filtre, mais il applique celui du compte (une seule section à 90 %).
   await page.goto("/");
-  await expect(page.getByRole("combobox", { name: "Remise" })).toHaveValue("90");
+  await expect(page.getByRole("combobox", { name: "Remise" })).toHaveCount(0);
   await page.goto("/historique");
   await expect(page.getByText("Nombres filtrés : remise de 90 % et plus.")).toBeVisible();
   await page.goto("/parametres");
