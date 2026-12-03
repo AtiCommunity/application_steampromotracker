@@ -11,6 +11,7 @@
 !CHANGELOG.md
 !Dockerfile
 !compose.yaml
+!compose.test.yaml
 !.gitignore
 !.dockerignore
 **/node_modules

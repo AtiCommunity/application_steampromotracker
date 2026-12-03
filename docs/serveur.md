@@ -385,3 +385,81 @@ Notez les chiffres avec la date : s'ils grossissent vite, il faudra décider d'u
 ## Avant d'ouvrir à d'autres personnes
 
 Tester les bibliothèques publique et privée d'un autre compte, et publier une politique de confidentialité indiquant les données Steam conservées et le pays de stockage (conditions : https://steamcommunity.com/dev/apiterms).
+
+## Instance de test privée (Tailscale)
+
+But : essayer `main` (ou une branche) sur le même VPS, avec sa propre base, **sans toucher à la production** et sans que personne d'autre puisse l'ouvrir. L'instance de test n'est joignable que depuis vos appareils connectés à Tailscale, à une adresse `https://<machine>.<tailnet>.ts.net`, avec un vrai certificat HTTPS (donc connexion Steam et notifications possibles).
+
+Comment ça marche, en bref :
+
+- **Deux dossiers, deux projets Docker.** La production reste dans son dossier actuel, sur une version publiée. Le test vit dans un second clone, avec son propre `.env` (autres clés, autre `BASE_URL`) ; ses conteneurs, sa base et ses volumes s'appellent `soldes-test-…`. Rien n'est partagé : la production ne dépend pas du test.
+- **Pas de second Caddy.** Le serveur de test n'écoute que sur `127.0.0.1:3001` du VPS (invisible d'Internet) et `tailscale serve`, qui tourne sur le VPS, le publie en HTTPS **dans le tailnet seulement**. Tailscale obtient et renouvelle seul le certificat : rien à monter dans Docker, rien à changer dans la configuration de Caddy ni de la production.
+- **Charge Steam.** Le test ne relève que les pays des comptes qui s'y connectent : avec votre seul compte, un seul pays, une fois toutes les 5 heures. Il ne double donc que ce relevé-là, avec la même clé Steam (une seule par compte Steam). Ne laissez personne d'autre se connecter au test.
+- **Mémoire.** Le fichier `compose.test.yaml` plafonne le serveur et la base à 512 Mo chacun, 1 processeur chacun. Avant de commencer, regardez ce qu'il reste : `free -h` doit montrer au moins 1,5 Go « available » avec la production en marche. Ensuite, `docker stats --no-stream` donne la consommation réelle.
+
+### Ce que vous faites, une seule fois
+
+1. **Compte Tailscale** (gratuit pour un usage personnel) : https://login.tailscale.com. Installez Tailscale sur le **VPS** (https://tailscale.com/download/linux : un script, puis `sudo tailscale up`), sur votre **PC** et sur votre **téléphone**, tous avec le même compte. Tailscale s'installe sur la machine, pas en conteneur : c'est la seule exception à la règle « rien en dehors de Docker », et elle se retire en une commande (voir « Revenir en arrière »).
+2. **Nom de la machine VPS.** Dans la console (https://login.tailscale.com/admin/machines), renommez-la en un nom neutre, par exemple `soldes-test` : **les noms des machines ayant un certificat sont publiés dans un registre public** (transparence des certificats).
+3. **MagicDNS puis HTTPS.** Console, page **DNS** (https://login.tailscale.com/admin/dns) : activez **MagicDNS**, puis, sous **HTTPS Certificates**, **Enable HTTPS**. Notez l'adresse complète de la machine, de la forme `soldes-test.tailXXXX.ts.net` (« `<machine>.<tailnet>` » plus bas).
+4. **Un second clone, à côté de la production** (ne touchez pas au dossier de la production) :
+
+       cd ~
+       git clone git@github.com:AtiCommunity/application_steampromotracker.git soldes-test
+       cd soldes-test
+
+   `main` y est la branche de départ : c'est ce qu'on veut essayer.
+5. **Le `.env` du test.** Écrivez d'abord les deux lignes qui isolent ce dossier de la production, **avant** toute commande `docker compose` (sans elles, `docker compose build` remplacerait l'image de la production) :
+
+       printf 'COMPOSE_PROJECT_NAME=soldes-test\nCOMPOSE_FILE=compose.yaml:compose.test.yaml\n' > .env
+       chmod 600 .env
+
+   Puis suivez la section 3 « Créer le fichier `.env` » telle quelle, dans ce dossier : les commandes `docker compose build server` puis `secrets` produisent des clés **neuves**, différentes de celles de la production (ne recopiez jamais celles de la production : changer de clés `VAPID` ou `ENCRYPTION_KEY` casserait les appareils et les clés enregistrés de l'une ou de l'autre). Pour les trois lignes à ajouter, mettez :
+
+       BASE_URL=https://<machine>.<tailnet>.ts.net
+       STEAM_SERVER_KEY=…
+
+   (pas de `SITE_ADDRESS` : Caddy ne démarre pas pour le test). Vérifiez : `docker compose config --quiet && docker compose config | grep -E 'name:|image:'` doit montrer le projet `soldes-test` et l'image `soldes-steam-serveur-test`. Si vous voyez `soldes-steam-serveur` sans `-test`, arrêtez-vous : les deux lignes du début manquent.
+6. **Démarrer le test**, puis le publier dans le tailnet :
+
+       docker compose up -d --build
+       docker compose ps
+       curl -s http://127.0.0.1:3001/api/health
+       sudo tailscale serve --bg --https=443 http://127.0.0.1:3001
+       tailscale serve status
+
+   Depuis votre PC ou votre téléphone connecté à Tailscale : `https://<machine>.<tailnet>.ts.net/api/health` répond `{"ok":true}`. Le premier certificat peut demander une minute. Depuis un appareil **sans** Tailscale, l'adresse ne répond pas : c'est voulu.
+7. **Se connecter** (Steam, depuis un appareil sur Tailscale) et vérifier la première liste comme en section 5. L'instance de test a **son propre compte** : réglages, goûts et appareils de notification sont à refaire dedans.
+
+| Symptôme | Cause probable |
+| --- | --- |
+| `tailscale serve` répond que HTTPS n'est pas activé | Étape 3 : activer MagicDNS puis **Enable HTTPS** dans la console |
+| `tailscale serve` ou le navigateur signale que le port 443 est pris | Publiez sur un autre port : `sudo tailscale serve --https=8443 --bg http://127.0.0.1:3001`, puis mettez `BASE_URL=https://<machine>.<tailnet>.ts.net:8443` dans le `.env` du test et lancez `docker compose up -d` |
+| L'adresse ne s'ouvre pas | Appareil sans Tailscale actif, ou MagicDNS désactivé sur cet appareil |
+| Erreur de certificat | Quelques minutes après l'étape 3 ; relancez la commande `serve` |
+| Connexion Steam impossible | `BASE_URL` ne correspond pas à l'adresse ouverte dans le navigateur (le port inclus) |
+
+### Mettre à jour le test et la production, séparément
+
+Le test suit `main` ; la production suit une **version publiée** (étiquette `vX.Y.Z`), jamais `main` :
+
+    # Test : dans ~/soldes-test
+    git pull --ff-only
+    docker compose up -d --build
+
+    # Production : dans son dossier, seulement quand vous décidez d'une version
+    git fetch --tags
+    git switch --detach vX.Y.Z
+    docker compose up -d --build
+
+Les deux dossiers ont chacun leur `.env` : une commande lancée dans l'un n'agit jamais sur l'autre. Pour essayer une branche dans le test : `git fetch` puis `git switch <branche>` dans `~/soldes-test`, puis `docker compose up -d --build`. Si une migration de base casse le test, supprimez sa base (voir plus bas) : la production n'est pas concernée.
+
+### Revenir en arrière
+
+Du plus léger au plus complet. **La production n'est modifiée par aucune de ces étapes.**
+
+1. **Couper l'accès (garder les données)** : `sudo tailscale serve --https=443 off`, puis dans `~/soldes-test` : `docker compose down`. L'adresse ne répond plus ; `docker compose up -d` suffit à tout rouvrir.
+2. **Tout supprimer côté test** : dans `~/soldes-test`, `docker compose down` puis `docker volume ls --filter name=soldes-test` et `docker volume rm` sur les volumes **dont le nom commence par `soldes-test_`** (relisez la liste avant de supprimer : le volume de la production n'a pas `-test` dans son nom, ne le supprimez jamais). Puis `docker image rm soldes-steam-serveur-test`, et enfin supprimez le dossier : `cd ~ && rm -rf soldes-test`.
+3. **Retirer Tailscale du VPS** : `sudo tailscale serve reset` (ôte toute publication), `sudo tailscale down`, puis la désinstallation du paquet (`sudo apt remove tailscale` sous Debian ou Ubuntu). Dans la console, supprimez la machine ; vous pouvez aussi désactiver **HTTPS Certificates** (page DNS). Le VPS et la production ne dépendaient pas de Tailscale : vous gardez votre accès SSH habituel (n'utilisez pas l'adresse Tailscale pour SSH tant que vous n'êtes pas sûr de vouloir la garder).
+
+Si le test pose un problème de ressources pendant que vous cherchez : l'étape 1 libère tout de suite la mémoire.

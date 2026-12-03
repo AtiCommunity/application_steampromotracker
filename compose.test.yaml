@@ -1,0 +1,25 @@
+# Instance de TEST privée, à ajouter à compose.yaml dans un AUTRE dossier que la production
+# (voir docs/serveur.md, « Instance de test privée »). Elle se lance avec les lignes
+# COMPOSE_PROJECT_NAME et COMPOSE_FILE du .env de ce dossier : les commandes restent
+# « docker compose up -d --build », sans option.
+#
+# - Projet Docker séparé : base, volumes, réseau et conteneurs à elle (rien en commun avec la production).
+# - Pas de Caddy : seul « tailscale serve », sur l'hôte, la rend joignable, et seulement depuis le tailnet.
+# - Le serveur n'écoute que sur 127.0.0.1 : jamais joignable depuis Internet.
+# - Mémoire et processeur plafonnés : un emballement du test ne doit pas gêner la production.
+services:
+  server:
+    # Autre nom d'image : sinon « --build » ici remplacerait l'image de la production.
+    image: soldes-steam-serveur-test
+    ports:
+      - "127.0.0.1:3001:3000"
+    mem_limit: 512m
+    cpus: 1.0
+
+  db:
+    mem_limit: 512m
+    cpus: 1.0
+
+  # Le profil inexistant empêche Caddy de démarrer : il ne sert que la production.
+  caddy:
+    profiles: [production-seulement]

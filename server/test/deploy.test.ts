@@ -291,3 +291,39 @@ test("tout document de docs/ nommé par un test, serveur ou web, entre dans l'im
     expect(copies, path).toContain(path);
   }
 });
+
+test("l'instance de test privée : projet et image à part, aucun port public, pas de Caddy, mémoire plafonnée", () => {
+  const file = read("compose.test.yaml");
+  // Elle ne fait que compléter compose.yaml : aucun service nouveau.
+  expect(Object.keys(YAML_SERVICES(file))).toEqual(["server", "db", "caddy"]);
+  const all = YAML_SERVICES(file);
+  expect(all["server"]).toContain("image: soldes-steam-serveur-test");
+  expect(all["server"]).toContain('"127.0.0.1:3001:3000"');
+  expect(file.match(/^\s+- "[^"]*:\d+:\d+(\/udp)?"/gm)).toEqual(['      - "127.0.0.1:3001:3000"']);
+  expect(all["caddy"]).toContain("profiles:");
+  expect(all["server"]).toContain("mem_limit:");
+  expect(all["db"]).toContain("mem_limit:");
+  expect(read("compose.yaml")).toContain("image: soldes-steam-serveur\n");
+  expect(read(".dockerignore").split("\n")).toContain("!compose.test.yaml");
+  expect(stage("test")).toContain("compose.test.yaml");
+});
+
+test("le guide du test privé isole le dossier avant tout « docker compose » et dit comment revenir", () => {
+  const section = read("docs/serveur.md").split(/^## /m).find((s) => s.startsWith("Instance de test privée")) ?? "";
+  expect(section).not.toBe("");
+  const isolate = section.indexOf("COMPOSE_PROJECT_NAME=soldes-test");
+  expect(isolate).toBeGreaterThan(-1);
+  expect(section).toContain("COMPOSE_FILE=compose.yaml:compose.test.yaml");
+  expect(isolate).toBeLessThan(section.indexOf("docker compose build server"));
+  expect(isolate).toBeLessThan(section.indexOf("section 3"));
+  expect(section).toContain("tailscale serve --bg --https=443 http://127.0.0.1:3001");
+  expect(section).toMatch(/### Revenir en arrière[\s\S]*tailscale serve --https=443 off[\s\S]*tailscale serve reset[\s\S]*tailscale down/);
+  expect(section).not.toMatch(/docker compose down -v/);
+});
+
+/** Services d'un fichier de composition court (même découpage que services()). */
+function YAML_SERVICES(file: string): Record<string, string> {
+  const section = file.split(/^services:$/m)[1]!.split(/^(?=\S)/m)[0]!;
+  const blocks = section.split(/^(?=  [a-z][\w-]*:$)/m).slice(1);
+  return Object.fromEntries(blocks.map((b) => [b.trim().split(":")[0]!, b]));
+}
