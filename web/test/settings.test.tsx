@@ -24,22 +24,28 @@ async function settings(over: Record<string, Answer> = {}, options: Parameters<t
 const bodies = (context: { api: { calls: { route: string; body: unknown }[] } }, route: string) =>
   context.api.calls.filter((c) => c.route === route).map((c) => c.body);
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+/** Activer passe par la fenêtre d'aide : l'appui sur « Activer maintenant » déclenche la demande du navigateur. */
+async function enableFromHelp(user: { click(element: Element): Promise<void> }) {
+  await user.click(await screen.findByRole("button", { name: "Activer les notifications" }));
+  await user.click(await screen.findByRole("button", { name: "Activer maintenant" }));
+}
 const section = (name: string) => within(screen.getByRole("region", { name }));
 
 test("les groupes et rubriques dans l'ordre, et la page se termine par le pied de page", async () => {
   await settings();
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-    "Compte", "Affichage", "Notifications", "Site", "Zone sensible",
+    "Compte", "Affichage", "Notifications", "Appareils connectés", "Jeux masqués", "Divers", "Zone sensible",
   ]);
   expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-    "Compte Steam", "Clé d'API personnelle", "Langue et pays", "Jeux masqués",
-    "Notifications sur cet appareil", "Installer sur cet appareil", "Supprimer mes données du site",
+    "Compte Steam", "Langue et pays", "Notifications sur cet appareil", "Sessions ouvertes",
+    "Liste des jeux masqués", "Clé d'API personnelle", "Installer sur cet appareil", "Supprimer mes données du site",
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
   expect(section("Compte Steam").getByText("76561190000000001")).toBeTruthy();
   expect(screen.getByRole("contentinfo").textContent).toContain("non affilié à Valve");
   expect(screen.getByRole("main").textContent).toContain(
-    "Facultative. Elle sert à lire votre bibliothèque si votre profil la cache. Elle est chiffrée sur le serveur, mais la personne qui administre ce serveur peut techniquement la déchiffrer.");
+    "Facultative. Elle sert à lire votre bibliothèque si votre profil la cache.");
+  expect(screen.getByRole("main").textContent).not.toContain("peut techniquement la déchiffrer");
   expect(screen.getByRole("main").textContent).toContain(
     "Le pays choisit la devise des prix du site.");
   expect(screen.getByRole("main").textContent).toContain(
@@ -129,12 +135,12 @@ test.each([
   await settings({}, { support });
   const area = section("Notifications sur cet appareil");
   expect(area.getByText(message)).toBeTruthy();
-  expect(area.queryAllByRole("button")).toHaveLength(0);
+  expect(area.queryAllByRole("button").map((b) => b.textContent)).toEqual(["Aide pour les notifications"]);
 });
 
 test("non abonné : activer, puis tester et désactiver", async () => {
   const context = await settings({ "POST /api/push/test": ok({ result: "sent" }) });
-  await context.user.click(await screen.findByRole("button", { name: "Activer les notifications" }));
+  await enableFromHelp(context.user);
   await context.user.click(await screen.findByRole("button", { name: "Envoyer une notification de test" }));
   expect(await screen.findByText("Notification de test envoyée.")).toBeTruthy();
   expect(bodies(context, "POST /api/push/test")).toEqual([{ endpoint: ENDPOINT }]);
@@ -167,7 +173,7 @@ test.each([
   ["failed", "Les notifications n'ont pas pu être activées."],
 ] as const)("activation en échec (%s) : un message distinct", async (reason, message) => {
   const context = await settings({}, { enable: { ok: false, reason } });
-  await context.user.click(await screen.findByRole("button", { name: "Activer les notifications" }));
+  await enableFromHelp(context.user);
   expect(await section("Notifications sur cet appareil").findByText(message)).toBeTruthy();
   expect(button("Activer les notifications")).toBeTruthy();
 });
@@ -273,10 +279,10 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
   expect(prompt).toHaveBeenCalledTimes(1);
 });
 
-test("les paramètres disent que le pays choisit la devise, sans parler de collectes, et où se règle la remise", async () => {
+test("les paramètres disent que le pays choisit la devise, sans parler de collectes ni de remise", async () => {
   renderApp(appDeps({ "GET /api/me": ok(profile()), ...MARKS }), "/parametres");
-  const intro = (await screen.findByText(/La remise minimale se règle directement dans les listes/)).textContent!;
-  expect(intro).toContain("Le pays choisit la devise des prix du site.");
+  const intro = (await screen.findByText(/Le pays choisit la devise des prix du site/)).textContent!;
+  expect(intro).toBe("Le pays choisit la devise des prix du site.");
   expect(intro).not.toContain("collectes");
 });
 
@@ -343,50 +349,96 @@ test("alertes : session expirée, retour à la connexion", async () => {
   expect(await screen.findByText(/session est terminée/)).toBeTruthy();
 });
 
-const DEVICES = (enabledOther = true) => ({ devices: [
-  { id: 1, name: "Firefox · Linux", enabled: true, current: true, createdAt: "2026-12-01T09:00:00Z", lastSeenAt: "2026-12-03T10:00:00Z" },
-  { id: 2, name: null, enabled: enabledOther, current: false, createdAt: "2026-12-02T09:00:00Z", lastSeenAt: null },
-] });
-const DEVICES_ROUTE = `GET /api/push/devices?endpoint=${encodeURIComponent(ENDPOINT)}`;
+test("aide : sur ordinateur, le navigateur doit rester lancé ; Activer maintenant active, Fermer ne fait rien", async () => {
+  const context = await settings();
+  await context.user.click(await screen.findByRole("button", { name: "Aide pour les notifications" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Recevoir les notifications" }));
+  expect(dialog.getByText(/Le navigateur doit rester lancé/)).toBeTruthy();
+  await context.user.click(dialog.getByRole("button", { name: "Fermer" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(context.device.calls).not.toContain("enable");
+  await context.user.click(screen.getByRole("button", { name: "Aide pour les notifications" }));
+  await context.user.click(screen.getByRole("button", { name: "Activer maintenant" }));
+  await waitFor(() => expect(context.device.calls).toContain("enable"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
 
-test("appareils : liste avec nom, état et appareil courant", async () => {
-  await settings({ [DEVICES_ROUTE]: ok(DEVICES(false)) }, { endpoint: ENDPOINT });
-  const list = await screen.findByRole("list", { name: "Appareils" });
-  const items = within(list).getAllByRole("listitem");
+test("aide : sur iPhone sans installation, les étapes d'installation et pas de bouton d'activation", async () => {
+  const context = await settings({}, { support: "unsupported", platform: { platform: "ios", installed: false } });
+  await context.user.click(await screen.findByRole("button", { name: "Aide pour les notifications" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/Sur l'écran d'accueil/)).toBeTruthy();
+  expect(dialog.queryByRole("button", { name: "Activer maintenant" })).toBeNull();
+});
+
+test("aide : sur Android, le navigateur doit rester actif en arrière-plan ; Échap ferme", async () => {
+  const context = await settings({}, { platform: { platform: "android", installed: false } });
+  await context.user.click(await screen.findByRole("button", { name: "Aide pour les notifications" }));
+  expect(await screen.findByText(/laissez-le actif en arrière-plan/)).toBeTruthy();
+  await context.user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+const SESSIONS = (other = "on") => ({ devices: [
+  { id: 1, name: "Firefox · Linux", current: true, notifications: "on", createdAt: "2026-12-01T09:00:00Z", lastSeenAt: "2026-12-03T10:00:00Z" },
+  { id: 2, name: null, current: false, notifications: other, createdAt: "2026-12-02T09:00:00Z", lastSeenAt: null },
+] });
+
+test("appareils connectés : nom, état et appareil courant ; l'appareil courant n'a pas « Déconnecter »", async () => {
+  await settings({ "GET /api/sessions": ok(SESSIONS("none")) });
+  const items = within(await screen.findByRole("list")).getAllByRole("listitem");
   expect(items).toHaveLength(2);
   expect(items[0]!.textContent).toContain("Firefox · Linux");
   expect(items[0]!.textContent).toContain("Cet appareil");
   expect(items[0]!.textContent).toContain("Notifications activées");
+  expect(within(items[0]!).queryByRole("button", { name: "Déconnecter" })).toBeNull();
   expect(items[1]!.textContent).toContain("Appareil sans nom");
-  expect(items[1]!.textContent).toContain("Notifications désactivées");
+  expect(items[1]!.textContent).toContain("Notifications non activées");
+  expect(within(items[1]!).queryByRole("button", { name: /notifications/ })).toBeNull();
+  expect(within(items[1]!).getByRole("button", { name: "Déconnecter" })).toBeTruthy();
 });
 
-test("appareils : désactiver puis réactiver un autre appareil recharge la liste", async () => {
+test("appareils connectés : désactiver puis réactiver les notifications d'un appareil", async () => {
   const context = await settings({
-    [DEVICES_ROUTE]: [ok(DEVICES(true)), ok(DEVICES(false))],
-    "PATCH /api/push/devices/2": ok({ ok: true }),
-  }, { endpoint: ENDPOINT });
-  const list = await screen.findByRole("list", { name: "Appareils" });
-  await context.user.click(within(within(list).getAllByRole("listitem")[1]!).getByRole("button", { name: "Désactiver" }));
-  await waitFor(() => expect(within(list).getAllByRole("listitem")[1]!.textContent).toContain("Notifications désactivées"));
-  expect(bodies(context, "PATCH /api/push/devices/2")).toEqual([{ enabled: false }]);
-  expect(within(within(list).getAllByRole("listitem")[1]!).getByRole("button", { name: "Réactiver" })).toBeTruthy();
+    "GET /api/sessions": [ok(SESSIONS("on")), ok(SESSIONS("off")), ok(SESSIONS("on"))],
+    "PATCH /api/sessions/2": ok({ ok: true }),
+  });
+  const second = () => within(within(screen.getByRole("list")).getAllByRole("listitem")[1]!);
+  await screen.findByRole("list");
+  await context.user.click(second().getByRole("button", { name: "Désactiver les notifications" }));
+  await waitFor(() => expect(second().getByText("Notifications désactivées")).toBeTruthy());
+  await context.user.click(second().getByRole("button", { name: "Réactiver les notifications" }));
+  await waitFor(() => expect(second().getByText("Notifications activées")).toBeTruthy());
+  expect(bodies(context, "PATCH /api/sessions/2")).toEqual([{ enabled: false }, { enabled: true }]);
 });
 
-test("appareils : un échec du changement est dit, la liste reste", async () => {
+test("appareils connectés : déconnecter demande confirmation, annulable, puis recharge la liste", async () => {
   const context = await settings({
-    [DEVICES_ROUTE]: ok(DEVICES(true)),
-    "PATCH /api/push/devices/2": fail("internal", 500),
-  }, { endpoint: ENDPOINT });
-  const list = await screen.findByRole("list", { name: "Appareils" });
-  await context.user.click(within(within(list).getAllByRole("listitem")[1]!).getByRole("button", { name: "Désactiver" }));
+    "GET /api/sessions": [ok(SESSIONS()), ok({ devices: [SESSIONS().devices[0]] })],
+    "DELETE /api/sessions/2": ok({ ok: true }),
+  });
+  await screen.findByRole("list");
+  const second = () => within(within(screen.getByRole("list")).getAllByRole("listitem")[1]!);
+  await context.user.click(second().getByRole("button", { name: "Déconnecter" }));
+  expect(second().getByText(/Cet appareil devra se reconnecter avec Steam/)).toBeTruthy();
+  await context.user.click(second().getByRole("button", { name: "Annuler" }));
+  expect(context.api.calls.some((c) => c.route === "DELETE /api/sessions/2")).toBe(false);
+  await context.user.click(second().getByRole("button", { name: "Déconnecter" }));
+  await context.user.click(second().getByRole("button", { name: "Déconnecter" }));
+  expect(await screen.findByText("Appareil déconnecté.")).toBeTruthy();
+  await waitFor(() => expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(1));
+});
+
+test("appareils connectés : un échec est dit, la liste reste", async () => {
+  const context = await settings({ "GET /api/sessions": ok(SESSIONS()), "PATCH /api/sessions/2": fail("internal", 500) });
+  await screen.findByRole("list");
+  await context.user.click(within(within(screen.getByRole("list")).getAllByRole("listitem")[1]!)
+    .getByRole("button", { name: "Désactiver les notifications" }));
   expect(await screen.findByText(/Le changement a échoué/)).toBeTruthy();
+  expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
 });
 
-test("appareils : cet appareil désactivé depuis un autre, le test est coupé et la raison dite", async () => {
-  const off = DEVICES(true);
-  off.devices[0]!.enabled = false;
-  await settings({ [DEVICES_ROUTE]: ok(off) }, { endpoint: ENDPOINT });
-  expect(await screen.findByText(/réactivez-le dans la liste/)).toBeTruthy();
-  expect((screen.getByRole("button", { name: "Envoyer une notification de test" }) as HTMLButtonElement).disabled).toBe(true);
+test("l'appareil annonce son nom au serveur à l'ouverture", async () => {
+  const context = await settings();
+  await waitFor(() => expect(bodies(context, "PUT /api/session/device")).toEqual([{ deviceName: "Firefox · Linux" }]));
 });

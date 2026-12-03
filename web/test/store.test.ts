@@ -160,16 +160,3 @@ test("stockage plein : la déconnexion en attente reste connue tant que la page 
   store.setLogoutPending(true);
   expect(store.logoutPending()).toBe(true);
 });
-
-test("choix des notifications : gardé, effacé avec l'appareil, valeur inconnue ignorée", () => {
-  const storage = memoryStorage();
-  const store = createStore(storage);
-  expect(store.pushChoice()).toBeNull();
-  store.setPushChoice("off");
-  expect(store.pushChoice()).toBe("off");
-  storage.setItem("soldes:notifications", JSON.stringify("autre"));
-  expect(store.pushChoice()).toBeNull();
-  store.setPushChoice("later");
-  store.setPushChoice(null);
-  expect(store.pushChoice()).toBeNull();
-});

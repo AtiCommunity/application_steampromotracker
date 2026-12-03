@@ -12,6 +12,7 @@ import { marksRoutes } from "./routes/marks.ts";
 import { historyRoutes } from "./routes/history.ts";
 import { meRoutes } from "./routes/me.ts";
 import { pushRoutes } from "./routes/push.ts";
+import { sessionRoutes } from "./routes/sessions.ts";
 import { weekRoutes } from "./routes/weeks.ts";
 import { sameOriginGuard } from "./security/guard.ts";
 import type { FetchLike, JsonGetter } from "./steam/http.ts";
@@ -99,6 +100,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   marksRoutes(app, deps);
   historyRoutes(app, deps);
   pushRoutes(app, deps);
+  sessionRoutes(app, deps);
 
   return app;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Profile, PushDevice, PushDevicesResponse, PushTestResult } from "../../../../server/src/api.ts";
-import { formatDate } from "../../format.ts";
+import type { Profile, PushTestResult } from "../../../../server/src/api.ts";
+import { NotificationHelp } from "../../components/NotificationHelp.tsx";
 import { Section } from "../Settings.tsx";
 import type { ViewProps } from "../types.ts";
 import { FeedbackLine } from "./FeedbackLine.tsx";
@@ -11,8 +11,7 @@ export function NotificationsSection(props: ViewProps) {
   const { busy, feedback, run } = useServerAction(props);
   // undefined : pas encore su ; null : cet appareil n'est pas abonné.
   const [endpoint, setEndpoint] = useState<string | null | undefined>(undefined);
-  // undefined : pas encore su.
-  const [devices, setDevices] = useState<PushDevice[] | undefined>(undefined);
+  const [help, setHelp] = useState(false);
   const support = deps.push.support();
 
   useEffect(() => {
@@ -21,25 +20,10 @@ export function NotificationsSection(props: ViewProps) {
     return () => { current = false; };
   }, [deps]);
 
-  const reload = async (known: string | null | undefined) => {
-    const query = known ? `?endpoint=${encodeURIComponent(known)}` : "";
-    const result = await deps.api<PushDevicesResponse>("GET", `/api/push/devices${query}`);
-    if (result.ok) setDevices(result.data.devices);
-  };
-  useEffect(() => { if (endpoint !== undefined && !offline) void reload(endpoint); }, [endpoint, offline]);
-
-  const toggle = (device: PushDevice) => run(async () => {
-    const result = await deps.api("PATCH", `/api/push/devices/${device.id}`, { enabled: !device.enabled });
-    if (!result.ok) return result.error === "not_signed_in" ? result.error : { error: true, text: t("push.device.failed") };
-    await reload(endpoint);
-    return null;
-  });
-
   const enable = () => run(async () => {
     // Aucune attente avant cet appel : la demande d'autorisation doit suivre l'appui.
     const result = await deps.push.enable(deps.api);
     if (result.ok) {
-      deps.store.setPushChoice(null);
       setEndpoint(result.endpoint);
       return { error: false, text: t("push.enabled") };
     }
@@ -62,7 +46,6 @@ export function NotificationsSection(props: ViewProps) {
 
   const disable = () => run(async () => {
     if (!(await deps.push.disable(deps.api))) return { error: true, text: t("push.disableFailed") };
-    deps.store.setPushChoice("off");
     setEndpoint(null);
     return { error: false, text: t("push.disabled") };
   });
@@ -76,8 +59,6 @@ export function NotificationsSection(props: ViewProps) {
       return { error: false, text: t("settings.saved") };
     });
   const subscribed = typeof endpoint === "string";
-  const here = devices?.find((d) => d.current);
-  const hereOff = subscribed && here?.enabled === false;
   const locked = busy || offline || !subscribed;
   const kinds = [
     ["notifyFollow", "alerts.follow"], ["notifyWishlist", "alerts.wishlist"], ["notifyTaste", "alerts.taste"],
@@ -90,12 +71,12 @@ export function NotificationsSection(props: ViewProps) {
       {support === "ok" && endpoint !== undefined && (
         <div className="actions">
           {endpoint === null ? (
-            <button type="button" className="button" disabled={busy || offline} onClick={() => void enable()}>
+            <button type="button" className="button" disabled={busy || offline} onClick={() => setHelp(true)}>
               {t("push.enable")}
             </button>
           ) : (
             <>
-              <button type="button" className="button" disabled={busy || offline || hereOff} onClick={() => void test()}>
+              <button type="button" className="button" disabled={busy || offline} onClick={() => void test()}>
                 {t("push.test")}
               </button>
               <button type="button" className="button button-quiet" disabled={busy || offline}
@@ -104,28 +85,12 @@ export function NotificationsSection(props: ViewProps) {
           )}
         </div>
       )}
-      {hereOff && <p className="muted">{t("push.device.thisOff")}</p>}
-      {devices && (
-        <ul className="devices" aria-label={t("push.devices")}>
-          {devices.length === 0 && <li className="muted">{t("push.devices.none")}</li>}
-          {devices.map((d) => (
-            <li key={d.id} className="device">
-              <div>
-                <strong>{d.name ?? t("push.device.unnamed")}</strong>
-                {d.current && <> <span className="badge">{t("push.device.current")}</span></>}
-                <br />
-                <span>{t(d.enabled ? "push.device.on" : "push.device.off")}</span>
-                <span className="muted"> · {t("push.device.since", { date: formatDate(d.createdAt, profile.locale) })}
-                  {d.lastSeenAt && `, ${t("push.device.seen", { date: formatDate(d.lastSeenAt, profile.locale) })}`}</span>
-              </div>
-              <button type="button" className="button button-quiet" disabled={busy || offline} onClick={() => void toggle(d)}>
-                {t(d.enabled ? "push.device.turnOff" : "push.device.turnOn")}
-              </button>
-            </li>
-          ))}
-        </ul>
+      <button type="button" className="button button-quiet" onClick={() => setHelp(true)}>{t("push.help")}</button>
+      {help && (
+        <NotificationHelp t={t} info={deps.push.platform()} busy={busy}
+          canEnable={support === "ok" && endpoint === null && !offline}
+          onEnable={() => { setHelp(false); void enable(); }} onClose={() => setHelp(false)} />
       )}
-      {support === "denied" && <p className="muted">{t("push.device.blocked")}</p>}
       <fieldset className="alerts" disabled={locked}>
         <legend>{t("alerts.legend")}</legend>
         {!subscribed && <p className="muted">{t("alerts.needDevice")}</p>}

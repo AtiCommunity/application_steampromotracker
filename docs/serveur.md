@@ -111,7 +111,9 @@ Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en di
 - [ ] Hors connexion : après une visite, coupez le réseau et rouvrez ; la semaine s'affiche avec « Hors connexion ».
 - [ ] Déconnexion (Paramètres, bloc « Compte Steam » : « Se déconnecter », puis confirmation) hors connexion : plus aucun jeu à l'écran, même après réouverture.
 - [ ] **Activer les notifications**, **Envoyer une notification de test**, puis l'appui sur la notification ouvre l'application.
-- [ ] **Notifications par appareil** : à la première connexion sur un appareil, le bandeau « Recevoir les alertes de promos ? » propose d'activer (le navigateur demande alors son autorisation). « Plus tard » le masque sur cet appareil. Dans **Paramètres**, la liste « Appareils » montre chaque appareil (nom, état, « Cet appareil »). Depuis un autre appareil, **Désactiver** un appareil : il garde son nom dans la liste, « Notifications désactivées », et ne reçoit plus le résumé ; **Réactiver** le remet en service. Un appareil désactivé ne se réabonne pas tout seul à l'ouverture de la page.
+- [ ] **Notifications par appareil** : dans **Paramètres, Notifications**, « Activer les notifications » ouvre une fenêtre d'aide adaptée à l'appareil (iPhone : installer le site sur l'écran d'accueil, sans bouton d'activation ; Android : laisser le navigateur actif en arrière-plan ; ordinateur : le navigateur doit rester lancé). « Activer maintenant » déclenche la demande d'autorisation du navigateur. Rien ne s'active tout seul. Le lien « Aide pour les notifications » rouvre la fenêtre.
+- [ ] **Appareils connectés** (Paramètres) : une ligne par session ouverte, avec son nom, « Cet appareil », l'état des notifications (activées, désactivées, non activées). **Désactiver / Réactiver les notifications** agit sur un autre appareil ; **Déconnecter** (avec confirmation) ferme sa session, qui devra se reconnecter avec Steam. L'appareil courant se déconnecte par « Se déconnecter » (Compte).
+- [ ] **Envoi sur plusieurs appareils** : le résumé arrive sur tous les appareils activés en même temps. Si un appareil échoue alors qu'un autre reçoit, il reçoit le même message à la reprise (toutes les heures, jusqu'à 24 h).
 - [ ] Même test page fermée (sur PC, navigateur en marche) : fermez la page sur l'appareil, puis lancez sur le VPS la commande ci-dessous, avec le numéro donné par `account:list`.
 
       docker compose exec server node src/admin.ts push:test <numéro>
@@ -312,7 +314,7 @@ Pour reprendre ensuite les mises à jour, replacez-vous sur une branche avec `gi
 
 ### Contrôler les alertes
 
-La table `push_subscriptions` porte `device_name`, `last_seen_at` et `enabled` (migration `002_appareils_notifications.sql`, appliquée au démarrage). Le résumé n'est envoyé qu'aux appareils `enabled`.
+La table `push_subscriptions` porte `enabled`, `retry_payload`, `retry_at` et `retry_until` ; la table `sessions` porte `id`, `device_name` et `last_seen_at` (migrations `002` et `003`, appliquées au démarrage). Le résumé n'est envoyé qu'aux appareils `enabled` dont la session n'a pas expiré.
 
 Les alertes sont préparées à chaque classement d'un compte (table `alerts`), puis envoyées en **un seul résumé par jour et par compte**, à l'heure choisie dans **Paramètres** (heure de Paris, 18 h par défaut), si le compte a un appareil abonné. Une alerte par jeu et par semaine ; jamais pour un jeu que vous possédez. L'envoi est « au moins une fois » : après un plantage entre l'envoi et son enregistrement, le résumé peut arriver deux fois.
 

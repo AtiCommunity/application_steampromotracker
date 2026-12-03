@@ -198,8 +198,9 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   }
   const week = request.method === "GET" ? weekOf(request, path.replace("/api/weeks/", "")) : null;
   if (week) return send(response, 200, week);
-  if (path === "/api/push/devices") {
-    return send(response, 200, { devices: [{ id: 1, name: "Chrome · Linux", enabled: true, current: true,
+  if (route === "PUT /api/session/device") return send(response, 200, { ok: true });
+  if (route === "GET /api/sessions") {
+    return send(response, 200, { devices: [{ id: 1, name: "Chrome · Linux", current: true, notifications: "on",
       createdAt: "2026-12-01T09:00:00Z", lastSeenAt: "2026-12-03T10:00:00Z" }] } satisfies PushDevicesResponse);
   }
   if (path === "/api/push/subscription") return send(response, 200, { ok: true });

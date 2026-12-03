@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { deleteOwnAccount } from "../session/session.ts";
 import { AccountSettings, DeleteSection } from "./settings/Account.tsx";
+import { DevicesSection } from "./settings/Devices.tsx";
 import { HiddenSection } from "./settings/Marks.tsx";
 import { InstallSection } from "./settings/Install.tsx";
 import { KeySection } from "./settings/Key.tsx";
@@ -37,16 +38,21 @@ export function Settings(props: ViewProps & { onSignOut(): void }) {
       <div className="settings">
         <Group title={t("settings.group.account")}>
           <AccountSettings {...props} onSignOut={onSignOut} />
-          <KeySection {...props} />
         </Group>
         <Group title={t("settings.group.display")}>
           <PreferencesSection {...props} />
-          <HiddenSection {...props} />
         </Group>
         <Group title={t("settings.group.notifications")}>
           <NotificationsSection {...props} />
         </Group>
-        <Group title={t("settings.group.site")}>
+        <Group title={t("settings.group.devices")}>
+          <DevicesSection {...props} />
+        </Group>
+        <Group title={t("settings.group.hidden")}>
+          <HiddenSection {...props} />
+        </Group>
+        <Group title={t("settings.group.misc")}>
+          <KeySection {...props} />
           <InstallSection installer={deps.installer} t={t} />
         </Group>
         <Group title={t("settings.danger")} danger>

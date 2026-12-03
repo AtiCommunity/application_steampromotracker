@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
-import { NotificationPrompt } from "./components/NotificationPrompt.tsx";
 import { Shell } from "./components/Shell.tsx";
 import type { Installer } from "./device/install.ts";
 import { translator } from "./i18n/index.ts";
@@ -56,6 +55,12 @@ export function App({ deps }: { deps: AppDeps }) {
 
   useEffect(() => { void start(); }, [start]);
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+
+  // Le serveur garde le nom de chaque appareil connecté, pour la liste des Paramètres.
+  const online = state?.kind === "signedIn" && !state.offline;
+  useEffect(() => {
+    if (online && owner !== undefined) void deps.api("PUT", "/api/session/device", { deviceName: deps.push.name() });
+  }, [deps, online, owner]);
 
   const disconnected = state?.kind === "unreachable" || (state?.kind === "signedIn" && state.offline);
   useEffect(() => {
@@ -112,7 +117,6 @@ export function App({ deps }: { deps: AppDeps }) {
   };
   return (
     <Shell route={route} t={t} offline={view.offline}>
-      <NotificationPrompt key={view.profile.steamid} deps={deps} t={t} offline={view.offline} hidden={route.name === "settings"} />
       {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game} />}
       {route.name === "history" && <History {...view} />}
       {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}

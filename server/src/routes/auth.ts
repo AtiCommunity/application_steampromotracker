@@ -29,6 +29,10 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
         await client.query(
           "UPDATE push_subscriptions SET session_hash = $1 WHERE session_hash = $2 AND account_id = $3",
           [hashToken(token), hashToken(previous), accountId]);
+        await client.query(
+          `UPDATE sessions SET device_name = old.device_name FROM sessions old
+           WHERE sessions.token_hash = $1 AND old.token_hash = $2 AND old.account_id = $3`,
+          [hashToken(token), hashToken(previous), accountId]);
         await client.query("DELETE FROM sessions WHERE token_hash = $1", [hashToken(previous)]);
       });
     }

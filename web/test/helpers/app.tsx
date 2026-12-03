@@ -10,8 +10,8 @@ import { memoryStorage } from "./storage.ts";
 export function appDeps(routes: Record<string, Answer>, over: { push?: PushDevice } = {}) {
   const storage = memoryStorage();
   const api = fakeApi({
-    "GET /api/push/devices": { ok: true, data: { devices: [] } },
-    "GET /api/push/devices?endpoint=https%3A%2F%2Fpush.test%2F1": { ok: true, data: { devices: [] } },
+    "GET /api/sessions": { ok: true, data: { devices: [] } },
+    "PUT /api/session/device": { ok: true, data: { ok: true } },
     ...routes,
   });
   const assigned: string[] = [];

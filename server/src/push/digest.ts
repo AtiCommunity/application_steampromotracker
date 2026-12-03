@@ -7,6 +7,11 @@ import type { PushSender } from "./send.ts";
 const MIN_GAP_MS = 20 * 3_600_000;
 const MAX_AGE_MS = 7 * 86_400_000;
 const RETRY_GAP_MS = 3_600_000;
+/** Un appareil dont l'envoi a échoué garde son message prêt : repris toutes les heures, abandonné après 24 h (le TTL du service). */
+const RETRY_WINDOW_MS = 86_400_000;
+/** Une session expirée n'ouvre plus rien : son appareil ne reçoit plus rien non plus. */
+const liveSession = (param: number) =>
+  `EXISTS (SELECT 1 FROM sessions s WHERE s.token_hash = p.session_hash AND s.expires_at > $${param})`;
 const KINDS = ["follow", "wishlist", "taste"] as const;
 
 export function parisHour(date: Date): number {
@@ -47,8 +52,10 @@ export async function sendDigests({ pool, push, now, log }: DigestDeps): Promise
     [start]);
   const { rows: candidates } = await pool.query(
     `SELECT DISTINCT account_id FROM alerts
-     WHERE sent_at IS NULL AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.account_id = alerts.account_id AND p.enabled)
-     ORDER BY account_id`);
+     WHERE sent_at IS NULL AND EXISTS (SELECT 1 FROM push_subscriptions p
+       WHERE p.account_id = alerts.account_id AND p.enabled AND ${liveSession(1)})
+     ORDER BY account_id`, [start]);
+  await retryFailed({ pool, push, now });
   let accounts = 0;
   let sent = 0;
   for (const { account_id: id } of candidates) {
@@ -83,7 +90,8 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
       return 0;
     }
     const { rows: subs } = await client.query(
-      "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE account_id = $1 AND enabled ORDER BY id", [accountId]);
+      `SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p
+       WHERE p.account_id = $1 AND p.enabled AND ${liveSession(2)} ORDER BY p.id`, [accountId, current]);
     // Les alertes devenues sans objet sont closes (pas supprimées : la ligne évite de les refaire au classement).
     await client.query(
       `UPDATE alerts al SET sent_at = $2 FROM accounts a
@@ -105,11 +113,23 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
       }
     }
     const payload = digestMessage(account.locale === "en" ? "en" as Locale : "fr", groups);
+    // Tous les appareils en même temps : un appareil lent ne retarde pas les autres.
+    const results = await Promise.all(subs.map((sub) =>
+      push.send({ endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth }, payload)));
     let ok = 0;
-    for (const sub of subs) {
-      const result = await push.send({ endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth }, payload);
+    for (const [i, result] of results.entries()) {
+      const sub = subs[i]!;
       if (result === "sent") ok++;
       else if (result === "gone") await client.query("DELETE FROM push_subscriptions WHERE id = $1 AND account_id = $2", [sub.id, accountId]);
+    }
+    if (ok > 0) {
+      // Les alertes sont closes : l'appareil qui a échoué garde le message pour une reprise.
+      for (const [i, result] of results.entries()) {
+        if (result !== "failed") continue;
+        await client.query(
+          "UPDATE push_subscriptions SET retry_payload = $2, retry_at = $3, retry_until = $4 WHERE id = $1",
+          [subs[i]!.id, payload, new Date(current.getTime() + RETRY_GAP_MS), new Date(current.getTime() + RETRY_WINDOW_MS)]);
+      }
     }
     if (ok === 0) {
       // Seules les suppressions d'abonnements gone sont gardées, avec l'essai : pas de nouvel essai avant une heure.
@@ -127,4 +147,23 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
   } finally {
     client.release();
   }
+}
+
+/** Renvoie le message déjà prêt aux appareils dont l'envoi a échoué : toutes les heures, jusqu'à l'échéance. */
+async function retryFailed({ pool, push, now }: Pick<DigestDeps, "pool" | "push" | "now">): Promise<void> {
+  const current = now();
+  const { rows } = await pool.query(
+    `SELECT p.id, p.endpoint, p.p256dh, p.auth, p.retry_payload, p.retry_until FROM push_subscriptions p
+     WHERE p.retry_payload IS NOT NULL AND p.retry_at <= $1 AND p.enabled AND ${liveSession(1)}
+     ORDER BY p.id`, [current]);
+  await Promise.all(rows.map(async (row) => {
+    const result = await push.send({ endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth }, row.retry_payload);
+    if (result === "gone") {
+      await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [row.id]);
+    } else if (result === "sent" || current >= new Date(row.retry_until)) {
+      await pool.query("UPDATE push_subscriptions SET retry_payload = NULL, retry_at = NULL, retry_until = NULL WHERE id = $1", [row.id]);
+    } else {
+      await pool.query("UPDATE push_subscriptions SET retry_at = $2 WHERE id = $1", [row.id, new Date(current.getTime() + RETRY_GAP_MS)]);
+    }
+  }));
 }

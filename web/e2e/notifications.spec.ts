@@ -31,11 +31,12 @@ test("avec les notifications : activer, tester, désactiver", async ({ page }) =
     } });
   });
   await page.goto("/parametres");
-  await page.getByRole("button", { name: "Activer les notifications" }).click();
+  await page.getByRole("button", { name: "Activer les notifications", exact: true }).click();
+  await page.getByRole("dialog", { name: "Recevoir les notifications" }).getByRole("button", { name: "Activer maintenant" }).click();
   await page.getByRole("button", { name: "Envoyer une notification de test" }).click();
   await expect(page.getByText("Notification de test envoyée.")).toBeVisible();
   await page.getByRole("button", { name: "Désactiver sur cet appareil" }).click();
-  await expect(page.getByRole("button", { name: "Activer les notifications" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Activer les notifications", exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -44,7 +45,7 @@ test("sans les notifications : une explication, et le reste fonctionne", async (
   await page.addInitScript(() => { delete (window as { PushManager?: unknown }).PushManager; });
   await page.goto("/parametres");
   await expect(page.getByText(/Ce navigateur ne propose pas les notifications web/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Activer les notifications" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Activer les notifications", exact: true })).toHaveCount(0);
   await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Semaine" }).click();
   await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
   expect(problems).toEqual([]);
