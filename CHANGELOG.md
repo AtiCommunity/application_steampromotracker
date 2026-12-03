@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.0.0...v1.1.0) (2026-12-03)
+
+
+### Nouveautés
+
+* **web:** refaire la page de connexion avec barre, carte centrée et pied de page ([#10](https://github.com/AtiCommunity/application_steampromotracker/issues/10)) ([0a06f78](https://github.com/AtiCommunity/application_steampromotracker/commit/0a06f784a67061f4c9022ca18cfd9f61fa45b8df))
+
+
+### Corrections
+
+* **ci:** retirer release-as pour que release-please incrémente la version ([64a9d1d](https://github.com/AtiCommunity/application_steampromotracker/commit/64a9d1d3e0436f16a3a3b433a99c313aae739e26))
+* **ci:** retirer release-as pour que release-please incrémente la version ([14fd852](https://github.com/AtiCommunity/application_steampromotracker/commit/14fd85265a5af8ae62eb413d8f262d23864eedeb))
+
 ## 1.0.0 (2026-12-02)
 
 
