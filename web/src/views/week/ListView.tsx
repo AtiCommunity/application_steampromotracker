@@ -8,7 +8,7 @@ import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
 import { PriceFilter } from "../../components/PriceFilter.tsx";
 import { TagFilter } from "../../components/TagFilter.tsx";
-import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, type ListQuery, type ListState } from "../../data/useList.ts";
+import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, PAGE_SIZE, type ListQuery, type ListState } from "../../data/useList.ts";
 import type { WeekTags } from "../../data/useWeekTags.ts";
 import { currencySymbol, formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
@@ -111,8 +111,8 @@ export function ListView({ list, category, week, query, locale, country, weekTag
           <ul className="rows">
             {list.games.map((item, index) => (
               <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
-                // La place dans le classement, pas dans une liste cherchée ou retriée.
-                position={category === "topRated" && ranked ? index + 1 : undefined}
+                // La place dans le classement (comptée depuis la première page), pas dans une liste cherchée ou retriée.
+                position={category === "topRated" && ranked ? (list.page - 1) * PAGE_SIZE + index + 1 : undefined}
                 locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />
             ))}
           </ul>

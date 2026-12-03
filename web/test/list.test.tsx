@@ -141,6 +141,20 @@ test("une ligne : nom, deux prix, remise ; en « Mieux notés », la place et le
   expect(within(second!).getByText("Nouveau")).toBeTruthy();
 });
 
+test("en « Mieux notés », le rang suit la page : la page 2 commence à 51", async () => {
+  const context = appDeps(routes({
+    [url(0, { category: "topRated" })]: results(1, 50, 120), [url(50, { category: "topRated" })]: results(51, 50, 120),
+  }));
+  const { user } = await show(context, "topRated");
+  await screen.findByRole("heading", { name: "Jeu 1" });
+  expect(document.querySelector(".row-position")!.textContent).toBe("1");
+  await user.click(next());
+  await screen.findByRole("heading", { name: "Jeu 51" });
+  const ranks = [...document.querySelectorAll(".row-position")].map((e) => e.textContent);
+  expect(ranks[0]).toBe("51");
+  expect(ranks.at(-1)).toBe("100");
+});
+
 test("en « Mieux notés », plus de numéro dès qu'une recherche ou un tri change l'ordre", async () => {
   const context = appDeps(routes({
     [url(0, { category: "topRated" })]: ok(page(games(1, 3))),
