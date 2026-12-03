@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
+import { NotificationPrompt } from "./components/NotificationPrompt.tsx";
 import { Shell } from "./components/Shell.tsx";
 import type { Installer } from "./device/install.ts";
 import { translator } from "./i18n/index.ts";
@@ -111,6 +112,7 @@ export function App({ deps }: { deps: AppDeps }) {
   };
   return (
     <Shell route={route} t={t} offline={view.offline}>
+      <NotificationPrompt key={view.profile.steamid} deps={deps} t={t} offline={view.offline} />
       {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game} />}
       {route.name === "history" && <History {...view} />}
       {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}

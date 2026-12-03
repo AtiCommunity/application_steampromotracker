@@ -30,6 +30,10 @@ a { color: var(--accent); }
 .button-danger { background: rgba(255, 157, 138, 0.1); color: var(--alerte); }
 .button-danger:hover:not(:disabled) { background: rgba(255, 157, 138, 0.18); box-shadow: none; transform: none; }
 .button-danger:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+.devices { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.5rem; max-width: 40rem; }
+.device { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; background: var(--surface); border-radius: 3px; padding: 0.625rem 0.75rem; }
+.notification-prompt .actions { margin-top: 0.5rem; }
+
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } .button:hover:not(:disabled), .button:active:not(:disabled) { transform: none; } }
 input, select {
   min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--surface-haute); border-radius: 2px;

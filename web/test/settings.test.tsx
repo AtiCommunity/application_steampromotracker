@@ -342,3 +342,51 @@ test("alertes : session expirée, retour à la connexion", async () => {
   await context.user.click(box("Jeux suivis"));
   expect(await screen.findByText(/session est terminée/)).toBeTruthy();
 });
+
+const DEVICES = (enabledOther = true) => ({ devices: [
+  { id: 1, name: "Firefox · Linux", enabled: true, current: true, createdAt: "2026-12-01T09:00:00Z", lastSeenAt: "2026-12-03T10:00:00Z" },
+  { id: 2, name: null, enabled: enabledOther, current: false, createdAt: "2026-12-02T09:00:00Z", lastSeenAt: null },
+] });
+const DEVICES_ROUTE = `GET /api/push/devices?endpoint=${encodeURIComponent(ENDPOINT)}`;
+
+test("appareils : liste avec nom, état et appareil courant", async () => {
+  await settings({ [DEVICES_ROUTE]: ok(DEVICES(false)) }, { endpoint: ENDPOINT });
+  const list = await screen.findByRole("list", { name: "Appareils" });
+  const items = within(list).getAllByRole("listitem");
+  expect(items).toHaveLength(2);
+  expect(items[0]!.textContent).toContain("Firefox · Linux");
+  expect(items[0]!.textContent).toContain("Cet appareil");
+  expect(items[0]!.textContent).toContain("Notifications activées");
+  expect(items[1]!.textContent).toContain("Appareil sans nom");
+  expect(items[1]!.textContent).toContain("Notifications désactivées");
+});
+
+test("appareils : désactiver puis réactiver un autre appareil recharge la liste", async () => {
+  const context = await settings({
+    [DEVICES_ROUTE]: [ok(DEVICES(true)), ok(DEVICES(false))],
+    "PATCH /api/push/devices/2": ok({ ok: true }),
+  }, { endpoint: ENDPOINT });
+  const list = await screen.findByRole("list", { name: "Appareils" });
+  await context.user.click(within(within(list).getAllByRole("listitem")[1]!).getByRole("button", { name: "Désactiver" }));
+  await waitFor(() => expect(within(list).getAllByRole("listitem")[1]!.textContent).toContain("Notifications désactivées"));
+  expect(bodies(context, "PATCH /api/push/devices/2")).toEqual([{ enabled: false }]);
+  expect(within(within(list).getAllByRole("listitem")[1]!).getByRole("button", { name: "Réactiver" })).toBeTruthy();
+});
+
+test("appareils : un échec du changement est dit, la liste reste", async () => {
+  const context = await settings({
+    [DEVICES_ROUTE]: ok(DEVICES(true)),
+    "PATCH /api/push/devices/2": fail("internal", 500),
+  }, { endpoint: ENDPOINT });
+  const list = await screen.findByRole("list", { name: "Appareils" });
+  await context.user.click(within(within(list).getAllByRole("listitem")[1]!).getByRole("button", { name: "Désactiver" }));
+  expect(await screen.findByText(/Le changement a échoué/)).toBeTruthy();
+});
+
+test("appareils : cet appareil désactivé depuis un autre, le test est coupé et la raison dite", async () => {
+  const off = DEVICES(true);
+  off.devices[0]!.enabled = false;
+  await settings({ [DEVICES_ROUTE]: ok(off) }, { endpoint: ENDPOINT });
+  expect(await screen.findByText(/réactivez-le dans la liste/)).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Envoyer une notification de test" }) as HTMLButtonElement).disabled).toBe(true);
+});

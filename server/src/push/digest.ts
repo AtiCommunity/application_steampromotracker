@@ -47,7 +47,7 @@ export async function sendDigests({ pool, push, now, log }: DigestDeps): Promise
     [start]);
   const { rows: candidates } = await pool.query(
     `SELECT DISTINCT account_id FROM alerts
-     WHERE sent_at IS NULL AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.account_id = alerts.account_id)
+     WHERE sent_at IS NULL AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.account_id = alerts.account_id AND p.enabled)
      ORDER BY account_id`);
   let accounts = 0;
   let sent = 0;
@@ -83,7 +83,7 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
       return 0;
     }
     const { rows: subs } = await client.query(
-      "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE account_id = $1 ORDER BY id", [accountId]);
+      "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE account_id = $1 AND enabled ORDER BY id", [accountId]);
     // Les alertes devenues sans objet sont closes (pas supprimées : la ligne évite de les refaire au classement).
     await client.query(
       `UPDATE alerts al SET sent_at = $2 FROM accounts a

@@ -99,3 +99,33 @@ test("forget désabonne l'appareil et ne lève jamais", async () => {
   await expect(createPushDevice(fakePushEnv({ failing: true }).env).forget()).resolves.toBeUndefined();
   await expect(createPushDevice({ ...env, serviceWorker: null }).forget()).resolves.toBeUndefined();
 });
+
+test("le nom de l'appareil est envoyé ; la synchronisation est un rafraîchissement, l'activation non", async () => {
+  const { env, log } = fakePushEnv({ existing: true, permission: "granted" });
+  const { api, bodies } = pushApi(log);
+  const device = createPushDevice({ ...env, deviceName: "Firefox · Linux" });
+  await device.sync(api);
+  await device.enable(api);
+  const puts = bodies.filter((b) => (b as { endpoint?: string } | undefined)?.endpoint === ENDPOINT);
+  expect(puts[0]).toMatchObject({ deviceName: "Firefox · Linux", refresh: true });
+  expect(puts[1]).toMatchObject({ deviceName: "Firefox · Linux" });
+  expect(puts[1]).not.toHaveProperty("refresh");
+});
+
+test("restore : réabonne sans demander quand l'autorisation est déjà accordée, sinon ne fait rien", async () => {
+  const granted = fakePushEnv({ permission: "granted" });
+  expect(await createPushDevice(granted.env).restore(pushApi(granted.log).api)).toBe(ENDPOINT);
+  expect(granted.log).toContain("subscribe");
+  const fresh = fakePushEnv();
+  expect(await createPushDevice(fresh.env).restore(pushApi(fresh.log).api)).toBeNull();
+  expect(fresh.log).toEqual([]);
+});
+
+test("permission() reflète le navigateur, describeDevice() nomme l'appareil", async () => {
+  const { describeDevice } = await import("../src/device/push.ts");
+  expect(createPushDevice(fakePushEnv({ permission: "denied" }).env).permission()).toBe("denied");
+  expect(createPushDevice({ ...fakePushEnv().env, notification: null }).permission()).toBeNull();
+  expect(describeDevice("Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0")).toBe("Firefox · Linux");
+  expect(describeDevice("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36")).toBe("Chrome · Android");
+  expect(describeDevice("")).toBe("Appareil");
+});

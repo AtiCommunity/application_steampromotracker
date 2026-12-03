@@ -38,13 +38,19 @@ export interface DeviceStore {
   wipe(): void;
   logoutPending(): boolean;
   setLogoutPending(pending: boolean): void;
+  /** Choix de cet appareil pour les notifications : « later » (plus tard) ou « off » (désactivées par la personne). */
+  pushChoice(): PushChoice | null;
+  setPushChoice(choice: PushChoice | null): void;
 }
+
+export type PushChoice = "later" | "off";
 
 const PREFIX = "soldes:";
 const PROFILE = `${PREFIX}profil`;
 const WEEKS = `${PREFIX}semaines`;
 const ORDER = `${PREFIX}ordre`;
 const PENDING = `${PREFIX}deconnexion`;
+const PUSH_CHOICE = `${PREFIX}notifications`;
 const weekKey = (weekStart: string) => `${PREFIX}semaine:${weekStart}`;
 const LISTS = `${PREFIX}listes`;
 const listKey = (weekStart: string, category: ListCategory) => `${PREFIX}liste:${weekStart}:${category}`;
@@ -110,6 +116,14 @@ export function createStore(storage: Storage | null): DeviceStore {
       write(LISTS, written ? [...kept, key] : kept);
     },
     wipe,
+    pushChoice() {
+      const choice = read<string>(PUSH_CHOICE);
+      return choice === "later" || choice === "off" ? choice : null;
+    },
+    setPushChoice(choice) {
+      if (choice) write(PUSH_CHOICE, choice);
+      else remove(PUSH_CHOICE);
+    },
     logoutPending: () => pendingInMemory || read<boolean>(PENDING) === true,
     setLogoutPending(pending) {
       pendingInMemory = pending;
