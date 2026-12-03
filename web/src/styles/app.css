@@ -326,12 +326,17 @@ div.notice > :last-child { margin-bottom: 0; }
 .tag-options .button { max-width: 100%; overflow-wrap: anywhere; }
 .tag-options .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent, #fff); }
 
-/* Suivre et masquer : une colonne d'icônes à droite de chaque ligne, des boutons écrits dans la fiche. */
-.marks { display: flex; gap: 0.25rem; }
-.rows > li > .marks, .home-lead > li > .marks { flex: none; flex-direction: column; justify-content: center; margin-left: 0.25rem; }
-.marks .button { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
-.marks-labelled { flex-wrap: wrap; margin-top: 0.5rem; }
-.mark-follow[aria-pressed="true"] { color: var(--alerte); }
+/* Suivre et masquer : un bouton « ⋯ » en haut à droite de chaque ligne et de la fiche, qui ouvre un menu ; un ♥ dit qu'un jeu est suivi. */
+.marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
+.rows > li > .marks, .home-lead > li > .marks { flex: none; align-self: flex-start; margin-left: 0.25rem; }
+.marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
+.mark-heart { color: var(--alerte); font-size: 1rem; }
+.mark-menu { position: absolute; z-index: 5; top: 100%; right: 0; min-width: 11rem; display: grid; padding: 0.25rem; border-radius: 4px; background: var(--surface-haute); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 28px rgba(0, 0, 0, 0.45); }
+.mark-item { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: 3px; background: transparent; color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.mark-item:hover:not(:disabled), .mark-item:focus-visible { background: var(--surface-survol); }
+.mark-item:disabled { opacity: 0.55; cursor: default; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.sheet-head h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .undo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .hidden-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
 .hidden-games li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; }
