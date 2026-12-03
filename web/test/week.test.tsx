@@ -256,10 +256,10 @@ test("passer de large à étroit déplace les catégories sans perdre la recherc
   expect(field.value).toBe("Jeu 1");
 });
 
-test("tous les jeux sous la remise : la liste le dit, avec le filtre pour la baisser", async () => {
+test("tous les jeux sous la remise : la liste le dit, sans filtre sur l'accueil", async () => {
   show(appDeps(routes({ "GET /api/weeks/2026-11-30": ok({ ...week("2026-11-30", []), minDiscount: 80, hidden: 3 }) })), "/");
   expect(await screen.findByText("Aucun jeu de cette semaine n'atteint une remise de 80 %.")).toBeTruthy();
-  expect(screen.getByRole("combobox", { name: "Remise" })).toBeTruthy();
+  expect(screen.queryByRole("combobox", { name: "Remise" })).toBeNull();
   expect(screen.queryByText("Aucun jeu cette semaine.")).toBeNull();
 });
 

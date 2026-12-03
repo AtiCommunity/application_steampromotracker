@@ -62,11 +62,11 @@ test.each([
   expect(screen.getByRole("searchbox", { name: "Rechercher un jeu" })).toBeTruthy();
 });
 
-test("une section vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
+test("une section vide n'est pas affichée ; sur l'accueil, ni recherche, ni tri, ni filtre", async () => {
   await show({ forYou: [game({ appid: 1 })] });
   expect(titles()).toEqual(["Pour vous"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
-  expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
+  expect(screen.queryByRole("combobox")).toBeNull();
 });
 
 test("semaine sans aucune promo en cours : le dire, et mener à « Pour vous »", async () => {
@@ -89,10 +89,10 @@ test("aucun jeu cette semaine : pas d'accueil, le message de la semaine", async 
   expect(titles()).toEqual([]);
 });
 
-test("la remise masque tout : le message de remise, le filtre reste", async () => {
+test("la remise masque tout : le message de remise, sans filtre", async () => {
   await show({}, { total: 0, hidden: 5 });
   expect(screen.getByText("Aucun jeu de cette semaine n'atteint une remise de 50 %.")).toBeTruthy();
-  expect(screen.getByRole("combobox", { name: "Remise" })).toBeTruthy();
+  expect(screen.queryByRole("combobox", { name: "Remise" })).toBeNull();
 });
 
 test("ouvrir un jeu garde l'accueil", async () => {
