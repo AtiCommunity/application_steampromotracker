@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.3.0...v1.4.0) (2026-12-03)
+
+
+### Nouveautés
+
+* **web:** remettre la remise sur l'accueil, dans l'en-tête ([#22](https://github.com/AtiCommunity/application_steampromotracker/issues/22)) ([d59827b](https://github.com/AtiCommunity/application_steampromotracker/commit/d59827b280609f0c6a6eb3af14e3779f131d930f))
+
+
+### Corrections
+
+* **web:** espacer le bouton d'aide des notifications ([#21](https://github.com/AtiCommunity/application_steampromotracker/issues/21)) ([32865e7](https://github.com/AtiCommunity/application_steampromotracker/commit/32865e7ea785451f88eb656b740d201a88acac12))
+* **web:** garder le bouton « ⋯ » à l'intérieur de la carte ([#23](https://github.com/AtiCommunity/application_steampromotracker/issues/23)) ([9a12f27](https://github.com/AtiCommunity/application_steampromotracker/commit/9a12f27796b7b70bf7030545e7deaa2c231b1a02))
+
 ## [1.3.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.2.0...v1.3.0) (2026-12-03)
 
 
