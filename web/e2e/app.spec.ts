@@ -398,7 +398,7 @@ for (const width of [390, 900]) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const key = browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab";
     for (let i = (await rows.count()) - 2; i >= 0; i--) {
-      // Entre deux lignes, les boutons « Suivre » et « Masquer » de la ligne reprennent aussi le focus.
+      // Entre deux lignes, le bouton « ⋯ » de la ligne reprend aussi le focus.
       for (let press = 0; press < 3 && !(await rows.nth(i).evaluate((e) => e === document.activeElement)); press++) {
         await page.keyboard.press(key);
         const box = (await page.evaluate(() => {
@@ -573,16 +573,19 @@ for (const width of [1440, 390]) {
     const problems = await watchProblems(page);
     await signedIn(context, baseURL!);
     await page.goto("/?categorie=tout");
-    const heart = row(page, ROW).getByRole("button", { name: "Suivre" });
-    await expect(heart).toHaveAttribute("aria-pressed", "false");
+    const heart = row(page, ROW).getByRole("img", { name: "Jeu suivi" });
+    await expect(heart).toHaveCount(0);
     await noSideScroll(page);
-    await heart.click();
-    await expect(heart).toHaveAttribute("aria-pressed", "true");
+    await row(page, ROW).getByRole("button", { name: "Plus d'actions" }).click();
+    await noSideScroll(page);
+    await page.getByRole("menuitem", { name: "Suivre" }).click();
+    await expect(heart).toBeVisible();
     await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Suivis" }).click();
     await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
     await expect(page.locator("a.tile-row")).toHaveCount(1);
     await noSideScroll(page);
-    await row(page, ROW).getByRole("button", { name: "Suivre" }).click();
+    await row(page, ROW).getByRole("button", { name: "Plus d'actions" }).click();
+    await page.getByRole("menuitem", { name: "Ne plus suivre" }).click();
     await page.reload();
     await expect(page.getByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeVisible();
     expect(problems).toEqual([]);
@@ -610,13 +613,15 @@ for (const width of [1440, 390]) {
 test("masquer un jeu : il quitte « Tout », « Annuler » le rend, puis les réglages le réaffichent", async ({ page, context, baseURL }) => {
   await signedIn(context, baseURL!);
   await page.goto("/?categorie=tout");
-  await row(page, ROW).getByRole("button", { name: "Masquer" }).click();
+  await row(page, ROW).getByRole("button", { name: "Plus d'actions" }).click();
+  await page.getByRole("menuitem", { name: "Masquer" }).click();
   await expect(page.getByRole("heading", { level: 3, name: ROW })).toHaveCount(0);
   await expect(page.getByText("Jeu masqué.")).toBeVisible();
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
   // Masqué pour de bon : absent après rechargement, listé dans les réglages.
-  await row(page, ROW).getByRole("button", { name: "Masquer" }).click();
+  await row(page, ROW).getByRole("button", { name: "Plus d'actions" }).click();
+  await page.getByRole("menuitem", { name: "Masquer" }).click();
   await expect(page.getByText("Jeu masqué.")).toBeHidden({ timeout: 12_000 });
   await page.reload();
   await expect(page.getByRole("heading", { level: 3, name: ROW })).toHaveCount(0);
