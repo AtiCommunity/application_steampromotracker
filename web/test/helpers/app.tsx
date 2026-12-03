@@ -9,7 +9,11 @@ import { memoryStorage } from "./storage.ts";
 
 export function appDeps(routes: Record<string, Answer>, over: { push?: PushDevice } = {}) {
   const storage = memoryStorage();
-  const api = fakeApi(routes);
+  const api = fakeApi({
+    "GET /api/push/devices": { ok: true, data: { devices: [] } },
+    "GET /api/push/devices?endpoint=https%3A%2F%2Fpush.test%2F1": { ok: true, data: { devices: [] } },
+    ...routes,
+  });
   const assigned: string[] = [];
   const deps: AppDeps = {
     api: api.api, store: createStore(storage), push: over.push ?? fakePush().push, installer: null,

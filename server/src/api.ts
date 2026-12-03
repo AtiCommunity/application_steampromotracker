@@ -126,6 +126,21 @@ export interface PriceHistory {
 
 export type PushTestResult = { result: "sent" | "gone" | "failed" };
 
+export interface PushDevice {
+  id: number;
+  /** Nom lisible donné par l'appareil, ou null pour un abonnement ancien. */
+  name: string | null;
+  enabled: boolean;
+  /** C'est l'appareil qui a posé la question. */
+  current: boolean;
+  createdAt: string;
+  lastSeenAt: string | null;
+}
+
+export interface PushDevicesResponse {
+  devices: PushDevice[];
+}
+
 export type ApiErrorCode =
   | "invalid_request" | "too_many_requests" | "internal" | "not_signed_in" | "bad_origin" | "not_found"
   | "invalid_key_format" | "unsupported_push_service" | "unknown_subscription" | "too_many_marks";

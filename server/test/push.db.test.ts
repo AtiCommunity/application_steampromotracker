@@ -21,7 +21,7 @@ type User = Awaited<ReturnType<typeof user>>;
 async function setup(result: "sent" | "gone" | "failed" = "sent") {
   const sent: [PushTarget, string][] = [];
   const context = await testApp(db.pool, { push: { send: async (s, p) => (sent.push([s, p]), result) } });
-  const call = (who: User | null, method: "PUT" | "POST" | "DELETE", url: string, payload?: object) =>
+  const call = (who: User | null, method: "PUT" | "POST" | "DELETE" | "PATCH", url: string, payload?: object) =>
     context.app.inject({ method, url, headers: { origin: BASE }, cookies: who?.cookies ?? {},
       ...(payload ? { payload } : {}) });
   const subscribe = (who: User, endpoint = ENDPOINT) =>
@@ -99,4 +99,47 @@ test("la déconnexion met fin aux alertes", async () => {
 test("les réponses de l'API ne sont jamais gardées en copie", async () => {
   const { app } = await setup();
   expect((await app.inject("/api/push/public-key")).headers["cache-control"]).toBe("no-store");
+});
+
+const OTHER_ENDPOINT = "https://fcm.googleapis.com/fcm/send/def";
+test("liste des appareils : nom, état, appareil courant, jamais l'adresse d'abonnement", async () => {
+  const { app, call, subscribe } = await setup();
+  const me = await user("1");
+  const put = (endpoint: string, extra: object) =>
+    call(me, "PUT", "/api/push/subscription", { endpoint, keys: KEYS, ...extra });
+  await put(ENDPOINT, { deviceName: "Firefox sur Linux" });
+  await put(OTHER_ENDPOINT, {});
+  const response = await app.inject({ method: "GET", url: `/api/push/devices?endpoint=${encodeURIComponent(ENDPOINT)}`, cookies: me.cookies });
+  const { devices: list } = response.json() as { devices: { id: number; name: string | null; enabled: boolean; current: boolean }[] };
+  expect(list.map(({ name, enabled, current }) => ({ name, enabled, current })))
+    .toEqual([{ name: "Firefox sur Linux", enabled: true, current: true }, { name: null, enabled: true, current: false }]);
+  expect(JSON.stringify(response.json())).not.toContain("fcm.googleapis");
+  expect((await app.inject("/api/push/devices")).statusCode).toBe(401);
+  void subscribe;
+});
+
+test("désactiver et réactiver un appareil ; celui d'un autre compte est intouchable", async () => {
+  const { app, call, subscribe } = await setup();
+  const [me, other] = [await user("1"), await user("2")];
+  await subscribe(me);
+  const id = (await db.pool.query("SELECT id FROM push_subscriptions")).rows[0].id;
+  expect((await call(other, "PATCH", `/api/push/devices/${id}`, { enabled: false })).statusCode).toBe(404);
+  expect((await call(me, "PATCH", `/api/push/devices/${id}`, { enabled: false })).statusCode).toBe(200);
+  expect((await db.pool.query("SELECT enabled FROM push_subscriptions")).rows).toEqual([{ enabled: false }]);
+  // La synchronisation de l'appareil lui-même ne le réactive pas ; une activation explicite, si.
+  await call(me, "PUT", "/api/push/subscription", { endpoint: ENDPOINT, keys: KEYS, refresh: true });
+  expect((await db.pool.query("SELECT enabled FROM push_subscriptions")).rows).toEqual([{ enabled: false }]);
+  await subscribe(me);
+  expect((await db.pool.query("SELECT enabled FROM push_subscriptions")).rows).toEqual([{ enabled: true }]);
+  void app;
+});
+
+test("la notification de test refuse un appareil désactivé", async () => {
+  const { call, subscribe, sendTest, sent } = await setup();
+  const me = await user("1");
+  await subscribe(me);
+  await db.pool.query("UPDATE push_subscriptions SET enabled = false");
+  expect((await sendTest(me)).statusCode).toBe(404);
+  expect(sent).toHaveLength(0);
+  void call;
 });

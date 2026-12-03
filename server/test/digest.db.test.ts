@@ -332,3 +332,25 @@ test("un compte désactivé ne reçoit rien", async () => {
   expect(calls).toHaveLength(0);
   expect(await unsent()).toBe(1);
 });
+
+test("un appareil désactivé ne reçoit rien, les autres si", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await subscribe(id, "https://fcm.googleapis.com/b");
+  await db.pool.query("UPDATE push_subscriptions SET enabled = false WHERE endpoint = $1", [A]);
+  await alert(id, 1);
+  const { push, calls } = fake();
+  expect(await run(push)).toEqual({ accounts: 1, sent: 1 });
+  expect(calls.map(([target]) => target.endpoint)).toEqual(["https://fcm.googleapis.com/b"]);
+});
+
+test("tous les appareils désactivés : pas d'envoi, l'alerte attend", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await db.pool.query("UPDATE push_subscriptions SET enabled = false");
+  await alert(id, 1);
+  const { push, calls } = fake();
+  expect(await run(push)).toEqual({ accounts: 0, sent: 0 });
+  expect(calls).toHaveLength(0);
+  expect(await unsent()).toBe(1);
+});
