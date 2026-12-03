@@ -134,3 +134,11 @@ export async function openAppids(pool: pg.Pool, country: Country, week: string):
     [country, week]);
   return rows.map((r) => r.appid);
 }
+
+/** Les jeux de la semaine pas encore terminés dont la fin prévue de la promo est déjà passée. */
+export async function expiredAppids(pool: pg.Pool, country: Country, week: string, now: Date): Promise<number[]> {
+  const { rows } = await pool.query(
+    `SELECT appid FROM catalog_games WHERE country = $1 AND week_start = $2 AND ended_at IS NULL
+       AND ends_at IS NOT NULL AND ends_at <= $3 ORDER BY appid`, [country, week, now]);
+  return rows.map((r) => r.appid);
+}

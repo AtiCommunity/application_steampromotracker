@@ -94,6 +94,19 @@ test("la fin d'une promo n'est vérifiée que pour les jeux de la semaine absent
   expect([byApp[1], byApp[2], byApp[3] instanceof Date, byApp[4]]).toEqual([null, null, true, null]);
 });
 
+test("un jeu sorti du catalogue dont la fin prévue est passée est terminé, sauf si Steam montre encore la remise", async () => {
+  const { api, collector, clock, rows } = setup([1, 2, 3, 4, 5]);
+  await collector.ensure("FR");
+  await db.pool.query("UPDATE catalog_games SET ends_at = '2026-12-02T03:00:00Z' WHERE appid IN (1, 2, 3)");
+  await db.pool.query("UPDATE catalog_games SET ends_at = '2026-12-05T03:00:00Z' WHERE appid = 4");
+  for (const appid of [2, 3, 4, 5]) api.deals.delete(appid);
+  api.offers.set(3, "discounted"); // 2 : réponse inconnue, fin passée ; 4 : fin à venir ; 5 : sans date de fin
+  clock.now = new Date("2026-12-02T04:00:00Z");
+  await collector.ensure("FR");
+  const byApp = Object.fromEntries((await rows()).map((r) => [r.appid, r.ended_at instanceof Date]));
+  expect(byApp).toEqual({ 1: false, 2: true, 3: false, 4: false, 5: false });
+});
+
 test("rien à vérifier : aucun appel d'offres", async () => {
   const { api, collector, clock } = setup([1, 2]);
   await collector.ensure("FR");

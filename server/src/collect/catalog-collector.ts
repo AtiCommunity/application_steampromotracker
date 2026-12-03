@@ -2,7 +2,7 @@
 import type pg from "pg";
 import { COLLECT_MIN_DISCOUNT, COUNTRIES, type Country } from "../catalog/constants.ts";
 import { refreshTagNames } from "../catalog/tags.ts";
-import { lastRun, openAppids, saveCatalogRun, type CatalogRun } from "../catalog/store.ts";
+import { expiredAppids, lastRun, openAppids, saveCatalogRun, type CatalogRun } from "../catalog/store.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
 import { fetchCatalog } from "../steam/deals.ts";
 import { SteamFormatError } from "../steam/errors.ts";
@@ -56,9 +56,15 @@ export class CatalogCollector {
     const now = this.#deps.now();
     // Les jeux de la semaine sortis du catalogue : Steam dit si leur promo est vraiment finie.
     const listed = new Set(catalog.map((e) => e.deal.appid));
-    const missing = (await openAppids(pool, country, weekStart(parisDate(now)))).filter((appid) => !listed.has(appid));
+    const week = weekStart(parisDate(now));
+    const missing = (await openAppids(pool, country, week)).filter((appid) => !listed.has(appid));
+    const expired = new Set(await expiredAppids(pool, country, week, now));
     const statuses = await fetchOfferStatuses(http, serverKey, missing, { country, language });
-    const endedAppids = missing.filter((appid) => statuses.get(appid) === "ended");
+    // Terminée : Steam le confirme, ou la fin prévue est passée et Steam ne dit pas que la remise continue.
+    const endedAppids = missing.filter((appid) => {
+      const status = statuses.get(appid);
+      return status === "ended" || (expired.has(appid) && status !== "discounted");
+    });
     const run = await saveCatalogRun(pool, { country, now, entries: catalog, endedAppids });
     await refreshTagNames(pool, http, serverKey, now);
     return run;
