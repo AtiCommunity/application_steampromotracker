@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.2.0...v1.3.0) (2026-12-03)
+
+
+### Nouveautés
+
+* **web:** lister et déconnecter les appareils, aider à activer les notifications ([#19](https://github.com/AtiCommunity/application_steampromotracker/issues/19)) ([8b5d7c0](https://github.com/AtiCommunity/application_steampromotracker/commit/8b5d7c0d76721af6ecffa8515685dac1d4b8d234))
+
 ## [1.2.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 
