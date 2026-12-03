@@ -31,8 +31,8 @@ Les actions sont épinglées par empreinte de commit, avec la version en comment
 
 ## Titre et étiquette des releases
 
-Le nom d'une release est son étiquette seule (`v1.2.0`), sans le préfixe `soldes-steam` (`include-component-in-tag: false`). Une première release, créée avant ce réglage, avait le titre « soldes-steam: v1.1.0 » et l'étiquette `soldes-steam-v1.1.0` ; elle a été remplacée par `v1.0.0`. `last-release-sha` donne à release-please un point de départ tant que l'étiquette `v1.0.0` n'existe pas.
+Le nom d'une release est son étiquette seule (`v1.2.0`), sans le préfixe `soldes-steam` (`include-component-in-tag: false`). Une première release, créée avant ce réglage, avait le titre « soldes-steam: v1.1.0 » et l'étiquette `soldes-steam-v1.1.0` ; elle a été remplacée par `v1.0.0`.
 
-## Lancer la version 1.0.0
+## Version 1.0.0 publiée
 
-La 1.0.0 n'a jamais été publiée. Le manifeste (`.release-please-manifest.json`) dit `0.0.0` et la configuration impose `"release-as": "1.0.0"` : release-please ouvre donc une Pull Request « release 1.0.0 » après la fusion dans `main` d'un commit `fix:` ou `feat:`. En la fusionnant, vous créez l'étiquette `v1.0.0` et la release « v1.0.0 ». Ensuite, **retirer `release-as`** de `release-please-config.json` (Pull Request `chore:`), sinon la version resterait imposée. Les notes rédigées à la main sont gardées dans `CHANGELOG.md`, section « Notes de la 1.0.0 ».
+La 1.0.0 est publiée (étiquette `v1.0.0`, manifeste à `1.0.0`). `release-as` et `last-release-sha` ont été retirés de `release-please-config.json` : tant que `release-as` y restait, release-please proposait 1.0.0 à chaque fois au lieu d'incrémenter. Désormais la version suit les commits depuis `v1.0.0` : `fix:` donne un correctif (1.0.x), `feat:` une version mineure (1.x.0), `feat!:` ou `BREAKING CHANGE` une version majeure. Les notes rédigées à la main sont gardées dans `CHANGELOG.md`, section « Notes de la 1.0.0 ».
