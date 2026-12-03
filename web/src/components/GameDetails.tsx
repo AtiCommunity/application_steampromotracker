@@ -29,7 +29,7 @@ export function GameDetails({ game, locale, t, headingId, api, offline = false }
           {game.isNew && !game.endedAt && <span className="badge">{t("game.new")}</span>}
           {game.endedAt && <span className="badge badge-ended">{t("game.ended")}</span>}
         </p>
-        <Tags tags={game.tags} t={t} />
+        <Tags tags={game.tags} t={t} expandable />
         <PriceBlock game={game} locale={locale} t={t} />
         {history && (
           <PriceChart points={history.points} lowestCents={history.lowestCents} sinceWeek={history.sinceWeek}

@@ -237,6 +237,9 @@ div.notice > :last-child { margin-bottom: 0; }
 .row-position { flex: none; width: 1.5rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--texte-doux); }
 .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.375rem 0 0; padding: 0; list-style: none; min-width: 0; max-width: 100%; }
 .tags li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.0625rem 0.5rem; background: var(--surface-haute); border-radius: 999px; color: var(--texte-doux); font-size: 0.75rem; height: 1.25rem; line-height: 1.125rem; box-sizing: border-box; }
+.tags li.tags-toggle { padding: 0; background: none; overflow: visible; }
+.tags-toggle button { height: 1.25rem; min-width: 1.75rem; padding: 0 0.5rem; background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; font: inherit; font-size: 0.75rem; line-height: 1; cursor: pointer; }
+.tags-toggle button:hover { background: var(--surface-haute); }
 /* Dans les listes, deux lignes au plus à l'écran ; la fiche montre tout. */
 .row-body .tags, .tile-body .tags { max-height: 2.75rem; overflow: hidden; }
 .row-body { flex: 1 1 8rem; min-width: 0; }

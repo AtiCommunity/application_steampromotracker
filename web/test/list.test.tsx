@@ -471,7 +471,7 @@ test.each([
   expect(!!screen.queryByText(NO_TASTE)).toBe(shown);
 });
 
-test("une ligne de liste ne montre que les 5 étiquettes les plus votées ; la fiche les montre toutes", async () => {
+test("une ligne de liste ne montre que les 5 étiquettes les plus votées ; la fiche les montre aussi, le « + » déplie", async () => {
   const tags = ["A", "B", "C", "D", "E", "F", "G"];
   const context = appDeps(routes({ [url(0, { category: "forYou" })]: ok(page([game({ appid: 1, tags })])) }));
   const { user } = await show(context, "forYou");
@@ -479,7 +479,9 @@ test("une ligne de liste ne montre que les 5 étiquettes les plus votées ; la f
   const shownTags = () => screen.getAllByRole("list", { name: "Étiquettes" }).map((l) => within(l).getAllByRole("listitem").length);
   expect(shownTags()).toEqual([5]);
   await user.click(screen.getByRole("heading", { name: "Jeu 1" }));
-  await waitFor(() => expect(shownTags()).toContain(7));
+  await waitFor(() => expect(shownTags()).toContain(6));
+  await user.click(screen.getByRole("button", { name: "Voir les autres étiquettes" }));
+  expect(shownTags()).toContain(8);
 });
 
 test("chaque ligne de liste montre les étiquettes du jeu", async () => {

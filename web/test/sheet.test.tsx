@@ -114,3 +114,19 @@ test("la fiche liste toutes les étiquettes du jeu", async () => {
   const list = within(sheet()!).getByRole("list", { name: "Étiquettes" });
   expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Roguelike", "Action"]);
 });
+
+test("la fiche montre les étiquettes populaires, le « + » déplie les autres", async () => {
+  const tags = ["T1", "T2", "T3", "T4", "T5", "T6", "T7"];
+  const context = appDeps({ "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
+    "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [game({ appid: 10, tags }), game({ appid: 20 })])) });
+  const view = renderApp(context, "/");
+  await screen.findByRole("heading", { name: "Jeu 20" });
+  await view.user.click(tile(10));
+  const items = () => within(within(sheet()!).getByRole("list", { name: "Étiquettes" })).getAllByRole("listitem")
+    .map((li) => li.textContent);
+  expect(items()).toEqual(["T1", "T2", "T3", "T4", "T5", "+"]);
+  await view.user.click(within(sheet()!).getByRole("button", { name: "Voir les autres étiquettes" }));
+  expect(items()).toEqual([...tags, "−"]);
+  await view.user.click(within(sheet()!).getByRole("button", { name: "Masquer les autres étiquettes" }));
+  expect(items()).toEqual(["T1", "T2", "T3", "T4", "T5", "+"]);
+});
