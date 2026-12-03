@@ -109,6 +109,8 @@ export const en: Record<MessageKey, string> = {
   "sheet.endedOn": "Ended on {date}.",
   "sheet.collectedAt": "Price checked on {date}.",
   "game.tags": "Tags",
+  "game.tagsMore": "Show the other tags",
+  "game.tagsLess": "Hide the other tags",
   "sheet.store": "View on Steam",
   "chart.title": "Recorded prices",
   "chart.summary": "Price from {first} to {last} over {count} weeks",

@@ -107,6 +107,8 @@ export const fr = {
   "sheet.endedOn": "Terminée le {date}.",
   "sheet.collectedAt": "Prix relevé le {date}.",
   "game.tags": "Étiquettes",
+  "game.tagsMore": "Voir les autres étiquettes",
+  "game.tagsLess": "Masquer les autres étiquettes",
   "sheet.store": "Voir sur Steam",
   "chart.title": "Prix relevés",
   "chart.summary": "Prix de {first} à {last} sur {count} semaines",
