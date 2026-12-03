@@ -1,5 +1,6 @@
 /** Notifications de cet appareil. La disponibilité est jugée sur les capacités, jamais sur le nom du navigateur. */
 import type { Api } from "../api/client.ts";
+import { browserPlatformEnv, platformOf, type PlatformEnv, type PlatformInfo } from "./platform.ts";
 
 export type PushSupport = "ok" | "insecure" | "unsupported" | "denied";
 
@@ -9,6 +10,8 @@ export interface PushEnv {
   hasPushManager: boolean;
   /** Nom lisible de l'appareil, pour la liste des Paramètres (affichage seulement). */
   deviceName?: string;
+  /** Pour le texte de l'aide aux notifications. */
+  platform?: PlatformEnv;
   notification: {
     readonly permission: NotificationPermission;
     requestPermission(): Promise<NotificationPermission>;
@@ -21,10 +24,10 @@ export type EnableResult =
 
 export interface PushDevice {
   support(): PushSupport;
-  /** Autorisation du navigateur : « default » tant que la personne n'a pas répondu ; null sans prise en charge. */
-  permission(): NotificationPermission | null;
-  /** Autorisation déjà accordée : réabonne l'appareil sans rien demander s'il manque au serveur. */
-  restore(api: Api): Promise<string | null>;
+  /** Nom lisible de cet appareil, annoncé au serveur pour la liste des appareils connectés. */
+  name(): string;
+  /** Genre d'appareil et site installé ou non : choisit le texte de l'aide, rien d'autre. */
+  platform(): PlatformInfo;
   sync(api: Api): Promise<string | null>;
   enable(api: Api): Promise<EnableResult>;
   disable(api: Api): Promise<boolean>;
@@ -65,7 +68,6 @@ export function createPushDevice(env: PushEnv): PushDevice {
     return env.notification.permission === "denied" ? "denied" : "ok";
   }
 
-  const permission = () => env.notification?.permission ?? null;
   const sync = async (api: Api): Promise<string | null> => {
     if (support() !== "ok" || env.notification!.permission !== "granted") return null;
     try {
@@ -79,18 +81,11 @@ export function createPushDevice(env: PushEnv): PushDevice {
 
   return {
     support,
-    permission,
     forget,
+    name: () => env.deviceName ?? "Appareil",
+    platform: () => platformOf(env.platform ?? { agent: "", touchPoints: 0, standalone: false }),
 
     sync,
-
-    async restore(api) {
-      const found = await sync(api);
-      if (found || support() !== "ok" || permission() !== "granted") return found;
-      // L'autorisation est déjà là : s'abonner ne demande rien à la personne.
-      const result = await this.enable(api);
-      return result.ok ? result.endpoint : null;
-    },
 
     async enable(api) {
       try {
@@ -139,6 +134,7 @@ export function browserPushEnv(): PushEnv {
   return {
     isSecureContext: window.isSecureContext,
     deviceName: describeDevice(),
+    platform: browserPlatformEnv(),
     serviceWorker: "serviceWorker" in navigator ? navigator.serviceWorker : null,
     hasPushManager: "PushManager" in window,
     notification: "Notification" in window ? Notification : null,

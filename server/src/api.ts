@@ -126,13 +126,15 @@ export interface PriceHistory {
 
 export type PushTestResult = { result: "sent" | "gone" | "failed" };
 
+/** Un appareil connecté : une session ouverte du compte. */
 export interface PushDevice {
   id: number;
-  /** Nom lisible donné par l'appareil, ou null pour un abonnement ancien. */
+  /** Nom lisible donné par l'appareil, ou null tant qu'il ne l'a pas annoncé. */
   name: string | null;
-  enabled: boolean;
   /** C'est l'appareil qui a posé la question. */
   current: boolean;
+  /** « on » : activées ; « off » : désactivées depuis la liste ; « none » : jamais demandées. */
+  notifications: "on" | "off" | "none";
   createdAt: string;
   lastSeenAt: string | null;
 }

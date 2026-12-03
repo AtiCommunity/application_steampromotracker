@@ -228,6 +228,68 @@ test("trois noms puis « +N » ; url envies sans suivis", async () => {
   expect(calls[0]![1].url).toBe("/?categorie=mes-envies");
 });
 
+test("session expirée : son appareil ne reçoit rien, l'alerte attend", async () => {
+  const id = await account("1");
+  await subscribe(id, A);
+  await db.pool.query("UPDATE sessions SET expires_at = $1", [new Date(NOON.getTime() - 1000)]);
+  await alert(id, 1);
+  const { push, calls } = fake();
+  expect(await run(push)).toEqual({ accounts: 0, sent: 0 });
+  expect(calls).toHaveLength(0);
+  expect(await unsent()).toBe(1);
+});
+
+test("un appareil en échec garde son message et le reçoit à la reprise, les autres pas deux fois", async () => {
+  const id = await account("1");
+  const B = "https://fcm.googleapis.com/b";
+  await subscribe(id, A);
+  await subscribe(id, B);
+  await alert(id, 1);
+  expect(await run(fake({ [B]: "failed" }).push)).toEqual({ accounts: 1, sent: 1 });
+  expect(await unsent()).toBe(0);
+  const queued = (await db.pool.query("SELECT endpoint, retry_payload IS NOT NULL AS queued FROM push_subscriptions ORDER BY id")).rows;
+  expect(queued).toEqual([{ endpoint: A, queued: false }, { endpoint: B, queued: true }]);
+  const early = fake();
+  await run(early.push, new Date(NOON.getTime() + 30 * 60_000));
+  expect(early.calls).toHaveLength(0);
+  const later = fake();
+  await run(later.push, new Date(NOON.getTime() + 3_600_000));
+  expect(later.calls.map(([t]) => t.endpoint)).toEqual([B]);
+  expect(later.calls[0]![1].body).toBe("Jeu 1 en promo");
+  expect((await db.pool.query("SELECT 1 FROM push_subscriptions WHERE retry_payload IS NOT NULL")).rowCount).toBe(0);
+});
+
+test("reprise : abandonnée au bout de 24 h, appareil disparu retiré", async () => {
+  const id = await account("1");
+  const [B, C] = ["https://fcm.googleapis.com/b", "https://fcm.googleapis.com/c"];
+  await subscribe(id, A);
+  await subscribe(id, B);
+  await subscribe(id, C);
+  await alert(id, 1);
+  await run(fake({ [B]: "failed", [C]: "failed" }).push);
+  const hour = (n: number) => new Date(NOON.getTime() + n * 3_600_000);
+  await run(fake({ [B]: "failed", [C]: "gone" }).push, hour(1));
+  expect((await db.pool.query("SELECT endpoint FROM push_subscriptions ORDER BY id")).rows.map((r) => r.endpoint)).toEqual([A, B]);
+  const still = fake({ [B]: "failed" });
+  await run(still.push, hour(2));
+  expect(still.calls).toHaveLength(1);
+  await run(fake({ [B]: "failed" }).push, hour(25));
+  expect((await db.pool.query("SELECT 1 FROM push_subscriptions WHERE retry_payload IS NOT NULL")).rowCount).toBe(0);
+});
+
+test("tous les appareils sont servis en même temps", async () => {
+  const id = await account("1");
+  for (const name of ["a", "b", "c"]) await subscribe(id, `https://fcm.googleapis.com/${name}`);
+  await alert(id, 1);
+  let active = 0;
+  let peak = 0;
+  const push: PushSender = {
+    send: async () => { active++; peak = Math.max(peak, active); await new Promise((r) => setTimeout(r, 20)); active--; return "sent"; },
+  };
+  expect(await run(push)).toEqual({ accounts: 1, sent: 3 });
+  expect(peak).toBe(3);
+});
+
 test("alertes non envoyées de plus de 7 jours supprimées", async () => {
   const id = await account("1");
   await alert(id, 1, "follow", "Vieux", new Date("2026-11-20T10:00:00Z"));

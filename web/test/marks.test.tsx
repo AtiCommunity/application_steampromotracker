@@ -187,7 +187,7 @@ test("réglages : « Jeux masqués » réaffiche un jeu", async () => {
     "DELETE /api/games/9/mark": ok({}),
   });
   const { user } = renderApp(context, "/parametres");
-  const section = within(await screen.findByRole("region", { name: "Jeux masqués" }));
+  const section = within(await screen.findByRole("region", { name: "Liste des jeux masqués" }));
   expect(await section.findByText("Jeu caché")).toBeTruthy();
   expect(section.queryByText("Suivi")).toBeNull();
   await user.click(section.getByRole("button", { name: "Réafficher Jeu caché" }));

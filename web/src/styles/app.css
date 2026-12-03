@@ -32,7 +32,11 @@ a { color: var(--accent); }
 .button-danger:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
 .devices { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.5rem; max-width: 40rem; }
 .device { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; background: var(--surface); border-radius: 3px; padding: 0.625rem 0.75rem; }
-.notification-prompt .actions { margin-top: 0.5rem; }
+.device .confirm { flex-basis: 100%; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 0.6); }
+.modal { max-width: 32rem; max-height: 90vh; overflow-y: auto; background: var(--surface); border-radius: 3px; padding: 1.25rem; }
+.modal h2 { margin-top: 0; }
+.modal ol { padding-inline-start: 1.25rem; }
 
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } .button:hover:not(:disabled), .button:active:not(:disabled) { transform: none; } }
 input, select {

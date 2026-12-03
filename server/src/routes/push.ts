@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import type { PushDevicesResponse } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { isAllowedPushEndpoint } from "../push/endpoints.ts";
 import { TEST_MESSAGE } from "../push/message.ts";
@@ -48,30 +47,6 @@ export function pushRoutes(app: FastifyInstance, deps: Deps): void {
       return { ok: true };
     });
 
-  app.get<{ Querystring: { endpoint?: string } }>(
-    "/api/push/devices",
-    { preHandler: signedIn, schema: { querystring: { type: "object", properties: { endpoint } } } },
-    async (request): Promise<PushDevicesResponse> => {
-      const { rows } = await pool.query(
-        `SELECT id, device_name AS name, enabled, created_at AS "createdAt", last_seen_at AS "lastSeenAt",
-                endpoint = $2 AS current
-         FROM push_subscriptions WHERE account_id = $1 ORDER BY id`,
-        [request.account!.id, request.query.endpoint ?? ""]);
-      return { devices: rows.map((r) => ({ ...r, id: Number(r.id), createdAt: r.createdAt.toISOString(),
-        lastSeenAt: r.lastSeenAt?.toISOString() ?? null })) };
-    });
-
-  app.patch<{ Params: { id: string }; Body: { enabled: boolean } }>(
-    "/api/push/devices/:id",
-    { preHandler: signedIn, schema: {
-      params: { type: "object", properties: { id: { type: "string", pattern: "^[0-9]{1,15}$" } } },
-      body: { type: "object", required: ["enabled"], additionalProperties: false, properties: { enabled: { type: "boolean" } } } } },
-    async (request, reply) => {
-      const { rowCount } = await pool.query("UPDATE push_subscriptions SET enabled = $3 WHERE id = $1 AND account_id = $2",
-        [request.params.id, request.account!.id, request.body.enabled]);
-      return rowCount === 0 ? reply.code(404).send({ error: "unknown_subscription" }) : { ok: true };
-    });
-
   app.delete<{ Body: { endpoint: string } }>(
     "/api/push/subscription", { preHandler: signedIn, schema: { body: endpointBody } },
     async (request) => {
@@ -86,7 +61,7 @@ export function pushRoutes(app: FastifyInstance, deps: Deps): void {
       schema: { body: endpointBody } },
     async (request, reply) => {
       const { rows: [subscription] } = await pool.query(
-        "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE endpoint = $1 AND account_id = $2 AND enabled",
+        "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE endpoint = $1 AND account_id = $2",
         [request.body.endpoint, request.account!.id]);
       if (!subscription || !isAllowedPushEndpoint(subscription.endpoint)) {
         return reply.code(404).send({ error: "unknown_subscription" });
