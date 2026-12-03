@@ -12,12 +12,12 @@ export interface Discount {
   onChange(value: number): void;
 }
 
-export function DiscountFilter({ discount, t }: { discount: Discount; t: Translate }) {
+export function DiscountFilter({ discount, t, compact = false }: { discount: Discount; t: Translate; compact?: boolean }) {
   // Une valeur d'avant les paliers (65, par exemple) reste proposée.
   const options = [...new Set([...STEPS, discount.value])].sort((a, b) => a - b);
   return (
-    <label className="toolbar-sort">
-      <span>{t("filters.discount")}</span>
+    <label className={compact ? "toolbar-sort discount-compact" : "toolbar-sort"}>
+      <span className={compact ? "sr-only" : undefined}>{t("filters.discount")}</span>
       {/* Pas « disabled » pendant l'attente : le clavier garderait sa place. */}
       <select value={discount.value} disabled={discount.disabled} aria-disabled={discount.busy}
         onChange={(e) => { if (!discount.busy) discount.onChange(Number(e.target.value)); }}>

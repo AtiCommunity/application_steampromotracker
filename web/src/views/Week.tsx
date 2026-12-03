@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Game, Profile, WeekResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
-import { type Discount } from "../components/DiscountFilter.tsx";
+import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { Notices } from "../components/Notices.tsx";
@@ -105,9 +105,13 @@ export function Week({ weekStart: requested, category, game, ...props }:
       <div className="page">
       <header className="view-header">
         <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
-        <button type="button" className="button button-quiet" onClick={() => void update()} disabled={refreshing}>
-          {t("action.refresh")}
-        </button>
+        <div className="view-actions">
+          {/* Sur l'accueil, la remise est dans l'en-tête ; dans une catégorie, elle est dans la barre de recherche. */}
+          {shownWeek && category === null && (total! > 0 || hidden > 0) && <DiscountFilter discount={discount} t={t} compact />}
+          <button type="button" className="button button-quiet" onClick={() => void update()} disabled={refreshing}>
+            {t("action.refresh")}
+          </button>
+        </div>
       </header>
       {!wide && tabs}
       {savedAt && <p className="muted">{t("week.saved", { date: formatDate(savedAt, profile.locale) })}</p>}

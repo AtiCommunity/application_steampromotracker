@@ -141,6 +141,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .view-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .view-header h1 { margin: 0; }
+.view-actions { display: flex; align-items: center; gap: 0.5rem; }
+.view-actions .discount-compact select { width: auto; }
 
 /* Une grille : la recherche sur toute la largeur, puis tri et remise côte à côte, puis les cases. */
 .toolbar { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); align-items: end; gap: 0.5rem 0.75rem; background: var(--surface); border-radius: 3px; padding: 0.75rem; margin-bottom: 1rem; }

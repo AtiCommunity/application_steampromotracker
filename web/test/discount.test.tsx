@@ -20,7 +20,7 @@ const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
   [LIST("forYou")]: [ok(page(GAMES)), ok(page([GAMES[1]!]))],
   "PATCH /api/me": ok(profile({ minDiscount: 75 })), ...over,
 });
-async function show(url = "/?categorie=pour-vous", over: Record<string, Answer> = {}) {
+async function show(url = "/", over: Record<string, Answer> = {}) {
   const context = appDeps(routes(over));
   const view = renderApp(context, url);
   await screen.findByRole("combobox", { name: "Remise" });
@@ -31,7 +31,7 @@ const shows = (appid: number) => screen.queryAllByRole("heading", { level: 3, na
 const patches = (context: Awaited<ReturnType<typeof show>>) =>
   context.api.calls.filter((c) => c.route === "PATCH /api/me").map((c) => c.body);
 
-test.each(["/?categorie=pour-vous"])("%s : choisir une remise l'enregistre sur le compte et recharge la liste", async (url) => {
+test.each(["/", "/?categorie=pour-vous"])("%s : choisir une remise l'enregistre sur le compte et recharge la liste", async (url) => {
   const context = await show(url);
   expect(filter().value).toBe("50");
   expect([...filter().options].map((o) => o.textContent!.replace(/\s/g, " "))).toEqual(
@@ -50,13 +50,13 @@ test.each(["/?categorie=pour-vous"])("%s : choisir une remise l'enregistre sur l
 });
 
 test("une valeur déjà enregistrée hors des paliers reste proposée et choisie", async () => {
-  await show("/?categorie=pour-vous", { [WEEK]: filtered(65, GAMES, 1) });
+  await show("/", { [WEEK]: filtered(65, GAMES, 1) });
   expect(filter().value).toBe("65");
   expect([...filter().options].map((o) => o.value)).toEqual(["1", "10", "25", "50", "60", "65", "70", "75", "80", "90", "100"]);
 });
 
 test("le filtre montre la valeur appliquée à la liste, même si le profil de l'appareil est en retard", async () => {
-  await show("/?categorie=pour-vous", { [WEEK]: filtered(80, [GAMES[1]!], 1) });
+  await show("/", { [WEEK]: filtered(80, [GAMES[1]!], 1) });
   expect(filter().value).toBe("80");
 });
 
@@ -64,7 +64,7 @@ test("pendant l'enregistrement, le filtre est inactif et un second choix est ign
   const context = appDeps(routes());
   const held = hold(context.deps.api, "PATCH /api/me");
   context.deps.api = held.api;
-  const { user } = renderApp(context, "/?categorie=pour-vous");
+  const { user } = renderApp(context, "/");
   await screen.findByRole("combobox", { name: "Remise" });
   await user.selectOptions(filter(), "75");
   expect(filter().getAttribute("aria-disabled")).toBe("true");
@@ -76,7 +76,7 @@ test("pendant l'enregistrement, le filtre est inactif et un second choix est ign
 });
 
 test("échec : l'ancienne valeur reste et l'erreur s'affiche", async () => {
-  const context = await show("/?categorie=pour-vous", { "PATCH /api/me": fail("internal", 500) });
+  const context = await show("/", { "PATCH /api/me": fail("internal", 500) });
   await context.user.selectOptions(filter(), "75");
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(filter().value).toBe("50");
@@ -84,7 +84,7 @@ test("échec : l'ancienne valeur reste et l'erreur s'affiche", async () => {
 });
 
 test("session expirée : retour à l'écran de connexion", async () => {
-  const context = await show("/?categorie=pour-vous", { "PATCH /api/me": expired });
+  const context = await show("/", { "PATCH /api/me": expired });
   await context.user.selectOptions(filter(), "75");
   expect(await screen.findByText(/session est terminée/)).toBeTruthy();
 });
@@ -95,11 +95,11 @@ test("hors connexion : le filtre est inactif", async () => {
   context.deps.store.saveWeeks(weeks(), "2026-12-01T05:00:00.000Z");
   context.deps.store.saveWeek(week("2026-11-30", GAMES), "2026-12-01T05:00:00.000Z");
   Object.assign(context.api.routes, { "GET /api/me": offline, "GET /api/weeks": offline, [WEEK]: offline });
-  renderApp(context, "/?categorie=pour-vous");
+  renderApp(context, "/");
   await waitFor(() => expect(filter().disabled).toBe(true));
 });
 
-test.each(["/?categorie=pour-vous"])("%s : tout masqué, la liste le dit et le filtre permet de baisser", async (url) => {
+test.each(["/", "/?categorie=pour-vous"])("%s : tout masqué, la liste le dit et le filtre permet de baisser", async (url) => {
   const context = await show(url, {
     [WEEK]: [filtered(90, [], 2), filtered(50, GAMES, 0)], [LIST("forYou")]: [ok(page([])), ok(page(GAMES))],
     "PATCH /api/me": ok(profile({ minDiscount: 50 })),
@@ -160,10 +160,4 @@ test("les paramètres n'ont plus de champ de remise", async () => {
   expect(screen.queryByRole("spinbutton")).toBeNull();
   expect(screen.queryByRole("button", { name: "Enregistrer la remise" })).toBeNull();
   expect(screen.queryByText(/La remise minimale se règle directement dans les listes/)).toBeNull();
-});
-
-test("l'accueil ne propose pas le filtre, mais applique celui du compte", async () => {
-  renderApp(appDeps(routes({ [WEEK]: filtered(80, [GAMES[1]!], 1) })), "/");
-  await waitFor(() => expect(shows(2)).toBe(true));
-  expect(screen.queryByRole("combobox", { name: "Remise" })).toBeNull();
 });
