@@ -251,18 +251,18 @@ test.each([
   ["none", "Pas encore lue."],
   ["ok", "Aucun jeu de votre liste n'est en promo cette semaine."],
   ["stale", "Aucun jeu de votre liste n'est en promo cette semaine."],
-] as const)("« Mes envies » vide, liste de souhaits %s : le message dit pourquoi", async (wishlistState, text) => {
+] as const)("« Liste de souhaits en promo » vide, liste de souhaits %s : le message dit pourquoi", async (wishlistState, text) => {
   const context = appDeps(routes({
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", undefined, { wishlistState })),
     [url(0, { category: "wishlist" })]: ok(page([])),
   }));
   await show(context, "wishlist");
   expect(await screen.findByText(text)).toBeTruthy();
-  expect(screen.getAllByText(/souhaits|lue\.|votre liste/i)).toHaveLength(1);
+  expect(screen.getAllByText(/souhaits|lue\.|votre liste/i).filter((el) => el.tagName !== "H2")).toHaveLength(1);
   expect(pagination()).toBeNull();
 });
 
-test("« Mes envies » avec des jeux : la liste, sans message d'état vide ; l'onglet existe", async () => {
+test("« Liste de souhaits en promo » avec des jeux : la liste, sans message d'état vide ; l'onglet existe", async () => {
   const context = appDeps(routes({
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", undefined, { wishlistState: "private" })),
     [url(0, { category: "wishlist" })]: ok(page([game({ appid: 7 })])),
@@ -270,7 +270,7 @@ test("« Mes envies » avec des jeux : la liste, sans message d'état vide ; l'o
   await show(context, "wishlist");
   expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
   expect(screen.queryByText(/privée/)).toBeNull();
-  expect(screen.getByRole("heading", { level: 2, name: "Mes envies" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "Liste de souhaits en promo" })).toBeTruthy();
 });
 
 test("une recherche sans résultat le dit ; la remise masquant des jeux est signalée", async () => {
