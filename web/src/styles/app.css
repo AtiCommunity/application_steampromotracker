@@ -345,10 +345,10 @@ div.notice > :last-child { margin-bottom: 0; }
 .tag-options .button { max-width: 100%; overflow-wrap: anywhere; }
 .tag-options .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent, #fff); }
 
-/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec la place du ♥ à sa gauche) et à côté du titre de la fiche ; un ♥ dit qu'un jeu est suivi. */
+/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
 .marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
 .rows > li, .home-lead > li { position: relative; }
-.rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 4.5rem; }
+.rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 5.5rem; }
 .rows > li > .marks, .home-lead > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; }
 /* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
 .rows > li > .marks, .home-lead > li > .marks { transition: transform 200ms; }
@@ -359,7 +359,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li > .marks:has(.mark-menu), .home-lead > li > .marks:has(.mark-menu) { z-index: 6; }
 .rows > li > .marks .mark-menu, .home-lead > li > .marks .mark-menu { top: 2.75rem; }
 .marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
-.mark-heart { color: var(--alerte); font-size: 1rem; }
+.marks .mark-heart { color: var(--texte-doux); }
+.marks .mark-heart.is-followed { color: var(--alerte); }
 .mark-menu { position: absolute; z-index: 5; top: 100%; right: 0; min-width: 11rem; display: grid; padding: 0.25rem; border-radius: 4px; background: var(--surface-haute); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 28px rgba(0, 0, 0, 0.45); }
 .mark-item { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: 3px; background: transparent; color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
 .mark-item:hover:not(:disabled), .mark-item:focus-visible { background: var(--surface-survol); }

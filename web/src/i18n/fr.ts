@@ -54,8 +54,6 @@ export const fr = {
   "mark.follow": "Suivre",
   "mark.hide": "Masquer",
   "mark.menu": "Plus d'actions",
-  "mark.unfollow": "Ne plus suivre",
-  "mark.followed": "Jeu suivi",
   "mark.hidden": "Jeu masqué.",
   "mark.undo": "Annuler",
   "category.noTaste": "Pas assez de temps de jeu pour deviner vos goûts : cette liste suit les avis.",

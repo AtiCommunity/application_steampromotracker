@@ -5,8 +5,8 @@ import { useMark } from "../data/marks.tsx";
 import type { Translate } from "../i18n/index.ts";
 
 /**
- * Le bouton « ⋯ » d'un jeu : un menu avec « Suivre » (ou « Ne plus suivre ») et « Masquer ».
- * Un ♥ à côté du bouton montre qu'un jeu est suivi sans ouvrir le menu. Le jeu décrit le bouton par son nom.
+ * Les actions d'un jeu : un bouton ♥ « Suivre » (bascule, `aria-pressed`) et un bouton « ⋯ » dont le menu ne
+ * garde que « Masquer ». Le jeu décrit les boutons par son nom.
  */
 export function MarkMenu({ game, t, describedBy }: { game: Game; t: Translate; describedBy: string }) {
   const mark = useMark(game.appid);
@@ -51,7 +51,13 @@ export function MarkMenu({ game, t, describedBy }: { game: Game; t: Translate; d
 
   return (
     <div className="marks" ref={root} onKeyDown={onKeyDown}>
-      {followed && <span className="mark-heart" role="img" aria-label={t("mark.followed")} title={t("mark.followed")}>♥</span>}
+      <button type="button" className={`button button-quiet mark-trigger mark-heart${followed ? " is-followed" : ""}`}
+        aria-pressed={followed} aria-describedby={describedBy} disabled={disabled}
+        title={mark.offline ? t("error.offline") : undefined}
+        onClick={() => void (followed ? mark.unmark() : mark.mark("follow"))}>
+        <span aria-hidden="true">{followed ? "♥" : "♡"}</span>
+        <span className="sr-only">{t("mark.follow")}</span>
+      </button>
       <button type="button" ref={trigger} className="button button-quiet mark-trigger" aria-haspopup="menu"
         aria-expanded={open} aria-controls={open ? menuId : undefined} aria-describedby={describedBy}
         disabled={mark.offline} title={mark.offline ? t("error.offline") : undefined}
@@ -61,11 +67,6 @@ export function MarkMenu({ game, t, describedBy }: { game: Game; t: Translate; d
       </button>
       {open && (
         <div className="mark-menu" id={menuId} role="menu" aria-label={t("mark.menu")}>
-          <button type="button" role="menuitem" className="mark-item mark-follow" disabled={disabled}
-            onClick={() => { close(true); void (followed ? mark.unmark() : mark.mark("follow")); }}>
-            <span aria-hidden="true">{followed ? "♥" : "♡"}</span>
-            <span>{followed ? t("mark.unfollow") : t("mark.follow")}</span>
-          </button>
           <button type="button" role="menuitem" className="mark-item mark-hide" disabled={disabled}
             onClick={() => { close(false); void mark.mark("hide"); }}>
             <span aria-hidden="true">✕</span>

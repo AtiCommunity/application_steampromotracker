@@ -29,35 +29,34 @@ const show = async (context: ReturnType<typeof appDeps>, url = "/?categorie=tout
 };
 const row = (name: string) => within(screen.getByRole("heading", { level: 3, name }).closest("li")!);
 const menu = (name: string) => row(name).getByRole("button", { name: "Plus d'actions" });
-const followedMark = (name: string) => row(name).queryByRole("img", { name: "Jeu suivi" });
+const heart = (name: string) => row(name).getByRole("button", { name: "Suivre" }) as HTMLButtonElement;
+const isFollowed = (name: string) => heart(name).getAttribute("aria-pressed") === "true";
 const names = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 const calls = (context: ReturnType<typeof appDeps>) => context.api.names();
 const bodies = (context: ReturnType<typeof appDeps>, route: string) =>
   context.api.calls.filter((c) => c.route === route).map((c) => c.body);
 
-test("suivre : le ♥ apparaît sans recharger ; « Ne plus suivre » le retire", async () => {
+test("suivre : le bouton ♥ passe à « appuyé » sans recharger ; un second appui retire le suivi", async () => {
   const context = appDeps(routes({ "PUT /api/games/1/mark": ok({}), "DELETE /api/games/1/mark": ok({}) }));
   const { user } = await show(context);
   const before = calls(context).length;
-  expect(followedMark("Jeu 1")).toBeNull();
-  await user.click(menu("Jeu 1"));
-  await user.click(screen.getByRole("menuitem", { name: /Suivre/ }));
-  await waitFor(() => expect(followedMark("Jeu 1")).not.toBeNull());
+  expect(isFollowed("Jeu 1")).toBe(false);
+  await user.click(heart("Jeu 1"));
+  await waitFor(() => expect(isFollowed("Jeu 1")).toBe(true));
   expect(bodies(context, "PUT /api/games/1/mark")).toEqual([{ mark: "follow" }]);
   expect(calls(context).slice(before)).toEqual(["PUT /api/games/1/mark"]);
-  await waitFor(() => expect((menu("Jeu 1") as HTMLButtonElement).disabled).toBe(false));
-  await user.click(menu("Jeu 1"));
-  await user.click(screen.getByRole("menuitem", { name: /Ne plus suivre/ }));
-  await waitFor(() => expect(followedMark("Jeu 1")).toBeNull());
+  await waitFor(() => expect(heart("Jeu 1").disabled).toBe(false));
+  await user.click(heart("Jeu 1"));
+  await waitFor(() => expect(isFollowed("Jeu 1")).toBe(false));
   expect(calls(context)).toContain("DELETE /api/games/1/mark");
 });
 
-test("un jeu déjà suivi montre le ♥ et propose « Ne plus suivre »", async () => {
+test("un jeu déjà suivi a son bouton ♥ appuyé ; le menu ne garde que « Masquer »", async () => {
   const { user } = await show(appDeps(routes({}, games({ followed: true }))));
-  expect(followedMark("Jeu 1")).not.toBeNull();
-  expect(followedMark("Jeu 2")).toBeNull();
+  expect(isFollowed("Jeu 1")).toBe(true);
+  expect(isFollowed("Jeu 2")).toBe(false);
   await user.click(menu("Jeu 1"));
-  expect(screen.getByRole("menuitem", { name: /Ne plus suivre/ })).toBeTruthy();
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["✕Masquer"]);
 });
 
 test("le menu : aria, flèches, Échap rend le focus au bouton, un clic ailleurs le ferme", async () => {
@@ -67,12 +66,10 @@ test("le menu : aria, flèches, Échap rend le focus au bouton, un clic ailleurs
   expect(button.getAttribute("aria-expanded")).toBe("false");
   await user.click(button);
   expect(button.getAttribute("aria-expanded")).toBe("true");
-  const [follow, hide] = screen.getAllByRole("menuitem");
-  expect(document.activeElement).toBe(follow);
-  await user.keyboard("{ArrowDown}");
+  const [hide] = screen.getAllByRole("menuitem");
   expect(document.activeElement).toBe(hide);
   await user.keyboard("{ArrowDown}");
-  expect(document.activeElement).toBe(follow);
+  expect(document.activeElement).toBe(hide);
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("menu")).toBeNull();
   expect(document.activeElement).toBe(button);
@@ -84,10 +81,9 @@ test("le menu : aria, flèches, Échap rend le focus au bouton, un clic ailleurs
 test("un échec du serveur annule l'appui et le dit", async () => {
   const context = appDeps(routes({ "PUT /api/games/1/mark": fail("too_many_marks", 409) }));
   const { user } = await show(context);
-  await user.click(menu("Jeu 1"));
-  await user.click(screen.getByRole("menuitem", { name: /Suivre/ }));
+  await user.click(heart("Jeu 1"));
   expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Trop de jeux suivis ou masqués : retirez-en d'abord quelques-uns.");
-  expect(followedMark("Jeu 1")).toBeNull();
+  expect(isFollowed("Jeu 1")).toBe(false);
 });
 
 test("masquer retire la ligne tout de suite, puis « Jeu masqué. Annuler » reste 8 s", async () => {
@@ -140,7 +136,7 @@ test("l'onglet « Suivis » liste les jeux suivis", async () => {
   await user.click(await screen.findByRole("link", { name: "Tout voir : Suivis" }));
   expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
   expect(location.search).toBe("?categorie=suivis");
-  expect(followedMark("Jeu 7")).not.toBeNull();
+  expect(isFollowed("Jeu 7")).toBe(true);
 });
 
 test("l'onglet « Suivis » vide le dit", async () => {
@@ -148,12 +144,13 @@ test("l'onglet « Suivis » vide le dit", async () => {
   expect(await screen.findByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeTruthy();
 });
 
-test("la fiche a le même menu ; masquer depuis la fiche la ferme", async () => {
+test("la fiche a le même bouton ♥ et le même menu ; masquer depuis la fiche la ferme", async () => {
   wide = false;
   const context = appDeps(routes({ "PUT /api/games/1/mark": ok({}) }));
   const { user } = await show(context, "/?categorie=tout&jeu=1");
   const panel = await screen.findByRole("dialog");
   const inside = within(panel);
+  expect(inside.getByRole("button", { name: "Suivre" }).getAttribute("aria-pressed")).toBe("false");
   await user.click(inside.getByRole("button", { name: "Plus d'actions" }));
   await user.click(inside.getByRole("menuitem", { name: "Masquer" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -171,13 +168,14 @@ test("hors connexion : le menu est désactivé et dit pourquoi", async () => {
   const button = menu("Jeu 2") as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   expect(button.title).toBe("Pas de connexion au réseau.");
+  expect(heart("Jeu 2").disabled).toBe(true);
+  expect(heart("Jeu 2").title).toBe("Pas de connexion au réseau.");
 });
 
 test("session expirée pendant un suivi : retour à la connexion", async () => {
   const context = appDeps(routes({ "PUT /api/games/1/mark": expired }));
   const { user } = await show(context);
-  await user.click(menu("Jeu 1"));
-  await user.click(screen.getByRole("menuitem", { name: /Suivre/ }));
+  await user.click(heart("Jeu 1"));
   expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
 });
 
