@@ -114,11 +114,13 @@ test("ouvrir un jeu garde l'accueil", async () => {
   expect(titles()).toContain("Mieux notés");
 });
 
-test("les jeux de l'accueil montrent leurs étiquettes, cinq au plus : grand jeu, lignes et nouveautés", async () => {
-  const tags = ["A", "B", "C", "D", "E", "F"];
+test("les jeux de l'accueil montrent leurs étiquettes : cinq au plus, huit pour le grand jeu", async () => {
+  const tags = ["A", "B", "C", "D", "E", "F", "G", "H", "I"];
   const tagged = (from: number, to: number) => ids(from, to).map((g) => ({ ...g, tags }));
   await show({ forYou: tagged(1, 3), topRated: tagged(4, 5), news: tagged(6, 7) });
   const lists = screen.getAllByRole("list", { name: "Étiquettes" });
   expect(lists).toHaveLength(7);
-  for (const list of lists) expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+  const counts = lists.map((list) => within(list).getAllByRole("listitem").length);
+  expect(counts[0]).toBe(8); // le grand jeu de « Pour vous », qui a la place
+  expect(counts.slice(1)).toEqual([5, 5, 5, 5, 5, 5]);
 });
