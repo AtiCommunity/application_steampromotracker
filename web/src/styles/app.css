@@ -281,6 +281,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .feature h3 { font-size: 1.25rem; font-weight: 800; }
 /* Le grand jeu s'étire sur les lignes voisines : le prix suit son texte, le vide reste en bas. */
 .feature .price { margin-top: 0.5rem; }
+/* Trois rangées d'étiquettes au plus pour le grand jeu, qui a la place. */
+.feature .tile-body .tags { max-height: 4.25rem; }
 /* « relative » : les textes pour lecteurs d'écran (en absolu) restent dans la rangée et n'élargissent pas la page. */
 .home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem; margin: -0.25rem; }
 .home-cards > li { flex: 0 0 14.5rem; }
@@ -306,9 +308,10 @@ div.notice > :last-child { margin-bottom: 0; }
   .home .row-body h3, .home .row-body .tile-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .home .row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
   .home .row-body .badge { flex: none; }
-  /* Dans une ligne serrée de l'accueil, une seule rangée d'étiquettes, coupée à la largeur. */
-  .home .row-body .tags { flex-wrap: nowrap; max-height: none; }
-  .home .row-body .tags li { flex: 0 1 auto; }
+  /* Dans une ligne serrée de l'accueil, une seule rangée d'étiquettes entières : celles qui ne tiennent
+     pas passent à la ligne suivante, cachée, au lieu de rétrécir jusqu'à une lettre et « … ». */
+  .home .row-body .tags { flex-wrap: wrap; height: 1.25rem; max-height: 1.25rem; overflow: hidden; }
+  .home .row-body .tags li { flex: none; }
   /* Même largeur de bloc sur toutes les cartes : la remise garde sa taille, c'est le prix long qui rétrécit. */
   .home .tile-row .price { flex-direction: column-reverse; align-items: center; width: 5rem; background: transparent; }
   .home .tile-row .price-long em { font-size: 0.875rem; }

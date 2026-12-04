@@ -3,6 +3,8 @@ import type { Translate } from "../i18n/index.ts";
 
 /** Étiquettes montrées dans une liste : les plus votées, qui disent le genre du jeu. */
 export const LIST_TAGS = 5;
+/** Le grand jeu de l'accueil a la place d'en montrer davantage. */
+export const FEATURE_TAGS = 8;
 /** Étiquettes « populaires » montrées d'abord sur la fiche, comme la boutique Steam ; le « + » montre les autres. */
 export const POPULAR_TAGS = 5;
 
