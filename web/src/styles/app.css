@@ -281,6 +281,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .feature h3 { font-size: 1.25rem; font-weight: 800; }
 /* Le grand jeu s'étire sur les lignes voisines : le prix suit son texte, le vide reste en bas. */
 .feature .price { margin-top: 0.5rem; }
+/* Trois rangées d'étiquettes au plus pour le grand jeu, qui a la place. */
+.feature .tile-body .tags { max-height: 4.25rem; }
 /* « relative » : les textes pour lecteurs d'écran (en absolu) restent dans la rangée et n'élargissent pas la page. */
 .home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem; margin: -0.25rem; }
 .home-cards > li { flex: 0 0 14.5rem; }
