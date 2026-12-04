@@ -14,11 +14,11 @@ export function GameTile({ game, locale, t, selected = false, className, onOpen 
     <li className={className}>
       <a className="tile" {...link} aria-current={selected ? "true" : undefined}>
         <GameArt src={game.imageUrl} name={game.name} />
+        <StateBadge game={game} t={t} />
         <div className="tile-body">
           <h3>{game.name}</h3>
           <p className="tile-meta">
             <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
-            <StateBadge game={game} t={t} />
           </p>
           <Tags tags={game.tags} t={t} limit={className?.includes("feature") ? FEATURE_TAGS : LIST_TAGS} />
         </div>

@@ -37,6 +37,10 @@ test("la semaine la plus récente, avec pour chaque jeu son nom, sa remise et se
   expect(first!.textContent).toContain("4,99€");
   expect(first!.textContent).toContain("92 % d'avis positifs");
   expect(within(first!).getByText("Nouveau")).toBeTruthy();
+  // L'étiquette est collée au coin de la carte, plus au milieu de la ligne des avis.
+  expect(within(first!).getByText("Nouveau").closest(".tile-meta")).toBeNull();
+  expect(within(first!).getByText("Nouveau").parentElement!.classList.contains("tile")).toBe(true);
+  expect(within(second!).getByText("Terminée").parentElement!.classList.contains("tile")).toBe(true);
   expect(second!.textContent).toContain("Terminée");
   expect(second!.textContent).toContain("Aucun avis");
   expect(within(first!).getByRole("link").getAttribute("href")).toBe("/?categorie=pour-vous&jeu=10");
