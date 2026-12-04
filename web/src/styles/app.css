@@ -269,8 +269,6 @@ div.notice > :last-child { margin-bottom: 0; }
 }
 @media (min-width: 700px) {
   .tile-row .art { width: 7.5rem; }
-  /* Même bloc de prix que « Mieux notés » : la remise en grand, plus large, repassait sous le nom dans la demi-colonne. */
-  .tile-row-discount .price strong { min-width: 0; font-size: 1.25rem; }
   .tile-row-rating .row-body .tile-meta > span:first-child { color: var(--accent); font-weight: 700; }
 }
 
@@ -302,19 +300,19 @@ div.notice > :last-child { margin-bottom: 0; }
   .home-lead > li.feature { grid-column: 1; grid-row: 1 / span 5; }
   /* Lignes voisines, comme sur la maquette : le nom sur une ligne, le prix réduit et empilé.
      La colonne garde ainsi la hauteur du grand jeu. Le prix d'origine reste lu à voix haute. */
-  .home-lead .tile-row { flex-wrap: nowrap; }
-  .home-lead .tile-row .art { width: 5.5rem; }
-  .home-lead .row-body { flex-basis: 0; }
-  .home-lead .row-body h3, .home-lead .row-body .tile-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .home-lead .row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-  .home-lead .row-body .badge { flex: none; }
+  .home .tile-row { flex-wrap: nowrap; }
+  .home .tile-row .art { width: 5.5rem; }
+  .home .row-body { flex-basis: 0; }
+  .home .row-body h3, .home .row-body .tile-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .home .row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .home .row-body .badge { flex: none; }
   /* Dans une ligne serrée de l'accueil, une seule rangée d'étiquettes, coupée à la largeur. */
-  .home-lead .row-body .tags { flex-wrap: nowrap; max-height: none; }
-  .home-lead .row-body .tags li { flex: 0 1 auto; }
-  .home-lead .tile-row .price { flex-direction: column-reverse; align-items: flex-end; background: transparent; }
-  .home-lead .tile-row .price strong { padding: 0 0.25rem; font-size: 0.875rem; }
-  .home-lead .tile-row .price-values { min-width: 0; padding: 0; }
-  .home-lead .tile-row .price s { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .home .row-body .tags { flex-wrap: nowrap; max-height: none; }
+  .home .row-body .tags li { flex: 0 1 auto; }
+  .home .tile-row .price { flex-direction: column-reverse; align-items: flex-end; background: transparent; }
+  .home .tile-row .price strong { padding: 0 0.25rem; font-size: 0.875rem; }
+  .home .tile-row .price-values { min-width: 0; padding: 0; }
+  .home .tile-row .price s { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (min-width: 1100px) {
   .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1.25rem; }
