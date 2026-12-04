@@ -258,7 +258,7 @@ test.each([
   }));
   await show(context, "wishlist");
   expect(await screen.findByText(text)).toBeTruthy();
-  expect(screen.getAllByText(/souhaits|lue\.|votre liste/i)).toHaveLength(1);
+  expect(screen.getAllByText(/souhaits|lue\.|votre liste/i).filter((el) => el.tagName !== "H2")).toHaveLength(1);
   expect(pagination()).toBeNull();
 });
 

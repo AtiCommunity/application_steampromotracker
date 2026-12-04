@@ -295,7 +295,7 @@ const hour = () => alerts().getByRole("combobox", { name: "Heure du résumé (he
 
 test("alertes : sans appareil abonné, tout est désactivé, avec la raison", async () => {
   await settings();
-  for (const name of ["Jeux suivis", "Liste de souhaits", "Jeux proches de vos goûts"]) expect(box(name).matches(":disabled")).toBe(true);
+  for (const name of ["Jeux suivis", "Liste de souhaits en promo", "Jeux proches de vos goûts"]) expect(box(name).matches(":disabled")).toBe(true);
   expect(hour().matches(":disabled")).toBe(true);
   expect(alerts().getByText("Activez d'abord les notifications sur cet appareil pour régler les alertes.")).toBeTruthy();
 });
@@ -304,7 +304,7 @@ test("alertes : les valeurs du profil, 18 h par défaut, 24 heures au choix", as
   await settings({}, { endpoint: ENDPOINT });
   await waitFor(() => expect(box("Jeux suivis").matches(":disabled")).toBe(false));
   expect(box("Jeux suivis").checked).toBe(true);
-  expect(box("Liste de souhaits").checked).toBe(true);
+  expect(box("Liste de souhaits en promo").checked).toBe(true);
   expect(box("Jeux proches de vos goûts").checked).toBe(false);
   expect(hour().value).toBe("18");
   expect([...hour().options]).toHaveLength(24);
