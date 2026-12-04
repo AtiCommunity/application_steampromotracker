@@ -56,8 +56,6 @@ export const en: Record<MessageKey, string> = {
   "mark.follow": "Follow",
   "mark.hide": "Hide",
   "mark.menu": "More actions",
-  "mark.unfollow": "Unfollow",
-  "mark.followed": "Followed game",
   "mark.hidden": "Game hidden.",
   "mark.undo": "Undo",
   "category.noTaste": "Not enough playtime to guess your tastes: this list follows reviews.",

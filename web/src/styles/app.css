@@ -184,6 +184,10 @@ div.notice > :last-child { margin-bottom: 0; }
 .tile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.125rem 0 0; color: var(--texte-doux); font-size: 0.875rem; }
 .badge { border: 1px solid var(--accent); border-radius: 2px; padding: 0 0.3125rem; color: var(--accent); font-size: 0.75rem; font-weight: 700; }
 .badge-ended { border-color: var(--texte-doux); color: var(--texte-doux); }
+/* Sur une carte : une languette pleine dans le coin haut gauche, au-dessus de l'image. */
+.tile { position: relative; }
+.badge-corner { position: absolute; top: 0; left: 0; z-index: 1; padding: 0.0625rem 0.4375rem; border: 0; border-radius: 0 0 6px 0; background: var(--accent); color: var(--sur-accent); line-height: 1.25; }
+.badge-corner.badge-ended { background: var(--surface-haute); color: var(--texte-doux); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 
 .price { display: flex; align-self: flex-end; margin: auto 0.75rem 0.75rem; border-radius: 2px; overflow: hidden; background: var(--fond); white-space: nowrap; }
 .price strong { display: flex; align-items: center; padding: 0 0.625rem; background: var(--remise-fond); background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-size: 1.25rem; font-weight: 800; }
@@ -307,7 +311,6 @@ div.notice > :last-child { margin-bottom: 0; }
   .home .row-body { flex-basis: 0; }
   .home .row-body h3, .home .row-body .tile-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .home .row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-  .home .row-body .badge { flex: none; }
   /* Dans une ligne serrée de l'accueil, une seule rangée d'étiquettes entières : celles qui ne tiennent
      pas passent à la ligne suivante, cachée, au lieu de rétrécir jusqu'à une lettre et « … ». */
   .home .row-body .tags { flex-wrap: wrap; height: 1.25rem; max-height: 1.25rem; overflow: hidden; }
@@ -331,6 +334,8 @@ div.notice > :last-child { margin-bottom: 0; }
    garde à peu près la hauteur du grand jeu. */
 @media (min-width: 900px) and (max-width: 1279.98px) {
   .home-lead .tile-row .art { display: none; }
+  /* Sans vignette, la languette ne doit pas couvrir le nom : la ligne lui laisse sa place. */
+  .home-lead .tile-row:has(.badge-corner) { padding-top: 1.375rem; }
 }
 
 /* Onglet sur grand écran : la liste et, à droite, l'aperçu du jeu qui reste en vue. */
@@ -345,10 +350,10 @@ div.notice > :last-child { margin-bottom: 0; }
 .tag-options .button { max-width: 100%; overflow-wrap: anywhere; }
 .tag-options .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent, #fff); }
 
-/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec la place du ♥ à sa gauche) et à côté du titre de la fiche ; un ♥ dit qu'un jeu est suivi. */
+/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
 .marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
 .rows > li, .home-lead > li { position: relative; }
-.rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 4.5rem; }
+.rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 5.5rem; }
 .rows > li > .marks, .home-lead > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; }
 /* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
 .rows > li > .marks, .home-lead > li > .marks { transition: transform 200ms; }
@@ -359,7 +364,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li > .marks:has(.mark-menu), .home-lead > li > .marks:has(.mark-menu) { z-index: 6; }
 .rows > li > .marks .mark-menu, .home-lead > li > .marks .mark-menu { top: 2.75rem; }
 .marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
-.mark-heart { color: var(--alerte); font-size: 1rem; }
+.marks .mark-heart { color: var(--texte-doux); }
+.marks .mark-heart.is-followed { color: var(--alerte); }
 .mark-menu { position: absolute; z-index: 5; top: 100%; right: 0; min-width: 11rem; display: grid; padding: 0.25rem; border-radius: 4px; background: var(--surface-haute); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 28px rgba(0, 0, 0, 0.45); }
 .mark-item { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: 3px; background: transparent; color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
 .mark-item:hover:not(:disabled), .mark-item:focus-visible { background: var(--surface-survol); }
