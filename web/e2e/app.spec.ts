@@ -586,13 +586,13 @@ for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 390]) {
-  test(`${width} px : la rubrique « Mes envies » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
+  test(`${width} px : la rubrique « Liste de souhaits en promo » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 844 });
     const problems = await watchProblems(page);
     await signedIn(context, baseURL!);
     await page.goto("/");
     await noSideScroll(page);
-    await page.getByRole("link", { name: "Tout voir : Mes envies" }).click();
+    await page.getByRole("link", { name: "Tout voir : Liste de souhaits en promo" }).click();
     await expect(page).toHaveURL(/categorie=mes-envies/);
     await expect(page.getByText("Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam.")).toBeVisible();
     await noSideScroll(page);
