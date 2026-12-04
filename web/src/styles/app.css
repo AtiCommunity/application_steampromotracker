@@ -269,6 +269,8 @@ div.notice > :last-child { margin-bottom: 0; }
 }
 @media (min-width: 700px) {
   .tile-row .art { width: 7.5rem; }
+  /* Même bloc de prix que « Mieux notés » : la remise en grand, plus large, repassait sous le nom dans la demi-colonne. */
+  .tile-row-discount .price strong { min-width: 0; font-size: 1.25rem; }
   .tile-row-rating .row-body .tile-meta > span:first-child { color: var(--accent); font-weight: 700; }
 }
 
