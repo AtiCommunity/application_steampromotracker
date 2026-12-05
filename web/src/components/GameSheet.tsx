@@ -1,12 +1,22 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Api } from "../api/client.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameDetails } from "./GameDetails.tsx";
 
-export function GameSheet({ game, locale, t, modal, onClose, api, offline }: {
+const CLOSE_MS = 200;
+
+export function GameSheet({ game, locale, t, modal, onClose: close, api, offline }: {
   game: Game; locale: Locale; t: Translate; modal: boolean; onClose(): void; api: Api; offline: boolean;
 }) {
+  // La fermeture joue d'abord l'animation de sortie, puis rend la main (aussitôt si les animations sont réduites).
+  const [closing, setClosing] = useState(false);
+  const onClose = useCallback(() => {
+    if (closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { close(); return; }
+    setClosing(true);
+    window.setTimeout(close, CLOSE_MS);
+  }, [closing, close]);
   const closeButton = useRef<HTMLButtonElement>(null);
   const appid = useRef(game.appid);
   appid.current = game.appid;
@@ -42,12 +52,16 @@ export function GameSheet({ game, locale, t, modal, onClose, api, offline }: {
   }, [onClose]);
 
   const Box = modal ? "div" : "aside";
+  const state = closing ? { "data-closing": "" } : {};
   return (
-    <Box className="sheet" aria-labelledby="sheet-title" {...(modal ? { role: "dialog", "aria-modal": true } : {})}>
-      <button ref={closeButton} type="button" className="button button-quiet sheet-close" onClick={onClose}>
-        {t("action.close")}
-      </button>
-      <GameDetails game={game} locale={locale} t={t} headingId="sheet-title" api={api} offline={offline} />
-    </Box>
+    <>
+      <div className="sheet-backdrop" aria-hidden="true" onClick={onClose} {...state} />
+      <Box className="sheet" aria-labelledby="sheet-title" {...state} {...(modal ? { role: "dialog", "aria-modal": true } : {})}>
+        <button ref={closeButton} type="button" className="button button-quiet sheet-close" onClick={onClose}>
+          {t("action.close")}
+        </button>
+        <GameDetails game={game} locale={locale} t={t} headingId="sheet-title" api={api} offline={offline} />
+      </Box>
+    </>
   );
 }
