@@ -156,7 +156,8 @@ div.notice > :last-child { margin-bottom: 0; }
 /* Une seule ligne, colonnes de même largeur : elle remplit l'écran large et défile sur téléphone. */
 .alphabet { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2rem, 1fr); gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; scrollbar-width: thin; }
 .alphabet .button { min-width: 0; padding-inline: 0; justify-content: center; text-align: center; }
-@media (max-width: 640px) { .alphabet { grid-auto-columns: 2.5rem; padding-bottom: 0.25rem; } }
+/* Dès que la ligne doit défiler : des boutons plus larges, « Tous » lisible et facile à toucher. */
+@media (max-width: 1180px) { .alphabet { grid-auto-columns: 2.75rem; padding-bottom: 0.25rem; } }
 /* Doit rester après .button-quiet:hover (même spécificité : l'ordre des sources départage). */
 .alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent); }
 .alphabet .button, .pagination .button { border-radius: 6px; }
