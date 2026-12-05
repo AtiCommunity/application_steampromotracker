@@ -124,7 +124,7 @@ Pour les cinq améliorations de la 1.0 (rien de tout cela n'a été essayé sur 
 - [ ] Filtres : choisir une étiquette puis un prix maximum dans **Tout** : « Jeux : N » baisse ; les retirer ramène la liste entière.
 - [ ] Suivre un jeu : il apparaît dans **Suivis** ; masquer un jeu : il disparaît des listes et se réaffiche depuis **Paramètres**, « Jeux masqués ».
 - [ ] Fiche d'un jeu : la courbe de prix et « plus bas relevé depuis le … » s'affichent (la mention ne parle que des relevés de ce serveur).
-- [ ] **Liste de souhaits en promo** : voir « Contrôler la liste de souhaits » ci-dessous.
+- [ ] **Ma liste de souhaits Steam en promo** : voir « Contrôler la liste de souhaits » ci-dessous.
 - [ ] Alertes : voir « Contrôler les alertes » ci-dessous.
 
 Pour la barre de navigation (version 1.0) :
@@ -145,7 +145,7 @@ Pour le filtre **Remise** (il n'est plus dans **Paramètres**) :
 
 Pour les catégories, après la première collecte qui suit leur installation :
 
-- [ ] L'accueil montre toutes les rubriques (Pour vous, Mieux notés, Grosses remises, Nouveautés, À offrir, Liste de souhaits en promo, Suivis ; une rubrique du compte sans jeu se réduit à son explication) ; la barre ne garde que **Accueil** et **Tout** ; « Tout voir » ouvre la rubrique avec « ← Accueil » ; le rang de **Mieux notés** continue d'une page à l'autre (51 en haut de la page 2) ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
+- [ ] L'accueil montre toutes les rubriques (Pour vous, Mieux notés, Grosses remises, Nouveautés, À offrir, Ma liste de souhaits Steam en promo, Suivis ; une rubrique du compte sans jeu se réduit à son explication) ; la barre ne garde que **Accueil** et **Tout** ; « Tout voir » ouvre la rubrique avec « ← Accueil » ; le rang de **Mieux notés** continue d'une page à l'autre (51 en haut de la page 2) ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
 - [ ] La collecte réussit ; noter sa durée.
 - [ ] Au téléphone : les onglets défilent, l'onglet ouvert reste visible, un jeu ouvre la fiche et le bouton retour revient à la liste au même endroit.
 - [ ] Sur un écran d'au moins 1100 px de large : dans un onglet, choisir un jeu l'affiche à droite.
@@ -337,7 +337,7 @@ La liste de souhaits est lue à chaque classement d'un compte (table `wishlists`
       docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, collected_at, wishlist_state FROM collections ORDER BY collected_at DESC LIMIT 5"
 
   `ok` : liste lue ; `stale` : panne ou forme inconnue cette fois, l'ancienne liste sert ; `private` : liste privée, vide ou jamais lue (la liste gardée est alors effacée) ; `none` : aucune collecte.
-- [ ] **Liste de souhaits en promo** montre les jeux en promo de la liste (les promos terminées en dernier) ; avec une liste privée, un message l'explique.
+- [ ] **Ma liste de souhaits Steam en promo** montre les jeux en promo de la liste (les promos terminées en dernier) ; avec une liste privée, un message l'explique.
 
 **Pas essayé** : une vraie liste de souhaits (publique, privée, vide), et les résumés sur de vrais appareils (Android, Windows, Omarchy).
 

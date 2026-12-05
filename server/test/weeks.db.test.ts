@@ -258,7 +258,7 @@ const wishlist = (account: number, appids: number[]) => db.pool.query(
   "INSERT INTO wishlists (account_id, appids, read_at) VALUES ($1, $2, now()) ON CONFLICT (account_id) DO UPDATE SET appids = EXCLUDED.appids",
   [account, appids]);
 
-test("« Liste de souhaits en promo » : les jeux de la liste en promo, possédés compris, du plus remisé au moins remisé puis par nom ; masqués exclus", async () => {
+test("« Ma liste de souhaits Steam en promo » : les jeux de la liste en promo, possédés compris, du plus remisé au moins remisé puis par nom ; masqués exclus", async () => {
   const [me, other] = [await user("1"), await user("2")];
   await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1, 2, 3, 4, 5, 6]);
   await discount(1, 70);

@@ -34,9 +34,9 @@ const namesIn = (name: string) =>
   within(section(name)).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 test("les sept rubriques dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
   await show();
-  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés", "À offrir", "Liste de souhaits en promo", "Suivis"]);
+  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
   expect(namesIn("À offrir")).toEqual(seq(20, 24));
-  expect(namesIn("Liste de souhaits en promo")).toEqual(seq(30, 32));
+  expect(namesIn("Ma liste de souhaits Steam en promo")).toEqual(seq(30, 32));
   expect(namesIn("Suivis")).toEqual(seq(40, 41));
   expect(namesIn("Pour vous")).toEqual(seq(1, 6));
   expect(namesIn("Mieux notés")).toEqual(seq(1, 5));
@@ -58,7 +58,7 @@ test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mi
 test.each([
   ["Pour vous", "?categorie=pour-vous"], ["Mieux notés", "?categorie=mieux-notes"],
   ["Grosses remises", "?categorie=remises"], ["Nouveautés", "?categorie=nouveautes"],
-  ["À offrir", "?categorie=a-offrir"], ["Liste de souhaits en promo", "?categorie=mes-envies"], ["Suivis", "?categorie=suivis"],
+  ["À offrir", "?categorie=a-offrir"], ["Ma liste de souhaits Steam en promo", "?categorie=mes-envies"], ["Suivis", "?categorie=suivis"],
 ])("« Tout voir » de %s ouvre son onglet", async (name, search) => {
   const { user } = await show();
   await user.click(screen.getByRole("link", { name: `Tout voir : ${name}` }));
@@ -68,7 +68,7 @@ test.each([
 
 test("une rubrique de la semaine vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
   await show({ forYou: [game({ appid: 1 })] });
-  expect(titles()).toEqual(["Pour vous", "À offrir", "Liste de souhaits en promo", "Suivis"]);
+  expect(titles()).toEqual(["Pour vous", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
 });
@@ -77,7 +77,7 @@ test("une rubrique du compte sans jeu reste, réduite à son explication", async
   await show({ forYou: [game({ appid: 1 })] }, { wishlistState: "private" });
   expect(within(section("À offrir")).getByText("Aucun de vos jeux n'est en promo cette semaine.")).toBeTruthy();
   expect(within(section("Suivis")).getByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeTruthy();
-  expect(within(section("Liste de souhaits en promo")).getByText(/privée ou vide/)).toBeTruthy();
+  expect(within(section("Ma liste de souhaits Steam en promo")).getByText(/privée ou vide/)).toBeTruthy();
   expect(within(section("Suivis")).queryAllByRole("heading", { level: 3 })).toEqual([]);
 });
 
