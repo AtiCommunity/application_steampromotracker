@@ -103,6 +103,8 @@ export const fr = {
   "game.reviewCount": "{count} avis",
   "game.new": "Nouveau",
   "game.ended": "Terminée",
+  "game.lastDay": "Dernier jour",
+  "game.endingSoon": "Se termine bientôt",
   "action.close": "Fermer",
   "preview.label": "Aperçu du jeu",
   "sheet.endsAt": "Fin prévue le {date}.",

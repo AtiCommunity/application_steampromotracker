@@ -8,6 +8,7 @@ import { MarkMenu } from "./MarkMenu.tsx";
 import { Tags } from "./Tags.tsx";
 import { PriceBlock } from "./PriceBlock.tsx";
 import { PriceChart } from "./PriceChart.tsx";
+import { StateBadge } from "./StateBadge.tsx";
 
 /** Le contenu d'un jeu, commun à la fiche et à l'aperçu. */
 export function GameDetails({ game, locale, t, headingId, api, offline = false }: {
@@ -26,8 +27,7 @@ export function GameDetails({ game, locale, t, headingId, api, offline = false }
         </div>
         <p className="tile-meta">
           <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
-          {game.isNew && !game.endedAt && <span className="badge">{t("game.new")}</span>}
-          {game.endedAt && <span className="badge badge-ended">{t("game.ended")}</span>}
+          <StateBadge game={game} t={t} corner={false} />
         </p>
         <Tags tags={game.tags} t={t} expandable />
         <PriceBlock game={game} locale={locale} t={t} />
