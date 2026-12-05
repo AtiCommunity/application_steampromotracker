@@ -71,11 +71,13 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   );
   const countries = data && data.countries.length > 0 ? data.countries : COUNTRIES;
   const actions = (
-    <div className="topbar-actions">
-      <RegionPicker country={data?.country ?? settings.country} locale={settings.locale} countries={countries} t={t}
-        onCountry={(country) => onSettings({ ...settings, country })} onLocale={(locale) => onSettings({ ...settings, locale })} />
-      {login("button visitor-login")}
-    </div>
+    <>
+      <div className="topbar-region">
+        <RegionPicker country={data?.country ?? settings.country} locale={settings.locale} countries={countries} t={t}
+          onCountry={(country) => onSettings({ ...settings, country })} onLocale={(locale) => onSettings({ ...settings, locale })} />
+      </div>
+      {login("button visitor-login topbar-login")}
+    </>
   );
   const tabs = (
     <CategoryTabs weekStart={null} current={null} t={t} locked={{ label: t("visitor.allLocked"), onOpen: reopen }} />

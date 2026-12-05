@@ -74,3 +74,19 @@ test("hors connexion : les deux sélecteurs sont désactivés", async () => {
     expect((screen.getByRole("combobox", { name }) as HTMLSelectElement).disabled, name).toBe(true);
   }
 });
+
+test("sur téléphone : le drapeau de la langue et le signe de la devise, sans changer les noms accessibles", async () => {
+  const real = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("max-width: 699px"), media: query, addEventListener() {}, removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+  try {
+    renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }));
+    const country = await screen.findByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
+    expect([...country.options].map((o) => o.textContent)).toEqual(["€", "$", "£", "C$", "A$", "CHF", "zł", "R$", "¥"]);
+    const language = screen.getByRole("combobox", { name: "Langue" }) as HTMLSelectElement;
+    expect([...language.options].map((o) => o.textContent)).toEqual(["🇫🇷", "🇬🇧"]);
+  } finally {
+    window.matchMedia = real;
+  }
+});

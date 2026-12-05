@@ -141,7 +141,7 @@ export function App({ deps }: { deps: AppDeps }) {
   };
   // Pays et langue : à la barre du haut, sur toutes les pages. Un changement recharge ce que montre l'écran.
   const region = (
-    <div className="topbar-actions">
+    <div className="topbar-region">
       <RegionPicker country={state.profile.country} locale={state.profile.locale} t={t}
         countries={Object.keys(CURRENCIES) as Country[]} disabled={view.offline || regionBusy}
         onCountry={(country) => void changeRegion({ country })} onLocale={(next) => void changeRegion({ locale: next })} />
