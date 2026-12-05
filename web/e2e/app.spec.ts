@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { localImages, noSideScroll, signedIn, SIZES, watchProblems } from "./helpers.ts";
+import { localImages, noSideScroll, openMenu, signedIn, SIZES, watchProblems } from "./helpers.ts";
 
 const MAIN = { name: /^(Navigation principale|Main navigation)$/ };
 
@@ -13,28 +13,34 @@ for (const size of SIZES) {
       const problems = await watchProblems(page);
       await page.goto("/");
       await noSideScroll(page);
-      await page.getByRole("link", { name: "Se connecter avec Steam" }).click();
+      await page.getByRole("link", { name: "Se connecter avec Steam" }).first().click();
 
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
       await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
       await noSideScroll(page);
 
-      // La barre est en haut : marque et liens côte à côte sur PC, liens sous la marque au téléphone.
-      const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+      // La barre est en haut : marque et liens côte à côte sur PC ; au téléphone, le titre et ☰ (52 px), les liens dans le panneau.
       const brand = (await page.getByRole("link", { name: "Steam Promo Tracker" }).boundingBox())!;
-      expect(nav.y).toBeLessThan(120);
       if (size.width < 700) {
-        expect(nav.y).toBeGreaterThanOrEqual(brand.y + brand.height);
-        expect(nav.width).toBeGreaterThanOrEqual(size.width - 1);
-        const widths: number[] = [];
-        for (const link of await page.getByRole("navigation", MAIN).getByRole("link").all()) {
-          const box = (await link.boundingBox())!;
-          expect(box.height).toBeGreaterThanOrEqual(44);
-          widths.push(box.width);
-        }
-        expect(widths).toHaveLength(3);
-        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+        const burger = page.getByRole("button", { name: "Ouvrir le menu" });
+        const bar = (await page.locator(".topbar").boundingBox())!;
+        expect(bar.height).toBeLessThanOrEqual(56);
+        await expect(page.getByRole("navigation", MAIN)).toBeHidden();
+        await burger.click();
+        await expect(burger).toHaveAttribute("aria-expanded", "true");
+        const links = page.getByRole("navigation", MAIN).getByRole("link");
+        await expect(links).toHaveCount(3);
+        // Le panneau glisse depuis la droite : une fois posé, il tient dans la fenêtre.
+        await expect.poll(async () => { const box = (await page.locator("#menu").boundingBox())!; return box.x + box.width; }).toBeLessThanOrEqual(size.width + 1);
+        for (const link of await links.all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await noSideScroll(page);
+        // Échap ferme le panneau et rend le focus à ☰.
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("navigation", MAIN)).toBeHidden();
+        await expect(burger).toBeFocused();
       } else {
+        const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
+        expect(nav.y).toBeLessThan(120);
         expect(nav.x).toBeGreaterThanOrEqual(brand.x + brand.width);
         expect(Math.abs((nav.y + nav.height / 2) - (brand.y + brand.height / 2))).toBeLessThanOrEqual(2);
       }
@@ -57,15 +63,17 @@ for (const size of SIZES) {
       await expect(sheet).toHaveCount(0);
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
 
+      await openMenu(page);
       await page.getByRole("navigation", MAIN).getByRole("link", { name: "Historique" }).click();
       await expect(page.getByRole("link", { name: /Semaine du 23 novembre 2026/ })).toBeVisible();
       await noSideScroll(page);
+      await openMenu(page);
       await page.getByRole("navigation", MAIN).getByRole("link", { name: "Paramètres" }).click();
       await expect(page.getByRole("heading", { level: 3, name: "Compte Steam" })).toBeVisible();
       await noSideScroll(page);
       await page.getByRole("button", { name: "Se déconnecter" }).click();
       await page.getByRole("region", { name: "Compte Steam" }).getByRole("button", { name: "Se déconnecter" }).click();
-      await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Se connecter avec Steam" }).first()).toBeVisible();
       expect(problems).toEqual([]);
     });
 
@@ -293,16 +301,17 @@ test("sur téléphone, « Tout voir » ouvre la rubrique à son début, et le re
   await noSideScroll(page);
 });
 
-test("sur téléphone, après défilement, seuls les liens restent en haut", async ({ page, context, baseURL }) => {
+test("sur téléphone, après défilement, la barre (titre et ☰) reste collée en haut", async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signedIn(context, baseURL!);
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
-  expect(nav.y).toBeGreaterThanOrEqual(-0.5);
-  expect(nav.y).toBeLessThanOrEqual(1);
-  await expect(page.getByRole("link", { name: "Steam Promo Tracker" })).not.toBeInViewport();
+  const bar = (await page.locator(".topbar").boundingBox())!;
+  expect(bar.y).toBeGreaterThanOrEqual(-0.5);
+  expect(bar.y).toBeLessThanOrEqual(1);
+  await expect(page.getByRole("link", { name: "Steam Promo Tracker" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Ouvrir le menu" })).toBeInViewport();
 });
 
 test("avec une encoche, rien d'utile ne passe dessous, avant et après défilement", async ({ page, context, baseURL, browserName }) => {
@@ -316,8 +325,8 @@ test("avec une encoche, rien d'utile ne passe dessous, avant et après défileme
   const brand = page.getByRole("link", { name: "Steam Promo Tracker" });
   expect((await brand.boundingBox())!.y).toBeGreaterThanOrEqual(47);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const nav = (await page.getByRole("navigation", MAIN).boundingBox())!;
-  expect(Math.abs(nav.y - 47)).toBeLessThanOrEqual(1);
+  const bar = (await page.locator(".topbar").boundingBox())!;
+  expect(Math.abs(bar.y - 47)).toBeLessThanOrEqual(1);
   // Sous l'encoche : seulement le fond de la barre, ni marque ni jeu.
   for (const x of [20, 195, 370]) {
     for (const y of [4, 24, 44]) {
@@ -327,14 +336,17 @@ test("avec une encoche, rien d'utile ne passe dessous, avant et après défileme
 });
 
 for (const [locale, nav] of [["fr-FR", MAIN], ["en-GB", MAIN]] as const) {
-  test(`à 320 px (${locale}), le nom et les trois liens tiennent sans coupure`, async ({ page, context, baseURL }) => {
+  test(`à 320 px (${locale}), le titre, ☰ et les trois liens du panneau tiennent sans coupure`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await signedIn(context, baseURL!);
     if (locale === "en-GB") await context.addCookies([{ name: "langue", value: "en", url: baseURL! }]);
     await page.goto("/");
+    await expect(page.locator(".brand")).toBeVisible();
+    await openMenu(page);
     await expect(page.getByRole("navigation", nav)).toBeVisible();
-    for (const link of [page.locator(".brand"), ...(await page.getByRole("navigation", nav).getByRole("link").all())]) {
-      expect(await link.evaluate((e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= 320)).toBe(true);
+    await expect.poll(async () => (await page.locator("#menu").boundingBox())!.x + (await page.locator("#menu").boundingBox())!.width).toBeLessThanOrEqual(321);
+    for (const link of [page.locator(".topbar .brand-name"), page.locator(".burger"), ...(await page.getByRole("navigation", nav).getByRole("link").all())]) {
+      expect(await link.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= 320)).toBe(true);
     }
     await noSideScroll(page);
   });
@@ -342,7 +354,7 @@ for (const [locale, nav] of [["fr-FR", MAIN], ["en-GB", MAIN]] as const) {
 
 const TABS = { name: "Catégories" };
 const stuckBottom = (page: import("@playwright/test").Page, width: number) =>
-  page.locator(width >= 700 ? ".tabs-bar" : "nav.nav").evaluate((e) => e.getBoundingClientRect().bottom);
+  page.locator(width >= 700 ? ".tabs-bar" : ".topbar").evaluate((e) => e.getBoundingClientRect().bottom);
 
 for (const width of [900, 1440]) {
   test(`${width} px : la bande des catégories fait la largeur de la fenêtre et reste en haut`, async ({ page, context, baseURL }) => {
@@ -390,10 +402,9 @@ test("sur téléphone, les catégories défilent avec la page", async ({ page, c
   const before = (await page.getByRole("navigation", TABS).boundingBox())!.y;
   await page.evaluate(() => window.scrollTo(0, 200));
   expect((await page.getByRole("navigation", TABS).boundingBox())!.y).toBeCloseTo(before - 200, 0);
-  // Atteindre un lien de la barre collée ne fait pas bouger la page.
+  // Atteindre le bouton ☰ de la barre collée ne fait pas bouger la page.
   const y = await page.evaluate(() => scrollY);
-  await page.getByRole("navigation", MAIN).getByRole("link").first().focus();
-  await page.keyboard.press("Tab");
+  await page.getByRole("button", { name: "Ouvrir le menu" }).focus();
   expect(await page.evaluate(() => scrollY)).toBe(y);
 });
 
@@ -487,7 +498,7 @@ for (const top of [0, 47]) {
     await page.goto("/?categorie=pour-vous");
     await expect(page.locator("a.tile-row").first()).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await page.getByRole("navigation", MAIN).getByRole("link").first().focus();
+    await page.getByRole("button", { name: "Ouvrir le menu" }).focus();
     await page.keyboard.press("Shift+Tab");
     const brand = page.getByRole("link", { name: "Steam Promo Tracker" });
     await expect(brand).toBeFocused();
@@ -679,9 +690,11 @@ test("à 320 px, ni la Semaine, ni l'Historique, ni les Paramètres ne défilent
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(await fits()).toBe(true);
   const nav = page.getByRole("navigation", MAIN);
+  await openMenu(page);
   await nav.getByRole("link", { name: "Historique" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Historique" })).toBeVisible();
   expect(await fits()).toBe(true);
+  await openMenu(page);
   await nav.getByRole("link", { name: "Paramètres" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Compte Steam" })).toBeVisible();
   expect(await fits()).toBe(true);

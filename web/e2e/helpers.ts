@@ -37,3 +37,11 @@ export async function noSideScroll(page: Page): Promise<void> {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(extra, `défilement horizontal sur ${page.url()}`).toBeLessThanOrEqual(0);
 }
+
+/** Téléphone : la navigation est dans le panneau du bouton ☰ ; sur grand écran elle est dans la barre et rien ne s'ouvre. */
+export async function openMenu(page: Page): Promise<void> {
+  const burger = page.locator(".burger");
+  // La barre peut ne pas être encore affichée (page en chargement) : on l'attend avant de savoir si ☰ existe.
+  await burger.waitFor({ state: "attached" });
+  if (await burger.isVisible()) await burger.click();
+}

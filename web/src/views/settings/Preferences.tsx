@@ -1,12 +1,11 @@
-import type { Country, Profile } from "../../../../server/src/api.ts";
-import { CURRENCIES } from "../../format.ts";
+import type { Profile } from "../../../../server/src/api.ts";
 import { translator } from "../../i18n/index.ts";
 import { Section } from "../Settings.tsx";
 import type { ViewProps } from "../types.ts";
 import { FeedbackLine } from "./FeedbackLine.tsx";
 import { useServerAction } from "./useServerAction.ts";
 
-type Preference = Partial<Pick<Profile, "locale" | "country" | "hideAdult">>;
+type Preference = Partial<Pick<Profile, "hideAdult">>;
 
 export function PreferencesSection(props: ViewProps) {
   const { deps, profile, t, offline, onProfile } = props;
@@ -22,24 +21,6 @@ export function PreferencesSection(props: ViewProps) {
 
   return (
     <Section title={t("settings.preferences")}>
-      <p className="muted">{t("settings.preferencesIntro")}</p>
-      <label className="field">
-        <span>{t("settings.locale")}</span>
-        <select value={profile.locale} disabled={busy || offline}
-          onChange={(e) => void save({ locale: e.target.value as Profile["locale"] })}>
-          <option value="fr" lang="fr">Français</option>
-          <option value="en" lang="en">English</option>
-        </select>
-      </label>
-      <label className="field">
-        <span>{t("settings.country")}</span>
-        <select value={profile.country} disabled={busy || offline}
-          onChange={(e) => void save({ country: e.target.value as Profile["country"] })}>
-          {(Object.keys(CURRENCIES) as Country[]).map((country) => (
-            <option key={country} value={country}>{t(`settings.country.${country}`)}</option>
-          ))}
-        </select>
-      </label>
       <label className="check">
         <input type="checkbox" checked={profile.hideAdult} disabled={busy || offline}
           onChange={(e) => void save({ hideAdult: e.target.checked })} />

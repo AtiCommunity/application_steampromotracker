@@ -19,6 +19,8 @@ const SECTIONS: { category: keyof WeekResponse["leads"]; title: MessageKey }[] =
 ];
 /** Les rubriques du compte : sans jeu, la section reste, réduite à son explication. */
 const PERSONAL = ["gifts", "wishlist", "followed"] as const;
+/** Les rubriques ouvertes à un visiteur sans compte. */
+const VISITOR_SECTIONS: readonly (keyof WeekResponse["leads"])[] = ["topRated", "discounts", "news"];
 const isPersonal = (category: keyof WeekResponse["leads"]) => (PERSONAL as readonly string[]).includes(category);
 
 /**
@@ -72,11 +74,14 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
 }
 
 /** L'accueil de la semaine : un aperçu de chaque catégorie, sans les promos terminées. */
-export function Home({ week, weekStart, locale, t, selected, onOpen }: {
+export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: {
   week: WeekResponse; weekStart: string | null; locale: Locale; t: Translate; selected: number | null;
   onOpen(appid: number): void;
+  /** Sans compte : seules les rubriques ouvertes à tous ; « Tout voir » ouvre « Tout », sans ce qui demande un compte. */
+  visitor?: boolean;
 }) {
   const sections = SECTIONS
+    .filter((s) => !visitor || VISITOR_SECTIONS.includes(s.category))
     .map((s) => ({ ...s, games: week.leads[s.category] }))
     .filter((s) => s.games.length > 0 || isPersonal(s.category));
   const nothing = sections.every((s) => s.games.length === 0);

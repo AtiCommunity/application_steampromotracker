@@ -84,7 +84,25 @@ export interface WeekResponse {
   leads: Record<"forYou" | "topRated" | "discounts" | "news" | "gifts" | "wishlist" | "followed", Game[]>;
 }
 
+/** L'aperçu de l'accueil pour un visiteur sans compte : le catalogue de son pays (ou de FR, puis US, à défaut de relevé). */
+export interface PublicHomeResponse {
+  weekStart: string | null;
+  country: Country;
+  locale: Locale;
+  /** Les pays dont le catalogue existe : seuls ceux-là sont à proposer. */
+  countries: Country[];
+  leads: Record<"discounts" | "topRated" | "news", Game[]>;
+}
+
 /** Une page d'une catégorie. */
+/** L'historique d'un visiteur : les semaines relevées au pays choisi. */
+export interface PublicWeeksResponse {
+  country: Country;
+  locale: Locale;
+  countries: Country[];
+  weeks: WeekSummary[];
+}
+
 export interface ListResponse {
   /** Nombre de jeux correspondant à la recherche, toutes pages confondues. */
   total: number;

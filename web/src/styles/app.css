@@ -72,8 +72,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .welcome form > * { margin: 0; }
 .unaffiliated { color: var(--texte-doux); font-size: 0.875rem; }
 
-/* Barre en haut. Téléphone d'abord : la marque défile, les trois liens restent. */
-:root { --encoche: env(safe-area-inset-top, 0px); --rang-marque: 3.375rem; --rang-liens: 2.875rem; --haut-fixe: calc(var(--encoche) + var(--rang-liens)); }
+/* Barre en haut. Téléphone d'abord : le titre et ☰ restent collés ; le reste est dans un panneau latéral. */
+:root { --encoche: env(safe-area-inset-top, 0px); --rang-marque: 3.25rem; --haut-fixe: calc(var(--encoche) + var(--rang-marque)); }
 /* Au clavier, un élément atteint s'arrête sous ce qui reste collé. La marge est posée sur le
    contenu : un « scroll-padding » ferait remonter la page quand on atteint un lien de la barre collée. */
 .page :where(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: calc(var(--haut-fixe) + 0.25rem); }
@@ -81,27 +81,44 @@ div.notice > :last-child { margin-bottom: 0; }
 /* Un fond opaque couvre l'encoche : le contenu qui défile n'y paraît pas. */
 .shell::before { content: ""; position: fixed; z-index: 3; inset: 0 0 auto 0; height: var(--encoche); background: var(--barre); }
 .topbar {
-  position: sticky; z-index: 2; top: calc(var(--encoche) - var(--rang-marque));
+  position: sticky; z-index: 2; top: var(--encoche);
   background: var(--barre); border-bottom: 1px solid var(--surface-haute);
 }
-/* La marque atteinte au clavier fait revenir toute la barre. */
-.topbar:has(.brand:focus-visible) { top: var(--encoche); }
 /* Verre dépoli seulement là où le navigateur sait le faire ; ailleurs la barre reste opaque. */
+/* Pas sur téléphone : un filtre ferait de la barre le repère du panneau latéral « fixe ». */
 @supports (backdrop-filter: blur(1px)) {
-  .topbar { background: rgba(16, 24, 34, 0.85); border-bottom-color: rgba(255, 255, 255, 0.06); backdrop-filter: blur(10px); }
+  @media (min-width: 700px) {
+    .topbar { background: rgba(16, 24, 34, 0.85); border-bottom-color: rgba(255, 255, 255, 0.06); backdrop-filter: blur(10px); }
+  }
 }
-.topbar-in { display: flex; flex-direction: column; }
-.brand { display: flex; align-items: center; gap: 0.625rem; height: var(--rang-marque); padding: 0 0.75rem; color: var(--texte); font-size: 1.0625rem; text-decoration: none; white-space: nowrap; }
-.nav { display: flex; }
+.topbar-in { display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding-right: 0.5rem; }
+.brand { display: flex; align-items: center; gap: 0.625rem; flex: 1; min-width: 0; height: var(--rang-marque); padding: 0 0.75rem; color: var(--texte); font-size: 1.0625rem; text-decoration: none; white-space: nowrap; }
+.nav { display: flex; flex-direction: column; gap: 0.125rem; }
 .nav a {
-  flex: 1; display: flex; align-items: center; justify-content: center; height: var(--rang-liens); padding: 0 0.25rem;
-  color: var(--texte-doux); font-size: 0.875rem; font-weight: 700; text-decoration: none; white-space: nowrap;
-  border-block: 3px solid transparent; transition: color 150ms, background-color 150ms, border-color 150ms;
+  display: flex; align-items: center; padding: 0.8125rem 0.75rem; border-radius: 8px;
+  color: var(--texte-doux); font: inherit; font-size: 1rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: color 150ms, background-color 150ms;
 }
 .nav a:hover { color: var(--texte); }
-.nav a { font: inherit; }
-.nav a[aria-current="page"] { color: var(--texte); background: var(--surface-haute); border-bottom-color: var(--accent); }
-@media (max-width: 359px) { .nav a { padding: 0 0.25rem; font-size: 0.75rem; } }
+.nav a[aria-current="page"] { color: var(--texte); background: var(--surface-haute); }
+/* Le bouton ☰ et le panneau latéral du téléphone. */
+.burger { flex: none; display: grid; place-content: center; gap: 0.3125rem; inline-size: 2.75rem; block-size: 2.75rem; padding: 0; border: 1px solid var(--surface-survol); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.burger span { display: block; inline-size: 1.25rem; block-size: 2px; border-radius: 2px; background: var(--texte); }
+.menu-scrim { position: fixed; z-index: 4; inset: 0; background: rgb(0 0 0 / 55%); opacity: 0; visibility: hidden; transition: opacity 200ms, visibility 200ms; }
+.menu-scrim[data-open] { opacity: 1; visibility: visible; }
+.menu {
+  position: fixed; z-index: 5; top: 0; right: 0; bottom: 0; inline-size: min(78vw, 20rem); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 0.875rem; padding: calc(var(--encoche) + 0.75rem) 0.875rem calc(1rem + env(safe-area-inset-bottom));
+  background: var(--barre); border-left: 1px solid var(--surface-survol); box-shadow: -8px 0 24px rgb(0 0 0 / 50%);
+  transform: translateX(100%); visibility: hidden; transition: transform 220ms ease, visibility 220ms;
+}
+.menu[data-open] { transform: none; visibility: visible; }
+.menu-head { order: -2; display: flex; align-items: center; justify-content: space-between; }
+.menu-close { inline-size: 2.5rem; block-size: 2.5rem; border: 1px solid var(--surface-survol); border-radius: 8px; background: var(--surface); color: var(--texte); font-size: 1.25rem; cursor: pointer; }
+/* Visuellement, la connexion passe avant la navigation ; au clavier, la navigation vient d'abord (l'ordre des éléments est celui du grand écran). */
+.menu > .topbar-login { order: -1; }
+.menu .region-label { color: var(--texte-doux); font-size: 0.8125rem; }
+@media (prefers-reduced-motion: reduce) { .menu, .menu-scrim { transition: none; } }
 .main { flex: 1; width: 100%; }
 /* La colonne du contenu. La bande des catégories, elle, court sur toute la fenêtre. */
 .page { width: 100%; max-width: 75rem; margin-inline: auto; padding: 1.125rem 0.875rem; }
@@ -125,10 +142,16 @@ div.notice > :last-child { margin-bottom: 0; }
   .footer-right { align-items: flex-end; }
   :root { --haut-fixe: var(--encoche); }
   .topbar { position: static; }
-  .topbar-in { max-width: 75rem; margin-inline: auto; flex-direction: row; align-items: center; gap: 2.25rem; width: 100%; height: 4rem; padding: 0 1.5rem; }
-  .brand { height: 2.75rem; padding: 0; font-size: 1.1875rem; }
-  .nav { align-self: stretch; flex: 1; }
-  .nav a { flex: none; height: auto; padding: 0 1.125rem; font-size: 1rem; }
+  .topbar-in { max-width: 75rem; margin-inline: auto; flex-direction: row; align-items: center; justify-content: flex-start; gap: 2.25rem; width: 100%; height: 4rem; padding: 0 1.5rem; }
+  .brand { flex: none; height: 2.75rem; padding: 0; font-size: 1.1875rem; }
+  /* Grand écran : le panneau se défait, ses éléments rejoignent la barre. */
+  .burger, .menu-scrim, .menu-head { display: none; }
+  .menu { display: contents; visibility: visible; transform: none; }
+  .nav { flex-direction: row; gap: 0; align-self: stretch; flex: 1; }
+  .nav a { height: auto; padding: 0 1.125rem; font-size: 1rem; border-radius: 0; border-block: 3px solid transparent; }
+  .nav a[aria-current="page"] { border-bottom-color: var(--accent); }
+  .menu > .topbar-login { order: 0; }
+  .region-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .page { padding: 1.5rem; }
   .page-banner { padding-bottom: 0; }
   /* Sur la Semaine, la bande des catégories reste en haut quand la barre de la marque défile. */
@@ -452,6 +475,48 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li:nth-child(4), .home-feature > li:nth-child(4), .home-cards > li:nth-child(4) { animation-delay: 120ms; }
 .rows > li:nth-child(5), .home-feature > li:nth-child(5), .home-cards > li:nth-child(5) { animation-delay: 160ms; }
 .rows > li:nth-child(6), .home-feature > li:nth-child(6), .home-cards > li:nth-child(6) { animation-delay: 200ms; }
+
+/* Visiteur sans compte : le bandeau qui présente la connexion, et les réglages d'en-tête. */
+/* Pays et langue : en haut à droite de la ligne de la marque sur téléphone (drapeau et symbole), dans la barre sur grand écran. */
+.topbar-in { position: relative; }
+.topbar-region { display: flex; flex-direction: column; gap: 0.75rem; }
+.topbar-region .toolbar-sort { display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; }
+.topbar-region .toolbar-sort select { inline-size: 100%; min-height: 2.75rem; }
+.topbar-login { margin: 0; text-align: center; }
+@media (min-width: 700px) {
+  .topbar-region { flex-direction: row; margin-left: auto; gap: 0.5rem; }
+  .topbar-region .toolbar-sort { flex-direction: row; align-items: center; }
+  .topbar-region .toolbar-sort select { inline-size: auto; max-width: 8.5rem; min-height: 0; padding-inline: 0.75rem; }
+}
+/* Entre téléphone et grand écran, la barre ne tient pas sur une ligne avec le bouton : il passe dessous, comme sur téléphone. */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .topbar-in { flex-wrap: wrap; height: auto; min-height: 4rem; column-gap: 1.25rem; }
+  .topbar-in .nav { min-height: 4rem; }
+  .topbar-login { flex: 1 0 100%; margin: 0 0 0.5rem; }
+}
+.visitor-login { background: var(--vert-vif); background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-weight: 700; white-space: nowrap; }
+.visitor-banner { position: relative; display: flex; flex-direction: column; gap: 0.625rem; margin: 0 0 1.25rem; padding: 1.25rem 3.5rem 1.25rem 1.25rem;
+  border: 1px solid var(--surface-survol); border-radius: 8px; background: linear-gradient(135deg, var(--halo-haut), var(--fond)); }
+.visitor-banner > * { margin: 0; }
+.visitor-banner h2 { font-size: 1.25rem; }
+.visitor-banner:focus-visible { outline-offset: 2px; }
+.visitor-close { position: absolute; top: 0.25rem; right: 0.25rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 6px; background: transparent; color: var(--texte-doux); font-size: 1.5rem; cursor: pointer; }
+.visitor-close:hover { color: var(--texte); background: var(--surface); }
+.visitor-perks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 0.625rem; }
+.visitor-perks li { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border: 1px solid var(--surface-survol); border-radius: 8px; background: rgb(16 24 34 / 55%); }
+.visitor-perks span { color: var(--texte-doux); font-size: 0.8125rem; }
+.visitor-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; max-width: none; }
+.visitor-cta .muted { flex: 1 1 14rem; min-width: 0; max-width: none; margin: 0; }
+/* Dès que l'écran le permet, la phrase prend toute la place restante à côté du bouton et passe à la ligne dans sa propre colonne. */
+@media (min-width: 700px) {
+  .visitor-cta { flex-wrap: nowrap; }
+  .visitor-cta .button { flex: none; }
+  .visitor-cta .muted { flex: 1 1 0; }
+}
+.button-steam { background: var(--vert-vif); background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-weight: 700; }
+.tabs button { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  color: var(--texte-doux); font: inherit; cursor: pointer; }
+.tabs button:hover { color: var(--texte); }
 
 /* Avec la barre latérale, la colonne est plus étroite que les 29 boutons : ils passent à la ligne, de largeur égale, « Tous » sur deux colonnes. */
 @media (min-width: 900px) {

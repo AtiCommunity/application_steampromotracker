@@ -11,12 +11,14 @@ import { PriceChart } from "./PriceChart.tsx";
 import { StateBadge } from "./StateBadge.tsx";
 
 /** Le contenu d'un jeu, commun à la fiche et à l'aperçu. */
-export function GameDetails({ game, locale, t, headingId, api, offline = false }: {
+export function GameDetails({ game, locale, t, headingId, api, offline = false, visitorCountry }: {
   game: Game; locale: Locale; t: Translate; headingId: string;
   /** Sans lui, pas d'historique de prix. */
   api?: Api; offline?: boolean;
+  /** Visiteur : l'historique est lu sur la route publique, au pays choisi. */
+  visitorCountry?: string;
 }) {
-  const history = useHistory(api, game.appid, offline);
+  const history = useHistory(api, game.appid, offline, visitorCountry);
   return (
     <>
       <GameArt key={game.appid} src={game.imageUrl} name={game.name} />

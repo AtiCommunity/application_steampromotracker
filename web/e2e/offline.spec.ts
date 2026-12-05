@@ -4,7 +4,7 @@
  */
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { startFakeServer } from "./fake-server.ts";
-import { localImages, signedIn } from "./helpers.ts";
+import { localImages, signedIn, openMenu } from "./helpers.ts";
 
 async function visitThenCut(page: Page, context: BrowserContext, beforeCut: (page: Page) => Promise<void> = async () => {}) {
   await localImages(context);
@@ -73,12 +73,13 @@ test("hors connexion, une catégorie jamais ouverte le dit et ne montre aucun je
 test("se déconnecter sans serveur efface tout de l'appareil, même après rechargement", async ({ page, context }) => {
   await visitThenCut(page, context);
   await page.reload();
+  await openMenu(page);
   await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Paramètres" }).click();
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("region", { name: "Compte Steam" }).getByRole("button", { name: "Se déconnecter" }).click();
-  await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Se connecter avec Steam" }).first()).toBeVisible();
   await page.goto(new URL("/", page.url()).href);
-  await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Se connecter avec Steam" }).first()).toBeVisible();
   await expect(page.getByText(/Jeu d'essai/)).toHaveCount(0);
   const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
   expect(kept).not.toContain("Jeu d'essai");

@@ -342,6 +342,17 @@ La liste de souhaits est lue à chaque classement d'un compte (table `wishlists`
 
 **Pas essayé** : une vraie liste de souhaits (publique, privée, vide), et les résumés sur de vrais appareils (Android, Windows, Omarchy).
 
+## Accueil ouvert aux visiteurs (sans connexion Steam)
+
+Sans session, le site ne montre plus de page de connexion : il ouvre un aperçu de l'accueil (Grosses remises, Mieux notés, Nouveautés), avec un bandeau fermable et un bouton « Se connecter avec Steam » dans l'en-tête. Conception : `docs/superpowers/specs/2026-12-05-accueil-visiteur-design.md`.
+
+- Route publique, en lecture seule : `GET /api/public/home?country=FR&locale=fr`. Sans cookie, sans donnée de compte, 60 lectures par minute et par adresse, gardée 5 minutes (`cache-control: public, max-age=300`).
+- Le catalogue d'un pays n'est collecté que s'il a un compte actif : un visiteur ne peut choisir que parmi les pays qui ont un relevé. Un pays sans relevé retombe sur FR, puis US.
+- Règles fixes du visiteur : contenu adulte masqué, remise minimale 50 % sur l'accueil.
+- « Tout » est ouvert au visiteur (`GET /api/public/games`, `GET /api/public/tags`, 60 lectures par minute et par adresse, catégories all, news, discounts, topRated) : tris par remise, prix, avis, nom ; recherche, lettre, étiquettes, prix maximum ; toutes les remises (dès 1 %). L'Historique est ouvert aussi : `GET /api/public/weeks` (semaines relevées au pays choisi, avec le nombre de jeux visibles), le paramètre `week` (un lundi relevé, sinon 404) de `home`, `games` et `tags`, et `GET /api/public/games/:appid/history` (courbe de prix, 26 semaines). Tout dérive du catalogue partagé, pas des collectes du compte (l'Historique d'un compte connecté, lui, ne montre que les semaines où le compte a une collecte, car ses nombres excluent ses jeux possédés et masqués). Refusés : tri « Recommandé » et catégories du compte (forYou, gifts, followed, wishlist), pour pousser à la connexion.
+- Pays, langue et fermeture du bandeau sont gardés sur l'appareil (clés `visiteur:*`) ; le bandeau revient après 7 jours.
+- À essayer : ouvrir le site en navigation privée (aperçu, croix, « Tout » à cadenas, changement de pays et de langue), puis se connecter avec Steam.
+
 ## Mettre à jour
 
 Les versions publiées sont sur `main`. Tant que la 1.0 n'est pas fusionnée, `main` ne contient pas encore l'application : suivez plutôt « Passer à la version 1.0 ».

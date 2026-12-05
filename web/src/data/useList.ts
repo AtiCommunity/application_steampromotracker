@@ -51,14 +51,19 @@ export interface ListState {
 const EMPTY = { games: [] as Game[], total: null as number | null, page: 1, error: null as ClientError | null,
   loading: false, savedAt: null as string | null };
 
+/** Le pays et la langue d'un visiteur : la liste est alors lue sur la route publique, sans copie sur l'appareil. */
+export interface VisitorSource { country: string; locale: string }
+
 /** `weekStart` nul : aucune catégorie n'est ouverte, rien n'est demandé. */
 export function useList(
   weekStart: string | null, category: ListCategory | null, query: ListQuery,
-  { deps, offline, onExpired }: ViewProps, appliedDiscount: number,
+  { deps, offline, onExpired }: Pick<ViewProps, "deps" | "offline" | "onExpired">, appliedDiscount: number,
+  visitor?: VisitorSource,
 ): ListState {
   const [state, setState] = useState(EMPTY);
   // La recherche envoyée est celle d'une catégorie et d'une semaine : en changer repart de la recherche vide.
-  const key = `${weekStart}:${category}`;
+  const visitorKey = visitor ? `${visitor.country}:${visitor.locale}` : "";
+  const key = `${weekStart}:${category}:${visitorKey}`;
   const [settled, setSettled] = useState({ key, value: query.search });
   if (settled.key !== key) setSettled({ key, value: DEFAULT_LIST_QUERY.search });
   const search = settled.value;
@@ -75,9 +80,10 @@ export function useList(
 
   /** La copie gardée, si elle date de la même remise appliquée. */
   const keptCopy = useCallback(() => {
+    if (visitor) return null;
     const kept = weekStart && category ? deps.store.list(weekStart, category) : null;
     return kept && kept.data.minDiscount === appliedDiscount ? kept : null;
-  }, [deps, weekStart, category, appliedDiscount]);
+  }, [deps, weekStart, category, appliedDiscount, visitor]);
 
   const fetchPage = useCallback(async (page: number, mine: number) => {
     const unchanged = sameOwner(deps.store);
@@ -88,12 +94,14 @@ export function useList(
     if (query.tags.length > 0) params.set("tags", query.tags.join(","));
     if (query.maxPrice !== null) params.set("maxPrice", String(query.maxPrice));
     params.set("offset", String((page - 1) * PAGE_SIZE));
-    const result = await deps.api<ListResponse>("GET", `/api/weeks/${weekStart}/games?${params}`);
+    if (visitor) { params.set("country", visitor.country); params.set("locale", visitor.locale); if (weekStart) params.set("week", weekStart); }
+    const result = await deps.api<ListResponse>("GET",
+      visitor ? `/api/public/games?${params}` : `/api/weeks/${weekStart}/games?${params}`);
     // Une réponse arrivée après un changement de recherche, de tri, de remise, de catégorie ou de semaine est ignorée.
     if (mine !== turn.current || !unchanged()) return;
     if (result.ok) {
       setState({ games: result.data.games, total: result.data.total, page, error: null, loading: false, savedAt: null });
-      if (isDefault({ ...query, search })) {
+      if (!visitor && isDefault({ ...query, search })) {
         const now = deps.now().toISOString();
         const kept = withPage(keptCopy()?.data ?? null, appliedDiscount, result.data.total, { page, games: result.data.games });
         deps.store.saveList(weekStart!, category!, kept, now);
@@ -106,7 +114,7 @@ export function useList(
       if (copy && shown) setState({ games: shown.games, total: copy.data.total, page: 1, error: null, loading: false, savedAt: copy.savedAt });
       else setState((previous) => ({ ...previous, error: result.error, loading: false }));
     }
-  }, [deps, weekStart, category, search, query, appliedDiscount, onExpired, keptCopy]);
+  }, [deps, weekStart, category, search, query, appliedDiscount, onExpired, keptCopy, visitor]);
 
   // Tout changement de ce qui est demandé repart de la première page.
   useEffect(() => {
@@ -124,7 +132,7 @@ export function useList(
     return () => { turn.current++; };
     // `query` change de forme à chaque rendu : ses seuls champs envoyés sont listés.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weekStart, category, search, query.letter, tagsKey, query.maxPrice, query.sort, query.direction, appliedDiscount, offline, retry]);
+  }, [weekStart, category, search, query.letter, tagsKey, query.maxPrice, query.sort, query.direction, appliedDiscount, offline, retry, visitorKey]);
 
   const pages = state.total === null ? 0 : Math.ceil(state.total / PAGE_SIZE);
   const goTo = useCallback((page: number) => {

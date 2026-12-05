@@ -19,10 +19,13 @@ const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"
 const VARIANTS: Record<ListCategory, RowVariant> = {
   forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
 };
+/** Ce qu'un visiteur peut trier et afficher : rien qui demande un compte. */
+const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "name"];
+const VISITOR_SHOWS = ["news", "discounts"] as const;
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
-export function ListView({ list, category, show, onShow, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, onQuery, onOpen }: {
+export function ListView({ list, category, show, onShow, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, visitor, onQuery, onOpen }: {
   /** Dans « Tout » : le sous-ensemble choisi (« all » pour tous les jeux) ; nul ailleurs. */
   show: Show | "all" | null;
   onShow(show: Show | "all"): void;
@@ -32,13 +35,17 @@ export function ListView({ list, category, show, onShow, week, query, locale, co
   weekTags: WeekTags;
   /** La liste des étiquettes est demandée : première ouverture du bouton. */
   onTagsWanted(): void;
-  selected: number | null; discount: Discount;
+  selected: number | null;
+  /** Nul pour un visiteur : la remise minimale est un réglage du compte. */
+  discount: Discount | null;
   /** Grand écran : un aperçu reste à côté de la liste. */
   preview: boolean;
   offline: boolean;
   api: Api;
   /** La semaine affichée est déjà annoncée comme gardée sur l'appareil. */
   weekSaved: boolean;
+  /** Sans compte : ni tri « Recommandé », ni sous-ensemble qui lit le compte. */
+  visitor?: boolean;
   onQuery(query: ListQuery): void;
   onOpen(appid: number): void;
 }) {
@@ -69,7 +76,7 @@ export function ListView({ list, category, show, onShow, week, query, locale, co
       disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
   );
   const panel = (
-    <FilterPanel query={shown} show={show} shows={["all", ...SHOWS]} sorts={SORTS} discount={discount}
+    <FilterPanel query={shown} show={show} shows={["all", ...(visitor ? VISITOR_SHOWS : SHOWS)]} sorts={visitor ? VISITOR_SORTS : SORTS} discount={discount}
       currency={currencySymbol(country, locale)} tags={weekTags} disabled={frozen} t={t} onQuery={onQuery} onShow={onShow} onTagsWanted={onTagsWanted} />
   );
 

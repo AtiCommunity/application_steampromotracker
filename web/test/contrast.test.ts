@@ -65,7 +65,7 @@ test.each(DANGER.flatMap(([sel, backs]) => backs.map((b) => [sel, b] as const)))
   });
 
 test("la barre du haut en verre dépoli garde le texte doux lisible sur le pire fond (blanc)", () => {
-  const m = appCss.match(/@supports \(backdrop-filter[^{]*\{\s*\.topbar \{[^}]*background: rgba\(16, 24, 34, ([\d.]+)\)/);
+  const m = appCss.match(/@supports \(backdrop-filter[^{]*\{\s*(?:@media[^{]*\{\s*)?\.topbar \{[^}]*background: rgba\(16, 24, 34, ([\d.]+)\)/);
   if (!m) throw new Error("opacité de la barre introuvable");
   const alpha = Number(m[1]);
   const base = rgb(tokens["barre"]!);

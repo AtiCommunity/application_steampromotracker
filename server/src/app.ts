@@ -13,6 +13,7 @@ import { authRoutes } from "./routes/auth.ts";
 import { marksRoutes } from "./routes/marks.ts";
 import { historyRoutes } from "./routes/history.ts";
 import { meRoutes } from "./routes/me.ts";
+import { publicRoutes } from "./routes/public.ts";
 import { pushRoutes } from "./routes/push.ts";
 import { sessionRoutes } from "./routes/sessions.ts";
 import { weekRoutes } from "./routes/weeks.ts";
@@ -79,7 +80,9 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "no-referrer");
     // Les réponses de l'API sont propres à un compte : aucune copie ne doit être gardée.
-    if (request.url.startsWith("/api/")) reply.header("cache-control", "no-store");
+    // L'aperçu du visiteur ne dépend d'aucun compte : il peut être gardé quelques minutes.
+    if (request.url.startsWith("/api/public/") && reply.statusCode === 200) reply.header("cache-control", "public, max-age=300");
+    else if (request.url.startsWith("/api/")) reply.header("cache-control", "no-store");
     // Les fichiers sous /assets/ portent une empreinte dans leur nom : leur contenu ne change jamais.
     else if (request.url.startsWith("/assets/") && reply.statusCode < 400) {
       reply.header("cache-control", "public, max-age=31536000, immutable");
@@ -111,6 +114,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   authRoutes(app, deps);
   meRoutes(app, deps);
   weekRoutes(app, deps);
+  publicRoutes(app, deps);
   marksRoutes(app, deps);
   historyRoutes(app, deps);
   pushRoutes(app, deps);
