@@ -11,7 +11,7 @@ export function RegionPicker({ country, locale, countries, disabled = false, t, 
   country: Country; locale: Locale; countries: readonly Country[]; disabled?: boolean; t: Translate;
   onCountry(next: Country): void; onLocale(next: Locale): void;
 }) {
-  const compact = useMediaQuery("(max-width: 699px)");
+  const compact = useMediaQuery("(max-width: 959px)");
   return (
     <>
       <label className="toolbar-sort">
