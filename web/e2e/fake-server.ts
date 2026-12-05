@@ -72,7 +72,7 @@ const SORTS: Record<string, (a: Game, b: Game) => number> = {
 };
 
 const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"];
-const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10, gifts: 5, wishlist: 5, followed: 5 } as const;
+const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 20, gifts: 5, wishlist: 5, followed: 5 } as const;
 
 /** La première lettre du nom : « A » à « Z » sans casse ni accent, « 0-9 » ou « # » pour le reste. */
 function startsWith(name: string, letter: string): boolean {

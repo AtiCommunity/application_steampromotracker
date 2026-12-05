@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
@@ -27,6 +27,27 @@ const isPersonal = (category: keyof WeekResponse["leads"]) => (PERSONAL as reado
 function startAtTop(event: MouseEvent) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   queueMicrotask(() => { document.documentElement.scrollTop = 0; });
+}
+
+/**
+ * Les nouveautés : une rangée qui défile (au doigt, à la molette, ou avec les flèches sur grand écran).
+ * Les flèches sont masquées par la feuille de style sur téléphone ; le clavier atteint les cartes elles-mêmes.
+ */
+function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
+  const row = useRef<HTMLUListElement>(null);
+  const move = (direction: 1 | -1) => {
+    const el = row.current;
+    if (!el) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.85, behavior: reduced ? "auto" : "smooth" });
+  };
+  return (
+    <div className="home-strip">
+      <ul className="home-cards" ref={row}>{children}</ul>
+      <button type="button" className="strip-arrow strip-prev" aria-label={t("home.scrollPrev")} onClick={() => move(-1)}>‹</button>
+      <button type="button" className="strip-arrow strip-next" aria-label={t("home.scrollNext")} onClick={() => move(1)}>›</button>
+    </div>
+  );
 }
 
 /** L'accueil de la semaine : un aperçu de chaque catégorie, sans les promos terminées. */
@@ -60,7 +81,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
             : WISHLIST_EMPTY[week.wishlistState];
           list = <p className="muted">{t(message)}</p>;
         } else if (category === "news") {
-          list = <ul className="home-cards">{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</ul>;
+          list = <NewsStrip t={t}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
         } else {
           list = (
             <ul className={category === "forYou" ? "home-lead" : "rows"}>
