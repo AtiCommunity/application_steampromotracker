@@ -64,10 +64,10 @@ test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommand�
   const sort = screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
   expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "name"]);
   expect(sort.value).toBe("discount");
-  const show = screen.getByRole("combobox", { name: "Afficher" }) as HTMLSelectElement;
-  expect([...show.options].map((o) => o.value)).toEqual(["all", "news", "discounts"]);
+  const choices = within(screen.getByText("Afficher").closest("details")!).getAllByRole("button").map((b) => b.textContent);
+  expect(choices).toEqual(["Tous les jeux", "Nouveautés", "Bien notés"]);
   // La remise minimale est un réglage du compte.
-  expect(screen.queryByRole("combobox", { name: "Remise" })).toBeNull();
+  expect(screen.queryByText("Remise minimale")).toBeNull();
   expect(context.api.names().some((r) => r.includes("/api/weeks"))).toBe(false);
 });
 

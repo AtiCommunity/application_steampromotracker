@@ -48,15 +48,18 @@ for (const size of SIZES) {
       await expect(page.locator(".rows li").first()).toBeVisible();
       await noSideScroll(page);
 
-      const sorts = await page.getByRole("combobox", { name: "Trier" }).locator("option").allTextContents();
+      // Le panneau de filtres : barre latérale sur grand écran, feuille du bas sur téléphone.
+      const filters = size.width >= 900 ? page.locator(".filters-aside") : page.locator(".filter-sheet");
+      if (size.width < 900) await page.getByRole("button", { name: /^Filtres/ }).click();
+      const sorts = await filters.getByRole("combobox", { name: "Trier" }).locator("option").allTextContents();
       expect(sorts).not.toContain("Recommandé");
-      await expect(page.getByRole("combobox", { name: "Afficher" }).locator("option")).toHaveCount(3);
-      await expect(page.getByRole("combobox", { name: "Remise" })).toHaveCount(0);
-
+      await expect(filters.getByRole("button", { name: /^(Tous les jeux|Nouveautés|Bien notés)$/ })).toHaveCount(3);
+      await expect(filters.getByText("Remise minimale")).toHaveCount(0);
       const before = await page.locator(".rows li").first().innerText();
-      await page.getByRole("combobox", { name: "Trier" }).selectOption("name");
+      await filters.getByRole("combobox", { name: "Trier" }).selectOption("name");
+      if (size.width < 900) await page.getByRole("button", { name: /^(Voir|Fermer)/ }).last().click();
       await expect(page.locator(".rows li").first()).not.toHaveText(before);
-      await page.getByRole("searchbox").fill("zzzz-introuvable");
+      await page.getByRole("searchbox").first().fill("zzzz-introuvable");
       await expect(page.getByText("Aucun jeu ne correspond", { exact: false })).toBeVisible();
       await noSideScroll(page);
 

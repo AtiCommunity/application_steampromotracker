@@ -204,14 +204,14 @@ test("le sens du tri se choisit ; chaque tri prend d'abord le sien", async () =>
   }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  const direction = screen.getByRole("combobox", { name: "Sens" }) as HTMLSelectElement;
+  const direction = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
   // L'ordre de la catégorie n'a pas de sens à choisir.
-  expect(direction.disabled).toBe(true);
+  expect(direction("Croissant").disabled).toBe(true);
   await user.selectOptions(sortBox(), "price");
   await waitFor(() => expect(names()).toEqual(["Jeu 300", "Jeu 301", "Jeu 302"]));
-  expect(direction.disabled).toBe(false);
-  expect(direction.value).toBe("asc");
-  await user.selectOptions(direction, "desc");
+  expect(direction("Croissant").disabled).toBe(false);
+  expect(direction("Croissant").getAttribute("aria-pressed")).toBe("true");
+  await user.click(direction("Décroissant"));
   await waitFor(() => expect(names()).toEqual(["Jeu 400", "Jeu 401", "Jeu 402"]));
 });
 
@@ -230,7 +230,7 @@ test("changer la remise appliquée recharge la liste", async () => {
   }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  await user.selectOptions(screen.getByRole("combobox", { name: "Remise" }), "70");
+  await user.click(screen.getByRole("button", { name: "70 % et plus" }));
   await waitFor(() => expect(calls(context)).toEqual([url(0), url(0)]));
 });
 
@@ -464,7 +464,7 @@ test("ouvrir puis fermer une fiche garde la recherche", async () => {
   await user.type(search(), "jeu 3");
   await waitFor(() => expect(names()).toEqual(["Jeu 3"]));
   await user.click(document.querySelector<HTMLElement>("a[data-appid='3']")!);
-  expect(location.search).toBe("?categorie=tout&jeu=3");
+  expect(location.search).toBe("?categorie=tout&jeu=3&pays=FR&langue=fr");
   expect(search().value).toBe("jeu 3");
 });
 
@@ -512,7 +512,7 @@ test("chaque ligne de liste montre les étiquettes du jeu", async () => {
 /** Simule la largeur de la fenêtre. */
 function width(pixels: number) {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    media: query, matches: pixels >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity),
+    media: query, matches: pixels >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity) || pixels <= Number(/max-width: ([\d.]+)px/.exec(query)?.[1] ?? -1),
     addEventListener() {}, removeEventListener() {},
   }));
 }
@@ -532,7 +532,7 @@ test("grand écran : le premier jeu en aperçu sans toucher à l'adresse, puis l
   const length = history.length;
   await user.click(link(2));
   expect(previewed()).toBe("Jeu 2");
-  expect(location.search).toBe("?categorie=remises&jeu=2");
+  expect(location.search).toBe("?categorie=remises&jeu=2&pays=FR&langue=fr");
   expect(history.length).toBe(length);
   expect(document.querySelector(".sheet")).toBeNull();
 });
@@ -562,7 +562,6 @@ test("sous 1100 px : la fiche, sans aperçu", async () => {
 const TAGS_ROUTE = "GET /api/weeks/2026-11-30/tags";
 const TAGS = { tags: [{ id: 7, name: "Action", count: 40 }, { id: 9, name: "Puzzle", count: 30 }, { id: 11, name: "Roguelike", count: 20 },
   { id: 13, name: "Détente", count: 10 }] };
-const tagsButton = (count = 0) => screen.getByRole("button", { name: `Étiquettes (${count})` });
 const tagBox = (name: RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const maxPrice = () => screen.getByRole("spinbutton", { name: "Prix maximum (€)" }) as HTMLInputElement;
 
@@ -573,11 +572,10 @@ test("cocher une étiquette l'ajoute à la requête et repart de la première pa
   await waitFor(() => expect(names()).toHaveLength(50));
   await user.click(next());
   await waitFor(() => expect(names()[0]).toBe("Jeu 51"));
-  await user.click(tagsButton());
   await user.click(await screen.findByRole("button", { name: /^Action/ }));
   await waitFor(() => expect(names()).toEqual(["Jeu 800", "Jeu 801", "Jeu 802", "Jeu 803"]));
   expect(tagBox(/^Action/).getAttribute("aria-pressed")).toBe("true");
-  expect(tagsButton(1)).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Action/, pressed: true })).toBeTruthy();
   expect(pagination()).toBeNull();
   await user.click(tagBox(/^Puzzle/));
   await waitFor(() => expect(names()).toEqual(["Jeu 810", "Jeu 811"]));
@@ -609,14 +607,13 @@ test("changer d'onglet remet les étiquettes et le prix maximum à zéro", async
     [url(0, { tags: "7", maxPrice: 500 })]: results(810, 1, 1), [url(0, { category: "forYou" })]: results(1, 3, 3) }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  await user.click(tagsButton());
   await user.click(await screen.findByRole("button", { name: /^Action/ }));
   await waitFor(() => expect(names()).toEqual(["Jeu 800"]));
   await user.type(maxPrice(), "5");
   await waitFor(() => expect(names()).toEqual(["Jeu 810"]));
   await open("forYou");
   await waitFor(() => expect(names()).toEqual(["Jeu 1", "Jeu 2", "Jeu 3"]));
-  expect(tagsButton(0)).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Action/ }).getAttribute("aria-pressed")).toBe("false");
   expect(maxPrice().value).toBe("");
 });
 
@@ -625,16 +622,43 @@ test("hors connexion : les étiquettes et le prix maximum sont désactivés, san
   keep(context, "discounts", games(1, 50), 300);
   await show(context, "discounts");
   await waitFor(() => expect(names()).toHaveLength(50));
-  expect((tagsButton() as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("searchbox", { name: "Chercher une étiquette" }) as HTMLInputElement).disabled).toBe(true);
   expect(maxPrice().disabled).toBe(true);
   expect(context.api.names().filter((n) => n.endsWith("/tags"))).toEqual([]);
 });
 
-test("la liste des étiquettes est lue à la première ouverture seulement ; une erreur s'affiche", async () => {
+test("la liste des étiquettes est lue à l'affichage du panneau de filtres ; une erreur s'affiche", async () => {
   const context = appDeps(routes({ [TAGS_ROUTE]: [offline, ok(TAGS)] }));
+  await show(context);
+  expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
+  expect(context.api.names().filter((n) => n === TAGS_ROUTE)).toHaveLength(1);
+});
+
+test("sur écran étroit, les filtres sont dans une feuille : « Filtres (n) » l'ouvre, Échap et « Voir N jeux » la ferment", async () => {
+  width(400);
+  const context = appDeps(routes({ [TAGS_ROUTE]: ok(TAGS), [url(0, { tags: "7" })]: results(800, 4, 4) }));
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
-  expect(context.api.names()).not.toContain(TAGS_ROUTE);
-  await user.click(tagsButton());
-  expect(await screen.findByText("Pas de connexion au réseau.")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Action/ })).toBeNull();
+  const opener = screen.getByRole("button", { name: "Filtres (0)" });
+  await user.click(opener);
+  expect(screen.getByRole("dialog", { name: "Recherche et filtres" })).toBeTruthy();
+  await user.click(await screen.findByRole("button", { name: /^Action/ }));
+  await waitFor(() => expect(names()).toEqual(["Jeu 800", "Jeu 801", "Jeu 802", "Jeu 803"]));
+  await user.click(screen.getByRole("button", { name: "Voir 4 jeux" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Filtres (1)" })).toBe(document.activeElement);
+  await user.click(screen.getByRole("button", { name: "Filtres (1)" }));
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("sur écran étroit, hors connexion : le bouton « Filtres » est désactivé", async () => {
+  width(400);
+  const context = appDeps(offlineRoutes);
+  keep(context, "discounts", games(1, 50), 300);
+  await show(context, "discounts");
+  await waitFor(() => expect(names()).toHaveLength(50));
+  expect((screen.getByRole("button", { name: "Filtres (0)" }) as HTMLButtonElement).disabled).toBe(true);
 });

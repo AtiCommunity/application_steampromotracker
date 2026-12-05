@@ -1,8 +1,10 @@
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import staticFiles from "@fastify/static";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
@@ -15,6 +17,7 @@ import { publicRoutes } from "./routes/public.ts";
 import { pushRoutes } from "./routes/push.ts";
 import { sessionRoutes } from "./routes/sessions.ts";
 import { weekRoutes } from "./routes/weeks.ts";
+import { findSharedGame, injectPreview, parseShare, previewTags, previewTitle } from "./share-preview.ts";
 import { sameOriginGuard } from "./security/guard.ts";
 import type { FetchLike, JsonGetter } from "./steam/http.ts";
 
@@ -85,8 +88,19 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
       reply.header("cache-control", "public, max-age=31536000, immutable");
     } else reply.header("cache-control", "no-cache");
   });
-  await app.register(staticFiles, { root: deps.webRoot ?? WEB_ROOT, cacheControl: false });
-  for (const page of WEB_PAGES) app.get(page, (_request, reply) => reply.sendFile("index.html"));
+  const webRoot = deps.webRoot ?? WEB_ROOT;
+  await app.register(staticFiles, { root: webRoot, cacheControl: false, index: false });
+  // Un lien de jeu reçoit des balises d'aperçu pour les robots (Discord…) : catalogue seul, aucun compte lu.
+  const page = async (request: FastifyRequest<{ Params: { week?: string } }>, reply: FastifyReply) => {
+    const share = parseShare(request.query as Record<string, unknown>);
+    const week = request.params.week && /^\d{4}-\d\d-\d\d$/.test(request.params.week) ? request.params.week : null;
+    const game = share ? await findSharedGame(deps.pool, share, week, deps.now()).catch(() => null) : null;
+    if (!share || !game) return reply.sendFile("index.html");
+    const html = await readFile(join(webRoot, "index.html"), "utf8");
+    const tags = previewTags(game, share.locale, deps.config.baseUrl, request.url, share.country);
+    return reply.type("text/html; charset=utf-8").send(injectPreview(html, tags, previewTitle(game, share.locale)));
+  };
+  for (const path of ["/", ...WEB_PAGES]) app.get(path, page);
 
   app.get("/api/health", async (_request, reply) => {
     try {

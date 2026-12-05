@@ -23,16 +23,18 @@ const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
 async function show(url = "/", over: Record<string, Answer> = {}) {
   const context = appDeps(routes(over));
   const view = renderApp(context, url);
-  await screen.findByRole("combobox", { name: "Remise" });
+  // L'accueil a la remise dans son en-tête (une liste), les listes dans leur panneau de filtres (des paliers).
+  await waitFor(() => expect(screen.queryByRole("combobox", { name: "Remise" }) ?? screen.queryByRole("button", { name: /\d % et plus$/, pressed: true })).toBeTruthy());
   return { ...context, ...view };
 }
+const step = (min: number) => screen.getByRole("button", { name: `${min} % et plus` }) as HTMLButtonElement;
 const filter = () => screen.getByRole("combobox", { name: "Remise" }) as HTMLSelectElement;
 const shows = (appid: number) => screen.queryAllByRole("heading", { level: 3, name: `Jeu ${appid}` }).length > 0;
 const patches = (context: Awaited<ReturnType<typeof show>>) =>
   context.api.calls.filter((c) => c.route === "PATCH /api/me").map((c) => c.body);
 
-test.each(["/", "/?categorie=pour-vous"])("%s : choisir une remise l'enregistre sur le compte et recharge la liste", async (url) => {
-  const context = await show(url);
+test("/ : choisir une remise l'enregistre sur le compte et recharge la liste", async () => {
+  const context = await show("/");
   expect(filter().value).toBe("50");
   expect([...filter().options].map((o) => o.textContent!.replace(/\s/g, " "))).toEqual(
     ["1 % et plus", "10 % et plus", "25 % et plus", "50 % et plus", "60 % et plus", "70 % et plus", "75 % et plus", "80 % et plus", "90 % et plus", "100 % et plus"]);
@@ -47,6 +49,18 @@ test.each(["/", "/?categorie=pour-vous"])("%s : choisir une remise l'enregistre 
   // Le même élément : le clavier ne perd pas sa place.
   expect(filter()).toBe(select);
   expect(filter().value).toBe("75");
+});
+
+test("/?categorie=pour-vous : choisir un palier l'enregistre sur le compte et recharge la liste", async () => {
+  const context = await show("/?categorie=pour-vous");
+  expect(step(50).getAttribute("aria-pressed")).toBe("true");
+  await waitFor(() => expect(shows(1)).toBe(true));
+  await context.user.click(step(75));
+  await waitFor(() => expect(shows(1)).toBe(false));
+  expect(shows(2)).toBe(true);
+  expect(patches(context)).toEqual([{ minDiscount: 75 }]);
+  expect(context.deps.store.profile()?.minDiscount).toBe(75);
+  expect(step(75).getAttribute("aria-pressed")).toBe("true");
 });
 
 test("une valeur déjà enregistrée hors des paliers reste proposée et choisie", async () => {
@@ -107,10 +121,16 @@ test.each(["/", "/?categorie=pour-vous"])("%s : tout masqué, la liste le dit et
   expect(screen.getByText("Aucun jeu de cette semaine n'atteint une remise de 90 %.")).toBeTruthy();
   expect(screen.queryByText("Aucun jeu cette semaine.")).toBeNull();
   expect(screen.queryByRole("link", { name: /remise minimale/ })).toBeNull();
-  const select = filter();
-  await context.user.selectOptions(select, "50");
-  await waitFor(() => expect(shows(1)).toBe(true));
-  expect(filter()).toBe(select);
+  if (url === "/") {
+    const select = filter();
+    await context.user.selectOptions(select, "50");
+    await waitFor(() => expect(shows(1)).toBe(true));
+    expect(filter()).toBe(select);
+  } else {
+    await context.user.click(step(50));
+    await waitFor(() => expect(shows(1)).toBe(true));
+    expect(step(50).getAttribute("aria-pressed")).toBe("true");
+  }
 });
 
 test("catégorie vidée par le filtre : le message le dit, et le filtre garde sa place", async () => {
@@ -119,11 +139,10 @@ test("catégorie vidée par le filtre : le message le dit, et le filtre garde sa
     [WEEK]: [filtered(50, [news, GAMES[1]!], 0), filtered(75, [GAMES[1]!], 1)],
     [LIST("news")]: [ok(page([news])), ok(page([]))],
   });
-  const select = filter();
-  await context.user.selectOptions(select, "75");
+  await context.user.click(step(75));
   expect(await screen.findByText("Aucune nouveauté cette semaine.")).toBeTruthy();
   expect(screen.getByText("Le filtre de remise masque des jeux de cette semaine.")).toBeTruthy();
-  expect(filter()).toBe(select);
+  expect(step(75).getAttribute("aria-pressed")).toBe("true");
 });
 
 test("une recherche sans résultat n'enregistre aucune remise et rappelle que le filtre masque des jeux", async () => {
@@ -133,7 +152,7 @@ test("une recherche sans résultat n'enregistre aucune remise et rappelle que le
   await context.user.type(screen.getByRole("searchbox", { name: "Rechercher un jeu" }), "absent");
   expect(await screen.findByText("Aucun jeu ne correspond.")).toBeTruthy();
   expect(screen.getByText("Le filtre de remise masque des jeux de cette semaine.")).toBeTruthy();
-  expect(filter().value).toBe("75");
+  expect(step(75).getAttribute("aria-pressed")).toBe("true");
   expect(patches(context)).toEqual([]);
 });
 

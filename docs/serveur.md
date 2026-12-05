@@ -475,3 +475,7 @@ Du plus léger au plus complet. **La production n'est modifiée par aucune de ce
 3. **Retirer Tailscale du VPS** : `sudo tailscale serve reset` (ôte toute publication), `sudo tailscale down`, puis la désinstallation du paquet (`sudo apt remove tailscale` sous Debian ou Ubuntu). Dans la console, supprimez la machine ; vous pouvez aussi désactiver **HTTPS Certificates** (page DNS). Le VPS et la production ne dépendaient pas de Tailscale : vous gardez votre accès SSH habituel (n'utilisez pas l'adresse Tailscale pour SSH tant que vous n'êtes pas sûr de vouloir la garder).
 
 Si le test pose un problème de ressources pendant que vous cherchez : l'étape 1 libère tout de suite la mémoire.
+
+## Aperçu des liens partagés (Discord…)
+
+Une adresse `/?jeu=<appid>&pays=US&langue=en` reçoit, côté serveur, des balises Open Graph et Twitter (`server/src/share-preview.ts`) lues dans le catalogue partagé du pays : aucun compte, aucun appel à Steam. Sans `pays` ni `langue` : France, français, euro. Pour essayer après un déploiement : `curl -s 'https://<site>/?jeu=<appid>' | grep og:`. Discord garde un aperçu en cache : coller un lien différent (autre paramètre) pour le revoir.

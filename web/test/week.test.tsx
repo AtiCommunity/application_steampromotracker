@@ -43,7 +43,7 @@ test("la semaine la plus récente, avec pour chaque jeu son nom, sa remise et se
   expect(within(second!).getByText("Terminée").parentElement!.classList.contains("tile")).toBe(true);
   expect(second!.textContent).toContain("Terminée");
   expect(second!.textContent).toContain("Aucun avis");
-  expect(within(first!).getByRole("link").getAttribute("href")).toBe("/?categorie=pour-vous&jeu=10");
+  expect(within(first!).getByRole("link").getAttribute("href")).toBe("/?categorie=pour-vous&jeu=10&pays=FR&langue=fr");
 });
 
 test("image absente ou en erreur : le nom la remplace", async () => {
@@ -203,7 +203,7 @@ test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre Tout réglé comme
 test("dans Tout, « Afficher » change de sous-ensemble sans quitter Tout", async () => {
   const { user } = renderApp(appDeps(routes()), "/?categorie=tout");
   await screen.findByRole("searchbox", { name: "Rechercher un jeu" });
-  await user.selectOptions(screen.getByLabelText("Afficher"), "news");
+  await user.click(screen.getByRole("button", { name: "Nouveautés" }));
   expect(location.search).toBe("?categorie=tout&afficher=nouveautes");
   expect(tab("Tout").getAttribute("aria-current")).toBe("page");
 });
@@ -215,7 +215,7 @@ test("sur une semaine passée, les onglets et les jeux gardent la semaine", asyn
   expect(tab("Accueil").getAttribute("href")).toBe("/semaines/2026-11-23");
   expect(tab("Tout").getAttribute("href")).toBe("/semaines/2026-11-23?categorie=tout");
   expect(document.querySelector("a[data-appid='10']")!.getAttribute("href"))
-    .toBe("/semaines/2026-11-23?categorie=remises&jeu=10");
+    .toBe("/semaines/2026-11-23?categorie=remises&jeu=10&pays=FR&langue=fr");
 });
 
 test("un jeu inconnu dans l'adresse de l'accueil est retiré", async () => {
@@ -227,7 +227,7 @@ test("un jeu inconnu dans l'adresse de l'accueil est retiré", async () => {
 test("une liste n'est lue que par pages : un jeu de l'adresse absent de la page ne change pas l'adresse", async () => {
   renderApp(appDeps(routes()), "/?categorie=pour-vous&jeu=999");
   await screen.findByRole("heading", { name: "Jeu 10" });
-  expect(location.search).toBe("?categorie=pour-vous&jeu=999");
+  expect(location.search).toBe("?categorie=pour-vous&jeu=999&pays=FR&langue=fr");
   expect(document.querySelector(".sheet")).toBeNull();
 });
 

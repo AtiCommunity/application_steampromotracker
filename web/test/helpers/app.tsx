@@ -18,6 +18,10 @@ export function appDeps(routes: Record<string, Answer>, over: { push?: PushDevic
     "GET /api/public/home?country=FR&locale=en": { ok: true, data: publicHome({ locale: "en" }) },
     // Une session expirée sur « Tout » laisse le visiteur sur cette liste.
     "GET /api/public/games?category=all&search=&sort=discount&dir=desc&offset=0&country=FR&locale=fr&week=2026-11-30": { ok: true, data: { total: 0, games: [] } },
+    "GET /api/public/tags?country=FR&locale=fr&week=2026-11-30": { ok: true, data: { tags: [] } },
+    // Le panneau de filtres lit les étiquettes dès qu'il s'affiche.
+    "GET /api/weeks/2026-11-30/tags": { ok: true, data: { tags: [] } },
+    "GET /api/weeks/2026-11-23/tags": { ok: true, data: { tags: [] } },
     ...routes,
   });
   const assigned: string[] = [];

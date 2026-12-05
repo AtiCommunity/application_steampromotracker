@@ -112,7 +112,7 @@ test("la remise masque tout : le message de remise, le filtre reste", async () =
 test("ouvrir un jeu garde l'accueil", async () => {
   const { user } = await show();
   await user.click(within(section("Mieux notés")).getAllByRole("link", { name: /Jeu 2/ })[0]!);
-  expect(location.pathname + location.search).toBe("/?jeu=2");
+  expect(location.pathname + location.search).toBe("/?jeu=2&pays=FR&langue=fr");
   expect(titles()).toContain("Mieux notés");
 });
 

@@ -34,7 +34,7 @@ export function GameSheet({ game, locale, t, modal, onClose: close, api, offline
     queueMicrotask(() => {
       const from = opener.current;
       const same = from?.isConnected && from.dataset["appid"] === String(appid.current);
-      (same ? from : document.querySelector<HTMLElement>(`a.tile[data-appid="${appid.current}"]`))?.focus();
+      (same ? from : document.querySelector<HTMLElement>(`a.tile[data-appid="${appid.current}"]`))?.focus({ preventScroll: true });
     });
   }, []);
 

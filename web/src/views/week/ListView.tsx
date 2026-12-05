@@ -1,18 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Country, Game, ListCategory, ListDirection, ListSort, Locale, WeekResponse } from "../../../../server/src/api.ts";
 import type { Api } from "../../api/client.ts";
 import { Alphabet } from "../../components/Alphabet.tsx";
-import { DiscountFilter, type Discount } from "../../components/DiscountFilter.tsx";
+import type { Discount } from "../../components/DiscountFilter.tsx";
+import { FilterPanel, activeFilters } from "../../components/FilterPanel.tsx";
+import { FilterSheet } from "../../components/FilterSheet.tsx";
 import { GameDetails } from "../../components/GameDetails.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
-import { PriceFilter } from "../../components/PriceFilter.tsx";
-import { TagFilter } from "../../components/TagFilter.tsx";
 import { SHOWS, WISHLIST_EMPTY, type Show } from "../../data/categories.ts";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, PAGE_SIZE, type ListQuery, type ListState } from "../../data/useList.ts";
 import type { WeekTags } from "../../data/useWeekTags.ts";
 import { currencySymbol, formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
+import { useMediaQuery } from "../../useMediaQuery.ts";
 
 const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 const VARIANTS: Record<ListCategory, RowVariant> = {
@@ -67,43 +68,36 @@ export function ListView({ list, category, show, onShow, week, query, locale, co
     turned.current = list.page;
   }, [list.page]);
 
+  // Sans réponse du navigateur, la barre latérale s'applique : la feuille du bas est réservée aux écrans étroits.
+  const wide = !useMediaQuery("(max-width: 899.98px)");
+  const [open, setOpen] = useState(false);
+  const search = (
+    <input type="search" aria-label={t("filters.search")} placeholder={t("filters.search")} value={shown.search}
+      disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
+  );
+  const panel = (
+    <FilterPanel query={shown} show={show} shows={["all", ...(visitor ? VISITOR_SHOWS : SHOWS)]} sorts={visitor ? VISITOR_SORTS : SORTS} discount={discount}
+      currency={currencySymbol(country, locale)} tags={weekTags} disabled={frozen} t={t} onQuery={onQuery} onShow={onShow} onTagsWanted={onTagsWanted} />
+  );
+
   return (
     <>
       {category === "forYou" && !week.taste && <p className="muted">{t("category.noTaste")}</p>}
-      <div ref={top} className="toolbar" role="group" aria-label={t("filters.label")}>
-        <input type="search" aria-label={t("filters.search")} placeholder={t("filters.search")} value={shown.search}
-          disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
-        {show !== null && (
-          <label className="toolbar-sort">
-            <span>{t("filters.show")}</span>
-            <select value={show} disabled={frozen} onChange={(e) => onShow(e.target.value as Show | "all")}>
-              {(["all", ...(visitor ? VISITOR_SHOWS : SHOWS)] as const).map((s) => <option key={s} value={s}>{t(`filters.show.${s}`)}</option>)}
-            </select>
-          </label>
+      <div className={wide ? "filters-layout" : undefined}>
+        {wide && (
+          <aside className="filters-aside">
+            {search}
+            {panel}
+          </aside>
         )}
-        <label className="toolbar-sort">
-          <span>{t("filters.sort")}</span>
-          <select value={shown.sort} disabled={frozen} onChange={(e) => {
-            const sort = e.target.value as ListSort;
-            onQuery({ ...query, sort, direction: NATURAL_DIRECTION[sort] });
-          }}>
-            {(visitor ? VISITOR_SORTS : SORTS).map((sort) => <option key={sort} value={sort}>{t(`filters.sort.${sort}`)}</option>)}
-          </select>
-        </label>
-        <label className="toolbar-sort">
-          <span>{t("filters.direction")}</span>
-          <select value={shown.direction} disabled={frozen || shown.sort === "recommended"}
-            onChange={(e) => onQuery({ ...query, direction: e.target.value as ListDirection })}>
-            <option value="asc">{t("filters.direction.asc")}</option>
-            <option value="desc">{t("filters.direction.desc")}</option>
-          </select>
-        </label>
-        {discount && <DiscountFilter discount={discount} t={t} />}
-        <TagFilter tags={weekTags.tags} selected={shown.tags} disabled={frozen} loading={weekTags.loading} error={weekTags.error}
-          t={t} onOpen={onTagsWanted} onChange={(tags) => onQuery({ ...query, tags })} />
-        <PriceFilter value={shown.maxPrice} currency={currencySymbol(country, locale)} disabled={frozen} t={t}
-          onChange={(maxPrice) => onQuery({ ...query, maxPrice })} />
-      </div>
+        <div ref={top} className="filters-main">
+          {!wide && <div className="toolbar" role="group" aria-label={t("filters.label")}>
+            {search}
+            <button type="button" className="button button-quiet" disabled={frozen} aria-expanded={open} onClick={() => setOpen(true)}>
+              {t("filters.open", { count: activeFilters(shown, show) })}
+            </button>
+          </div>}
+          {!wide && open && !frozen && <FilterSheet total={list.total} t={t} onClose={() => setOpen(false)}>{panel}</FilterSheet>}
       <Alphabet letter={shown.letter} disabled={frozen} t={t} onPick={(letter) => onQuery({ ...query, letter })} />
       {list.savedAt && !weekSaved && <p className="muted">{t("list.saved", { date: formatDate(list.savedAt, locale) })}</p>}
       {unavailable && <p className="notice">{t("list.offline")}</p>}
@@ -139,6 +133,8 @@ export function ListView({ list, category, show, onShow, week, query, locale, co
           )}
         </div>
       )}
+        </div>
+      </div>
     </>
   );
 }

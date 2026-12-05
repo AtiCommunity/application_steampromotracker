@@ -1,6 +1,6 @@
 /** Les adresses de l'application, et la navigation avec l'historique du navigateur. */
 import { useCallback, useSyncExternalStore } from "react";
-import type { ListDirection, ListSort } from "../../server/src/api.ts";
+import type { Country, ListDirection, ListSort, Locale } from "../../server/src/api.ts";
 import { CATEGORIES, SHOWS, SORT_SLUGS, type Category, type Show } from "./data/categories.ts";
 
 export type Route =
@@ -32,6 +32,12 @@ export function parseRoute(path: string, search: string): Route {
     ...(show && { show }), ...(sort && { sort }), ...(dir && { dir }) };
 }
 
+/** Les réglages de l'utilisateur connecté : une fiche ouverte les porte dans son adresse, pour que le lien partagé s'affiche comme chez lui. */
+let sharing: { country: Country; locale: Locale } | null = null;
+export function setSharing(value: { country: Country; locale: Locale } | null): void {
+  sharing = value;
+}
+
 export function routeUrl(route: Route): string {
   if (route.name === "history") return "/historique";
   if (route.name === "settings") return "/parametres";
@@ -43,16 +49,26 @@ export function routeUrl(route: Route): string {
     if (route.sort) query.set("tri", route.sort);
     if (route.sort && route.dir) query.set("sens", route.dir);
   }
-  if (route.game) query.set("jeu", String(route.game));
+  if (route.game) {
+    query.set("jeu", String(route.game));
+    if (sharing) { query.set("pays", sharing.country); query.set("langue", sharing.locale); }
+  }
   return query.size > 0 ? `${path}?${query}` : path;
 }
 
 const CHANGED = "soldes:adresse";
 
+/** Un retour en arrière (bouton, geste ou fermeture) : le navigateur a fini de restaurer, le réglage normal revient. */
+function afterPop(): void {
+  window.setTimeout(() => { if (gameOf(current()) === null) restoreScroll(true); }, 500);
+}
+
 function subscribe(listener: () => void) {
+  window.addEventListener("popstate", afterPop);
   window.addEventListener("popstate", listener);
   window.addEventListener(CHANGED, listener);
   return () => {
+    window.removeEventListener("popstate", afterPop);
     window.removeEventListener("popstate", listener);
     window.removeEventListener(CHANGED, listener);
   };
@@ -62,14 +78,23 @@ const address = () => location.pathname + location.search;
 const current = () => parseRoute(location.pathname, location.search);
 const gameOf = (route: Route) => (route.name === "week" ? route.game : null);
 
+/**
+ * Ouvrir une fiche ajoute une entrée d'historique ; la refermer revient en arrière, et le navigateur
+ * remettrait alors la page à la position de l'ouverture, même si l'on a défilé depuis. Tant que la
+ * fiche est ouverte, il ne restaure donc rien ; le réglage normal revient une fois la fermeture passée.
+ */
+function restoreScroll(restore: boolean): void {
+  if ("scrollRestoration" in history) history.scrollRestoration = restore ? "auto" : "manual";
+}
+
 export function go(route: Route, { replace = false }: { replace?: boolean } = {}): void {
   const before = gameOf(current());
   const opening = gameOf(route) !== null && before === null && !replace;
   // La marque « sheet » dit qu'un retour en arrière ferme la fiche sans quitter l'application.
-  if (opening) history.pushState({ sheet: true }, "", routeUrl(route));
+  if (opening) { restoreScroll(false); history.pushState({ sheet: true }, "", routeUrl(route)); }
   // D'une fiche à l'autre, l'entrée est remplacée : un seul retour suffit à fermer.
   else if (replace || (before !== null && gameOf(route) !== null)) history.replaceState(history.state, "", routeUrl(route));
-  else history.pushState(null, "", routeUrl(route));
+  else { restoreScroll(true); history.pushState(null, "", routeUrl(route)); }
   window.dispatchEvent(new Event(CHANGED));
 }
 
