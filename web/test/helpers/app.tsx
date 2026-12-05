@@ -16,6 +16,8 @@ export function appDeps(routes: Record<string, Answer>, over: { push?: PushDevic
     "PUT /api/session/device": { ok: true, data: { ok: true } },
     "GET /api/public/home?country=FR&locale=fr": { ok: true, data: publicHome() },
     "GET /api/public/home?country=FR&locale=en": { ok: true, data: publicHome({ locale: "en" }) },
+    // Une session expirée sur « Tout » laisse le visiteur sur cette liste.
+    "GET /api/public/games?category=all&search=&sort=discount&dir=desc&offset=0&country=FR&locale=fr": { ok: true, data: { total: 0, games: [] } },
     ...routes,
   });
   const assigned: string[] = [];

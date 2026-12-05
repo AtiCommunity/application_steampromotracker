@@ -33,7 +33,11 @@ Aujourd'hui, un visiteur doit se connecter à Steam avant de voir la moindre pro
 - Pas de cœur ni de menu « ⋯ » sur les cartes du visiteur.
 
 ## Hors périmètre
-Recherche et filtres pour visiteurs ; notifications sans compte ; autres pays sans catalogue ; mesure de la conversion.
+Notifications sans compte ; autres pays sans catalogue ; mesure de la conversion.
 
 ## Points laissés à l'essai d'Antoine
 Délai de retour du bandeau (7 jours), remise minimale du visiteur (50 %), nombre de jeux de l'aperçu.
+
+## Ajouts du 2026-12-05 (essai d'Antoine)
+- Pays et langue passent dans la barre du haut, pour tous (réglages : seul le contenu adulte reste) ; sur téléphone, drapeau et symbole de devise en haut à droite.
+- « Tout » n'est plus verrouillé : le visiteur le lit avec tous les tris et filtres génériques (remise, avis, prix, étiquettes, recherche, lettre), sans « Recommandé » ni À offrir/Suivis/Liste de souhaits. Le tri à la main doit donner envie de se connecter pour « Pour vous ».

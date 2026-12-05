@@ -4,7 +4,9 @@ import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { RegionPicker } from "../components/RegionPicker.tsx";
 import { Shell } from "../components/Shell.tsx";
+import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
 import { usePublicHome } from "../data/usePublicHome.ts";
+import { useWeekTags } from "../data/useWeekTags.ts";
 import type { VisitorSettings } from "../device/visitor.ts";
 import type { MessageKey, Translate } from "../i18n/index.ts";
 import { closeGame, go, useRoute } from "../router.ts";
@@ -13,6 +15,7 @@ import { useMediaQuery } from "../useMediaQuery.ts";
 import type { AppDeps } from "../App.tsx";
 import { formatWeek } from "../format.ts";
 import { Home } from "./week/Home.tsx";
+import { ListView } from "./week/ListView.tsx";
 
 const STEAM_START = "/api/auth/steam/start";
 const COUNTRIES: Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
@@ -41,8 +44,8 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   const banner = useRef<HTMLElement>(null);
   const wide = useMediaQuery("(min-width: 700px)");
 
-  // Le visiteur n'a que l'accueil : toute autre adresse y ramène (un jeu ouvert reste ouvert).
-  const stray = route.name !== "week" || route.category !== null || route.weekStart !== null;
+  // Le visiteur a l'accueil et « Tout » : toute autre adresse l'y ramène (un jeu ouvert reste ouvert).
+  const stray = route.name !== "week" || (route.category !== null && route.category !== "all") || route.weekStart !== null;
   useEffect(() => {
     if (stray) go({ name: "week", weekStart: null, category: null, game: route.name === "week" ? route.game : null }, { replace: true });
   }, [stray, route]);
@@ -54,7 +57,22 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   };
   const everyone = data ? Object.values(data.leads).flat() : [];
   const game = route.name === "week" ? route.game : null;
-  const selected = game === null ? null : everyone.find((g) => g.appid === game) ?? null;
+  const inAll = route.name === "week" && route.category === "all";
+  // Seuls les réglages sans compte comptent : « Recommandé » et les sous-ensembles du compte retombent sur Tout, par remise.
+  const show = inAll && (route.show === "news" || route.show === "discounts") ? route.show : null;
+  const routeSort = inAll && route.sort && route.sort !== "recommended" ? route.sort : null;
+  const start: ListQuery = { ...DEFAULT_LIST_QUERY, sort: routeSort ?? "discount",
+    direction: routeSort ? (inAll && route.dir) || NATURAL_DIRECTION[routeSort] : "desc" };
+  const listKey = `${show}:${routeSort}:${inAll && route.dir}:${data?.country}:${settings.locale}`;
+  const [typed, setTyped] = useState<{ key: string; query: ListQuery }>({ key: listKey, query: start });
+  const listQuery = typed.key === listKey ? typed.query : start;
+  const source = data ? { country: data.country, locale: settings.locale } : undefined;
+  const listProps = { deps, offline: false, onExpired: () => undefined };
+  const fetched = useList(inAll && data?.weekStart ? data.weekStart : null, show ?? "all", listQuery, listProps, 1, source);
+  const [tagsWanted, setTagsWanted] = useState(false);
+  const weekTags = useWeekTags(inAll && data?.weekStart ? data.weekStart : null, 1, tagsWanted, listProps, source);
+  const selected = game === null ? null
+    : (inAll ? fetched.games : everyone).find((g) => g.appid === game) ?? null;
   const modal = !wide;
   const empty = data !== null && everyone.length === 0;
 
@@ -79,9 +97,9 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
       {login("button visitor-login topbar-login")}
     </>
   );
-  const tabs = (
-    <CategoryTabs weekStart={null} current={null} t={t} locked={{ label: t("visitor.allLocked"), onOpen: reopen }} />
-  );
+  const tabs = <CategoryTabs weekStart={null} current={inAll ? "all" : null} t={t} />;
+  const openGame = (appid: number) => go({ name: "week", weekStart: null, category: inAll ? "all" : null,
+    ...(show && { show }), ...(routeSort && { sort: routeSort }), game: appid });
 
   return (
     <Shell route={{ name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
@@ -118,10 +136,16 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
               </div>
             )}
             {empty && <p>{t("visitor.empty")}</p>}
-            {week && !empty && (
-              <Home week={week} weekStart={null} locale={settings.locale} t={t} selected={game}
-                onOpen={(appid) => go({ name: "week", weekStart: null, category: null, game: appid })}
-                visitor={{ loginHref: STEAM_START, onLogin: (event) => void signIn.onClick(event) }} />
+            {week && !empty && !inAll && (
+              <Home week={week} weekStart={null} locale={settings.locale} t={t} selected={game} onOpen={openGame} visitor />
+            )}
+            {week && inAll && (
+              <ListView key={show ?? "all"} list={fetched} category={show ?? "all"} show={show ?? "all"} visitor
+                onShow={(next) => go({ name: "week", weekStart: null, category: "all", show: next === "all" ? null : next as "news" | "discounts", game: null })}
+                week={week} query={listQuery} locale={settings.locale} country={data!.country}
+                weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)} t={t} selected={game} preview={false}
+                discount={null} offline={false} api={deps.api} weekSaved={false}
+                onQuery={(query) => setTyped({ key: listKey, query })} onOpen={openGame} />
             )}
           </div>
         </div>

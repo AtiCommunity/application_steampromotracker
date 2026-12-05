@@ -77,8 +77,8 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
 export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: {
   week: WeekResponse; weekStart: string | null; locale: Locale; t: Translate; selected: number | null;
   onOpen(appid: number): void;
-  /** Sans compte : seules les rubriques ouvertes, et « Tout voir » mène à la connexion Steam. */
-  visitor?: { loginHref: string; onLogin(event: MouseEvent): void };
+  /** Sans compte : seules les rubriques ouvertes à tous ; « Tout voir » ouvre « Tout », sans ce qui demande un compte. */
+  visitor?: boolean;
 }) {
   const sections = SECTIONS
     .filter((s) => !visitor || VISITOR_SECTIONS.includes(s.category))
@@ -138,13 +138,9 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
           <section key={category} className={`home-section home-section-${category}`} aria-labelledby={heading}>
             <header>
               <h2 id={heading}>{t(title)}</h2>
-              {visitor ? (
-                <a href={visitor.loginHref} onClick={visitor.onLogin}>{t("home.seeAllLogin")}</a>
-              ) : (
-                <Link to={to(category)} aria-label={t("home.seeAllOf", { category: t(title) })} onClick={startAtTop}>
-                  {t("home.seeAll")}
-                </Link>
-              )}
+              <Link to={to(category)} aria-label={t("home.seeAllOf", { category: t(title) })} onClick={startAtTop}>
+                {t("home.seeAll")}
+              </Link>
             </header>
             {list}
           </section>

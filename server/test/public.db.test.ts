@@ -88,3 +88,69 @@ test("limite à 60 lectures par minute et par adresse", async () => {
   for (let i = 0; i < 62; i++) codes.push((await app.inject({ url: "/api/public/home" })).statusCode);
   expect(codes.filter((c) => c === 429).length).toBe(2);
 });
+
+const read = async (url: string, cookies?: Record<string, string>) => {
+  const { app } = await testApp(db.pool, { now: () => new Date(AT) });
+  const response = await app.inject({ url, cookies });
+  return { response, status: response.statusCode, body: response.json() };
+};
+
+test("Tout : le catalogue entier de la dernière semaine, trié par remise, sans filtre de remise minimale", async () => {
+  await seedCatalogRun(db.pool, "2026-11-23", AT, [50]);
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2, 3], { each: (appid) => ({ discount: appid * 10 }) });
+  const { status, body, response } = await read("/api/public/games?country=FR");
+  expect(status).toBe(200);
+  expect(body.total).toBe(3);
+  expect(ids(body.games)).toEqual([3, 2, 1]);
+  expect(response.headers["set-cookie"]).toBeUndefined();
+  expect(response.headers["cache-control"]).toBe("public, max-age=300");
+});
+
+test("Tout : tris, recherche, lettre, étiquettes, prix et pages comme pour un compte", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2, 3], {
+    each: (appid) => ({ name: appid === 1 ? "Alpha" : `Zeta ${appid}`, finalCents: appid * 100, tagIds: appid === 2 ? [19] : [] }),
+  });
+  expect(ids((await read("/api/public/games?sort=price&dir=desc")).body.games)).toEqual([3, 2, 1]);
+  expect(ids((await read("/api/public/games?sort=name")).body.games)).toEqual([1, 2, 3]);
+  expect(ids((await read("/api/public/games?search=zeta")).body.games)).toEqual([2, 3]);
+  expect(ids((await read("/api/public/games?letter=A")).body.games)).toEqual([1]);
+  expect(ids((await read("/api/public/games?tags=19")).body.games)).toEqual([2]);
+  expect(ids((await read("/api/public/games?maxPrice=200&sort=name")).body.games)).toEqual([1, 2]);
+  expect(ids((await read("/api/public/games?sort=name&offset=2")).body.games)).toEqual([3]);
+});
+
+test("Tout : jamais de contenu adulte, ni de tri ou de catégorie qui demandent un compte", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2], { each: (appid) => ({ tagIds: appid === 2 ? [12095] : [] }) });
+  expect(ids((await read("/api/public/games")).body.games)).toEqual([1]);
+  for (const q of ["sort=recommended", "category=forYou", "category=gifts", "category=followed", "category=wishlist",
+    "category=ZZ", "country=ZZ", "locale=de", "offset=-1", "tags=1,2,3,4", "maxPrice=0"]) {
+    expect((await read(`/api/public/games?${q}`)).status, q).toBe(400);
+  }
+});
+
+test("Tout : un pays sans catalogue retombe sur FR, et le résultat ne dépend pas du compte", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1], { country: "FR" });
+  const me = await seedUser(db.pool, "1");
+  const anonymous = await read("/api/public/games?country=JP");
+  expect(ids(anonymous.body.games)).toEqual([1]);
+  expect((await read("/api/public/games?country=JP", me.cookies)).body).toEqual(anonymous.body);
+});
+
+test("Tout : sans catalogue, une liste vide", async () => {
+  expect((await read("/api/public/games")).body).toEqual({ total: 0, games: [] });
+});
+
+test("étiquettes du visiteur : les plus présentes du catalogue visible, sans adulte", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2], { each: (appid) => ({ tagIds: appid === 2 ? [19, 12095] : [19] }) });
+  await db.pool.query("INSERT INTO tags (language, id, name, read_at) VALUES ('french', 19, 'Action', now()), ('french', 12095, 'Adulte', now())");
+  const { status, body } = await read("/api/public/tags");
+  expect(status).toBe(200);
+  expect(body.tags).toEqual([{ id: 19, name: "Action", count: 1 }]);
+});
+
+test("Tout : 60 lectures par minute et par adresse", async () => {
+  const { app } = await testApp(db.pool);
+  const codes: number[] = [];
+  for (let i = 0; i < 62; i++) codes.push((await app.inject({ url: "/api/public/games" })).statusCode);
+  expect(codes.filter((c) => c === 429).length).toBe(2);
+});

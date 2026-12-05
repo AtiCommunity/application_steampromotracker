@@ -30,12 +30,13 @@ test("aucune carte n'a de bouton Suivre ni de menu", async () => {
   expect(screen.queryAllByRole("button", { name: /Suivre|Masquer/ })).toEqual([]);
 });
 
-test("« Tout voir » de chaque rubrique mène à la connexion Steam", async () => {
+test("« Tout voir » de chaque rubrique ouvre Tout, réglé comme la rubrique", async () => {
   renderApp(visitor());
   await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
-  const links = screen.getAllByRole("link", { name: "Se connecter pour tout voir" });
-  expect(links).toHaveLength(3);
-  expect(links.every((l) => l.getAttribute("href") === "/api/auth/steam/start")).toBe(true);
+  const links = screen.getAllByRole("link", { name: /^Tout voir/ });
+  expect(links.map((l) => l.getAttribute("href"))).toEqual([
+    "/?categorie=tout&tri=reviews&sens=desc", "/?categorie=tout&afficher=remises", "/?categorie=tout&afficher=nouveautes",
+  ]);
 });
 
 test("la croix ferme le bandeau et le garde fermé ; le bouton le rouvre", async () => {
@@ -50,16 +51,43 @@ test("la croix ferme le bandeau et le garde fermé ; le bouton le rouvre", async
   expect(context.deps.visitor.bannerClosed()).toBe(false);
 });
 
-test("« Tout » porte un cadenas et rouvre le bandeau au lieu de naviguer", async () => {
-  const context = visitor();
-  context.deps.visitor.closeBanner();
+const ALL = "GET /api/public/games?category=all&search=&sort=discount&dir=desc&offset=0&country=FR&locale=fr";
+const TAGS = "GET /api/public/tags?country=FR&locale=fr";
+
+test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommandé » ni choix du compte", async () => {
+  const context = visitor({ [ALL]: ok({ total: 2, games: [game({ appid: 7, name: "Septième" }), game({ appid: 8, name: "Huitième" })] }) });
   const { user } = renderApp(context);
-  await user.click(await screen.findByRole("button", { name: /^Tout/ }));
-  expect(screen.getByRole("heading", { level: 2, name: BANNER })).toBeTruthy();
-  expect(location.search).toBe("");
+  await user.click(await screen.findByRole("link", { name: "Tout" }));
+  expect(await screen.findByText("Septième")).toBeTruthy();
+  expect(location.search).toBe("?categorie=tout");
+  expect(screen.queryByText(/🔒/)).toBeNull();
+  const sort = screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
+  expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "name"]);
+  expect(sort.value).toBe("discount");
+  const show = screen.getByRole("combobox", { name: "Afficher" }) as HTMLSelectElement;
+  expect([...show.options].map((o) => o.value)).toEqual(["all", "news", "discounts"]);
+  // La remise minimale est un réglage du compte.
+  expect(screen.queryByRole("combobox", { name: "Remise" })).toBeNull();
+  expect(context.api.names().some((r) => r.includes("/api/weeks"))).toBe(false);
 });
 
-test.each(["/historique", "/parametres", "/?categorie=tout", "/semaines/2026-11-30"])("%s ramène le visiteur à l'accueil", async (url) => {
+test("Tout : un tri, une recherche et les étiquettes se lisent sur la route publique", async () => {
+  const price = "GET /api/public/games?category=all&search=&sort=price&dir=asc&offset=0&country=FR&locale=fr";
+  const context = visitor({ [ALL]: ok({ total: 1, games: [game({ appid: 7, name: "Septième" })] }), [price]: ok({ total: 1, games: [game({ appid: 9, name: "Neuvième" })] }),
+    [TAGS]: ok({ tags: [] }) });
+  const { user } = renderApp(context, "/?categorie=tout");
+  await screen.findByText("Septième");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Trier" }), "price");
+  expect(await screen.findByText("Neuvième")).toBeTruthy();
+});
+
+test("Tout : « Recommandé » et un sous-ensemble du compte dans l'adresse retombent sur Tout par remise", async () => {
+  const context = visitor({ [ALL]: ok({ total: 1, games: [game({ appid: 7, name: "Septième" })] }) });
+  renderApp(context, "/?categorie=tout&afficher=a-offrir&tri=recommended");
+  expect(await screen.findByText("Septième")).toBeTruthy();
+});
+
+test.each(["/historique", "/parametres", "/?categorie=suivis", "/semaines/2026-11-30"])("%s ramène le visiteur à l'accueil", async (url) => {
   renderApp(visitor(), url);
   await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
   await waitFor(() => expect(location.pathname + location.search).toBe("/"));

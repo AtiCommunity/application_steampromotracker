@@ -263,8 +263,6 @@ export const en: Record<MessageKey, string> = {
   "visitor.free": "Free. Your password stays with Steam.",
   "visitor.close": "Close the banner",
   "visitor.reopen": "What signing in with Steam gives you",
-  "visitor.allLocked": "All, for accounts only",
   "visitor.empty": "No deals for this country yet this week. Come back soon.",
-  "home.seeAllLogin": "Sign in to see everything",
   "failure.internal": "The server ran into an error.",
 };

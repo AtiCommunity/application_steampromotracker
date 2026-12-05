@@ -29,5 +29,32 @@ for (const size of SIZES) {
       await expect(page.getByRole("heading", { level: 2, name: "Pour vous" })).toBeVisible();
       expect(problems).toEqual([]);
     });
+
+    test("« Tout » est ouvert au visiteur : tri, recherche, étiquettes et prix, mais ni Recommandé ni choix du compte", async ({ page }) => {
+      const problems = await watchProblems(page);
+      await page.goto("/");
+      await page.getByRole("link", { name: "Tout", exact: true }).first().click();
+      await expect(page).toHaveURL(/categorie=tout/);
+      await expect(page.locator(".rows li").first()).toBeVisible();
+      await noSideScroll(page);
+
+      const sorts = await page.getByRole("combobox", { name: "Trier" }).locator("option").allTextContents();
+      expect(sorts).not.toContain("Recommandé");
+      await expect(page.getByRole("combobox", { name: "Afficher" }).locator("option")).toHaveCount(3);
+      await expect(page.getByRole("combobox", { name: "Remise" })).toHaveCount(0);
+
+      const before = await page.locator(".rows li").first().innerText();
+      await page.getByRole("combobox", { name: "Trier" }).selectOption("name");
+      await expect(page.locator(".rows li").first()).not.toHaveText(before);
+      await page.getByRole("searchbox").fill("zzzz-introuvable");
+      await expect(page.getByText("Aucun jeu ne correspond", { exact: false })).toBeVisible();
+      await noSideScroll(page);
+
+      await page.goto("/");
+      await page.getByRole("link", { name: /^Tout voir/ }).first().click();
+      await expect(page).toHaveURL(/categorie=tout/);
+      await expect(page.locator(".rows li").first()).toBeVisible();
+      expect(problems).toEqual([]);
+    });
   });
 }

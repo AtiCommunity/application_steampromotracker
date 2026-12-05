@@ -138,6 +138,21 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     return send(response, 200, { weekStart: "2026-11-30", country: "FR", locale: "fr", countries: ["FR", "US"], leads: {
       discounts: latest.discounts.slice(0, 30), topRated: latest.topRated.slice(0, 30), news: latest.news.slice(0, 20) } });
   }
+  if (route === "GET /api/public/games") {
+    // « Tout » pour le visiteur : le catalogue de la dernière semaine, sans « Recommandé » ni sous-ensemble du compte.
+    const query = new URL(request.url ?? "/", "http://127.0.0.1").searchParams;
+    if (query.get("sort") === "recommended" || !["all", "news", "discounts", "topRated"].includes(query.get("category") ?? "all")) {
+      return refuse(response, 400, "invalid_request");
+    }
+    const found = listPage(request, "2026-11-30");
+    return found ? send(response, 200, found) : refuse(response, 400, "invalid_request");
+  }
+  if (route === "GET /api/public/tags") {
+    const all = listOf(request, "2026-11-30", "all", "", "", "discount").filter((g) => g.endedAt === null);
+    const counted = Object.entries(TAG_IDS).map(([name, id]) => ({ id, name, count: all.filter((g) => g.tags.includes(name)).length }))
+      .filter((tag) => tag.count > 0).sort((a, b) => b.count - a.count || a.id - b.id);
+    return send(response, 200, { tags: counted } satisfies TagsResponse);
+  }
   if (route === "GET /api/push/public-key") return send(response, 200, { publicKey: PUBLIC_KEY });
   if (scenario(request) !== "connecte") return refuse(response, 401, "not_signed_in");
 

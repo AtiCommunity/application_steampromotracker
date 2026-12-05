@@ -176,6 +176,52 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
   return { total: count ? count.rows[0].total as number : null, games: await named(pool, viewer, page.rows) as Game[] };
 }
 
+/** Les paramètres d'une page de liste, vérifiés ; `null` si l'un d'eux est mal formé. */
+export function parseListQuery(query: { category?: unknown; search?: unknown; letter?: unknown; sort?: unknown; dir?: unknown; offset?: unknown; tags?: unknown; maxPrice?: unknown },
+  defaultSort: ListSort): { category: ListCategory; options: ListOptions } | null {
+  const { category = "all", search = "", letter = "", sort = defaultSort, dir, offset = "0", tags, maxPrice } = query;
+  const tagIds = tags === undefined ? [] : typeof tags === "string" ? parseTags(tags) : null;
+  if (typeof search !== "string" || search.length > MAX_SEARCH || search.includes("\u0000")
+    || typeof letter !== "string" || (letter !== "" && !LETTER.test(letter))
+    || typeof category !== "string" || !CATEGORIES.includes(category as ListCategory)
+    || typeof sort !== "string" || !SORTS.includes(sort as ListSort)
+    || (dir !== undefined && (typeof dir !== "string" || !DIRECTIONS.includes(dir as ListDirection)))
+    || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET
+    || tagIds === null
+    || (maxPrice !== undefined && (typeof maxPrice !== "string" || !/^\d{1,9}$/.test(maxPrice) || Number(maxPrice) < 1))) {
+    return null;
+  }
+  return { category: category as ListCategory, options: { search, letter, sort: sort as ListSort,
+    direction: dir as ListDirection | undefined, offset: Number(offset), tagIds,
+    maxPrice: maxPrice === undefined ? undefined : Number(maxPrice) } };
+}
+
+/** Les étiquettes les plus présentes parmi les jeux visibles de la semaine au pays du lecteur (remise minimale comprise). */
+export async function weekTags(pool: pg.Pool, viewer: Viewer, day: string, minDiscount: number): Promise<TagsResponse> {
+  const source = viewer.kind === "account" ? "accounts a" : "(SELECT NULL::int AS id, $1::text AS country, true AS hide_adult) a";
+  const who = viewer.kind === "account" ? "a.id = $1" : "TRUE";
+  const first = viewer.kind === "account" ? viewer.id : viewer.country;
+  const { rows } = await pool.query(
+    `SELECT t.tag_id AS id, count(*)::int AS count
+     FROM ${source}
+       JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2 AND cg.discount_pct >= $3
+       JOIN game_infos i ON i.appid = cg.appid
+       CROSS JOIN LATERAL unnest(i.tag_ids) AS t(tag_id)
+     WHERE ${who} AND NOT ${OWNED} AND NOT ${HIDDEN} AND NOT ${adultClause()}
+     GROUP BY t.tag_id`, [first, day, minDiscount]);
+  let locale: Locale = viewer.kind === "visitor" ? viewer.locale : "fr";
+  if (viewer.kind === "account") {
+    const { rows: [account] } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [viewer.id]);
+    locale = account?.locale === "en" ? "en" : "fr";
+  }
+  const names = await loadTagNames(pool, locale, rows.map((r) => r.id as number));
+  // Une étiquette sans nom connu n'est pas montrée ; le tri et la coupe se font après les noms.
+  const tags = rows.flatMap((r) => names.has(r.id) ? [{ id: r.id as number, name: names.get(r.id)!, count: r.count as number }] : [])
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id))
+    .slice(0, TAG_LIST_SIZE);
+  return { tags };
+}
+
 /** Historique du compte connecté : toute requête est filtrée par son identifiant. */
 export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
@@ -254,22 +300,10 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     "/api/weeks/:weekStart/games", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
-      const { category = "all", search = "", letter = "", sort = "recommended", dir, offset = "0", tags, maxPrice } = request.query;
-      const tagIds = tags === undefined ? [] : typeof tags === "string" ? parseTags(tags) : null;
-      if (!isMonday(day) || typeof search !== "string" || search.length > MAX_SEARCH || search.includes("\u0000")
-        || typeof letter !== "string" || (letter !== "" && !LETTER.test(letter))
-        || typeof category !== "string" || !CATEGORIES.includes(category as ListCategory)
-        || typeof sort !== "string" || !SORTS.includes(sort as ListSort)
-        || (dir !== undefined && (typeof dir !== "string" || !DIRECTIONS.includes(dir as ListDirection)))
-        || typeof offset !== "string" || !/^\d{1,8}$/.test(offset) || Number(offset) > MAX_OFFSET
-        || tagIds === null
-        || (maxPrice !== undefined && (typeof maxPrice !== "string" || !/^\d{1,9}$/.test(maxPrice) || Number(maxPrice) < 1))) {
-        return reply.code(400).send({ error: "invalid_request" });
-      }
+      const query = parseListQuery(request.query, "recommended");
+      if (!isMonday(day) || !query) return reply.code(400).send({ error: "invalid_request" });
       const id = request.account!.id;
-      return listGames(id, day, await minDiscountOf(id), category as ListCategory,
-        { search, letter, sort: sort as ListSort, direction: dir as ListDirection | undefined, offset: Number(offset),
-          tagIds, maxPrice: maxPrice === undefined ? undefined : Number(maxPrice) });
+      return listGames(id, day, await minDiscountOf(id), query.category, query.options);
     });
 
   /** Les étiquettes les plus présentes parmi les jeux de la semaine que le compte peut voir (remise minimale comprise). */
@@ -279,20 +313,6 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       const day = request.params.weekStart;
       if (!isMonday(day)) return reply.code(400).send({ error: "invalid_request" });
       const id = request.account!.id;
-      const { rows } = await pool.query(
-        `SELECT t.tag_id AS id, count(*)::int AS count
-         FROM accounts a
-           JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2 AND cg.discount_pct >= $3
-           JOIN game_infos i ON i.appid = cg.appid
-           CROSS JOIN LATERAL unnest(i.tag_ids) AS t(tag_id)
-         WHERE a.id = $1 AND NOT ${OWNED} AND NOT ${HIDDEN} AND NOT ${adultClause()}
-         GROUP BY t.tag_id`, [id, day, await minDiscountOf(id)]);
-      const { rows: [account] } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [id]);
-      const names = await loadTagNames(pool, account?.locale === "en" ? "en" : "fr", rows.map((r) => r.id as number));
-      // Une étiquette sans nom connu n'est pas montrée ; le tri et la coupe se font après les noms.
-      const tags = rows.flatMap((r) => names.has(r.id) ? [{ id: r.id as number, name: names.get(r.id)!, count: r.count as number }] : [])
-        .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id))
-        .slice(0, TAG_LIST_SIZE);
-      return { tags } satisfies TagsResponse;
+      return weekTags(pool, { kind: "account", id }, day, await minDiscountOf(id));
     });
 }

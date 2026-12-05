@@ -456,7 +456,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .topbar-login { margin: 0.375rem 0.75rem 0.5rem; text-align: center; }
 @media (min-width: 700px) {
   .topbar-region { position: static; height: auto; margin-left: auto; gap: 0.5rem; }
-  .topbar-region .toolbar-sort select { max-width: 11rem; min-height: 0; padding-inline: 0.75rem; }
+  .topbar-region .toolbar-sort select { max-width: 8.5rem; min-height: 0; padding-inline: 0.75rem; }
   .topbar-login { margin: 0; }
 }
 .visitor-login { background: var(--vert-vif); background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-weight: 700; white-space: nowrap; }

@@ -261,9 +261,7 @@ export const fr = {
   "visitor.free": "Gratuit. Votre mot de passe reste chez Steam.",
   "visitor.close": "Fermer le bandeau",
   "visitor.reopen": "Ce que la connexion Steam apporte",
-  "visitor.allLocked": "Tout, réservé aux comptes",
   "visitor.empty": "Pas encore de promos pour ce pays cette semaine. Revenez bientôt.",
-  "home.seeAllLogin": "Se connecter pour tout voir",
   "failure.internal": "Le serveur a rencontré une erreur.",
 };
 
