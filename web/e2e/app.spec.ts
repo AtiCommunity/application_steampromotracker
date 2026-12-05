@@ -189,6 +189,26 @@ for (const size of SIZES) {
       }
     });
 
+    test("fermer la fiche laisse la page là où l'on a défilé pendant qu'elle était ouverte", async ({ page, context, baseURL }) => {
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      // Un jeu loin du haut : sa carte reprend le focus à la fermeture, et ne doit pas tirer la page vers elle.
+      const far = page.locator("a.tile").last();
+      await far.scrollIntoViewIfNeeded();
+      const opened = await page.evaluate(() => window.scrollY);
+      expect(opened).toBeGreaterThan(200);
+      await far.click();
+      await expect(page.locator(".sheet")).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await page.locator(".sheet-close").click();
+      await expect(page.locator(".sheet")).toHaveCount(0);
+      // La restauration du navigateur et le retour du focus agissent après la fermeture.
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
     test("au clavier : atteindre un jeu, ouvrir sa fiche, la fermer", async ({ page, context, baseURL, browserName }) => {
       await signedIn(context, baseURL!);
       await page.goto("/");
