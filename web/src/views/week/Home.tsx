@@ -29,6 +29,12 @@ function startAtTop(event: MouseEvent) {
   queueMicrotask(() => { document.documentElement.scrollTop = 0; });
 }
 
+/** Un chevron dessiné, centré dans son carré : un caractère de police ne l'est jamais tout à fait. */
+const Chevron = ({ points }: { points: string }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+    <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>);
+
 /**
  * Les nouveautés : une rangée qui défile (au doigt, à la molette, ou avec les flèches sur grand écran).
  * Les flèches sont masquées par la feuille de style sur téléphone ; le clavier atteint les cartes elles-mêmes.
@@ -44,8 +50,8 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
   return (
     <div className="home-strip">
       <ul className="home-cards" ref={row}>{children}</ul>
-      <button type="button" className="strip-arrow strip-prev" aria-label={t("home.scrollPrev")} onClick={() => move(-1)}>‹</button>
-      <button type="button" className="strip-arrow strip-next" aria-label={t("home.scrollNext")} onClick={() => move(1)}>›</button>
+      <button type="button" className="strip-arrow strip-prev" aria-label={t("home.scrollPrev")} onClick={() => move(-1)}><Chevron points="15 6 9 12 15 18" /></button>
+      <button type="button" className="strip-arrow strip-next" aria-label={t("home.scrollNext")} onClick={() => move(1)}><Chevron points="9 6 15 12 9 18" /></button>
     </div>
   );
 }
