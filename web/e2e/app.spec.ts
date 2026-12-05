@@ -75,20 +75,17 @@ for (const size of SIZES) {
       await page.goto("/");
       const section = (name: string) => page.getByRole("region", { name });
       await expect(section("Nouveautés")).toBeVisible();
-      const visible = (name: string) => section(name).locator("li:not(.tags > li)").filter({ visible: true });
-      await expect(visible("Pour vous")).toHaveCount(6);
-      await expect(visible("Mieux notés")).toHaveCount(size.width < 700 ? 3 : 5);
-      await expect(visible("Grosses remises")).toHaveCount(size.width < 700 ? 3 : 5);
+      // Les lignes de chaque rubrique sont dans une boîte qui défile : la page ne s'allonge pas avec elles.
+      const rows = (name: string) => section(name).locator(".home-scroll > li");
+      await expect(rows("Pour vous")).toHaveCount(6);
+      await expect(rows("Mieux notés")).not.toHaveCount(0);
+      await expect(rows("Grosses remises")).not.toHaveCount(0);
       await expect(section("Mieux notés").locator(".row-count").first())
         .toBeVisible({ visible: size.width >= 700 });
       const cards = section("Nouveautés").locator(".home-cards");
-      if (size.width < 700) {
-        // Les cartes défilent dans leur rangée, pas la page.
-        expect(await cards.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
-      } else {
-        await expect(visible("Nouveautés")).toHaveCount(size.width >= 1100 ? 4 : 5);
-        expect(await cards.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
-      }
+      // Les cartes défilent dans leur rangée (jamais la page), sur tous les écrans.
+      expect(await cards.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       // Le grand jeu de « Pour vous » est à côté des autres sur PC, au-dessus sur téléphone.
       const feature = (await section("Pour vous").locator("li.feature").boundingBox())!;
       const next = (await section("Pour vous").locator("a.tile-row").first().boundingBox())!;

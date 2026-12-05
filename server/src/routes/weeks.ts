@@ -42,7 +42,7 @@ const TAG_LIST_SIZE = 40;
 const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"];
 /** Jeux de chaque catégorie montrés sur l'accueil de la semaine. */
-const LEADS = { forYou: 6, topRated: 5, discounts: 5, news: 10, gifts: 5, wishlist: 5, followed: 5 } as const;
+const LEADS = { forYou: 31, topRated: 30, discounts: 30, news: 20, gifts: 30, wishlist: 30, followed: 30 } as const;
 
 /** Un jeu de la bibliothèque la plus récente du compte. */
 const OWNED = `EXISTS (SELECT 1 FROM libraries lib CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)

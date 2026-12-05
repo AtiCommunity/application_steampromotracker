@@ -243,9 +243,9 @@ div.notice > :last-child { margin-bottom: 0; }
 .tabs a[aria-current="page"]:focus-visible { outline-color: var(--sur-accent); }
 
 /* Listes en lignes. Quand la place manque, le prix passe sous le nom. */
-.rows, .home-lead, .home-cards { list-style: none; margin: 0; padding: 0; }
+.rows, .home-feature, .home-cards { list-style: none; margin: 0; padding: 0; }
 .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; align-content: start; }
-.rows > li, .home-lead > li, .home-cards > li { display: flex; min-width: 0; }
+.rows > li, .home-feature > li, .home-cards > li { display: flex; min-width: 0; }
 .tile-row .price { position: relative; }
 .tile-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.5rem 0.625rem; }
 .tile-row .art { flex: none; width: 4.5rem; }
@@ -286,28 +286,37 @@ div.notice > :last-child { margin-bottom: 0; }
 .home-section h2 { margin: 0; }
 .home-section > header a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .home-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
+/* Les lignes d'une rubrique défilent dans leur boîte : environ 3 lignes et demie sur téléphone (la demi-ligne dit qu'on peut défiler),
+   5 lignes dès 700 px. Pas de « overscroll-behavior: contain » : en bout de liste, le geste reprend la page. */
+.home-scroll { max-height: 30rem; overflow-y: auto; padding-right: 0.25rem; scrollbar-width: thin; }
+.home-scroll-box { position: relative; min-width: 0; }
+.home-scroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
+@media (min-width: 700px) { .home-scroll { max-height: 29.4rem; } }
 .feature h3 { font-size: 1.25rem; font-weight: 800; }
 /* Le grand jeu s'étire sur les lignes voisines : le prix suit son texte, le vide reste en bas. */
 .feature .price { margin-top: 0.5rem; }
 /* Trois rangées d'étiquettes au plus pour le grand jeu, qui a la place. */
 .feature .tile-body .tags { max-height: 4.25rem; }
 /* « relative » : les textes pour lecteurs d'écran (en absolu) restent dans la rangée et n'élargissent pas la page. */
-.home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem; margin: -0.25rem; }
-.home-cards > li { flex: 0 0 14.5rem; }
+.home-strip { position: relative; }
+.home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0.25rem; padding: 0.25rem; margin: -0.25rem; }
+.home-cards > li { flex: 0 0 14.5rem; scroll-snap-align: start; }
+/* Flèches : seulement avec un pointeur précis et assez de place ; l'écran tactile défile au doigt. */
+.strip-arrow { display: none; position: absolute; top: 40%; z-index: 2; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid rgba(127, 208, 255, 0.55); background: rgba(28, 42, 60, 0.92); color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.strip-prev { left: -0.75rem; }
+.strip-next { right: -0.75rem; }
+@media (min-width: 700px) and (hover: hover) { .strip-arrow { display: inline-grid; place-items: center; } }
 @media (max-width: 699.98px) {
-  .home-section-topRated li:nth-child(n + 4), .home-section-discounts li:nth-child(n + 4),
-  .home-section-gifts li:nth-child(n + 4), .home-section-wishlist li:nth-child(n + 4), .home-section-followed li:nth-child(n + 4) { display: none; }
   .home .row-count { display: none; }
-}
-@media (min-width: 700px) {
-  .home-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
-  .home-cards > li:nth-child(n + 5) { display: none; }
 }
 @media (min-width: 900px) {
   /* Le premier jeu en grand, les cinq suivants à côté. */
   .home-lead { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.375rem 0.75rem; }
-  .home-lead > li { grid-column: 2; }
-  .home-lead > li.feature { grid-column: 1; grid-row: 1 / span 5; }
+  /* Le grand jeu à gauche ; à droite, la boîte prend la hauteur du grand jeu et les lignes défilent dedans. */
+  .home-lead .home-scroll-box { grid-column: 2; grid-row: 1; }
+  .home-lead .home-scroll { position: absolute; inset: 0; max-height: none; }
+  .home-feature { grid-column: 1; grid-row: 1; }
+  .home-feature > li.feature { height: 100%; }
   /* Lignes voisines, comme sur la maquette : le nom sur une ligne, le prix réduit et empilé.
      La colonne garde ainsi la hauteur du grand jeu. Le prix d'origine reste lu à voix haute. */
   .home .tile-row { flex-wrap: nowrap; }
@@ -331,7 +340,6 @@ div.notice > :last-child { margin-bottom: 0; }
 @media (min-width: 1100px) {
   .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1.25rem; }
   .home-section-forYou, .home-section-news, .home-section-followed { grid-column: 1 / -1; }
-  .home-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* Colonne voisine étroite : sans les vignettes, le prix reste à côté du nom et la colonne
@@ -356,17 +364,17 @@ div.notice > :last-child { margin-bottom: 0; }
 
 /* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
 .marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
-.rows > li, .home-lead > li { position: relative; }
-.rows > li > .tile-row, .home-lead > li > .tile-row { padding-right: 5.5rem; }
-.rows > li > .marks, .home-lead > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; }
+.rows > li, .home-feature > li { position: relative; }
+.rows > li > .tile-row, .home-feature > li > .tile-row { padding-right: 5.5rem; }
+.rows > li > .marks, .home-feature > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; }
 /* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
-.rows > li > .marks, .home-lead > li > .marks { transition: transform 200ms; }
+.rows > li > .marks, .home-feature > li > .marks { transition: transform 200ms; }
 @media (hover: hover) {
-  .rows > li:hover > .tile, .home-lead > li:hover > .tile { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(127, 208, 255, 0.45), 0 12px 28px rgba(0, 0, 0, 0.4), 0 0 24px rgba(74, 168, 238, 0.18); }
-  .rows > li:hover > .marks, .home-lead > li:hover > .marks { transform: translateY(-3px); }
+  .rows > li:hover > .tile, .home-feature > li:hover > .tile { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(127, 208, 255, 0.45), 0 12px 28px rgba(0, 0, 0, 0.4), 0 0 24px rgba(74, 168, 238, 0.18); }
+  .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: translateY(-3px); }
 }
-.rows > li > .marks:has(.mark-menu), .home-lead > li > .marks:has(.mark-menu) { z-index: 6; }
-.rows > li > .marks .mark-menu, .home-lead > li > .marks .mark-menu { top: 2.75rem; }
+.rows > li > .marks:has(.mark-menu), .home-feature > li > .marks:has(.mark-menu) { z-index: 6; }
+.rows > li > .marks .mark-menu, .home-feature > li > .marks .mark-menu { top: 2.75rem; }
 .marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
 .marks .mark-heart { color: var(--texte-doux); }
 .marks .mark-heart.is-followed { color: var(--alerte); }
@@ -397,15 +405,15 @@ div.notice > :last-child { margin-bottom: 0; }
 
 /* Cascade : seules les six premières cartes d'une liste montent, une après l'autre. */
 @keyframes monte { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.rows > li:nth-child(-n+6), .home-lead > li:nth-child(-n+6), .home-cards > li:nth-child(-n+6) { animation: monte 550ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-.rows > li:nth-child(2), .home-lead > li:nth-child(2), .home-cards > li:nth-child(2) { animation-delay: 40ms; }
-.rows > li:nth-child(3), .home-lead > li:nth-child(3), .home-cards > li:nth-child(3) { animation-delay: 80ms; }
-.rows > li:nth-child(4), .home-lead > li:nth-child(4), .home-cards > li:nth-child(4) { animation-delay: 120ms; }
-.rows > li:nth-child(5), .home-lead > li:nth-child(5), .home-cards > li:nth-child(5) { animation-delay: 160ms; }
-.rows > li:nth-child(6), .home-lead > li:nth-child(6), .home-cards > li:nth-child(6) { animation-delay: 200ms; }
+.rows > li:nth-child(-n+6), .home-feature > li:nth-child(-n+6), .home-cards > li:nth-child(-n+6) { animation: monte 550ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.rows > li:nth-child(2), .home-feature > li:nth-child(2), .home-cards > li:nth-child(2) { animation-delay: 40ms; }
+.rows > li:nth-child(3), .home-feature > li:nth-child(3), .home-cards > li:nth-child(3) { animation-delay: 80ms; }
+.rows > li:nth-child(4), .home-feature > li:nth-child(4), .home-cards > li:nth-child(4) { animation-delay: 120ms; }
+.rows > li:nth-child(5), .home-feature > li:nth-child(5), .home-cards > li:nth-child(5) { animation-delay: 160ms; }
+.rows > li:nth-child(6), .home-feature > li:nth-child(6), .home-cards > li:nth-child(6) { animation-delay: 200ms; }
 
 /* Doit rester le dernier bloc : il coupe tout mouvement. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .tile:hover, .rows > li:hover > .tile, .home-lead > li:hover > .tile, .rows > li:hover > .marks, .home-lead > li:hover > .marks { transform: none; }
+  .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }
 }

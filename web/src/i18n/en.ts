@@ -61,6 +61,8 @@ export const en: Record<MessageKey, string> = {
   "category.noTaste": "Not enough playtime to guess your tastes: this list follows reviews.",
   "home.back": "← Home",
   "home.seeAll": "See all",
+  "home.scrollPrev": "Previous new deals",
+  "home.scrollNext": "Next new deals",
   "home.seeAllOf": "See all: {category}",
   "home.allEnded": "All of this week's deals have ended.",
   "home.seeForYou": "See “For you”",

@@ -95,19 +95,19 @@ test("la semaine rend l'accueil : un extrait de chaque catégorie, le total et l
   expect(JSON.stringify(body)).not.toContain("tagIds");
 });
 
-test("l'accueil ne montre que des promos en cours, au plus 6 « Pour vous », 5 mieux notés, 5 remises, 10 nouveautés", async () => {
+test("l'accueil ne montre que des promos en cours, 31 « Pour vous » au plus, 30 mieux notés, 30 remises, 20 nouveautés", async () => {
   const me = await user("1");
   await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1]);
-  const many = Array.from({ length: 14 }, (_, i) => i + 10);
+  const many = Array.from({ length: 44 }, (_, i) => i + 10);
   await catalogRun(WEEK, "2026-12-01T04:00:00Z", many, { each: () => ({ reviewCount: 80, reviewPercent: 95 }) });
   await db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 10");
   await collection(me.id, "2026-12-01T04:00:00Z", WEEK);
   await scores(me.id, WEEK, many.map((appid) => [appid, 1 - appid / 100] as [number, number]));
   const { leads } = (await get(`/api/weeks/${WEEK}`, me.cookies)).body;
-  expect(leads.forYou).toHaveLength(6);
-  expect(leads.topRated).toHaveLength(5);
-  expect(leads.discounts).toHaveLength(5);
-  expect(leads.news).toHaveLength(10);
+  expect(leads.forYou).toHaveLength(31);
+  expect(leads.topRated).toHaveLength(30);
+  expect(leads.discounts).toHaveLength(30);
+  expect(leads.news).toHaveLength(20);
   for (const category of Object.values(leads) as { appid: number }[][]) expect(order(category)).not.toContain(10);
 });
 

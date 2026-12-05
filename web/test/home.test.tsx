@@ -124,3 +124,11 @@ test("les jeux de l'accueil montrent leurs étiquettes : cinq au plus, huit pour
   expect(counts[0]).toBe(8); // le grand jeu de « Pour vous », qui a la place
   expect(counts.slice(1)).toEqual([5, 5, 5, 5, 5, 5]);
 });
+
+test("les nouveautés : vingt jeux dans une rangée qui défile, avec des flèches pour le grand écran", async () => {
+  await show({ news: ids(1, 20) });
+  expect(namesIn("Nouveautés")).toEqual(seq(1, 20));
+  const news = within(section("Nouveautés"));
+  expect(news.getByRole("button", { name: "Nouveautés précédentes" })).toBeTruthy();
+  expect(news.getByRole("button", { name: "Nouveautés suivantes" })).toBeTruthy();
+});
