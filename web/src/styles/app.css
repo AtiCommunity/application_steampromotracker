@@ -470,8 +470,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .visitor-perks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 0.625rem; }
 .visitor-perks li { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border: 1px solid var(--surface-survol); border-radius: 8px; background: rgb(16 24 34 / 55%); }
 .visitor-perks span { color: var(--texte-doux); font-size: 0.8125rem; }
-.visitor-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-.visitor-cta .muted { flex: 1 1 14rem; min-width: 0; margin: 0; }
+.visitor-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-right: -2.5rem; }
+.visitor-cta .muted { flex: 1 1 14rem; min-width: 0; max-width: none; margin: 0; }
 /* Dès que l'écran le permet, la phrase prend toute la place restante à côté du bouton et passe à la ligne dans sa propre colonne. */
 @media (min-width: 700px) {
   .visitor-cta { flex-wrap: nowrap; }
