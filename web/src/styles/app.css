@@ -453,9 +453,17 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li:nth-child(5), .home-feature > li:nth-child(5), .home-cards > li:nth-child(5) { animation-delay: 160ms; }
 .rows > li:nth-child(6), .home-feature > li:nth-child(6), .home-cards > li:nth-child(6) { animation-delay: 200ms; }
 
+/* Avec la barre latérale, la colonne est plus étroite que les 29 boutons : ils passent à la ligne, de largeur égale, « Tous » sur deux colonnes. */
+@media (min-width: 900px) {
+  @container (max-width: 66rem) {
+    .alphabet { grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr)); overflow-x: visible; padding-bottom: 0; }
+    .alphabet .button:first-child { grid-column: span 2; }
+  }
+}
+
 /* Panneau de filtres : barre latérale dès 900 px, feuille du bas dessous. */
 .filters-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
-.filters-main { min-width: 0; }
+.filters-main { min-width: 0; container-type: inline-size; }
 .filters-aside { position: sticky; top: 0.75rem; display: grid; gap: 0.75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; scrollbar-width: thin; background: var(--surface); border-radius: 3px; padding: 0.75rem; }
 .filter-panel { display: grid; gap: 0.25rem; }
 .filter-section { border-top: 1px solid var(--surface-haute); }
