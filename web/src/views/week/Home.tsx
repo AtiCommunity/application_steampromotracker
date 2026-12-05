@@ -83,15 +83,23 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
         } else if (category === "news") {
           list = <NewsStrip t={t}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
         } else {
-          list = (
-            <ul className={category === "forYou" ? "home-lead" : "rows"}>
-              {games.map((g, i) => category === "forYou" && i === 0
-                ? <GameTile key={g.appid} className="feature" {...tile(i)} />
-                : <GameRow key={g.appid} {...tile(i)}
-                    variant={category === "topRated" ? "rating" : category === "discounts" ? "discount" : "plain"}
-                    position={category === "topRated" ? i + 1 : undefined} />)}
-            </ul>
-          );
+          const row = (i: number) => (
+            <GameRow key={games[i]!.appid} {...tile(i)}
+              variant={category === "topRated" ? "rating" : category === "discounts" ? "discount" : "plain"}
+              position={category === "topRated" ? i + 1 : undefined} />);
+          // Les lignes défilent dans leur boîte (la page, elle, ne bouge pas) ; le grand jeu de « Pour vous » reste fixe.
+          const scroll = (from: number) => (
+            <div className="home-scroll-box">
+              <ul className="rows home-scroll" tabIndex={0} aria-label={t(title)}>
+                {games.slice(from).map((_, i) => row(from + i))}
+              </ul>
+            </div>);
+          list = category === "forYou" ? (
+            <div className="home-lead">
+              <ul className="home-feature"><GameTile className="feature" {...tile(0)} /></ul>
+              {scroll(1)}
+            </div>
+          ) : scroll(0);
         }
         const heading = `home-${category}`;
         return (

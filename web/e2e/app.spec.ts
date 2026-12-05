@@ -75,10 +75,11 @@ for (const size of SIZES) {
       await page.goto("/");
       const section = (name: string) => page.getByRole("region", { name });
       await expect(section("Nouveautés")).toBeVisible();
-      const visible = (name: string) => section(name).locator("li:not(.tags > li)").filter({ visible: true });
-      await expect(visible("Pour vous")).toHaveCount(6);
-      await expect(visible("Mieux notés")).toHaveCount(size.width < 700 ? 3 : 5);
-      await expect(visible("Grosses remises")).toHaveCount(size.width < 700 ? 3 : 5);
+      // Les lignes de chaque rubrique sont dans une boîte qui défile : la page ne s'allonge pas avec elles.
+      const rows = (name: string) => section(name).locator(".home-scroll > li");
+      await expect(rows("Pour vous")).toHaveCount(6);
+      await expect(rows("Mieux notés")).not.toHaveCount(0);
+      await expect(rows("Grosses remises")).not.toHaveCount(0);
       await expect(section("Mieux notés").locator(".row-count").first())
         .toBeVisible({ visible: size.width >= 700 });
       const cards = section("Nouveautés").locator(".home-cards");
