@@ -66,9 +66,10 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
   all: { order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: false },
+  // Un jeu suivi à la main reste visible même possédé (DLC, cadeau) : le compte l'a choisi.
   followed: {
     where: `cg.ended_at IS NULL AND EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow')`,
-    order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: false,
+    order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: null,
   },
   // Une envie déjà possédée reste visible : la liste dit ce que le compte a voulu.
   wishlist: {
