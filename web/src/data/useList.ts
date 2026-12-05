@@ -44,6 +44,8 @@ export interface ListState {
   /** Date de la copie gardée sur l'appareil, quand c'est elle qui est affichée. */
   savedAt: string | null;
   goTo(page: number): void;
+  /** Relit la liste depuis la première page (après un suivi ajouté ou retiré). */
+  refetch(): void;
 }
 
 const EMPTY = { games: [] as Game[], total: null as number | null, page: 1, error: null as ClientError | null,
@@ -141,5 +143,6 @@ export function useList(
     void fetchPage(page, turn.current);
   }, [state.loading, state.total, state.page, state.savedAt, pages, offline, keptCopy, fetchPage]);
 
-  return { ...state, pages, goTo };
+  const refetch = useCallback(() => setRetry((n) => n + 1), []);
+  return { ...state, pages, goTo, refetch };
 }

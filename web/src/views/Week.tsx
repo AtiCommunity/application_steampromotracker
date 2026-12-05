@@ -47,7 +47,9 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const everyone = [...(shownWeek ? Object.values(shownWeek.leads).flat() : []), ...fetched.games];
   // Suivre ou masquer : le jeu vient de l'accueil ou de la liste ouverte ; la fiche d'un jeu masqué se ferme.
   const marks = useMarksController(props, (appid) => everyone.find((item) => item.appid === appid),
-    (appid) => { if (game === appid) closeGame(); });
+    (appid) => { if (game === appid) closeGame(); },
+    // Suivre ou ne plus suivre : l'accueil (rubrique Suivis) et la liste « Suivis » ouverte se relisent.
+    () => { void reload(); if (category === "followed") fetched.refetch(); });
   // Un jeu masqué disparaît de l'accueil et de la liste sans attendre une relecture.
   const visible = (games: Game[]) => games.filter((item) => !marks.hidden.has(item.appid));
   const list = { ...fetched, games: visible(fetched.games) };

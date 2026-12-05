@@ -33,6 +33,8 @@ export function useMarksController(
   { deps, offline, onExpired }: Pick<ViewProps, "deps" | "offline" | "onExpired">,
   find: (appid: number) => Game | undefined,
   onHidden: (appid: number) => void,
+  /** Un suivi vient d'être ajouté ou retiré (le serveur l'a confirmé) : les rubriques qui l'affichent sont à relire. */
+  onFollowChanged: () => void = () => {},
 ): MarksApi {
   const [overrides, setOverrides] = useState<Record<number, Override>>({});
   const [pending, setPending] = useState<ReadonlySet<number>>(new Set());
@@ -60,12 +62,15 @@ export function useMarksController(
       ? await deps.api("DELETE", `/api/games/${appid}/mark`)
       : await deps.api("PUT", `/api/games/${appid}/mark`, { mark: next });
     setPending((all) => { const rest = new Set(all); rest.delete(appid); return rest; });
-    if (result.ok) return true;
+    if (result.ok) {
+      if (previous === "follow" || next === "follow") onFollowChanged();
+      return true;
+    }
     set(appid, previous);
     if (result.error === "not_signed_in") onExpired();
     else setError(result.error);
     return false;
-  }, [deps, offline, current, onExpired]);
+  }, [deps, offline, current, onExpired, onFollowChanged]);
 
   const mark = useCallback(async (appid: number, kind: MarkKind) => {
     if (offline) return;
