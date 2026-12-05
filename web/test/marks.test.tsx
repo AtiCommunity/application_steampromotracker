@@ -44,7 +44,7 @@ test("suivre : le bouton ♥ passe à « appuyé » sans recharger ; un second a
   await user.click(heart("Jeu 1"));
   await waitFor(() => expect(isFollowed("Jeu 1")).toBe(true));
   expect(bodies(context, "PUT /api/games/1/mark")).toEqual([{ mark: "follow" }]);
-  expect(calls(context).slice(before)).toEqual(["PUT /api/games/1/mark"]);
+  expect(calls(context).slice(before)[0]).toBe("PUT /api/games/1/mark");
   await waitFor(() => expect(heart("Jeu 1").disabled).toBe(false));
   await user.click(heart("Jeu 1"));
   await waitFor(() => expect(isFollowed("Jeu 1")).toBe(false));
@@ -137,6 +137,33 @@ test("l'onglet « Suivis » liste les jeux suivis", async () => {
   expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
   expect(location.search).toBe("?categorie=suivis");
   expect(isFollowed("Jeu 7")).toBe(true);
+});
+
+test("suivre puis ouvrir « Suivis » : la rubrique est relue et montre le nouveau jeu", async () => {
+  const context = appDeps(routes({
+    "PUT /api/games/1/mark": ok({}),
+    "GET /api/weeks/2026-11-30": [ok(week("2026-11-30", games())), ok(week("2026-11-30", games(), { leads: { ...week().leads, followed: [game({ appid: 1, followed: true })] } }))],
+    [LIST("followed")]: ok(page([game({ appid: 1, followed: true })])),
+  }));
+  const { user } = await show(context);
+  await user.click(heart("Jeu 1"));
+  await waitFor(() => expect(isFollowed("Jeu 1")).toBe(true));
+  await waitFor(() => expect(calls(context).filter((n) => n === "GET /api/weeks/2026-11-30").length).toBe(2));
+  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Accueil" }));
+  const section = (await screen.findByRole("link", { name: "Tout voir : Suivis" })).closest("section")!;
+  expect(within(section).getByRole("heading", { level: 3, name: "Jeu 1" })).toBeTruthy();
+});
+
+test("ne plus suivre un jeu depuis « Suivis » relit la liste : le jeu disparaît", async () => {
+  const context = appDeps(routes({
+    "DELETE /api/games/7/mark": ok({}),
+    [LIST("followed")]: [ok(page([game({ appid: 7, followed: true })])), ok(page([]))],
+  }));
+  const { user } = renderApp(context, "/?categorie=suivis");
+  await screen.findByRole("heading", { level: 3, name: "Jeu 7" });
+  await user.click(heart("Jeu 7"));
+  await waitFor(() => expect(screen.queryByRole("heading", { level: 3, name: "Jeu 7" })).toBeNull());
+  expect(calls(context).filter((n) => n === LIST("followed")).length).toBe(2);
 });
 
 test("l'onglet « Suivis » vide le dit", async () => {
