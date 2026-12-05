@@ -1,5 +1,5 @@
 /** Les catégories d'une semaine : chacune est une liste du catalogue, classée et filtrée par le serveur. */
-import type { ListCategory } from "../../../server/src/api.ts";
+import type { ListCategory, ListSort } from "../../../server/src/api.ts";
 
 export const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"] as const satisfies readonly ListCategory[];
 export type Category = ListCategory;
@@ -8,3 +8,8 @@ export type Category = ListCategory;
 export const WISHLIST_EMPTY = {
   private: "category.noWishlist.private", none: "category.noWishlist.none", ok: "category.noWishlist", stale: "category.noWishlist",
 } as const;
+
+/** Les sous-ensembles de « Tout » : chacun lit la liste de la catégorie du même nom (le filtre « Afficher »). */
+export const SHOWS = ["news", "gifts", "followed", "wishlist", "discounts"] as const satisfies readonly ListCategory[];
+export type Show = (typeof SHOWS)[number];
+export const SORT_SLUGS = ["recommended", "discount", "price", "reviews", "name"] as const satisfies readonly ListSort[];

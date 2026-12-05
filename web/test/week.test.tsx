@@ -180,24 +180,32 @@ const tab = (name: string) => tabs().getByRole("link", { name });
 const back = async () => { await act(async () => { history.back(); }); };
 const OLDER = weeks({ weeks: [{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 2 }] });
 
-test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre une rubrique avec son retour, sans redemander la semaine", async () => {
+test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre Tout réglé comme la rubrique, sans redemander la semaine", async () => {
   const context = appDeps(routes());
   const { user } = renderApp(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
   expect(tabs().getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Tout"]);
   expect(tab("Accueil").getAttribute("aria-current")).toBe("page");
   await user.click(screen.getByRole("link", { name: "Tout voir : Pour vous" }));
-  expect(location.pathname + location.search).toBe("/?categorie=pour-vous");
-  expect(screen.getByRole("heading", { level: 2, name: "Pour vous" })).toBeTruthy();
+  expect(location.pathname + location.search).toBe("/?categorie=tout&tri=recommended");
+  expect(screen.queryByRole("heading", { level: 2, name: "Pour vous" })).toBeNull();
   expect(tab("Accueil").hasAttribute("aria-current")).toBe(false);
-  expect(tab("Tout").hasAttribute("aria-current")).toBe(false);
+  expect(tab("Tout").getAttribute("aria-current")).toBe("page");
   expect(context.api.names().filter((n) => n === "GET /api/weeks/2026-11-30")).toHaveLength(1);
-  await user.click(screen.getByRole("link", { name: "← Accueil" }));
+  await user.click(tab("Accueil"));
   expect(location.search).toBe("");
   await waitFor(() => expect(tab("Accueil").getAttribute("aria-current")).toBe("page"));
   await user.click(tab("Tout"));
   expect(tab("Tout").getAttribute("aria-current")).toBe("page");
   expect(screen.queryByRole("link", { name: "← Accueil" })).toBeNull();
+});
+
+test("dans Tout, « Afficher » change de sous-ensemble sans quitter Tout", async () => {
+  const { user } = renderApp(appDeps(routes()), "/?categorie=tout");
+  await screen.findByRole("searchbox", { name: "Rechercher un jeu" });
+  await user.selectOptions(screen.getByLabelText("Afficher"), "news");
+  expect(location.search).toBe("?categorie=tout&afficher=nouveautes");
+  expect(tab("Tout").getAttribute("aria-current")).toBe("page");
 });
 
 test("sur une semaine passée, les onglets et les jeux gardent la semaine", async () => {

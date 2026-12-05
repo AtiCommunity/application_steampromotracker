@@ -100,8 +100,8 @@ for (const size of SIZES) {
       await signedIn(context, baseURL!);
       await page.goto("/");
       await page.getByRole("link", { name: "Tout voir : Mieux notés" }).click();
-      await expect(page).toHaveURL(/categorie=mieux-notes/);
-      await expect(page.locator(".rows > li")).toHaveCount(7);
+      await expect(page).toHaveURL(/categorie=tout&tri=reviews/);
+      await expect(page.locator(".rows > li")).toHaveCount(50);
       await noSideScroll(page);
       const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
       const row = page.locator("a.tile-row").nth(1);
@@ -123,7 +123,7 @@ for (const size of SIZES) {
         await expect(page.locator(".sheet").getByRole("heading", { name })).toBeVisible();
         await page.goBack();
         await expect(page.locator(".sheet")).toHaveCount(0);
-        await expect(page).toHaveURL(/categorie=mieux-notes$/);
+        await expect(page).toHaveURL(/categorie=tout&tri=reviews&sens=desc$/);
         await expect(row).toBeFocused();
       }
       await noSideScroll(page);
@@ -262,7 +262,7 @@ test("sur téléphone, « Tout voir » ouvre la rubrique à son début, et le re
   await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
   await noSideScroll(page);
   await page.getByRole("link", { name: "Tout voir : Grosses remises" }).click();
-  await expect(page.getByRole("link", { name: "← Accueil" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Tout" })).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
   await expect(page.getByRole("region", { name: "Grosses remises" })).toBeInViewport();
@@ -591,7 +591,7 @@ for (const width of [1440, 390]) {
     await page.goto("/");
     await noSideScroll(page);
     await page.getByRole("link", { name: "Tout voir : Ma liste de souhaits Steam en promo" }).click();
-    await expect(page).toHaveURL(/categorie=mes-envies/);
+    await expect(page).toHaveURL(/afficher=mes-envies/);
     await expect(page.getByText("Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam.")).toBeVisible();
     await noSideScroll(page);
     await context.addCookies([{ name: "envies", value: "ok", url: baseURL! }]);

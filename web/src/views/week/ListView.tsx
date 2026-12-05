@@ -8,7 +8,7 @@ import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
 import { PriceFilter } from "../../components/PriceFilter.tsx";
 import { TagFilter } from "../../components/TagFilter.tsx";
-import { WISHLIST_EMPTY } from "../../data/categories.ts";
+import { SHOWS, WISHLIST_EMPTY, type Show } from "../../data/categories.ts";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, PAGE_SIZE, type ListQuery, type ListState } from "../../data/useList.ts";
 import type { WeekTags } from "../../data/useWeekTags.ts";
 import { currencySymbol, formatDate } from "../../format.ts";
@@ -21,7 +21,10 @@ const VARIANTS: Record<ListCategory, RowVariant> = {
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
-export function ListView({ list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, onQuery, onOpen }: {
+export function ListView({ list, category, show, onShow, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, onQuery, onOpen }: {
+  /** Dans « Tout » : le sous-ensemble choisi (« all » pour tous les jeux) ; nul ailleurs. */
+  show: Show | "all" | null;
+  onShow(show: Show | "all"): void;
   list: ListState; category: ListCategory; week: WeekResponse; query: ListQuery; locale: Locale; t: Translate;
   /** Pays du compte : sa devise nomme le prix maximum. */
   country: Country;
@@ -63,6 +66,14 @@ export function ListView({ list, category, week, query, locale, country, weekTag
       <div ref={top} className="toolbar" role="group" aria-label={t("filters.label")}>
         <input type="search" aria-label={t("filters.search")} placeholder={t("filters.search")} value={shown.search}
           disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
+        {show !== null && (
+          <label className="toolbar-sort">
+            <span>{t("filters.show")}</span>
+            <select value={show} disabled={frozen} onChange={(e) => onShow(e.target.value as Show | "all")}>
+              {(["all", ...SHOWS] as const).map((s) => <option key={s} value={s}>{t(`filters.show.${s}`)}</option>)}
+            </select>
+          </label>
+        )}
         <label className="toolbar-sort">
           <span>{t("filters.sort")}</span>
           <select value={shown.sort} disabled={frozen} onChange={(e) => {
