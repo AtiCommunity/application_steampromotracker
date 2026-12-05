@@ -13,6 +13,8 @@ type Override = MarkKind | null;
 export interface MarksApi {
   /** Le jeu est-il suivi ? Tient compte des changements de cette visite. */
   followed(game: Game): boolean;
+  /** Le suivi de ce jeu a changé pendant cette visite (la liste du serveur ne le sait pas encore). */
+  changed(appid: number): boolean;
   /** Les jeux masqués pendant cette visite : leurs lignes ne sont plus montrées. */
   hidden: ReadonlySet<number>;
   busy(appid: number): boolean;
@@ -96,6 +98,7 @@ export function useMarksController(
   const hidden = new Set(Object.entries(overrides).filter(([, v]) => v === "hide").map(([id]) => Number(id)));
   return {
     followed: (game) => (overrides[game.appid] !== undefined ? overrides[game.appid] === "follow" : game.followed),
+    changed: (appid) => overrides[appid] === "follow" || overrides[appid] === null,
     hidden, busy: (appid) => pending.has(appid), offline, mark, unmark, undo: undo && { appid: undo.appid }, undoHide, error,
   };
 }
