@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import type { Country, Locale, WeekResponse } from "../../../server/src/api.ts";
+import type { Country, WeekResponse } from "../../../server/src/api.ts";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
+import { RegionPicker } from "../components/RegionPicker.tsx";
 import { Shell } from "../components/Shell.tsx";
 import { usePublicHome } from "../data/usePublicHome.ts";
 import type { VisitorSettings } from "../device/visitor.ts";
@@ -70,21 +71,9 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   );
   const countries = data && data.countries.length > 0 ? data.countries : COUNTRIES;
   const actions = (
-    <div className="visitor-actions">
-      <label className="toolbar-sort">
-        <span className="sr-only">{t("visitor.country")}</span>
-        <select value={data?.country ?? settings.country}
-          onChange={(event) => onSettings({ ...settings, country: event.target.value as Country })}>
-          {countries.map((c) => <option key={c} value={c}>{t(`settings.country.${c}`)}</option>)}
-        </select>
-      </label>
-      <label className="toolbar-sort">
-        <span className="sr-only">{t("visitor.language")}</span>
-        <select value={settings.locale} onChange={(event) => onSettings({ ...settings, locale: event.target.value as Locale })}>
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-        </select>
-      </label>
+    <div className="topbar-actions">
+      <RegionPicker country={data?.country ?? settings.country} locale={settings.locale} countries={countries} t={t}
+        onCountry={(country) => onSettings({ ...settings, country })} onLocale={(locale) => onSettings({ ...settings, locale })} />
       {login("button visitor-login")}
     </div>
   );
@@ -93,7 +82,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   );
 
   return (
-    <Shell route={{ name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions}>
+    <Shell route={{ name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
       <div className={selected ? "week week-open" : "week"}>
         <div className="week-list" inert={selected !== null && modal}>
           {wide && <div className="tabs-bar">{tabs}</div>}

@@ -13,11 +13,11 @@ const ITEMS: { to: Route; label: MessageKey }[] = [
 
 /**
  * `route` à null : la barre ne porte que la marque (sans lien ni navigation).
- * `actions` : le visiteur sans compte ; la barre ne garde que « Semaine », et ces actions (pays, langue, connexion) à droite.
+ * `actions` : à droite de la barre (pays, langue, connexion). `visitor` : sans compte, la barre ne garde que « Semaine ».
  */
-export function Shell({ route, t, offline, actions, children }:
-  { route: Route | null; t: Translate; offline: boolean; actions?: ReactNode; children: ReactNode }) {
-  const items = actions ? ITEMS.slice(0, 1) : ITEMS;
+export function Shell({ route, t, offline, actions, visitor, children }:
+  { route: Route | null; t: Translate; offline: boolean; actions?: ReactNode; visitor?: boolean; children: ReactNode }) {
+  const items = visitor ? ITEMS.slice(0, 1) : ITEMS;
   return (
     <div className={route ? "shell" : "shell shell-guest"}>
       <header className="topbar">

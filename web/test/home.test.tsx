@@ -72,7 +72,7 @@ test("une rubrique de la semaine vide n'est pas affichée ; sur l'accueil, ni re
   await show({ forYou: [game({ appid: 1 })] });
   expect(titles()).toEqual(["Pour vous", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
-  expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
+  expect(screen.getAllByRole("combobox").filter((c) => !c.closest("header.topbar")).map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
 });
 
 test("une rubrique du compte sans jeu reste, réduite à son explication", async () => {

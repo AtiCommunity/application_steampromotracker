@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Profile } from "../../server/src/api.ts";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Country, Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
+import { RegionPicker } from "./components/RegionPicker.tsx";
 import { Shell } from "./components/Shell.tsx";
+import { CURRENCIES } from "./format.ts";
+import type { ClientError } from "./api/client.ts";
 import type { Installer } from "./device/install.ts";
 import type { VisitorPrefs, VisitorSettings } from "./device/visitor.ts";
 import { translator } from "./i18n/index.ts";
@@ -104,6 +107,18 @@ export function App({ deps }: { deps: AppDeps }) {
     setState((previous) => (previous?.kind === "signedIn" ? { ...previous, profile } : previous));
   }, [deps, owner]);
 
+  const [regionBusy, setRegionBusy] = useState(false);
+  const [regionError, setRegionError] = useState<ClientError | null>(null);
+  async function changeRegion(change: Partial<Pick<Profile, "country" | "locale">>) {
+    setRegionBusy(true);
+    setRegionError(null);
+    const result = await deps.api<Profile>("PATCH", "/api/me", change);
+    if (result.ok) onProfile(result.data);
+    else if (result.error === "not_signed_in") onExpired();
+    else setRegionError(result.error);
+    setRegionBusy(false);
+  }
+
   if (state === null) return <p className="loading" role="status">{t("app.loading")}</p>;
   if (state.kind === "unreachable") {
     return (
@@ -124,12 +139,23 @@ export function App({ deps }: { deps: AppDeps }) {
   const view: ViewProps = {
     deps, t, profile: state.profile, offline: state.offline, onExpired, onProfile, onSession,
   };
+  // Pays et langue : à la barre du haut, sur toutes les pages. Un changement recharge ce que montre l'écran.
+  const region = (
+    <div className="topbar-actions">
+      <RegionPicker country={state.profile.country} locale={state.profile.locale} t={t}
+        countries={Object.keys(CURRENCIES) as Country[]} disabled={view.offline || regionBusy}
+        onCountry={(country) => void changeRegion({ country })} onLocale={(next) => void changeRegion({ locale: next })} />
+    </div>
+  );
   return (
-    <Shell route={route} t={t} offline={view.offline}>
-      {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game}
-        show={route.show ?? null} sort={route.sort ?? null} dir={route.dir ?? null} />}
-      {route.name === "history" && <History {...view} />}
-      {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
+    <Shell route={route} t={t} offline={view.offline} actions={region}>
+      {regionError && <div className="page page-banner"><p className="notice notice-error" role="alert">{t(`error.${regionError}`)}</p></div>}
+      <Fragment key={`${state.profile.country}:${state.profile.locale}`}>
+        {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game}
+          show={route.show ?? null} sort={route.sort ?? null} dir={route.dir ?? null} />}
+        {route.name === "history" && <History {...view} />}
+        {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
+      </Fragment>
     </Shell>
   );
 }

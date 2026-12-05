@@ -1,0 +1,76 @@
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { appDeps, renderApp } from "./helpers/app.tsx";
+import { profile, week, weeks } from "./helpers/data.ts";
+import { expired, fail, offline, ok } from "./helpers/fake-api.ts";
+
+afterEach(cleanup);
+
+const DATA = { "GET /api/marks": ok({ follow: [], hide: [] }), "GET /api/weeks": ok(weeks()), "GET /api/weeks/2026-11-30": ok(week()) };
+const topbar = () => within(screen.getAllByRole("banner")[0]!);
+const calls = (context: ReturnType<typeof appDeps>, route: string) => context.api.calls.filter((c) => c.route === route).map((c) => c.body);
+
+test("connecté : pays et langue sont dans la barre du haut, sur toutes les pages, et plus dans les Paramètres", async () => {
+  for (const url of ["/", "/historique", "/parametres"]) {
+    renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }), url);
+    expect(await within((await screen.findAllByRole("banner"))[0]!).findByRole("combobox", { name: "Pays et devise" })).toBeTruthy();
+    expect(topbar().getByRole("combobox", { name: "Langue" })).toBeTruthy();
+    cleanup();
+  }
+  renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }), "/parametres");
+  await screen.findByRole("heading", { level: 1, name: "Paramètres" });
+  expect(screen.getAllByRole("combobox", { name: "Langue" })).toHaveLength(1);
+  expect(screen.getAllByRole("combobox", { name: "Pays et devise" })).toHaveLength(1);
+});
+
+test("changer de langue n'envoie que la langue, change l'écran et relit la semaine", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA, "PATCH /api/me": ok(profile({ locale: "en" })) });
+  const { user } = renderApp(context);
+  await screen.findByRole("heading", { level: 1, name: /30 novembre 2026/ });
+  await user.selectOptions(screen.getByRole("combobox", { name: "Langue" }), "en");
+  expect(await screen.findByRole("heading", { level: 1, name: /November 30, 2026/ })).toBeTruthy();
+  expect(calls(context, "PATCH /api/me")).toEqual([{ locale: "en" }]);
+  expect(context.deps.store.profile()?.locale).toBe("en");
+  expect(document.documentElement.lang).toBe("en");
+});
+
+test("changer de pays n'envoie que le pays et relit la semaine", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA, "PATCH /api/me": ok(profile({ country: "US" })) });
+  const { user } = renderApp(context);
+  await screen.findByRole("heading", { level: 1, name: /30 novembre 2026/ });
+  const before = calls(context, "GET /api/weeks").length;
+  const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
+  expect([...select.options].map((o) => o.textContent)).toContain("Yen (Japon)");
+  await user.selectOptions(select, "US");
+  await waitFor(() => expect(context.deps.store.profile()?.country).toBe("US"));
+  expect(calls(context, "PATCH /api/me")).toEqual([{ country: "US" }]);
+  await waitFor(() => expect(calls(context, "GET /api/weeks").length).toBeGreaterThan(before));
+});
+
+test("échec : un message, et l'ancienne valeur reste", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA, "PATCH /api/me": fail("internal", 500) });
+  const { user } = renderApp(context);
+  await screen.findByRole("heading", { level: 1, name: /30 novembre 2026/ });
+  const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
+  await user.selectOptions(select, "US");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(select.value).toBe("FR");
+});
+
+test("session expirée pendant le changement : retour à l'aperçu visiteur", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA, "PATCH /api/me": expired });
+  const { user } = renderApp(context);
+  await screen.findByRole("heading", { level: 1, name: /30 novembre 2026/ });
+  await user.selectOptions(screen.getByRole("combobox", { name: "Pays et devise" }), "US");
+  expect(await screen.findByText(/session est terminée/)).toBeTruthy();
+});
+
+test("hors connexion : les deux sélecteurs sont désactivés", async () => {
+  const context = appDeps({ "GET /api/me": offline, ...DATA });
+  context.deps.store.saveProfile(profile());
+  renderApp(context);
+  await screen.findByText("Hors connexion");
+  for (const name of ["Langue", "Pays et devise"]) {
+    expect((screen.getByRole("combobox", { name }) as HTMLSelectElement).disabled, name).toBe(true);
+  }
+});

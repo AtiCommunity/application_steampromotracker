@@ -37,7 +37,7 @@ test("les groupes et rubriques dans l'ordre, et la page se termine par le pied d
     "Compte", "Affichage", "Notifications", "Appareils connectés", "Jeux masqués", "Divers", "Zone sensible",
   ]);
   expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-    "Compte Steam", "Langue et pays", "Notifications sur cet appareil", "Sessions ouvertes",
+    "Compte Steam", "Contenu", "Notifications sur cet appareil", "Sessions ouvertes",
     "Liste des jeux masqués", "Clé d'API personnelle", "Installer sur cet appareil", "Supprimer mes données du site",
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
@@ -46,18 +46,9 @@ test("les groupes et rubriques dans l'ordre, et la page se termine par le pied d
   expect(screen.getByRole("main").textContent).toContain(
     "Facultative. Elle sert à lire votre bibliothèque si votre profil la cache.");
   expect(screen.getByRole("main").textContent).not.toContain("peut techniquement la déchiffrer");
-  expect(screen.getByRole("main").textContent).toContain(
-    "Le pays choisit la devise des prix du site.");
+  expect(screen.getByRole("main").textContent).not.toContain("Le pays choisit la devise");
   expect(screen.getByRole("main").textContent).toContain(
     "Un seul résumé par jour, à l'heure choisie (heure de Paris), si un jeu correspond.");
-});
-
-test("la langue : seule sa propriété est envoyée, et l'écran change", async () => {
-  const context = await settings({ "PATCH /api/me": ok(profile({ locale: "en" })) });
-  await context.user.selectOptions(screen.getByRole("combobox", { name: "Langue" }), "en");
-  expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
-  expect(bodies(context, "PATCH /api/me")).toEqual([{ locale: "en" }]);
-  expect(context.deps.store.profile()?.locale).toBe("en");
 });
 
 test("contenu adulte : coché par défaut, décocher envoie seulement hideAdult", async () => {
@@ -69,33 +60,6 @@ test("contenu adulte : coché par défaut, décocher envoie seulement hideAdult"
   await waitFor(() => expect(context.deps.store.profile()?.hideAdult).toBe(false));
   expect(box.checked).toBe(false);
   expect(bodies(context, "PATCH /api/me")).toEqual([{ hideAdult: false }]);
-});
-
-test("pays et devise : seule la propriété country est envoyée", async () => {
-  const context = await settings({ "PATCH /api/me": ok(profile({ country: "US" })) });
-  const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
-  expect([...select.options].map((o) => o.textContent)).toEqual([
-    "Euro (France)", "Dollar (États-Unis)", "Livre sterling (Royaume-Uni)", "Dollar canadien (Canada)",
-    "Dollar australien (Australie)", "Franc suisse (Suisse)", "Złoty (Pologne)", "Réal (Brésil)", "Yen (Japon)",
-  ]);
-  await context.user.selectOptions(select, "US");
-  await waitFor(() => expect(context.deps.store.profile()?.country).toBe("US"));
-  expect(select.value).toBe("US");
-  expect(bodies(context, "PATCH /api/me")).toEqual([{ country: "US" }]);
-});
-
-test("échec d'une préférence : un message, et l'ancienne valeur revient", async () => {
-  const context = await settings({ "PATCH /api/me": fail("internal", 500) });
-  const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
-  await context.user.selectOptions(select, "US");
-  expect(await section("Langue et pays").findByRole("alert")).toBeTruthy();
-  expect(select.value).toBe("FR");
-});
-
-test("session expirée pendant un réglage : retour à l'écran de connexion", async () => {
-  const context = await settings({ "PATCH /api/me": expired });
-  await context.user.selectOptions(screen.getByRole("combobox", { name: "Pays et devise" }), "US");
-  expect(await screen.findByText(/session est terminée/)).toBeTruthy();
 });
 
 test("clé : un champ masqué, sans mémorisation ni correction", async () => {
@@ -266,9 +230,6 @@ test("hors connexion : les actions du serveur sont désactivées et expliquées"
   for (const name of ["Enregistrer la clé", "Retirer la clé", "Activer les notifications", "Supprimer mes données du site"]) {
     expect((await screen.findByRole("button", { name }) as HTMLButtonElement).disabled, name).toBe(true);
   }
-  for (const name of ["Langue", "Pays et devise"]) {
-    expect((screen.getByRole("combobox", { name }) as HTMLSelectElement).disabled, name).toBe(true);
-  }
   expect(screen.getByText("Hors connexion : les réglages ne peuvent pas être modifiés.")).toBeTruthy();
   expect(button("Se déconnecter").disabled).toBe(false);
   expect(button("Supprimer mes données du site").disabled).toBe(true);
@@ -291,13 +252,6 @@ test("installer : le texte tant que rien n'est proposé, puis le bouton", async 
   act(() => { available = true; notify(); });
   await user.click(screen.getByRole("button", { name: "Installer" }));
   expect(prompt).toHaveBeenCalledTimes(1);
-});
-
-test("les paramètres disent que le pays choisit la devise, sans parler de collectes ni de remise", async () => {
-  renderApp(appDeps({ "GET /api/me": ok(profile()), ...MARKS }), "/parametres");
-  const intro = (await screen.findByText(/Le pays choisit la devise des prix du site/)).textContent!;
-  expect(intro).toBe("Le pays choisit la devise des prix du site.");
-  expect(intro).not.toContain("collectes");
 });
 
 const alerts = () => section("Notifications sur cet appareil");
