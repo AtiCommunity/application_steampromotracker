@@ -139,9 +139,10 @@ for (const size of SIZES) {
       const count = async () => Number((await page.getByText(/^Jeux : /).textContent())!.replace(/\D/g, ""));
       await expect(page.getByText("Jeux : 128")).toBeVisible();
       await noSideScroll(page);
-      await page.getByRole("button", { name: /^Étiquettes \(0\)/ }).click();
+      // Sous 900 px, les filtres sont dans une feuille que le bouton « Filtres » ouvre.
+      if (page.viewportSize()!.width < 900) await page.getByRole("button", { name: /^Filtres \(0\)/ }).click();
       await page.getByRole("button", { name: /^Action \(/ }).click();
-      await expect(page.getByRole("button", { name: "Étiquettes (1)" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Action \(/, pressed: true })).toBeVisible();
       await expect(page.getByText("Jeux : 128")).toHaveCount(0);
       const withTag = await count();
       expect(withTag).toBeLessThan(128);
@@ -517,16 +518,17 @@ test("le filtre de remise : l'accueil, une catégorie et l'historique suivent, e
   await page.setViewportSize({ width: 1100, height: 800 });
   await signedIn(context, baseURL!);
   await page.goto("/?categorie=pour-vous");
-  const filter = page.getByRole("combobox", { name: "Remise" });
+  // Dans une liste, la remise se choisit par paliers dans le panneau de filtres.
+  const step = (min: number) => page.getByRole("button", { name: `${min} % et plus` });
   await expect(page.locator("a.tile-row")).toHaveCount(8);
-  await filter.focus();
-  await filter.selectOption("80");
+  await step(80).focus();
+  await step(80).click();
   // Seuls restent les jeux à 80 % et plus (85 % et 90 %).
   await expect(page.locator("a.tile-row")).toHaveCount(2);
-  await expect(filter).toBeFocused();
-  await filter.selectOption("90");
+  await expect(step(80)).toHaveAttribute("aria-pressed", "true");
+  await step(90).click();
   await expect(page.locator("a.tile-row")).toHaveCount(1);
-  await expect(filter).toBeFocused();
+  await expect(step(90)).toBeFocused();
   // L'accueil porte le même filtre ; la valeur est celle du compte.
   await page.goto("/");
   await expect(page.getByRole("combobox", { name: "Remise" })).toHaveValue("90");
@@ -542,7 +544,7 @@ test("« À offrir » montre les jeux possédés en promo", async ({ page, conte
   await page.goto("/?categorie=a-offrir");
   await expect(page.locator("a.tile-row")).toHaveCount(2);
   await expect(page.getByRole("heading", { level: 3, name: "Jeu d'essai : déjà possédé A" })).toBeVisible();
-  await page.getByRole("combobox", { name: "Remise" }).selectOption("70");
+  await page.getByRole("button", { name: "70 % et plus" }).click();
   await expect(page.locator("a.tile-row")).toHaveCount(1);
 });
 
@@ -564,7 +566,7 @@ test("« Tout » : pages de 50, alphabet et recherche", async ({ page, context, 
   await expect(page.getByText("Jeux : 12")).toBeVisible();
   await expect(page.locator("a.tile-row")).toHaveCount(12);
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Tous" }).click();
+  await page.getByRole("button", { name: "Tous", exact: true }).click();
   await expect(page.getByText("Jeux : 128")).toBeVisible();
   await expect(page.getByText("Page 1 sur 3")).toBeVisible();
   // La recherche ignore casse et accents, côté serveur.

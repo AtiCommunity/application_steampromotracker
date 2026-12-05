@@ -203,7 +203,7 @@ test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre Tout réglé comme
 test("dans Tout, « Afficher » change de sous-ensemble sans quitter Tout", async () => {
   const { user } = renderApp(appDeps(routes()), "/?categorie=tout");
   await screen.findByRole("searchbox", { name: "Rechercher un jeu" });
-  await user.selectOptions(screen.getByLabelText("Afficher"), "news");
+  await user.click(screen.getByRole("button", { name: "Nouveautés" }));
   expect(location.search).toBe("?categorie=tout&afficher=nouveautes");
   expect(tab("Tout").getAttribute("aria-current")).toBe("page");
 });

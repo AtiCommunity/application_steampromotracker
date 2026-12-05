@@ -12,6 +12,9 @@ export function appDeps(routes: Record<string, Answer>, over: { push?: PushDevic
   const api = fakeApi({
     "GET /api/sessions": { ok: true, data: { devices: [] } },
     "PUT /api/session/device": { ok: true, data: { ok: true } },
+    // Le panneau de filtres lit les étiquettes dès qu'il s'affiche.
+    "GET /api/weeks/2026-11-30/tags": { ok: true, data: { tags: [] } },
+    "GET /api/weeks/2026-11-23/tags": { ok: true, data: { tags: [] } },
     ...routes,
   });
   const assigned: string[] = [];
