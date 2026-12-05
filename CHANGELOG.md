@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.7.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.6.0...v1.7.0) (2026-12-05)
+
+
+### Nouveautés
+
+* **web:** « Tout voir » ouvre Tout réglé comme la rubrique ([#49](https://github.com/AtiCommunity/application_steampromotracker/issues/49)) ([c0747b3](https://github.com/AtiCommunity/application_steampromotracker/commit/c0747b39f4ec3bc607d856cfbca377c260531f19))
+* **web:** afficher un aperçu des liens partagés sur Discord ([#50](https://github.com/AtiCommunity/application_steampromotracker/issues/50)) ([774cd51](https://github.com/AtiCommunity/application_steampromotracker/commit/774cd515c845c29b8eeb834e2377f318b58a9061))
+* **web:** ouvrir l'accueil aux visiteurs sans connexion Steam ([#51](https://github.com/AtiCommunity/application_steampromotracker/issues/51)) ([4cf0f6c](https://github.com/AtiCommunity/application_steampromotracker/commit/4cf0f6c2f786c79e94435d6e659de338d1de2c30))
+* **web:** panneau de filtres par sections, barre latérale et feuille du bas ([fbe81ad](https://github.com/AtiCommunity/application_steampromotracker/commit/fbe81ad06625f579265c95c9acbb60f49da60797))
+* **web:** refaire le panneau de filtres de Tout ([73d5508](https://github.com/AtiCommunity/application_steampromotracker/commit/73d5508f0a32c7e571fe444c1a2f2c5ba7b9968d))
+
+
+### Corrections
+
+* **web:** garder la position de la page à la fermeture de la fiche ([#52](https://github.com/AtiCommunity/application_steampromotracker/issues/52)) ([11ffda5](https://github.com/AtiCommunity/application_steampromotracker/commit/11ffda5570c864c01ee99aabd839cf9b2cf07237))
+* **web:** harmoniser la largeur des boutons de lettres dans Tout ([#53](https://github.com/AtiCommunity/application_steampromotracker/issues/53)) ([74123fa](https://github.com/AtiCommunity/application_steampromotracker/commit/74123fa916230968e2f50bdc8b26f17f8bbd010d))
+* **web:** les lettres passent à la ligne avec la barre latérale, sans coupure ([4cb55b1](https://github.com/AtiCommunity/application_steampromotracker/commit/4cb55b1267fded449a44fa072e6cb2be1c62b48b))
+* **web:** ne plus couper les cartes de l'accueil au survol ([#47](https://github.com/AtiCommunity/application_steampromotracker/issues/47)) ([772bf15](https://github.com/AtiCommunity/application_steampromotracker/commit/772bf15346bea8a6afb6285d481ce45a39600106))
+
+
+### Documentation
+
+* proposer la refonte du panneau de filtres de Tout ([951567e](https://github.com/AtiCommunity/application_steampromotracker/commit/951567e05cf5d08c6120eeb2a62c9cbf2b10d742))
+* spécifier et planifier le panneau de filtres de Tout ([b50618e](https://github.com/AtiCommunity/application_steampromotracker/commit/b50618e66ec9445fd3026247f59482fa91066169))
+
 ## [1.6.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.5.0...v1.6.0) (2026-12-05)
 
 
