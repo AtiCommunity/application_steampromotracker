@@ -1,0 +1,90 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { testApp } from "./helpers/app.ts";
+import { testDb } from "./helpers/db.ts";
+import { seedCatalogRun, seedUser } from "./helpers/week-data.ts";
+
+let db: Awaited<ReturnType<typeof testDb>>;
+beforeAll(async () => { db = await testDb(); });
+afterAll(async () => { await db.close(); });
+beforeEach(async () => {
+  await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE");
+});
+
+const WEEK = "2026-11-30";
+const AT = "2026-11-30T10:00:00Z";
+const home = async (query = "", now = new Date(AT)) => {
+  const { app } = await testApp(db.pool, { now: () => now });
+  const response = await app.inject({ url: `/api/public/home${query}` });
+  return { response, status: response.statusCode, body: response.json() };
+};
+const ids = (games: { appid: number }[]) => games.map((g) => g.appid);
+
+test("renvoie Grosses remises, Mieux notés et Nouveautés de la dernière semaine du pays", async () => {
+  await seedCatalogRun(db.pool, "2026-11-23", AT, [50]);
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2, 3], { each: (appid) => ({ reviewCount: 500, discount: 50 + appid * 10 }) });
+  const { status, body } = await home("?country=FR&locale=fr");
+  expect(status).toBe(200);
+  expect(body.weekStart).toBe(WEEK);
+  expect(body.country).toBe("FR");
+  expect(Object.keys(body.leads).sort()).toEqual(["discounts", "news", "topRated"]);
+  expect(ids(body.leads.discounts)).toEqual([3, 2, 1]);
+});
+
+test("applique 50 % de remise minimale et ne montre aucun jeu adulte", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2, 3], {
+    each: (appid) => ({ reviewCount: 500, discount: appid === 1 ? 30 : 60, tagIds: appid === 3 ? [12095] : [] }),
+  });
+  const { body } = await home();
+  expect(ids(body.leads.discounts)).toEqual([2]);
+});
+
+test("un pays sans catalogue retombe sur FR, puis sur US ; countries ne liste que les pays relevés", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1], { country: "FR", each: () => ({ reviewCount: 500 }) });
+  await seedCatalogRun(db.pool, WEEK, AT, [2], { country: "US", each: () => ({ reviewCount: 500 }) });
+  const jp = (await home("?country=JP")).body;
+  expect([jp.country, ids(jp.leads.discounts), jp.countries]).toEqual(["FR", [1], ["FR", "US"]]);
+  await db.pool.query("TRUNCATE catalog_games, catalog_runs CASCADE");
+  await seedCatalogRun(db.pool, WEEK, AT, [2], { country: "US", each: () => ({ reviewCount: 500 }) });
+  const only = (await home("?country=JP")).body;
+  expect([only.country, ids(only.leads.discounts)]).toEqual(["US", [2]]);
+});
+
+test("sans aucun catalogue : semaine nulle et rubriques vides", async () => {
+  const { status, body } = await home();
+  expect(status).toBe(200);
+  expect(body).toMatchObject({ weekStart: null, countries: [], leads: { discounts: [], topRated: [], news: [] } });
+});
+
+test("refuse un pays ou une langue inconnus", async () => {
+  expect((await home("?country=ZZ")).status).toBe(400);
+  expect((await home("?locale=de")).status).toBe(400);
+});
+
+test("deux pays et deux langues ne se mélangent pas", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1], { country: "FR", each: () => ({ reviewCount: 500 }) });
+  await seedCatalogRun(db.pool, WEEK, AT, [2], { country: "US", each: () => ({ reviewCount: 500 }) });
+  const { app } = await testApp(db.pool);
+  const read = async (q: string) => (await app.inject({ url: `/api/public/home${q}` })).json();
+  expect(ids((await read("?country=FR&locale=fr")).leads.discounts)).toEqual([1]);
+  expect(ids((await read("?country=US&locale=fr")).leads.discounts)).toEqual([2]);
+  expect((await read("?country=US&locale=en")).locale).toBe("en");
+  expect((await read("?country=US&locale=fr")).locale).toBe("fr");
+});
+
+test("la réponse n'a pas de cookie, ne dépend pas du compte et se garde 5 minutes", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1], { each: () => ({ reviewCount: 500 }) });
+  const me = await seedUser(db.pool, "1");
+  const { app } = await testApp(db.pool);
+  const anonymous = await app.inject({ url: "/api/public/home" });
+  const signed = await app.inject({ url: "/api/public/home", cookies: me.cookies });
+  expect(anonymous.headers["set-cookie"]).toBeUndefined();
+  expect(anonymous.headers["cache-control"]).toBe("public, max-age=300");
+  expect(signed.json()).toEqual(anonymous.json());
+});
+
+test("limite à 60 lectures par minute et par adresse", async () => {
+  const { app } = await testApp(db.pool);
+  const codes: number[] = [];
+  for (let i = 0; i < 62; i++) codes.push((await app.inject({ url: "/api/public/home" })).statusCode);
+  expect(codes.filter((c) => c === 429).length).toBe(2);
+});
