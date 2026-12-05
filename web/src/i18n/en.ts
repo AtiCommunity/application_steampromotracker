@@ -260,7 +260,7 @@ export const en: Record<MessageKey, string> = {
   "visitor.gifts.text": "Games you already own that are on sale: gift them to your friends.",
   "visitor.follow.title": "Followed games and alerts",
   "visitor.follow.text": "Follow a game and get a notification when its price drops.",
-  "visitor.free": "Free. Your password stays with Steam.",
+  "visitor.free": "It's free: signing in goes through Steam, and we never see your password.",
   "visitor.close": "Close the banner",
   "visitor.reopen": "What signing in with Steam gives you",
   "visitor.empty": "No deals for this country yet this week. Come back soon.",

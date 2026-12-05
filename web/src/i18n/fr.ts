@@ -258,7 +258,7 @@ export const fr = {
   "visitor.gifts.text": "Les jeux que vous possédez déjà et qui sont en promo : offrez-les à vos amis.",
   "visitor.follow.title": "Suivis et alertes",
   "visitor.follow.text": "Suivez un jeu et recevez une notification quand il baisse.",
-  "visitor.free": "Gratuit. Votre mot de passe reste chez Steam.",
+  "visitor.free": "C'est gratuit : la connexion passe par Steam, nous ne voyons jamais votre mot de passe.",
   "visitor.close": "Fermer le bandeau",
   "visitor.reopen": "Ce que la connexion Steam apporte",
   "visitor.empty": "Pas encore de promos pour ce pays cette semaine. Revenez bientôt.",
