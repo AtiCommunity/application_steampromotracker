@@ -34,12 +34,18 @@ async function problemsAt(page: Page): Promise<string[]> {
         const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.bottom));
         return { left, right, top, bottom, width: right - left, height: bottom - top } as DOMRect;
       };
-      const parts = [...bar.children].map((el) => ({ el, rect: inner(el) })).filter((p) => p.rect.width > 0);
+      // Grand écran : le panneau se défait (display: contents), ses éléments sont ceux de la barre. Téléphone : il est hors de la barre.
+      const blocks = [...bar.children].flatMap((el) => {
+        const display = getComputedStyle(el).display;
+        if (el.classList.contains("menu-scrim") || (el.classList.contains("menu") && display !== "contents")) return [];
+        return display === "contents" ? [...el.children] : [el];
+      });
+      const parts = blocks.map((el) => ({ el, rect: inner(el) })).filter((p) => p.rect.width > 0 && getComputedStyle(p.el).display !== "none");
       for (const p of parts) {
         if (p.rect.right > box.right + 1 || p.rect.left < box.left - 1) found.push(`barre : ${name(p.el)} sort de la barre`);
         // Ce qu'un bloc contient ne sort pas du bloc lui-même.
         const own = p.el.getBoundingClientRect();
-        for (const child of p.el.querySelectorAll("*")) {
+        if (own.width > 0) for (const child of p.el.querySelectorAll("*")) {
           const c = child.getBoundingClientRect();
           if (c.width > 0 && (c.right > own.right + 1 || c.left < own.left - 1)) found.push(`barre : ${name(child)} sort de ${name(p.el)}`);
         }
@@ -77,5 +83,38 @@ for (const mode of ["visiteur", "connecté"] as const) {
         expect(failures).toEqual([]);
       });
     }
+  });
+}
+
+/** Téléphone, panneau ouvert : il tient dans la fenêtre à toutes les largeurs, et son contenu tient dans lui. */
+for (const mode of ["visiteur", "connecté"] as const) {
+  test(`panneau ouvert de 320 à 680 px, ${mode}`, async ({ page, context, baseURL }) => {
+    await localImages(context);
+    if (mode === "connecté") await signedIn(context, baseURL!);
+    await page.setViewportSize({ width: 320, height: 600 });
+    await page.goto("/");
+    await page.locator(".topbar").waitFor();
+    const failures: string[] = [];
+    for (let width = 320; width < 700; width += 20) {
+      await page.setViewportSize({ width, height: 600 });
+      await page.getByRole("button", { name: "Ouvrir le menu" }).click();
+      await page.waitForTimeout(300);
+      const found = await page.evaluate(() => {
+        const menu = document.querySelector("#menu")!;
+        const box = menu.getBoundingClientRect();
+        const out: string[] = [];
+        if (box.right > window.innerWidth + 1 || box.left < 0) out.push(`panneau hors fenêtre (${Math.round(box.left)}–${Math.round(box.right)})`);
+        if (menu.scrollWidth > menu.clientWidth) out.push(`contenu plus large que le panneau (${menu.scrollWidth} > ${menu.clientWidth})`);
+        for (const el of menu.querySelectorAll("a, select, button")) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && (r.right > box.right + 1 || r.left < box.left - 1)) out.push(`${el.tagName} sort du panneau`);
+        }
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push("défilement horizontal");
+        return out;
+      });
+      for (const problem of found) failures.push(`${width} px — ${problem}`);
+      await page.keyboard.press("Escape");
+    }
+    expect(failures).toEqual([]);
   });
 }

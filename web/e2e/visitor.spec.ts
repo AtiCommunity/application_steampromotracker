@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { localImages, noSideScroll, SIZES, watchProblems } from "./helpers.ts";
+import { localImages, noSideScroll, SIZES, watchProblems, openMenu } from "./helpers.ts";
 
 test.beforeEach(({ context }) => localImages(context));
 
@@ -70,6 +70,7 @@ for (const size of SIZES) {
     test("l'Historique est ouvert au visiteur : semaines passées, et la courbe de prix dans la fiche d'un jeu", async ({ page }) => {
       const problems = await watchProblems(page);
       await page.goto("/");
+      await openMenu(page);
       await page.getByRole("link", { name: "Historique", exact: true }).first().click();
       await expect(page.getByRole("heading", { level: 1, name: "Historique" })).toBeVisible();
       const weeks = page.locator(".history li a");

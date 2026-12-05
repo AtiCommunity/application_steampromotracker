@@ -3,7 +3,7 @@
  * Recevoir une vraie notification reste un essai à la main.
  */
 import { expect, test } from "@playwright/test";
-import { localImages, noSideScroll, SIZES, signedIn, watchProblems } from "./helpers.ts";
+import { localImages, noSideScroll, SIZES, signedIn, watchProblems, openMenu } from "./helpers.ts";
 
 test.beforeEach(async ({ context, baseURL }) => {
   await localImages(context);
@@ -46,6 +46,7 @@ test("sans les notifications : une explication, et le reste fonctionne", async (
   await page.goto("/parametres");
   await expect(page.getByText(/Ce navigateur ne propose pas les notifications web/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Activer les notifications", exact: true })).toHaveCount(0);
+  await openMenu(page);
   await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Semaine" }).click();
   await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
   expect(problems).toEqual([]);
