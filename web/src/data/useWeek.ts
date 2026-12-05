@@ -69,5 +69,16 @@ export function useWeek(requested: string | null, { deps, onExpired, onProfile }
     if (profile.ok) onProfile(profile.data);
   }, [deps, load, onProfile]);
 
-  return { ...state, refresh, reload: load };
+  /** Relit seulement la semaine affichée, sans toucher à ce qui est à l'écran tant que la réponse n'est pas là. */
+  const reloadWeek = useCallback(async () => {
+    const turn = ++latest.current;
+    const weekStart = state.weekStart;
+    if (!weekStart) return;
+    const week = await loadWeek(deps, weekStart);
+    if (turn !== latest.current) return;
+    if (week.kind === "expired") return onExpired();
+    if (week.kind === "fresh") setState((previous) => (previous.weekStart === weekStart ? { ...previous, week } : previous));
+  }, [deps, onExpired, state.weekStart]);
+
+  return { ...state, refresh, reload: load, reloadWeek };
 }

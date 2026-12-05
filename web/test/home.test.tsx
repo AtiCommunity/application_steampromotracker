@@ -19,9 +19,11 @@ async function show(leads: Partial<WeekResponse["leads"]> = LEADS, over: Partial
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { leads: full, total: 12, ...over })),
-    // « Tout voir » ouvre la liste de la catégorie.
+    // « Tout voir » ouvre Tout, réglé comme la rubrique.
     ...Object.fromEntries(Object.keys(full).map((category) => [
-      `GET /api/weeks/2026-11-30/games?category=${category}&search=&sort=recommended&offset=0`, ok(page(full[category as keyof typeof full]))])),
+      category === "forYou" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=recommended&offset=0"
+        : category === "topRated" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=reviews&dir=desc&offset=0"
+        : `GET /api/weeks/2026-11-30/games?category=${category}&search=&sort=recommended&offset=0`, ok(page(full[category as keyof typeof full]))])),
   });
   const view = renderApp(context);
   await screen.findByRole("navigation", { name: "Catégories" });
@@ -34,9 +36,9 @@ const namesIn = (name: string) =>
   within(section(name)).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 test("les sept rubriques dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
   await show();
-  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés", "À offrir", "Mes envies", "Suivis"]);
+  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
   expect(namesIn("À offrir")).toEqual(seq(20, 24));
-  expect(namesIn("Mes envies")).toEqual(seq(30, 32));
+  expect(namesIn("Ma liste de souhaits Steam en promo")).toEqual(seq(30, 32));
   expect(namesIn("Suivis")).toEqual(seq(40, 41));
   expect(namesIn("Pour vous")).toEqual(seq(1, 6));
   expect(namesIn("Mieux notés")).toEqual(seq(1, 5));
@@ -56,10 +58,10 @@ test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mi
 });
 
 test.each([
-  ["Pour vous", "?categorie=pour-vous"], ["Mieux notés", "?categorie=mieux-notes"],
-  ["Grosses remises", "?categorie=remises"], ["Nouveautés", "?categorie=nouveautes"],
-  ["À offrir", "?categorie=a-offrir"], ["Mes envies", "?categorie=mes-envies"], ["Suivis", "?categorie=suivis"],
-])("« Tout voir » de %s ouvre son onglet", async (name, search) => {
+  ["Pour vous", "?categorie=tout&tri=recommended"], ["Mieux notés", "?categorie=tout&tri=reviews&sens=desc"],
+  ["Grosses remises", "?categorie=tout&afficher=remises"], ["Nouveautés", "?categorie=tout&afficher=nouveautes"],
+  ["À offrir", "?categorie=tout&afficher=a-offrir"], ["Ma liste de souhaits Steam en promo", "?categorie=tout&afficher=mes-envies"], ["Suivis", "?categorie=tout&afficher=suivis"],
+])("« Tout voir » de %s ouvre Tout réglé comme la rubrique", async (name, search) => {
   const { user } = await show();
   await user.click(screen.getByRole("link", { name: `Tout voir : ${name}` }));
   expect(location.search).toBe(search);
@@ -68,7 +70,7 @@ test.each([
 
 test("une rubrique de la semaine vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
   await show({ forYou: [game({ appid: 1 })] });
-  expect(titles()).toEqual(["Pour vous", "À offrir", "Mes envies", "Suivis"]);
+  expect(titles()).toEqual(["Pour vous", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.getAllByRole("combobox").map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
 });
@@ -77,7 +79,7 @@ test("une rubrique du compte sans jeu reste, réduite à son explication", async
   await show({ forYou: [game({ appid: 1 })] }, { wishlistState: "private" });
   expect(within(section("À offrir")).getByText("Aucun de vos jeux n'est en promo cette semaine.")).toBeTruthy();
   expect(within(section("Suivis")).getByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeTruthy();
-  expect(within(section("Mes envies")).getByText(/privée ou vide/)).toBeTruthy();
+  expect(within(section("Ma liste de souhaits Steam en promo")).getByText(/privée ou vide/)).toBeTruthy();
   expect(within(section("Suivis")).queryAllByRole("heading", { level: 3 })).toEqual([]);
 });
 
@@ -85,13 +87,13 @@ test("semaine sans aucune promo en cours : le dire, et mener à « Pour vous »"
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { total: 2 })),
-    "GET /api/weeks/2026-11-30/games?category=forYou&search=&sort=recommended&offset=0": ok(page([game({ appid: 1 }), game({ appid: 2 })])),
+    "GET /api/weeks/2026-11-30/games?category=all&search=&sort=recommended&offset=0": ok(page([game({ appid: 1 }), game({ appid: 2 })])),
   });
   const { user } = renderApp(context);
   expect(await screen.findByText("Toutes les promos de cette semaine sont terminées.")).toBeTruthy();
   expect(titles()).toEqual([]);
   await user.click(screen.getByRole("link", { name: "Voir « Pour vous »" }));
-  expect(location.search).toBe("?categorie=pour-vous");
+  expect(location.search).toBe("?categorie=tout&tri=recommended");
   await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
 });
 
@@ -110,15 +112,25 @@ test("la remise masque tout : le message de remise, le filtre reste", async () =
 test("ouvrir un jeu garde l'accueil", async () => {
   const { user } = await show();
   await user.click(within(section("Mieux notés")).getAllByRole("link", { name: /Jeu 2/ })[0]!);
-  expect(location.pathname + location.search).toBe("/?jeu=2");
+  expect(location.pathname + location.search).toBe("/?jeu=2&pays=FR&langue=fr");
   expect(titles()).toContain("Mieux notés");
 });
 
-test("les jeux de l'accueil montrent leurs étiquettes, cinq au plus : grand jeu, lignes et nouveautés", async () => {
-  const tags = ["A", "B", "C", "D", "E", "F"];
+test("les jeux de l'accueil montrent leurs étiquettes : cinq au plus, huit pour le grand jeu", async () => {
+  const tags = ["A", "B", "C", "D", "E", "F", "G", "H", "I"];
   const tagged = (from: number, to: number) => ids(from, to).map((g) => ({ ...g, tags }));
   await show({ forYou: tagged(1, 3), topRated: tagged(4, 5), news: tagged(6, 7) });
   const lists = screen.getAllByRole("list", { name: "Étiquettes" });
   expect(lists).toHaveLength(7);
-  for (const list of lists) expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+  const counts = lists.map((list) => within(list).getAllByRole("listitem").length);
+  expect(counts[0]).toBe(8); // le grand jeu de « Pour vous », qui a la place
+  expect(counts.slice(1)).toEqual([5, 5, 5, 5, 5, 5]);
+});
+
+test("les nouveautés : vingt jeux dans une rangée qui défile, avec des flèches pour le grand écran", async () => {
+  await show({ news: ids(1, 20) });
+  expect(namesIn("Nouveautés")).toEqual(seq(1, 20));
+  const news = within(section("Nouveautés"));
+  expect(news.getByRole("button", { name: "Nouveautés précédentes" })).toBeTruthy();
+  expect(news.getByRole("button", { name: "Nouveautés suivantes" })).toBeTruthy();
 });

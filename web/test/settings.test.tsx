@@ -60,6 +60,17 @@ test("la langue : seule sa propriété est envoyée, et l'écran change", async 
   expect(context.deps.store.profile()?.locale).toBe("en");
 });
 
+test("contenu adulte : coché par défaut, décocher envoie seulement hideAdult", async () => {
+  const context = await settings({ "PATCH /api/me": ok(profile({ hideAdult: false })) });
+  const box = screen.getByRole("checkbox", { name: /Masquer les jeux à contenu adulte/ }) as HTMLInputElement;
+  expect(box.checked).toBe(true);
+  expect(screen.getByText(/étiquettes des joueurs/)).toBeTruthy();
+  await context.user.click(box);
+  await waitFor(() => expect(context.deps.store.profile()?.hideAdult).toBe(false));
+  expect(box.checked).toBe(false);
+  expect(bodies(context, "PATCH /api/me")).toEqual([{ hideAdult: false }]);
+});
+
 test("pays et devise : seule la propriété country est envoyée", async () => {
   const context = await settings({ "PATCH /api/me": ok(profile({ country: "US" })) });
   const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
@@ -295,7 +306,7 @@ const hour = () => alerts().getByRole("combobox", { name: "Heure du résumé (he
 
 test("alertes : sans appareil abonné, tout est désactivé, avec la raison", async () => {
   await settings();
-  for (const name of ["Jeux suivis", "Liste de souhaits", "Jeux proches de vos goûts"]) expect(box(name).matches(":disabled")).toBe(true);
+  for (const name of ["Jeux suivis", "Ma liste de souhaits Steam en promo", "Jeux proches de vos goûts"]) expect(box(name).matches(":disabled")).toBe(true);
   expect(hour().matches(":disabled")).toBe(true);
   expect(alerts().getByText("Activez d'abord les notifications sur cet appareil pour régler les alertes.")).toBeTruthy();
 });
@@ -304,7 +315,7 @@ test("alertes : les valeurs du profil, 18 h par défaut, 24 heures au choix", as
   await settings({}, { endpoint: ENDPOINT });
   await waitFor(() => expect(box("Jeux suivis").matches(":disabled")).toBe(false));
   expect(box("Jeux suivis").checked).toBe(true);
-  expect(box("Liste de souhaits").checked).toBe(true);
+  expect(box("Ma liste de souhaits Steam en promo").checked).toBe(true);
   expect(box("Jeux proches de vos goûts").checked).toBe(false);
   expect(hour().value).toBe("18");
   expect([...hour().options]).toHaveLength(24);

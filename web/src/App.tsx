@@ -117,7 +117,8 @@ export function App({ deps }: { deps: AppDeps }) {
   };
   return (
     <Shell route={route} t={t} offline={view.offline}>
-      {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game} />}
+      {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game}
+        show={route.show ?? null} sort={route.sort ?? null} dir={route.dir ?? null} />}
       {route.name === "history" && <History {...view} />}
       {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
     </Shell>

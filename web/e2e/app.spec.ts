@@ -75,20 +75,17 @@ for (const size of SIZES) {
       await page.goto("/");
       const section = (name: string) => page.getByRole("region", { name });
       await expect(section("Nouveautés")).toBeVisible();
-      const visible = (name: string) => section(name).locator("li:not(.tags > li)").filter({ visible: true });
-      await expect(visible("Pour vous")).toHaveCount(6);
-      await expect(visible("Mieux notés")).toHaveCount(size.width < 700 ? 3 : 5);
-      await expect(visible("Grosses remises")).toHaveCount(size.width < 700 ? 3 : 5);
+      // Les lignes de chaque rubrique sont dans une boîte qui défile : la page ne s'allonge pas avec elles.
+      const rows = (name: string) => section(name).locator(".home-scroll > li");
+      await expect(rows("Pour vous")).toHaveCount(6);
+      await expect(rows("Mieux notés")).not.toHaveCount(0);
+      await expect(rows("Grosses remises")).not.toHaveCount(0);
       await expect(section("Mieux notés").locator(".row-count").first())
         .toBeVisible({ visible: size.width >= 700 });
       const cards = section("Nouveautés").locator(".home-cards");
-      if (size.width < 700) {
-        // Les cartes défilent dans leur rangée, pas la page.
-        expect(await cards.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
-      } else {
-        await expect(visible("Nouveautés")).toHaveCount(size.width >= 1100 ? 4 : 5);
-        expect(await cards.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
-      }
+      // Les cartes défilent dans leur rangée (jamais la page), sur tous les écrans.
+      expect(await cards.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       // Le grand jeu de « Pour vous » est à côté des autres sur PC, au-dessus sur téléphone.
       const feature = (await section("Pour vous").locator("li.feature").boundingBox())!;
       const next = (await section("Pour vous").locator("a.tile-row").first().boundingBox())!;
@@ -103,8 +100,8 @@ for (const size of SIZES) {
       await signedIn(context, baseURL!);
       await page.goto("/");
       await page.getByRole("link", { name: "Tout voir : Mieux notés" }).click();
-      await expect(page).toHaveURL(/categorie=mieux-notes/);
-      await expect(page.locator(".rows > li")).toHaveCount(7);
+      await expect(page).toHaveURL(/categorie=tout&tri=reviews/);
+      await expect(page.locator(".rows > li")).toHaveCount(50);
       await noSideScroll(page);
       const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
       const row = page.locator("a.tile-row").nth(1);
@@ -126,7 +123,7 @@ for (const size of SIZES) {
         await expect(page.locator(".sheet").getByRole("heading", { name })).toBeVisible();
         await page.goBack();
         await expect(page.locator(".sheet")).toHaveCount(0);
-        await expect(page).toHaveURL(/categorie=mieux-notes$/);
+        await expect(page).toHaveURL(/categorie=tout&tri=reviews&sens=desc$/);
         await expect(row).toBeFocused();
       }
       await noSideScroll(page);
@@ -190,6 +187,26 @@ for (const size of SIZES) {
         await expect(page.locator(".sheet")).toHaveCount(0);
         await expect(row).toBeFocused();
       }
+    });
+
+    test("fermer la fiche laisse la page là où l'on a défilé pendant qu'elle était ouverte", async ({ page, context, baseURL }) => {
+      await signedIn(context, baseURL!);
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+      // Un jeu loin du haut : sa carte reprend le focus à la fermeture, et ne doit pas tirer la page vers elle.
+      const far = page.locator("a.tile").last();
+      await far.scrollIntoViewIfNeeded();
+      const opened = await page.evaluate(() => window.scrollY);
+      expect(opened).toBeGreaterThan(200);
+      await far.click();
+      await expect(page.locator(".sheet")).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await page.locator(".sheet-close").click();
+      await expect(page.locator(".sheet")).toHaveCount(0);
+      // La restauration du navigateur et le retour du focus agissent après la fermeture.
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
     });
 
     test("au clavier : atteindre un jeu, ouvrir sa fiche, la fermer", async ({ page, context, baseURL, browserName }) => {
@@ -265,7 +282,7 @@ test("sur téléphone, « Tout voir » ouvre la rubrique à son début, et le re
   await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
   await noSideScroll(page);
   await page.getByRole("link", { name: "Tout voir : Grosses remises" }).click();
-  await expect(page.getByRole("link", { name: "← Accueil" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Tout" })).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
   await expect(page.getByRole("region", { name: "Grosses remises" })).toBeInViewport();
@@ -565,20 +582,21 @@ for (const width of [1440, 390]) {
     const problems = await watchProblems(page);
     await signedIn(context, baseURL!);
     await page.goto("/?categorie=tout");
-    const heart = row(page, ROW).getByRole("img", { name: "Jeu suivi" });
-    await expect(heart).toHaveCount(0);
+    const heart = row(page, ROW).getByRole("button", { name: "Suivre" });
+    await expect(heart).toHaveAttribute("aria-pressed", "false");
     await noSideScroll(page);
     await row(page, ROW).getByRole("button", { name: "Plus d'actions" }).click();
     await noSideScroll(page);
-    await page.getByRole("menuitem", { name: "Suivre" }).click();
-    await expect(heart).toBeVisible();
+    await expect(page.getByRole("menuitem")).toHaveText(["✕Masquer"]);
+    await page.keyboard.press("Escape");
+    await heart.click();
+    await expect(heart).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Accueil" }).click();
     await page.getByRole("link", { name: "Tout voir : Suivis" }).click();
     await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
     await expect(page.locator("a.tile-row")).toHaveCount(1);
     await noSideScroll(page);
-    await row(page, ROW).getByRole("button", { name: "Plus d'actions" }).click();
-    await page.getByRole("menuitem", { name: "Ne plus suivre" }).click();
+    await row(page, ROW).getByRole("button", { name: "Suivre" }).click();
     await page.reload();
     await expect(page.getByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeVisible();
     expect(problems).toEqual([]);
@@ -586,14 +604,14 @@ for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 390]) {
-  test(`${width} px : la rubrique « Mes envies » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
+  test(`${width} px : la rubrique « Ma liste de souhaits Steam en promo » dit pourquoi la liste est vide, sans défilement latéral`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 844 });
     const problems = await watchProblems(page);
     await signedIn(context, baseURL!);
     await page.goto("/");
     await noSideScroll(page);
-    await page.getByRole("link", { name: "Tout voir : Mes envies" }).click();
-    await expect(page).toHaveURL(/categorie=mes-envies/);
+    await page.getByRole("link", { name: "Tout voir : Ma liste de souhaits Steam en promo" }).click();
+    await expect(page).toHaveURL(/afficher=mes-envies/);
     await expect(page.getByText("Votre liste de souhaits est privée ou vide : rendez-la publique sur Steam.")).toBeVisible();
     await noSideScroll(page);
     await context.addCookies([{ name: "envies", value: "ok", url: baseURL! }]);

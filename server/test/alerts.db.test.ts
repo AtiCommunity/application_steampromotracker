@@ -78,12 +78,23 @@ test("remise sous le minimum du compte : aucune alerte", async () => {
   expect(await queue(me.id)).toBe(0);
 });
 
-test("promo finie ou jeu possédé : aucune alerte", async () => {
+test("promo finie : aucune alerte ; jeu possédé : alerte seulement s'il est suivi", async () => {
   const me = await seedUser(db.pool, "1");
   await seedCatalogRun(db.pool, WEEK, "2026-12-01T09:00:00Z", [1, 2]);
   await mark(me.id, 1, "follow");
   await mark(me.id, 2, "follow");
   await db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 1");
+  await db.pool.query(
+    "INSERT INTO libraries (account_id, games, read_at) VALUES ($1, '[{\"appid\":2}]'::jsonb, now())", [me.id]);
+  expect(await queue(me.id)).toBe(1);
+  expect((await alerts(me.id)).map((a) => [a.appid, a.kind])).toEqual([[2, "follow"]]);
+});
+
+test("jeu possédé en envie : aucune alerte", async () => {
+  const me = await seedUser(db.pool, "1");
+  await seedCatalogRun(db.pool, WEEK, "2026-12-01T09:00:00Z", [2]);
+  await db.pool.query("UPDATE accounts SET notify_wishlist = true");
+  await db.pool.query("INSERT INTO wishlists (account_id, appids, read_at) VALUES ($1, '{2}', now())", [me.id]);
   await db.pool.query(
     "INSERT INTO libraries (account_id, games, read_at) VALUES ($1, '[{\"appid\":2}]'::jsonb, now())", [me.id]);
   expect(await queue(me.id)).toBe(0);
@@ -151,4 +162,16 @@ test("classement : prépare les alertes ; une panne d'alerte laisse le classemen
     await db.pool.query("ALTER TABLE alerts_off RENAME TO alerts");
   }
   expect((await db.pool.query("SELECT 1 FROM collection_failures")).rowCount).toBe(0);
+});
+
+test("contenu adulte : aucune alerte tant que le filtre est actif, une alerte une fois coupé", async () => {
+  const me = await seedUser(db.pool, "1");
+  await seedCatalogRun(db.pool, WEEK, "2026-12-01T09:00:00Z", [1, 2], { each: (appid) => ({ tagIds: appid === 1 ? [12095, 19] : [19] }) });
+  await mark(me.id, 1, "follow");
+  await mark(me.id, 2, "follow");
+  expect(await queue(me.id)).toBe(1);
+  expect((await alerts(me.id)).map((a) => a.appid)).toEqual([2]);
+  await db.pool.query("UPDATE accounts SET hide_adult = false WHERE id = $1", [me.id]);
+  expect(await queue(me.id)).toBe(1);
+  expect((await alerts(me.id)).map((a) => a.appid)).toEqual([1, 2]);
 });

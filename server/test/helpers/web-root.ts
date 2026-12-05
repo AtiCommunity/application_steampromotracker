@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const INDEX = '<!doctype html><html lang="fr"><title>coquille de test</title></html>';
+export const INDEX = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>coquille de test</title></head><body></body></html>';
 
 export function webRootFixture(): { path: string; remove(): void } {
   const path = mkdtempSync(join(tmpdir(), "soldes-web-"));

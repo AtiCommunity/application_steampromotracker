@@ -6,7 +6,7 @@ export const TAG_IDS: Record<string, number> = { Action: 19, Roguelike: 1719, Pu
 
 export const PROFILE: Profile = {
   steamid: "76561190000000001", personaName: "Compte d'essai", country: "FR", minDiscount: 50, locale: "fr",
-  notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifyHour: 18,
+  notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifyHour: 18, hideAdult: true,
   hasPersonalKey: false, personalKeyInvalid: false,
 };
 

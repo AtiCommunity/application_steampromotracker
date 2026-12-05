@@ -1,9 +1,10 @@
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
 import { Link } from "../../components/Link.tsx";
-import { WISHLIST_EMPTY, type Category } from "../../data/categories.ts";
+import { WISHLIST_EMPTY } from "../../data/categories.ts";
+import type { Route } from "../../router.ts";
 import type { MessageKey, Translate } from "../../i18n/index.ts";
 
 /** Les sections de l'accueil ; le serveur en donne les premiers jeux, les réductions pour petits écrans sont dans la feuille de style. */
@@ -29,6 +30,47 @@ function startAtTop(event: MouseEvent) {
   queueMicrotask(() => { document.documentElement.scrollTop = 0; });
 }
 
+/** Un chevron dessiné, centré dans son carré : un caractère de police ne l'est jamais tout à fait. */
+const Chevron = ({ points }: { points: string }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+    <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>);
+
+/**
+ * Les nouveautés : une rangée qui défile (au doigt, à la molette, ou avec les flèches sur grand écran).
+ * Les flèches sont masquées par la feuille de style sur téléphone ; le clavier atteint les cartes elles-mêmes.
+ */
+function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
+  const row = useRef<HTMLUListElement>(null);
+  // Un fondu sur chaque bord où des cartes sont coupées : on voit qu'il y en a d'autres de ce côté.
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const measure = () => {
+    const el = row.current;
+    if (!el) return;
+    const start = el.scrollLeft > 4;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setEdges((previous) => (previous.start === start && previous.end === end ? previous : { start, end }));
+  };
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  });
+  const move = (direction: 1 | -1) => {
+    const el = row.current;
+    if (!el) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.85, behavior: reduced ? "auto" : "smooth" });
+  };
+  return (
+    <div className="home-strip">
+      <ul className={`home-cards${edges.start ? " fade-start" : ""}${edges.end ? " fade-end" : ""}`} ref={row} onScroll={measure}>{children}</ul>
+      <button type="button" className="strip-arrow strip-prev" aria-label={t("home.scrollPrev")} onClick={() => move(-1)}><Chevron points="15 6 9 12 15 18" /></button>
+      <button type="button" className="strip-arrow strip-next" aria-label={t("home.scrollNext")} onClick={() => move(1)}><Chevron points="9 6 15 12 9 18" /></button>
+    </div>
+  );
+}
+
 /** L'accueil de la semaine : un aperçu de chaque catégorie, sans les promos terminées. */
 export function Home({ week, weekStart, locale, t, selected, onOpen }: {
   week: WeekResponse; weekStart: string | null; locale: Locale; t: Translate; selected: number | null;
@@ -38,7 +80,13 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
     .map((s) => ({ ...s, games: week.leads[s.category] }))
     .filter((s) => s.games.length > 0 || isPersonal(s.category));
   const nothing = sections.every((s) => s.games.length === 0);
-  const to = (category: Category) => ({ name: "week" as const, weekStart, category, game: null });
+  // « Tout voir » ouvre Tout, réglé comme la rubrique : un sous-ensemble (« Afficher ») ou un tri.
+  const to = (category: keyof WeekResponse["leads"]): Route => {
+    const base = { name: "week" as const, weekStart, category: "all" as const, game: null };
+    if (category === "forYou") return { ...base, sort: "recommended" };
+    if (category === "topRated") return { ...base, sort: "reviews", dir: "desc" };
+    return { ...base, show: category };
+  };
 
   if (nothing) {
     return (
@@ -60,17 +108,25 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
             : WISHLIST_EMPTY[week.wishlistState];
           list = <p className="muted">{t(message)}</p>;
         } else if (category === "news") {
-          list = <ul className="home-cards">{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</ul>;
+          list = <NewsStrip t={t}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
         } else {
-          list = (
-            <ul className={category === "forYou" ? "home-lead" : "rows"}>
-              {games.map((g, i) => category === "forYou" && i === 0
-                ? <GameTile key={g.appid} className="feature" {...tile(i)} />
-                : <GameRow key={g.appid} {...tile(i)}
-                    variant={category === "topRated" ? "rating" : category === "discounts" ? "discount" : "plain"}
-                    position={category === "topRated" ? i + 1 : undefined} />)}
-            </ul>
-          );
+          const row = (i: number) => (
+            <GameRow key={games[i]!.appid} {...tile(i)}
+              variant={category === "topRated" ? "rating" : category === "discounts" ? "discount" : "plain"}
+              position={category === "topRated" ? i + 1 : undefined} />);
+          // Les lignes défilent dans leur boîte (la page, elle, ne bouge pas) ; le grand jeu de « Pour vous » reste fixe.
+          const scroll = (from: number) => (
+            <div className="home-scroll-box">
+              <ul className="rows home-scroll" tabIndex={0} aria-label={t(title)}>
+                {games.slice(from).map((_, i) => row(from + i))}
+              </ul>
+            </div>);
+          list = category === "forYou" ? (
+            <div className="home-lead">
+              <ul className="home-feature"><GameTile className="feature" {...tile(0)} /></ul>
+              {scroll(1)}
+            </div>
+          ) : scroll(0);
         }
         const heading = `home-${category}`;
         return (

@@ -1,28 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Game, Profile, WeekResponse } from "../../../server/src/api.ts";
+import type { Game, ListDirection, ListSort, Profile, WeekResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
 import { Link } from "../components/Link.tsx";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { Notices } from "../components/Notices.tsx";
-import type { Category } from "../data/categories.ts";
+import type { Category, Show } from "../data/categories.ts";
 import { MarksProvider, useMarksController } from "../data/marks.tsx";
 import { weekNotices } from "../data/notices.ts";
-import { DEFAULT_LIST_QUERY, useList, type ListQuery } from "../data/useList.ts";
+import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
 import { useWeekTags } from "../data/useWeekTags.ts";
 import { useWeek } from "../data/useWeek.ts";
 import { formatDate, formatWeek } from "../format.ts";
-import { closeGame, go } from "../router.ts";
+import { closeGame, go, setSharing } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { ViewProps } from "./types.ts";
 import { Home } from "./week/Home.tsx";
 import { ListView } from "./week/ListView.tsx";
 
-export function Week({ weekStart: requested, category, game, ...props }:
-  ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
+export function Week({ weekStart: requested, category: page, game, show, sort, dir, ...props }:
+  ViewProps & { weekStart: string | null; category: Category | null; game: number | null;
+    show: Show | null; sort: ListSort | null; dir: ListDirection | null }) {
+  // Dans « Tout », le filtre « Afficher » lit la liste d'une catégorie ; la page reste « Tout ».
+  const category: Category | null = page === "all" && show ? show : page;
   const { profile, t, deps, offline, onProfile, onExpired } = props;
-  const { weeks, weekStart, week, refresh, reload } = useWeek(requested, props);
+  const { weeks, weekStart, week, refresh, reload, reloadWeek } = useWeek(requested, props);
   const [refreshing, setRefreshing] = useState(false);
 
   const data = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data : null;
@@ -35,9 +38,11 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const wide = useMediaQuery("(min-width: 700px)");
   const modal = !wide;
   // Recherche et tri repartent à zéro d'une catégorie ou d'une semaine à l'autre.
-  const listKey = `${weekStart}:${category}`;
-  const [typed, setTyped] = useState<{ key: string; query: ListQuery }>({ key: listKey, query: DEFAULT_LIST_QUERY });
-  const listQuery = typed.key === listKey ? typed.query : DEFAULT_LIST_QUERY;
+  // Une adresse peut ouvrir Tout déjà trié (« Tout voir ») : ce tri est le point de départ de la liste.
+  const start: ListQuery = sort ? { ...DEFAULT_LIST_QUERY, sort, direction: dir ?? NATURAL_DIRECTION[sort] } : DEFAULT_LIST_QUERY;
+  const listKey = `${weekStart}:${category}:${sort}:${dir}`;
+  const [typed, setTyped] = useState<{ key: string; query: ListQuery }>({ key: listKey, query: start });
+  const listQuery = typed.key === listKey ? typed.query : start;
   const setListQuery = (query: ListQuery) => setTyped({ key: listKey, query });
   const applied = shownWeek?.minDiscount ?? profile.minDiscount;
   const fetched = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
@@ -47,12 +52,23 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const everyone = [...(shownWeek ? Object.values(shownWeek.leads).flat() : []), ...fetched.games];
   // Suivre ou masquer : le jeu vient de l'accueil ou de la liste ouverte ; la fiche d'un jeu masqué se ferme.
   const marks = useMarksController(props, (appid) => everyone.find((item) => item.appid === appid),
-    (appid) => { if (game === appid) closeGame(); });
+    (appid) => { if (game === appid) closeGame(); },
+    // Suivre ou ne plus suivre : l'écran a déjà changé ; la semaine (et la liste « Suivis » ouverte) se resynchronisent en silence.
+    () => { void reloadWeek(); if (category === "followed") fetched.refetch(); });
   // Un jeu masqué disparaît de l'accueil et de la liste sans attendre une relecture.
   const visible = (games: Game[]) => games.filter((item) => !marks.hidden.has(item.appid));
-  const list = { ...fetched, games: visible(fetched.games) };
+  // Suivis, sans attendre le serveur : un jeu qu'on ne suit plus part, un jeu suivi (déjà vu à l'écran) arrive.
+  const list = { ...fetched, games: visible(fetched.games).filter((item) => category !== "followed" || !marks.changed(item.appid) || marks.followed(item)) };
+  const followedLead = (lead: Game[]): Game[] => {
+    const kept = lead.filter((item) => !marks.changed(item.appid) || marks.followed(item));
+    const added = everyone.filter((item) => item.endedAt === null && marks.changed(item.appid) && marks.followed(item) && !kept.some((k) => k.appid === item.appid)
+      && !lead.some((k) => k.appid === item.appid));
+    const unique = [...kept, ...added.filter((item, i) => added.findIndex((o) => o.appid === item.appid) === i)];
+    return unique.sort((a, b) => b.discountPct - a.discountPct || a.name.localeCompare(b.name)).slice(0, 5);
+  };
   const shownLeads = shownWeek
-    ? { ...shownWeek, leads: Object.fromEntries(Object.entries(shownWeek.leads).map(([k, v]) => [k, visible(v)])) as WeekResponse["leads"] }
+    ? { ...shownWeek, leads: Object.fromEntries(Object.entries(shownWeek.leads).map(([k, v]) =>
+      [k, k === "followed" ? followedLead(visible(v)) : visible(v)])) as WeekResponse["leads"] }
     : null;
   const leads = shownLeads ? Object.values(shownLeads.leads).flat() : [];
   const selected = game === null ? null
@@ -61,8 +77,17 @@ export function Week({ weekStart: requested, category, game, ...props }:
   const unknown = game !== null && category === null && shownWeek !== null && selected === null
     && (requested === null || shownWeek.weekStart === requested);
   useEffect(() => {
-    if (unknown) go({ name: "week", weekStart: requested, category, game: null }, { replace: true });
+    if (unknown) go({ name: "week", weekStart: requested, category: page, show, sort, dir, game: null }, { replace: true });
   }, [unknown, requested, category]);
+  // Le lien d'une fiche porte le pays et la langue du compte (aperçu Discord) ; une adresse ouverte sans eux les reçoit.
+  useEffect(() => {
+    setSharing({ country: profile.country, locale: profile.locale });
+    if (game === null) return;
+    const query = new URLSearchParams(location.search);
+    if (query.get("pays") !== profile.country || query.get("langue") !== profile.locale) {
+      go({ name: "week", weekStart: requested, category: page, show, sort, dir, game }, { replace: true });
+    }
+  }, [game, profile.country, profile.locale]);
   // Dans une catégorie, un grand écran montre le jeu à côté de la liste : pas de fiche par-dessus.
   const preview = useMediaQuery("(min-width: 1100px)") && category !== null;
   const sheetGame = preview ? null : selected;
@@ -70,7 +95,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
 
   // Parcourir l'aperçu ne remplit pas l'historique.
   const open = (appid: number) =>
-    go({ name: "week", weekStart: requested, category, game: appid }, { replace: preview });
+    go({ name: "week", weekStart: requested, category: page, show, sort, dir, game: appid }, { replace: preview });
 
   // La remise est enregistrée sur le compte, puis la semaine relue : le serveur applique le filtre.
   const [choice, setChoice] = useState<number | null>(null);
@@ -95,7 +120,7 @@ export function Week({ weekStart: requested, category, game, ...props }:
     setRefreshing(false);
   }
 
-  const tabs = <CategoryTabs weekStart={requested} current={category} t={t} />;
+  const tabs = <CategoryTabs weekStart={requested} current={page} t={t} />;
 
   return (
     <MarksProvider value={marks}>
@@ -106,11 +131,11 @@ export function Week({ weekStart: requested, category, game, ...props }:
       <div className="page">
       <header className="view-header">
         <div>
-          {category !== null && category !== "all" && (
+          {page !== null && page !== "all" && (
             <Link to={{ name: "week", weekStart: requested, category: null, game: null }} className="back-link">{t("home.back")}</Link>
           )}
           <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>
-          {category !== null && category !== "all" && <h2 className="rubric">{t(`category.${category}`)}</h2>}
+          {page !== null && page !== "all" && <h2 className="rubric">{t(`category.${page}`)}</h2>}
         </div>
         <div className="view-actions">
           {/* Sur l'accueil, la remise est dans l'en-tête ; dans une catégorie, elle est dans la barre de recherche. */}
@@ -137,7 +162,8 @@ export function Week({ weekStart: requested, category, game, ...props }:
         hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p> : <p>{t("week.empty")}</p>
       )}
       {shownWeek && category !== null && (
-        <ListView key={category} list={list} category={category} week={shownWeek} query={listQuery} locale={profile.locale}
+        <ListView key={category} list={list} category={category} show={page === "all" ? (show ?? "all") : null}
+          onShow={(next) => go({ name: "week", weekStart: requested, category: "all", show: next === "all" ? null : next, game: null })} week={shownWeek} query={listQuery} locale={profile.locale}
           country={profile.country} weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)}
           t={t} selected={game} preview={preview} discount={discount} offline={offline} api={props.deps.api} weekSaved={savedAt !== null}
           onQuery={setListQuery} onOpen={open} />

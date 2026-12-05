@@ -44,6 +44,8 @@ export interface ListState {
   /** Date de la copie gardée sur l'appareil, quand c'est elle qui est affichée. */
   savedAt: string | null;
   goTo(page: number): void;
+  /** Relit la page affichée en silence (après un suivi ajouté ou retiré) : l'écran ne se vide pas. */
+  refetch(): void;
 }
 
 const EMPTY = { games: [] as Game[], total: null as number | null, page: 1, error: null as ClientError | null,
@@ -141,5 +143,9 @@ export function useList(
     void fetchPage(page, turn.current);
   }, [state.loading, state.total, state.page, state.savedAt, pages, offline, keptCopy, fetchPage]);
 
-  return { ...state, pages, goTo };
+  const refetch = useCallback(() => {
+    if (offline || state.loading || weekStart === null || category === null) return;
+    void fetchPage(state.page, ++turn.current);
+  }, [offline, state.loading, state.page, weekStart, category, fetchPage]);
+  return { ...state, pages, goTo, refetch };
 }

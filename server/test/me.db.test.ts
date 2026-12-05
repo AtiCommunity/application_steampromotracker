@@ -37,7 +37,7 @@ test("valeurs par défaut ; sans session, 401", async () => {
   const me = await user("1");
   expect((await call(me, "GET", "/api/me")).json()).toEqual({
     steamid: "1", personaName: "Nom 1", country: "FR", minDiscount: 1, locale: "fr",
-    notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifyHour: 18,
+    notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifyHour: 18, hideAdult: true,
     hasPersonalKey: false, personalKeyInvalid: false,
   });
   for (const [method, url] of [["GET", "/api/me"], ["PATCH", "/api/me"], ["PUT", "/api/me/steam-key"],
@@ -139,4 +139,13 @@ test("l'enregistrement d'une clé personnelle est limité à cinq par minute", a
   const sixth = await call(me, "PUT", "/api/me/steam-key", { key: KEY });
   expect(statuses).toEqual([200, 200, 200, 200, 200]);
   expect([sixth.statusCode, sixth.json()]).toEqual([429, { error: "too_many_requests" }]);
+});
+
+test("hideAdult : actif par défaut, se coupe et se rallume, refuse un non-booléen", async () => {
+  const { call } = await setup();
+  const me = await user("1");
+  expect((await call(me, "PATCH", "/api/me", { hideAdult: false })).json()).toMatchObject({ hideAdult: false });
+  expect((await row(me.id)).hide_adult).toBe(false);
+  expect((await call(me, "PATCH", "/api/me", { hideAdult: true })).json()).toMatchObject({ hideAdult: true });
+  expect((await call(me, "PATCH", "/api/me", { hideAdult: "oui" })).statusCode).toBe(400);
 });

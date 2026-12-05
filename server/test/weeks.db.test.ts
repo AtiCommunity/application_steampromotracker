@@ -95,19 +95,19 @@ test("la semaine rend l'accueil : un extrait de chaque catégorie, le total et l
   expect(JSON.stringify(body)).not.toContain("tagIds");
 });
 
-test("l'accueil ne montre que des promos en cours, au plus 6 « Pour vous », 5 mieux notés, 5 remises, 10 nouveautés", async () => {
+test("l'accueil ne montre que des promos en cours, 31 « Pour vous » au plus, 30 mieux notés, 30 remises, 20 nouveautés", async () => {
   const me = await user("1");
   await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1]);
-  const many = Array.from({ length: 14 }, (_, i) => i + 10);
+  const many = Array.from({ length: 44 }, (_, i) => i + 10);
   await catalogRun(WEEK, "2026-12-01T04:00:00Z", many, { each: () => ({ reviewCount: 80, reviewPercent: 95 }) });
   await db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 10");
   await collection(me.id, "2026-12-01T04:00:00Z", WEEK);
   await scores(me.id, WEEK, many.map((appid) => [appid, 1 - appid / 100] as [number, number]));
   const { leads } = (await get(`/api/weeks/${WEEK}`, me.cookies)).body;
-  expect(leads.forYou).toHaveLength(6);
-  expect(leads.topRated).toHaveLength(5);
-  expect(leads.discounts).toHaveLength(5);
-  expect(leads.news).toHaveLength(10);
+  expect(leads.forYou).toHaveLength(31);
+  expect(leads.topRated).toHaveLength(30);
+  expect(leads.discounts).toHaveLength(30);
+  expect(leads.news).toHaveLength(20);
   for (const category of Object.values(leads) as { appid: number }[][]) expect(order(category)).not.toContain(10);
 });
 
@@ -258,7 +258,7 @@ const wishlist = (account: number, appids: number[]) => db.pool.query(
   "INSERT INTO wishlists (account_id, appids, read_at) VALUES ($1, $2, now()) ON CONFLICT (account_id) DO UPDATE SET appids = EXCLUDED.appids",
   [account, appids]);
 
-test("« Mes envies » : les jeux de la liste en promo, possédés compris, du plus remisé au moins remisé puis par nom ; masqués exclus", async () => {
+test("« Ma liste de souhaits Steam en promo » : les jeux de la liste en promo, possédés compris, du plus remisé au moins remisé puis par nom ; masqués exclus", async () => {
   const [me, other] = [await user("1"), await user("2")];
   await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1, 2, 3, 4, 5, 6]);
   await discount(1, 70);
@@ -321,8 +321,8 @@ test("la remise minimale actuelle filtre toutes les listes, sans rien effacer", 
   await discount(2, 80);
   await discount(3, 90);
   await threshold(me.id, 80);
-  // À la limite, le jeu reste.
-  expect(order((await list("all", me.cookies)).body.games)).toEqual([3, 2]);
+  // « Tout » suit les goûts du compte (2 avant 3), comme « Pour vous » ; à la limite, le jeu reste.
+  expect(order((await list("all", me.cookies)).body.games)).toEqual([2, 3]);
   expect(order((await list("forYou", me.cookies)).body.games)).toEqual([2, 3]);
   expect(await get(`/api/weeks/${WEEK}`, me.cookies)).toMatchObject({ body: { minDiscount: 80, total: 2, hidden: 1 } });
   expect((await get("/api/weeks", me.cookies)).body).toMatchObject({ minDiscount: 80 });
@@ -531,4 +531,30 @@ test("un jeu masqué sort de l'accueil, des totaux et des étiquettes de ce comp
   // L'autre compte voit toujours les trois jeux.
   expect((await get(`/api/weeks/${WEEK}`, other.cookies)).body.total).toBe(3);
   expect((await get(`/api/weeks/${WEEK}/tags`, other.cookies)).body.tags).toEqual([{ id: 777, name: "Masque", count: 3 }]);
+});
+
+test("contenu adulte : masqué des listes, de l'accueil, des totaux, des étiquettes et des semaines ; visible une fois le filtre coupé", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T09:00:00Z", [1, 2, 3], { each: (appid) => ({ tagIds: appid === 1 ? [6650, 19] : appid === 2 ? [24904] : [19] }) });
+  await collection(me.id, "2026-12-01T09:30:00Z", WEEK);
+  await db.pool.query(`INSERT INTO tags (language, id, name, read_at) VALUES ('french', 19, 'Action', now()), ('french', 6650, 'Nudité', now())`);
+  const appids = async (url: string) => ((await get(url, me.cookies)).body.games as { appid: number }[]).map((g) => g.appid).sort();
+  const week = async () => (await get(`/api/weeks/${WEEK}`, me.cookies)).body;
+  const tagIds = async () => ((await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body.tags as { id: number }[]).map((t) => t.id).sort();
+  const count = async () => (await get("/api/weeks", me.cookies)).body.weeks[0].count;
+
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all`)).toEqual([3]);
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all&search=jeu%201`)).toEqual([]);
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all&tags=19`)).toEqual([3]);
+  const home = await week();
+  expect(home.total).toBe(1);
+  expect(Object.values(home.leads as Record<string, { appid: number }[]>).flat().map((g) => g.appid).every((a) => a === 3)).toBe(true);
+  expect(await tagIds()).toEqual([19]);
+  expect(await count()).toBe(1);
+
+  await db.pool.query("UPDATE accounts SET hide_adult = false WHERE id = $1", [me.id]);
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all`)).toEqual([1, 2, 3]);
+  expect((await week()).total).toBe(3);
+  expect(await tagIds()).toEqual([19, 6650]);
+  expect(await count()).toBe(3);
 });

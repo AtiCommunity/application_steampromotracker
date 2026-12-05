@@ -11,7 +11,7 @@ Application indépendante, non affiliée à Valve. Steam est une marque de Valve
 - Dans les listes, des filtres par **étiquettes** (3 au plus) et par **prix maximum**, en plus de la remise.
 - **Suivre** ou **masquer** un jeu depuis la liste ou la fiche : l'onglet **Suivis** réunit vos jeux suivis en promo, les jeux masqués disparaissent des listes et se réaffichent dans les Paramètres. Masquer n'influence pas « Pour vous ».
 - Dans la fiche d'un jeu, l'**historique de prix** (courbe sur 26 semaines au plus) et la mention « plus bas relevé depuis le … » : il s'agit des relevés de ce serveur, pas de l'histoire du prix sur Steam.
-- **Mes envies** : les jeux en promo de votre liste de souhaits Steam (elle doit être publique ; sinon l'onglet l'explique).
+- **Ma liste de souhaits Steam en promo** : les jeux en promo de votre liste de souhaits Steam (elle doit être publique ; sinon l'onglet l'explique).
 - **Alertes quotidiennes** : jeux suivis, jeux de votre liste de souhaits et, si vous le voulez, une sélection selon vos goûts. Un seul résumé par jour, à l'heure choisie dans les Paramètres (heure de Paris), à activer sur chaque appareil. Vos jeux déjà possédés ne sont jamais signalés.
 - La dernière semaine consultée et les pages de liste déjà lues (10 au plus par liste) restent lisibles hors connexion ; une page jamais lue demande une connexion.
 - Connexion avec Steam : la première connexion crée le compte. Interface en français ou en anglais.

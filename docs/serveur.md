@@ -102,6 +102,7 @@ Sur le serveur, une fois :
 - [ ] Comparer cinq jeux (prix et remise) avec la boutique Steam.
 - [ ] Devises : choisir tour à tour GB, CA, AU, CH, PL, BR et JP dans les réglages. Pour chacune, le relevé `catalogue XX` réussit (noter sa durée) et cinq prix sont ceux de la boutique de ce pays. Le yen (JP) est le point à surveiller : il n'a pas de centimes.
 - [ ] Passage planifié de 5 h (heure de Paris) : une ligne `catalogue FR` puis une ligne « ok » par compte dans le journal.
+- [ ] Filtre de contenu adulte : vérifier les numéros d'étiquettes de `server/src/selection/adult.ts` (12095 Sexual Content, 6650 Nudity, 24904 NSFW, 9130 Hentai) avec `SELECT id, name FROM tags WHERE id IN (12095, 6650, 24904, 9130) AND language = 'english';`, puis constater que ces jeux disparaissent des listes (réglage activé par défaut dans **Paramètres**).
 - [ ] `docker compose restart` : les données sont toujours là et le journal ne montre pas de seconde collecte.
 
 Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en disposez) :
@@ -124,7 +125,7 @@ Pour les cinq améliorations de la 1.0 (rien de tout cela n'a été essayé sur 
 - [ ] Filtres : choisir une étiquette puis un prix maximum dans **Tout** : « Jeux : N » baisse ; les retirer ramène la liste entière.
 - [ ] Suivre un jeu : il apparaît dans **Suivis** ; masquer un jeu : il disparaît des listes et se réaffiche depuis **Paramètres**, « Jeux masqués ».
 - [ ] Fiche d'un jeu : la courbe de prix et « plus bas relevé depuis le … » s'affichent (la mention ne parle que des relevés de ce serveur).
-- [ ] **Mes envies** : voir « Contrôler la liste de souhaits » ci-dessous.
+- [ ] **Ma liste de souhaits Steam en promo** : voir « Contrôler la liste de souhaits » ci-dessous.
 - [ ] Alertes : voir « Contrôler les alertes » ci-dessous.
 
 Pour la barre de navigation (version 1.0) :
@@ -145,7 +146,7 @@ Pour le filtre **Remise** (il n'est plus dans **Paramètres**) :
 
 Pour les catégories, après la première collecte qui suit leur installation :
 
-- [ ] L'accueil montre toutes les rubriques (Pour vous, Mieux notés, Grosses remises, Nouveautés, À offrir, Mes envies, Suivis ; une rubrique du compte sans jeu se réduit à son explication) ; la barre ne garde que **Accueil** et **Tout** ; « Tout voir » ouvre la rubrique avec « ← Accueil » ; le rang de **Mieux notés** continue d'une page à l'autre (51 en haut de la page 2) ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
+- [ ] L'accueil montre toutes les rubriques (Pour vous, Mieux notés, Grosses remises, Nouveautés, À offrir, Ma liste de souhaits Steam en promo, Suivis ; une rubrique du compte sans jeu se réduit à son explication) ; la barre ne garde que **Accueil** et **Tout** ; « Tout voir » ouvre la rubrique avec « ← Accueil » ; le rang de **Mieux notés** continue d'une page à l'autre (51 en haut de la page 2) ; **Mieux notés** et **Grosses remises** sont dans l'ordre attendu.
 - [ ] La collecte réussit ; noter sa durée.
 - [ ] Au téléphone : les onglets défilent, l'onglet ouvert reste visible, un jeu ouvre la fiche et le bouton retour revient à la liste au même endroit.
 - [ ] Sur un écran d'au moins 1100 px de large : dans un onglet, choisir un jeu l'affiche à droite.
@@ -337,7 +338,7 @@ La liste de souhaits est lue à chaque classement d'un compte (table `wishlists`
       docker compose exec db psql -U soldes -d soldes -c "SELECT account_id, collected_at, wishlist_state FROM collections ORDER BY collected_at DESC LIMIT 5"
 
   `ok` : liste lue ; `stale` : panne ou forme inconnue cette fois, l'ancienne liste sert ; `private` : liste privée, vide ou jamais lue (la liste gardée est alors effacée) ; `none` : aucune collecte.
-- [ ] **Mes envies** montre les jeux en promo de la liste (les promos terminées en dernier) ; avec une liste privée, un message l'explique.
+- [ ] **Ma liste de souhaits Steam en promo** montre les jeux en promo de la liste (les promos terminées en dernier) ; avec une liste privée, un message l'explique.
 
 **Pas essayé** : une vraie liste de souhaits (publique, privée, vide), et les résumés sur de vrais appareils (Android, Windows, Omarchy).
 
@@ -463,3 +464,7 @@ Du plus léger au plus complet. **La production n'est modifiée par aucune de ce
 3. **Retirer Tailscale du VPS** : `sudo tailscale serve reset` (ôte toute publication), `sudo tailscale down`, puis la désinstallation du paquet (`sudo apt remove tailscale` sous Debian ou Ubuntu). Dans la console, supprimez la machine ; vous pouvez aussi désactiver **HTTPS Certificates** (page DNS). Le VPS et la production ne dépendaient pas de Tailscale : vous gardez votre accès SSH habituel (n'utilisez pas l'adresse Tailscale pour SSH tant que vous n'êtes pas sûr de vouloir la garder).
 
 Si le test pose un problème de ressources pendant que vous cherchez : l'étape 1 libère tout de suite la mémoire.
+
+## Aperçu des liens partagés (Discord…)
+
+Une adresse `/?jeu=<appid>&pays=US&langue=en` reçoit, côté serveur, des balises Open Graph et Twitter (`server/src/share-preview.ts`) lues dans le catalogue partagé du pays : aucun compte, aucun appel à Steam. Sans `pays` ni `langue` : France, français, euro. Pour essayer après un déploiement : `curl -s 'https://<site>/?jeu=<appid>' | grep og:`. Discord garde un aperçu en cache : coller un lien différent (autre paramètre) pour le revoir.

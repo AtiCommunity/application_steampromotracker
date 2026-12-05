@@ -6,7 +6,7 @@ import type { ViewProps } from "../types.ts";
 import { FeedbackLine } from "./FeedbackLine.tsx";
 import { useServerAction } from "./useServerAction.ts";
 
-type Preference = Partial<Pick<Profile, "locale" | "country">>;
+type Preference = Partial<Pick<Profile, "locale" | "country" | "hideAdult">>;
 
 export function PreferencesSection(props: ViewProps) {
   const { deps, profile, t, offline, onProfile } = props;
@@ -40,6 +40,12 @@ export function PreferencesSection(props: ViewProps) {
           ))}
         </select>
       </label>
+      <label className="check">
+        <input type="checkbox" checked={profile.hideAdult} disabled={busy || offline}
+          onChange={(e) => void save({ hideAdult: e.target.checked })} />
+        <span>{t("settings.hideAdult")}</span>
+      </label>
+      <p className="muted">{t("settings.hideAdultHelp")}</p>
       <FeedbackLine feedback={feedback} />
     </Section>
   );

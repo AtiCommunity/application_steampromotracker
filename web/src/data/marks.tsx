@@ -13,6 +13,8 @@ type Override = MarkKind | null;
 export interface MarksApi {
   /** Le jeu est-il suivi ? Tient compte des changements de cette visite. */
   followed(game: Game): boolean;
+  /** Le suivi de ce jeu a changé pendant cette visite (la liste du serveur ne le sait pas encore). */
+  changed(appid: number): boolean;
   /** Les jeux masqués pendant cette visite : leurs lignes ne sont plus montrées. */
   hidden: ReadonlySet<number>;
   busy(appid: number): boolean;
@@ -33,6 +35,8 @@ export function useMarksController(
   { deps, offline, onExpired }: Pick<ViewProps, "deps" | "offline" | "onExpired">,
   find: (appid: number) => Game | undefined,
   onHidden: (appid: number) => void,
+  /** Un suivi vient d'être ajouté ou retiré (le serveur l'a confirmé) : les rubriques qui l'affichent sont à relire. */
+  onFollowChanged: () => void = () => {},
 ): MarksApi {
   const [overrides, setOverrides] = useState<Record<number, Override>>({});
   const [pending, setPending] = useState<ReadonlySet<number>>(new Set());
@@ -60,12 +64,15 @@ export function useMarksController(
       ? await deps.api("DELETE", `/api/games/${appid}/mark`)
       : await deps.api("PUT", `/api/games/${appid}/mark`, { mark: next });
     setPending((all) => { const rest = new Set(all); rest.delete(appid); return rest; });
-    if (result.ok) return true;
+    if (result.ok) {
+      if (previous === "follow" || next === "follow") onFollowChanged();
+      return true;
+    }
     set(appid, previous);
     if (result.error === "not_signed_in") onExpired();
     else setError(result.error);
     return false;
-  }, [deps, offline, current, onExpired]);
+  }, [deps, offline, current, onExpired, onFollowChanged]);
 
   const mark = useCallback(async (appid: number, kind: MarkKind) => {
     if (offline) return;
@@ -91,6 +98,7 @@ export function useMarksController(
   const hidden = new Set(Object.entries(overrides).filter(([, v]) => v === "hide").map(([id]) => Number(id)));
   return {
     followed: (game) => (overrides[game.appid] !== undefined ? overrides[game.appid] === "follow" : game.followed),
+    changed: (appid) => overrides[appid] === "follow" || overrides[appid] === null,
     hidden, busy: (appid) => pending.has(appid), offline, mark, unmark, undo: undo && { appid: undo.appid }, undoHide, error,
   };
 }
