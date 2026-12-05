@@ -6,10 +6,10 @@ import { GameDetails } from "./GameDetails.tsx";
 
 const CLOSE_MS = 200;
 
-export function GameSheet({ game, locale, t, modal, onClose: close, api, offline, visitor = false }: {
+export function GameSheet({ game, locale, t, modal, onClose: close, api, offline, visitor }: {
   game: Game; locale: Locale; t: Translate; modal: boolean; onClose(): void; api: Api; offline: boolean;
-  /** Sans compte : pas d'historique de prix (réservé aux comptes). */
-  visitor?: boolean;
+  /** Sans compte : l'historique de prix est lu sur la route publique, au pays du visiteur. */
+  visitor?: { country: string };
 }) {
   // La fermeture joue d'abord l'animation de sortie, puis rend la main (aussitôt si les animations sont réduites).
   const [closing, setClosing] = useState(false);
@@ -62,7 +62,7 @@ export function GameSheet({ game, locale, t, modal, onClose: close, api, offline
         <button ref={closeButton} type="button" className="button button-quiet sheet-close" onClick={onClose}>
           {t("action.close")}
         </button>
-        <GameDetails game={game} locale={locale} t={t} headingId="sheet-title" api={visitor ? undefined : api} offline={offline} />
+        <GameDetails game={game} locale={locale} t={t} headingId="sheet-title" api={api} offline={offline} visitorCountry={visitor?.country} />
       </Box>
     </>
   );

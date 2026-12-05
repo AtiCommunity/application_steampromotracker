@@ -94,7 +94,7 @@ export function useList(
     if (query.tags.length > 0) params.set("tags", query.tags.join(","));
     if (query.maxPrice !== null) params.set("maxPrice", String(query.maxPrice));
     params.set("offset", String((page - 1) * PAGE_SIZE));
-    if (visitor) { params.set("country", visitor.country); params.set("locale", visitor.locale); }
+    if (visitor) { params.set("country", visitor.country); params.set("locale", visitor.locale); if (weekStart) params.set("week", weekStart); }
     const result = await deps.api<ListResponse>("GET",
       visitor ? `/api/public/games?${params}` : `/api/weeks/${weekStart}/games?${params}`);
     // Une réponse arrivée après un changement de recherche, de tri, de remise, de catégorie ou de semaine est ignorée.

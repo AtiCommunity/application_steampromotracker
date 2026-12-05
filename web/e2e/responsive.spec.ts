@@ -62,7 +62,7 @@ for (const mode of ["visiteur", "connecté"] as const) {
       await localImages(context);
       if (mode === "connecté") await signedIn(context, baseURL!);
     });
-    for (const url of mode === "visiteur" ? PAGES.slice(0, 2) : PAGES) {
+    for (const url of mode === "visiteur" ? [...PAGES.slice(0, 3)] : PAGES) {
       test(`${url}`, async ({ page }) => {
         await page.setViewportSize({ width: 1920, height: 900 });
         await page.goto(url);

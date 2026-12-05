@@ -10,7 +10,7 @@ import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
 import type { Country, Game, ListCategory, Locale, ListDirection, ListSort, TagsResponse, WeekResponse } from "../api.ts";
 
-function isMonday(day: string): boolean {
+export function isMonday(day: string): boolean {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
   const time = Date.parse(`${day}T00:00:00Z`);
   // La relecture écarte les dates impossibles que Date.parse reporterait au mois suivant.

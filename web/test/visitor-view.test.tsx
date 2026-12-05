@@ -51,8 +51,8 @@ test("la croix ferme le bandeau et le garde fermé ; le bouton le rouvre", async
   expect(context.deps.visitor.bannerClosed()).toBe(false);
 });
 
-const ALL = "GET /api/public/games?category=all&search=&sort=discount&dir=desc&offset=0&country=FR&locale=fr";
-const TAGS = "GET /api/public/tags?country=FR&locale=fr";
+const ALL = "GET /api/public/games?category=all&search=&sort=discount&dir=desc&offset=0&country=FR&locale=fr&week=2026-11-30";
+const TAGS = "GET /api/public/tags?country=FR&locale=fr&week=2026-11-30";
 
 test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommandé » ni choix du compte", async () => {
   const context = visitor({ [ALL]: ok({ total: 2, games: [game({ appid: 7, name: "Septième" }), game({ appid: 8, name: "Huitième" })] }) });
@@ -72,7 +72,7 @@ test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommand�
 });
 
 test("Tout : un tri, une recherche et les étiquettes se lisent sur la route publique", async () => {
-  const price = "GET /api/public/games?category=all&search=&sort=price&dir=asc&offset=0&country=FR&locale=fr";
+  const price = "GET /api/public/games?category=all&search=&sort=price&dir=asc&offset=0&country=FR&locale=fr&week=2026-11-30";
   const context = visitor({ [ALL]: ok({ total: 1, games: [game({ appid: 7, name: "Septième" })] }), [price]: ok({ total: 1, games: [game({ appid: 9, name: "Neuvième" })] }),
     [TAGS]: ok({ tags: [] }) });
   const { user } = renderApp(context, "/?categorie=tout");
@@ -87,7 +87,7 @@ test("Tout : « Recommandé » et un sous-ensemble du compte dans l'adresse reto
   expect(await screen.findByText("Septième")).toBeTruthy();
 });
 
-test.each(["/historique", "/parametres", "/?categorie=suivis", "/semaines/2026-11-30"])("%s ramène le visiteur à l'accueil", async (url) => {
+test.each(["/parametres", "/?categorie=suivis"])("%s ramène le visiteur à l'accueil", async (url) => {
   renderApp(visitor(), url);
   await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
   await waitFor(() => expect(location.pathname + location.search).toBe("/"));
@@ -137,10 +137,42 @@ test.each([
   expect(await screen.findByText(new RegExp(text))).toBeTruthy();
 });
 
-test("ouvrir un jeu montre sa fiche sans lire l'historique de prix", async () => {
-  const context = visitor();
+const HISTORY = { points: [
+  { weekStart: "2026-11-23", discountPct: 40, bestDiscountPct: 40, finalCents: 600, originalCents: 1000 },
+  { weekStart: "2026-11-30", discountPct: 70, bestDiscountPct: 70, finalCents: 300, originalCents: 1000 }],
+  lowestCents: 300, lowestWeek: "2026-11-30", sinceWeek: "2026-11-23" };
+
+test("ouvrir un jeu montre sa fiche et son historique de prix, lu sur la route publique", async () => {
+  const context = visitor({ "GET /api/public/games/1/history?country=FR": ok(HISTORY) });
   const { user } = renderApp(context);
   await user.click((await screen.findAllByRole("link", { name: /Jeu 1/ }))[0]!);
   expect(await screen.findByRole("link", { name: "Voir sur Steam" })).toBeTruthy();
-  expect(context.api.names().some((n) => n.includes("/history"))).toBe(false);
+  await waitFor(() => expect(context.api.names()).toContain("GET /api/public/games/1/history?country=FR"));
+  expect(context.api.names().some((n) => n.includes("/api/games/"))).toBe(false);
+});
+
+test("Historique : les semaines relevées au pays du visiteur, et l'ouverture d'une semaine passée", async () => {
+  const past = publicHome({ weekStart: "2026-11-23", leads: { discounts: [game({ appid: 21, name: "Ancien jeu" })], topRated: [], news: [] } });
+  const context = visitor({
+    "GET /api/public/weeks?country=FR&locale=fr": ok({ country: "FR", locale: "fr", countries: ["FR", "US"],
+      weeks: [{ weekStart: "2026-11-30", count: 120 }, { weekStart: "2026-11-23", count: 80 }] }),
+    "GET /api/public/home?country=FR&locale=fr&week=2026-11-23": ok(past),
+  });
+  const { user } = renderApp(context);
+  await user.click(await screen.findByRole("link", { name: "Historique" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Historique" })).toBeTruthy();
+  const rows = await screen.findAllByRole("listitem");
+  expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining("120"), expect.stringContaining("80")]);
+  await user.click(within(rows[1]!).getByRole("link"));
+  expect((await screen.findAllByText("Ancien jeu"))[0]).toBeTruthy();
+  expect(location.pathname).toBe("/semaines/2026-11-23");
+  // Aucune route du compte n'est lue.
+  expect(context.api.names().some((n) => n.startsWith("GET /api/weeks"))).toBe(false);
+});
+
+test("une semaine inconnue : l'erreur est dite, l'historique reste à portée", async () => {
+  const context = visitor({ "GET /api/public/home?country=FR&locale=fr&week=2026-01-05": { ok: false, error: "not_found", status: 404 } });
+  renderApp(context, "/semaines/2026-01-05");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Historique" })).toBeTruthy();
 });

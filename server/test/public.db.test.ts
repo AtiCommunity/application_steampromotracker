@@ -7,7 +7,7 @@ let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
 beforeEach(async () => {
-  await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE");
+  await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos, tags CASCADE");
 });
 
 const WEEK = "2026-11-30";
@@ -153,4 +153,47 @@ test("Tout : 60 lectures par minute et par adresse", async () => {
   const codes: number[] = [];
   for (let i = 0; i < 62; i++) codes.push((await app.inject({ url: "/api/public/games" })).statusCode);
   expect(codes.filter((c) => c === 429).length).toBe(2);
+});
+
+test("Historique : les semaines relevées du pays, de la plus récente à la plus ancienne, sans les jeux adultes", async () => {
+  await seedCatalogRun(db.pool, "2026-11-23", AT, [1, 2], { each: (appid) => ({ tagIds: appid === 2 ? [12095] : [] }) });
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2, 3]);
+  await seedCatalogRun(db.pool, "2026-11-30", AT, [9], { country: "US" });
+  const { status, body, response } = await read("/api/public/weeks?country=FR");
+  expect(status).toBe(200);
+  expect(body.weeks).toEqual([{ weekStart: WEEK, count: 2 }, { weekStart: "2026-11-23", count: 1 }]);
+  expect(body.country).toBe("FR");
+  expect(response.headers["set-cookie"]).toBeUndefined();
+  // Un pays sans relevé retombe sur FR ; sans aucun relevé, la liste est vide.
+  expect((await read("/api/public/weeks?country=JP")).body.country).toBe("FR");
+  await db.pool.query("TRUNCATE catalog_games, catalog_runs CASCADE");
+  expect((await read("/api/public/weeks")).body).toMatchObject({ weeks: [], countries: [] });
+});
+
+test("une semaine passée : l'aperçu, Tout et les étiquettes la lisent ; une semaine inconnue ou mal formée est refusée", async () => {
+  await seedCatalogRun(db.pool, "2026-11-23", AT, [1], { each: () => ({ reviewCount: 500, tagIds: [19] }) });
+  await seedCatalogRun(db.pool, WEEK, AT, [2], { each: () => ({ reviewCount: 500 }) });
+  await db.pool.query("INSERT INTO tags (language, id, name, read_at) VALUES ('french', 19, 'Action', now())");
+  const past = (await read("/api/public/home?week=2026-11-23")).body;
+  expect([past.weekStart, ids(past.leads.discounts)]).toEqual(["2026-11-23", [1]]);
+  expect(ids((await read("/api/public/games?week=2026-11-23")).body.games)).toEqual([1]);
+  expect((await read("/api/public/tags?week=2026-11-23")).body.tags).toEqual([{ id: 19, name: "Action", count: 1 }]);
+  for (const route of ["home", "games", "tags"]) {
+    expect((await read(`/api/public/${route}?week=2026-11-16`)).status, route).toBe(404);
+    expect((await read(`/api/public/${route}?week=2026-11-24`)).status, route).toBe(400);
+    expect((await read(`/api/public/${route}?week=demain`)).status, route).toBe(400);
+  }
+});
+
+test("historique de prix d'un jeu : les semaines du pays, sans compte", async () => {
+  await seedCatalogRun(db.pool, "2026-11-23", AT, [1], { discount: 40, each: () => ({ finalCents: 600 }) });
+  await seedCatalogRun(db.pool, WEEK, AT, [1], { discount: 70, each: () => ({ finalCents: 300 }) });
+  const { status, body, response } = await read("/api/public/games/1/history?country=FR");
+  expect(status).toBe(200);
+  expect(body.points.map((p: { weekStart: string }) => p.weekStart)).toEqual(["2026-11-23", WEEK]);
+  expect([body.lowestCents, body.lowestWeek, body.sinceWeek]).toEqual([300, WEEK, "2026-11-23"]);
+  expect(response.headers["set-cookie"]).toBeUndefined();
+  expect((await read("/api/public/games/99/history")).status).toBe(404);
+  expect((await read("/api/public/games/abc/history")).status).toBe(400);
+  expect((await read("/api/public/games/1/history?country=ZZ")).status).toBe(400);
 });

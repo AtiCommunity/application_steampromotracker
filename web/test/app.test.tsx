@@ -196,12 +196,12 @@ test("la mention de non-affiliation est une seule fois en pied de chaque écran"
   }
 });
 
-test("le visiteur voit la marque, « Semaine » seul, l'aperçu et la mention de non-affiliation", async () => {
+test("le visiteur voit la marque, « Semaine » et « Historique », l'aperçu et la mention de non-affiliation", async () => {
   renderApp(appDeps({ "GET /api/me": expired }), "/");
   await signInLink();
   const banner = screen.getAllByRole("banner")[0]!;
   expect(banner.textContent).toContain("Steam Promo Tracker");
-  expect(within(within(banner).getByRole("navigation", MAIN)).getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine"]);
+  expect(within(within(banner).getByRole("navigation", MAIN)).getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine", "Historique"]);
   expect(await screen.findByRole("heading", { level: 2, name: "Voici un aperçu des promos de la semaine" })).toBeTruthy();
   expect(within(screen.getByRole("contentinfo")).getByText("Site indépendant, non affilié à Valve.")).toBeTruthy();
 });

@@ -124,6 +124,18 @@ function weekOf(request: IncomingMessage, weekStart: string): WeekResponse | nul
   return { weekStart, minDiscount, total: kept, hidden: lists.all.length - kept, taste: true, wishlistState: wishlistStateOf(request), leads: leads as WeekResponse["leads"] };
 }
 
+/** Huit semaines de prix pour tout jeu connu : le plus récent est le plus bas. */
+function priceHistory(appid: number): PriceHistory | null {
+  const known = Object.values(LISTS).flatMap((l) => l.all).find((g) => g.appid === appid);
+  if (!known) return null;
+  const weekStarts = ["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"];
+  const points = weekStarts.map((weekStart, i) => ({
+    weekStart, discountPct: known.discountPct, bestDiscountPct: known.discountPct,
+    finalCents: known.finalCents + (weekStarts.length - 1 - i) * 100, originalCents: known.originalCents,
+  }));
+  return { points, lowestCents: known.finalCents, lowestWeek: "2026-11-30", sinceWeek: weekStarts[0]! };
+}
+
 async function api(request: IncomingMessage, response: ServerResponse, path: string) {
   const route = `${request.method} ${path}`;
   if (route === "GET /api/auth/steam/start") {
@@ -133,10 +145,18 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   }
   if (route === "POST /api/logout") return send(response, 200, { ok: true }, choose("deconnecte"));
   if (route === "GET /api/public/home") {
-    // L'aperçu du visiteur : trois rubriques de la dernière semaine, sans rien de personnel.
-    const latest = LISTS["2026-11-30"]!;
-    return send(response, 200, { weekStart: "2026-11-30", country: "FR", locale: "fr", countries: ["FR", "US"], leads: {
-      discounts: latest.discounts.slice(0, 30), topRated: latest.topRated.slice(0, 30), news: latest.news.slice(0, 20) } });
+    // L'aperçu du visiteur : trois rubriques de la dernière semaine (ou d'une semaine passée), sans rien de personnel.
+    const week = new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("week") ?? "2026-11-30";
+    const lists = LISTS[week];
+    if (!lists) return refuse(response, 404, "not_found");
+    return send(response, 200, { weekStart: week, country: "FR", locale: "fr", countries: ["FR", "US"], leads: {
+      discounts: lists.discounts.slice(0, 30), topRated: lists.topRated.slice(0, 30), news: lists.news.slice(0, 20) } });
+  }
+  if (route === "GET /api/public/weeks") return send(response, 200, { country: "FR", locale: "fr", countries: ["FR", "US"], weeks: WEEKS.weeks });
+  const publicHistory = request.method === "GET" ? /^\/api\/public\/games\/(\d+)\/history$/.exec(path) : null;
+  if (publicHistory) {
+    const found = priceHistory(Number(publicHistory[1]));
+    return found ? send(response, 200, found) : refuse(response, 404, "not_found");
   }
   if (route === "GET /api/public/games") {
     // « Tout » pour le visiteur : le catalogue de la dernière semaine, sans « Recommandé » ni sous-ensemble du compte.
@@ -144,11 +164,11 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     if (query.get("sort") === "recommended" || !["all", "news", "discounts", "topRated"].includes(query.get("category") ?? "all")) {
       return refuse(response, 400, "invalid_request");
     }
-    const found = listPage(request, "2026-11-30");
+    const found = listPage(request, new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("week") ?? "2026-11-30");
     return found ? send(response, 200, found) : refuse(response, 400, "invalid_request");
   }
   if (route === "GET /api/public/tags") {
-    const all = listOf(request, "2026-11-30", "all", "", "", "discount").filter((g) => g.endedAt === null);
+    const all = listOf(request, new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("week") ?? "2026-11-30", "all", "", "", "discount").filter((g) => g.endedAt === null);
     const counted = Object.entries(TAG_IDS).map(([name, id]) => ({ id, name, count: all.filter((g) => g.tags.includes(name)).length }))
       .filter((tag) => tag.count > 0).sort((a, b) => b.count - a.count || a.id - b.id);
     return send(response, 200, { tags: counted } satisfies TagsResponse);
@@ -192,16 +212,8 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   }
   const history = request.method === "GET" ? /^\/api\/games\/(\d+)\/history$/.exec(path) : null;
   if (history) {
-    // Huit semaines de prix pour tout jeu connu : le plus récent est le plus bas.
-    const known = Object.values(LISTS).flatMap((l) => l.all).find((g) => g.appid === Number(history[1]));
-    if (!known) return refuse(response, 404, "not_found");
-    const weekStarts = ["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"];
-    const points = weekStarts.map((weekStart, i) => ({
-      weekStart, discountPct: known.discountPct, bestDiscountPct: known.discountPct,
-      finalCents: known.finalCents + (weekStarts.length - 1 - i) * 100, originalCents: known.originalCents,
-    }));
-    const found: PriceHistory = { points, lowestCents: known.finalCents, lowestWeek: "2026-11-30", sinceWeek: weekStarts[0]! };
-    return send(response, 200, found);
+    const found = priceHistory(Number(history[1]));
+    return found ? send(response, 200, found) : refuse(response, 404, "not_found");
   }
   if (route === "DELETE /api/me") return send(response, 200, { ok: true }, choose("deconnecte"));
   if (route === "GET /api/weeks") return send(response, 200, { ...WEEKS, minDiscount: minDiscountOf(request) });

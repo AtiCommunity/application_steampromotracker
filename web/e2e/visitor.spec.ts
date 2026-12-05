@@ -66,5 +66,25 @@ for (const size of SIZES) {
       await expect(page.locator(".rows li").first()).toBeVisible();
       expect(problems).toEqual([]);
     });
+
+    test("l'Historique est ouvert au visiteur : semaines passées, et la courbe de prix dans la fiche d'un jeu", async ({ page }) => {
+      const problems = await watchProblems(page);
+      await page.goto("/");
+      await page.getByRole("link", { name: "Historique", exact: true }).first().click();
+      await expect(page.getByRole("heading", { level: 1, name: "Historique" })).toBeVisible();
+      const weeks = page.locator(".history li a");
+      await expect(weeks.first()).toBeVisible();
+      await noSideScroll(page);
+      await weeks.last().click();
+      await expect(page).toHaveURL(/\/semaines\/2026-11-23/);
+      await expect(page.getByRole("heading", { level: 2, name: "Pour vous" })).toHaveCount(0);
+      // La semaine passée se lit aussi dans « Tout » ; la fiche d'un jeu montre sa courbe de prix.
+      await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Tout" }).click();
+      await expect(page).toHaveURL(/categorie=tout/);
+      await page.locator("a[data-appid]").first().click();
+      await expect(page.getByRole("link", { name: "Voir sur Steam" })).toBeVisible();
+      await expect(page.locator(".chart-svg")).toBeVisible();
+      expect(problems).toEqual([]);
+    });
   });
 }

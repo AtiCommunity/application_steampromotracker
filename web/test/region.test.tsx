@@ -78,7 +78,7 @@ test("hors connexion : les deux sélecteurs sont désactivés", async () => {
 test("sur téléphone : le drapeau de la langue et le signe de la devise, sans changer les noms accessibles", async () => {
   const real = window.matchMedia;
   window.matchMedia = ((query: string) => ({
-    matches: query.includes("max-width: 959px"), media: query, addEventListener() {}, removeEventListener() {},
+    matches: query.includes("max-width: 1099px"), media: query, addEventListener() {}, removeEventListener() {},
   })) as unknown as typeof window.matchMedia;
   try {
     renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }));

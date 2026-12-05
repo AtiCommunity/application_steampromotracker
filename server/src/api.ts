@@ -95,6 +95,14 @@ export interface PublicHomeResponse {
 }
 
 /** Une page d'une catégorie. */
+/** L'historique d'un visiteur : les semaines relevées au pays choisi. */
+export interface PublicWeeksResponse {
+  country: Country;
+  locale: Locale;
+  countries: Country[];
+  weeks: WeekSummary[];
+}
+
 export interface ListResponse {
   /** Nombre de jeux correspondant à la recherche, toutes pages confondues. */
   total: number;

@@ -14,6 +14,7 @@ import { flushPendingLogout, type SessionState } from "../session/session.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { AppDeps } from "../App.tsx";
 import { formatWeek } from "../format.ts";
+import { VisitorHistory } from "./VisitorHistory.tsx";
 import { Home } from "./week/Home.tsx";
 import { ListView } from "./week/ListView.tsx";
 
@@ -39,13 +40,16 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
 }) {
   const signIn = useSteamSignIn(deps);
   const { route } = useRoute();
-  const { home, retry } = usePublicHome(deps.api, settings.country, settings.locale);
+  // Une semaine passée (ouverte depuis l'historique) ou la dernière.
+  const requested = route.name === "week" ? route.weekStart : null;
+  const { home, retry } = usePublicHome(deps.api, settings.country, settings.locale, requested);
   const [closed, setClosed] = useState(() => deps.visitor.bannerClosed());
   const banner = useRef<HTMLElement>(null);
   const wide = useMediaQuery("(min-width: 700px)");
 
-  // Le visiteur a l'accueil et « Tout » : toute autre adresse l'y ramène (un jeu ouvert reste ouvert).
-  const stray = route.name !== "week" || (route.category !== null && route.category !== "all") || route.weekStart !== null;
+  // Le visiteur a l'accueil, « Tout » et l'historique : les réglages et le reste le ramènent à l'accueil (un jeu ouvert reste ouvert).
+  const history = route.name === "history";
+  const stray = route.name === "settings" || (route.name === "week" && route.category !== null && route.category !== "all");
   useEffect(() => {
     if (stray) go({ name: "week", weekStart: null, category: null, game: route.name === "week" ? route.game : null }, { replace: true });
   }, [stray, route]);
@@ -97,12 +101,15 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
       {login("button visitor-login topbar-login")}
     </>
   );
-  const tabs = <CategoryTabs weekStart={null} current={inAll ? "all" : null} t={t} />;
-  const openGame = (appid: number) => go({ name: "week", weekStart: null, category: inAll ? "all" : null,
+  const tabs = <CategoryTabs weekStart={requested} current={inAll ? "all" : null} t={t} />;
+  const openGame = (appid: number) => go({ name: "week", weekStart: requested, category: inAll ? "all" : null,
     ...(show && { show }), ...(routeSort && { sort: routeSort }), game: appid });
 
   return (
-    <Shell route={{ name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
+    <Shell route={history ? { name: "history" } : { name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
+      {history ? (
+        <VisitorHistory deps={deps} t={t} country={data?.country ?? settings.country} locale={settings.locale} />
+      ) : (
       <div className={selected ? "week week-open" : "week"}>
         <div className="week-list" inert={selected !== null && modal}>
           {wide && <div className="tabs-bar">{tabs}</div>}
@@ -137,11 +144,11 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
             )}
             {empty && <p>{t("visitor.empty")}</p>}
             {week && !empty && !inAll && (
-              <Home week={week} weekStart={null} locale={settings.locale} t={t} selected={game} onOpen={openGame} visitor />
+              <Home week={week} weekStart={requested} locale={settings.locale} t={t} selected={game} onOpen={openGame} visitor />
             )}
             {week && inAll && (
               <ListView key={show ?? "all"} list={fetched} category={show ?? "all"} show={show ?? "all"} visitor
-                onShow={(next) => go({ name: "week", weekStart: null, category: "all", show: next === "all" ? null : next as "news" | "discounts", game: null })}
+                onShow={(next) => go({ name: "week", weekStart: requested, category: "all", show: next === "all" ? null : next as "news" | "discounts", game: null })}
                 week={week} query={listQuery} locale={settings.locale} country={data!.country}
                 weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)} t={t} selected={game} preview={false}
                 discount={null} offline={false} api={deps.api} weekSaved={false}
@@ -151,9 +158,10 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
         </div>
         {selected && (
           <GameSheet game={selected} locale={settings.locale} t={t} modal={modal} onClose={() => closeGame()}
-            api={deps.api} offline={false} visitor />
+            api={deps.api} offline={false} visitor={{ country: data!.country }} />
         )}
       </div>
+      )}
     </Shell>
   );
 }

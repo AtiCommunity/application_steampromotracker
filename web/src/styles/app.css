@@ -465,7 +465,7 @@ div.notice > :last-child { margin-bottom: 0; }
   .topbar-login { margin: 0; }
 }
 /* Entre téléphone et grand écran, la barre ne tient pas sur une ligne avec le bouton : il passe dessous, comme sur téléphone. */
-@media (min-width: 700px) and (max-width: 959px) {
+@media (min-width: 700px) and (max-width: 1099px) {
   .topbar-in { flex-wrap: wrap; height: auto; min-height: 4rem; column-gap: 1.25rem; }
   .topbar-in .nav { min-height: 4rem; }
   .topbar-login { flex: 1 0 100%; margin: 0 0 0.5rem; }

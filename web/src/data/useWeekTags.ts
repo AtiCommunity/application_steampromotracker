@@ -21,7 +21,7 @@ export function useWeekTags(weekStart: string | null, appliedDiscount: number, w
     if (!wanted || weekStart === null || offline) return;
     let current = true;
     void deps.api<TagsResponse>("GET", visitor
-      ? `/api/public/tags?${new URLSearchParams({ country: visitor.country, locale: visitor.locale })}`
+      ? `/api/public/tags?${new URLSearchParams({ country: visitor.country, locale: visitor.locale, week: weekStart })}`
       : `/api/weeks/${weekStart}/tags`).then((result) => {
       if (!current) return;
       if (result.ok) setState({ key, tags: result.data.tags, error: null });
