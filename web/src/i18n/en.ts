@@ -105,6 +105,8 @@ export const en: Record<MessageKey, string> = {
   "game.reviewCount": "{count} reviews",
   "game.new": "New",
   "game.ended": "Ended",
+  "game.lastDay": "Last day",
+  "game.endingSoon": "Ending soon",
   "action.close": "Close",
   "preview.label": "Game preview",
   "sheet.endsAt": "Ends on {date}.",

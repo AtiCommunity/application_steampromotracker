@@ -184,10 +184,14 @@ div.notice > :last-child { margin-bottom: 0; }
 .tile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.125rem 0 0; color: var(--texte-doux); font-size: 0.875rem; }
 .badge { border: 1px solid var(--accent); border-radius: 2px; padding: 0 0.3125rem; color: var(--accent); font-size: 0.75rem; font-weight: 700; }
 .badge-ended { border-color: var(--texte-doux); color: var(--texte-doux); }
+.badge-soon { border-color: var(--ambre); color: var(--ambre); }
+.badge-last { border-color: var(--alerte); color: var(--alerte); }
 /* Sur une carte : une languette pleine dans le coin haut gauche, au-dessus de l'image. */
 .tile { position: relative; }
 .badge-corner { position: absolute; top: 0; left: 0; z-index: 1; padding: 0.0625rem 0.4375rem; border: 0; border-radius: 0 0 6px 0; background: var(--accent); color: var(--sur-accent); line-height: 1.25; }
 .badge-corner.badge-ended { background: var(--surface-haute); color: var(--texte-doux); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.badge-corner.badge-soon { background: var(--ambre); color: var(--sur-etiquette); }
+.badge-corner.badge-last { background: var(--alerte); color: var(--sur-etiquette); }
 
 .price { display: flex; align-self: flex-end; margin: auto 0.75rem 0.75rem; border-radius: 2px; overflow: hidden; background: var(--fond); white-space: nowrap; }
 .price strong { display: flex; align-items: center; padding: 0 0.625rem; background: var(--remise-fond); background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-size: 1.25rem; font-weight: 800; }
