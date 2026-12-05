@@ -16,6 +16,11 @@ for (const size of SIZES) {
       }
       await expect(page.getByRole("heading", { level: 2, name: "Pour vous" })).toHaveCount(0);
       await noSideScroll(page);
+      if (size.width >= 700) {
+        // Le bouton et la phrase « C'est gratuit » sont côte à côte, pas l'un sous l'autre.
+        const [button, text] = await Promise.all([".visitor-cta .button", ".visitor-cta .muted"].map((q) => page.locator(q).boundingBox()));
+        expect(Math.abs(button!.y + button!.height / 2 - (text!.y + text!.height / 2))).toBeLessThan(button!.height / 2);
+      }
 
       await page.getByRole("button", { name: "Fermer le bandeau" }).click();
       await expect(page.getByRole("heading", { level: 2, name: "Voici un aperçu des promos de la semaine" })).toHaveCount(0);
