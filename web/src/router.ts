@@ -58,10 +58,17 @@ export function routeUrl(route: Route): string {
 
 const CHANGED = "soldes:adresse";
 
+/** Un retour en arrière (bouton, geste ou fermeture) : le navigateur a fini de restaurer, le réglage normal revient. */
+function afterPop(): void {
+  window.setTimeout(() => { if (gameOf(current()) === null) restoreScroll(true); }, 500);
+}
+
 function subscribe(listener: () => void) {
+  window.addEventListener("popstate", afterPop);
   window.addEventListener("popstate", listener);
   window.addEventListener(CHANGED, listener);
   return () => {
+    window.removeEventListener("popstate", afterPop);
     window.removeEventListener("popstate", listener);
     window.removeEventListener(CHANGED, listener);
   };
@@ -71,14 +78,23 @@ const address = () => location.pathname + location.search;
 const current = () => parseRoute(location.pathname, location.search);
 const gameOf = (route: Route) => (route.name === "week" ? route.game : null);
 
+/**
+ * Ouvrir une fiche ajoute une entrée d'historique ; la refermer revient en arrière, et le navigateur
+ * remettrait alors la page à la position de l'ouverture, même si l'on a défilé depuis. Tant que la
+ * fiche est ouverte, il ne restaure donc rien ; le réglage normal revient une fois la fermeture passée.
+ */
+function restoreScroll(restore: boolean): void {
+  if ("scrollRestoration" in history) history.scrollRestoration = restore ? "auto" : "manual";
+}
+
 export function go(route: Route, { replace = false }: { replace?: boolean } = {}): void {
   const before = gameOf(current());
   const opening = gameOf(route) !== null && before === null && !replace;
   // La marque « sheet » dit qu'un retour en arrière ferme la fiche sans quitter l'application.
-  if (opening) history.pushState({ sheet: true }, "", routeUrl(route));
+  if (opening) { restoreScroll(false); history.pushState({ sheet: true }, "", routeUrl(route)); }
   // D'une fiche à l'autre, l'entrée est remplacée : un seul retour suffit à fermer.
   else if (replace || (before !== null && gameOf(route) !== null)) history.replaceState(history.state, "", routeUrl(route));
-  else history.pushState(null, "", routeUrl(route));
+  else { restoreScroll(true); history.pushState(null, "", routeUrl(route)); }
   window.dispatchEvent(new Event(CHANGED));
 }
 
