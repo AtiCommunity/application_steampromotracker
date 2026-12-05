@@ -154,6 +154,17 @@ test("suivre puis ouvrir « Suivis » : la rubrique est relue et montre le nouve
   expect(within(section).getByRole("heading", { level: 3, name: "Jeu 1" })).toBeTruthy();
 });
 
+test("suivre : la rubrique Suivis de l'accueil change tout de suite, avant la relecture du serveur", async () => {
+  const context = appDeps(routes({ "PUT /api/games/1/mark": ok({}) }));
+  const { user } = await show(context);
+  await user.click(heart("Jeu 1"));
+  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Accueil" }));
+  const section = (await screen.findByRole("link", { name: "Tout voir : Suivis" })).closest("section")!;
+  expect(within(section).getByRole("heading", { level: 3, name: "Jeu 1" })).toBeTruthy();
+  // La liste des semaines n'est pas relue : seule la semaine l'est.
+  expect(calls(context).filter((n) => n === "GET /api/weeks").length).toBe(1);
+});
+
 test("ne plus suivre un jeu depuis « Suivis » relit la liste : le jeu disparaît", async () => {
   const context = appDeps(routes({
     "DELETE /api/games/7/mark": ok({}),

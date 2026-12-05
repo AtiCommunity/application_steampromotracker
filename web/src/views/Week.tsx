@@ -22,7 +22,7 @@ import { ListView } from "./week/ListView.tsx";
 export function Week({ weekStart: requested, category, game, ...props }:
   ViewProps & { weekStart: string | null; category: Category | null; game: number | null }) {
   const { profile, t, deps, offline, onProfile, onExpired } = props;
-  const { weeks, weekStart, week, refresh, reload } = useWeek(requested, props);
+  const { weeks, weekStart, week, refresh, reload, reloadWeek } = useWeek(requested, props);
   const [refreshing, setRefreshing] = useState(false);
 
   const data = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data : null;
@@ -48,13 +48,22 @@ export function Week({ weekStart: requested, category, game, ...props }:
   // Suivre ou masquer : le jeu vient de l'accueil ou de la liste ouverte ; la fiche d'un jeu masqué se ferme.
   const marks = useMarksController(props, (appid) => everyone.find((item) => item.appid === appid),
     (appid) => { if (game === appid) closeGame(); },
-    // Suivre ou ne plus suivre : l'accueil (rubrique Suivis) et la liste « Suivis » ouverte se relisent.
-    () => { void reload(); if (category === "followed") fetched.refetch(); });
+    // Suivre ou ne plus suivre : l'écran a déjà changé ; la semaine (et la liste « Suivis » ouverte) se resynchronisent en silence.
+    () => { void reloadWeek(); if (category === "followed") fetched.refetch(); });
   // Un jeu masqué disparaît de l'accueil et de la liste sans attendre une relecture.
   const visible = (games: Game[]) => games.filter((item) => !marks.hidden.has(item.appid));
-  const list = { ...fetched, games: visible(fetched.games) };
+  // Suivis, sans attendre le serveur : un jeu qu'on ne suit plus part, un jeu suivi (déjà vu à l'écran) arrive.
+  const list = { ...fetched, games: visible(fetched.games).filter((item) => category !== "followed" || !marks.changed(item.appid) || marks.followed(item)) };
+  const followedLead = (lead: Game[]): Game[] => {
+    const kept = lead.filter((item) => !marks.changed(item.appid) || marks.followed(item));
+    const added = everyone.filter((item) => item.endedAt === null && marks.changed(item.appid) && marks.followed(item) && !kept.some((k) => k.appid === item.appid)
+      && !lead.some((k) => k.appid === item.appid));
+    const unique = [...kept, ...added.filter((item, i) => added.findIndex((o) => o.appid === item.appid) === i)];
+    return unique.sort((a, b) => b.discountPct - a.discountPct || a.name.localeCompare(b.name)).slice(0, 5);
+  };
   const shownLeads = shownWeek
-    ? { ...shownWeek, leads: Object.fromEntries(Object.entries(shownWeek.leads).map(([k, v]) => [k, visible(v)])) as WeekResponse["leads"] }
+    ? { ...shownWeek, leads: Object.fromEntries(Object.entries(shownWeek.leads).map(([k, v]) =>
+      [k, k === "followed" ? followedLead(visible(v)) : visible(v)])) as WeekResponse["leads"] }
     : null;
   const leads = shownLeads ? Object.values(shownLeads.leads).flat() : [];
   const selected = game === null ? null
