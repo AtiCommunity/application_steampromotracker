@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { appDeps, renderApp } from "./helpers/app.tsx";
+import { appDeps, renderApp, signInLink } from "./helpers/app.tsx";
 import { profile, week, weeks } from "./helpers/data.ts";
 import { expired, fail, hold, offline, ok } from "./helpers/fake-api.ts";
 
@@ -12,7 +12,7 @@ const NOTICE = "Site indépendant, non affilié à Valve.";
 
 test("déconnecté : connexion avec Steam et mention de non-affiliation", async () => {
   renderApp(appDeps({ "GET /api/me": expired }));
-  const link = await screen.findByRole("link", { name: "Se connecter avec Steam" });
+  const link = await signInLink();
   expect(link.getAttribute("href")).toBe("/api/auth/steam/start");
   expect(screen.getByText(NOTICE)).toBeTruthy();
   expect(screen.queryByLabelText("Code d'invitation")).toBeNull();
@@ -21,7 +21,7 @@ test("déconnecté : connexion avec Steam et mention de non-affiliation", async 
 
 test("l'écran de connexion ne propose que Steam, même avec l'ancienne adresse ?inscription=1", async () => {
   renderApp(appDeps({ "GET /api/me": expired }), "/?inscription=1");
-  const link = await screen.findByRole("link", { name: "Se connecter avec Steam" });
+  const link = await signInLink();
   expect(link.className).not.toContain("quiet");
   expect(screen.queryByLabelText("Code d'invitation")).toBeNull();
   expect(screen.queryByRole("button", { name: "Créer mon compte" })).toBeNull();
@@ -38,7 +38,7 @@ test.each([
 test("injoignable : message et nouvel essai", async () => {
   const { user } = renderApp(appDeps({ "GET /api/me": [offline, expired] }));
   await user.click(await screen.findByRole("button", { name: "Réessayer" }));
-  expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
+  expect(await signInLink()).toBeTruthy();
 });
 
 test("connecté : trois liens, la page active signalée, la langue du profil appliquée", async () => {
@@ -66,7 +66,7 @@ test("avec une déconnexion en attente, le bouton Steam ferme d'abord l'ancienne
   const context = appDeps({ "POST /api/logout": [offline, offline, ok({ ok: true })] });
   context.deps.store.setLogoutPending(true);
   const { user } = renderApp(context);
-  const link = await screen.findByRole("link", { name: "Se connecter avec Steam" });
+  const link = await signInLink();
   expect(screen.getByText(/Déconnexion à terminer/)).toBeTruthy();
   await user.click(link);
   expect((await screen.findByRole("alert")).textContent).toContain("Pas de connexion");
@@ -76,7 +76,6 @@ test("avec une déconnexion en attente, le bouton Steam ferme d'abord l'ancienne
   expect(context.api.names().slice(-2)).toEqual(["POST /api/logout", "assign /api/auth/steam/start"]);
 });
 
-const signInLink = () => screen.findByRole("link", { name: "Se connecter avec Steam" });
 const otherTab = () => act(async () => { window.dispatchEvent(new StorageEvent("storage")); });
 
 test("une vérification de session en vol ne reconnecte pas après la déconnexion", async () => {
@@ -96,7 +95,7 @@ test("une vérification de session en vol ne reconnecte pas après la déconnexi
   await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   await signInLink();
   await act(async () => { slow.release(); });
-  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
+  expect(screen.queryByRole("link", { name: /^(Paramètres|Settings)$/ })).toBeNull();
   expect(context.deps.store.profile()).toBeNull();
 });
 
@@ -115,7 +114,7 @@ test("la déconnexion quitte l'écran sans attendre le serveur", async () => {
   await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   expect(await signInLink()).toBeTruthy();
-  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
+  expect(screen.queryByRole("link", { name: /^(Paramètres|Settings)$/ })).toBeNull();
 });
 
 test("une préférence enregistrée après la déconnexion n'écrit rien", async () => {
@@ -130,7 +129,7 @@ test("une préférence enregistrée après la déconnexion n'écrit rien", async
   await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
   await signInLink();
   await act(async () => { slow.release(); });
-  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
+  expect(screen.queryByRole("link", { name: /^(Paramètres|Settings)$/ })).toBeNull();
   expect(context.deps.store.profile()).toBeNull();
 });
 
@@ -141,7 +140,7 @@ test("déconnexion dans un autre onglet : celui-ci revient à la connexion", asy
   context.deps.store.wipe();
   await otherTab();
   expect(await signInLink()).toBeTruthy();
-  expect(screen.queryByRole("navigation", MAIN)).toBeNull();
+  expect(screen.queryByRole("link", { name: /^(Paramètres|Settings)$/ })).toBeNull();
 });
 
 test("autre compte dans un autre onglet : celui-ci repart sur le nouveau compte", async () => {
@@ -171,7 +170,7 @@ test("écran « serveur injoignable » : le titre porte le logo et le nom", asyn
 test("écran « connexion » : la barre du haut porte le logo et le nom", async () => {
   renderApp(appDeps({ "GET /api/me": expired }));
   await signInLink();
-  expect(screen.getByRole("banner").querySelector('img[src="/icon.svg"]')?.getAttribute("alt")).toBe("");
+  expect(screen.getAllByRole("banner")[0]!.querySelector('img[src="/icon.svg"]')?.getAttribute("alt")).toBe("");
 });
 
 test("barre en haut : la marque mène à la semaine en cours, la page courante est signalée", async () => {
@@ -197,17 +196,12 @@ test("la mention de non-affiliation est une seule fois en pied de chaque écran"
   }
 });
 
-test("la page de connexion dit où l'on se connecte et ce que le site ne reçoit pas", async () => {
+test("le visiteur voit la marque, « Semaine » seul, l'aperçu et la mention de non-affiliation", async () => {
   renderApp(appDeps({ "GET /api/me": expired }), "/");
   await signInLink();
-  const banner = screen.getByRole("banner");
+  const banner = screen.getAllByRole("banner")[0]!;
   expect(banner.textContent).toContain("Steam Promo Tracker");
-  expect(within(banner).queryByRole("navigation")).toBeNull();
-  expect(screen.getByRole("heading", { level: 1, name: "Connexion" })).toBeTruthy();
+  expect(within(within(banner).getByRole("navigation", MAIN)).getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine"]);
+  expect(await screen.findByRole("heading", { level: 2, name: "Voici un aperçu des promos de la semaine" })).toBeTruthy();
   expect(within(screen.getByRole("contentinfo")).getByText("Site indépendant, non affilié à Valve.")).toBeTruthy();
-  const points = within(screen.getByRole("list", { name: "À savoir avant de vous connecter" })).getAllByRole("listitem");
-  expect(points.map((li) => li.textContent)).toEqual([
-    "La connexion se fait sur le site de Steam : ce site ne voit jamais votre mot de passe.",
-    "Votre compte est créé à la première connexion.",
-  ]);
 });

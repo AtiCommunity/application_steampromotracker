@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Game } from "../../server/src/api.ts";
-import { appDeps, renderApp } from "./helpers/app.tsx";
+import { appDeps, renderApp, signInLink } from "./helpers/app.tsx";
 import { game, page, profile, week, weeks } from "./helpers/data.ts";
 import { expired, fail, hold, offline, ok, type Answer } from "./helpers/fake-api.ts";
 
@@ -214,7 +214,7 @@ test("session expirée pendant un suivi : retour à la connexion", async () => {
   const context = appDeps(routes({ "PUT /api/games/1/mark": expired }));
   const { user } = await show(context);
   await user.click(heart("Jeu 1"));
-  expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
+  expect(await signInLink()).toBeTruthy();
 });
 
 test("réglages : « Jeux masqués » réaffiche un jeu", async () => {
@@ -239,5 +239,5 @@ test("réglages : aucun jeu masqué, et session expirée", async () => {
   cleanup();
   const out = appDeps({ "GET /api/me": [ok(profile()), expired], "GET /api/marks": expired });
   renderApp(out, "/parametres");
-  expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
+  expect(await signInLink()).toBeTruthy();
 });

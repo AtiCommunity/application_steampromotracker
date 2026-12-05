@@ -317,7 +317,7 @@ test("session expirée en changeant de page : retour à la connexion", async () 
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
   await user.click(next());
-  expect(await screen.findByRole("link", { name: /Steam/ })).toBeTruthy();
+  expect((await screen.findAllByRole("link", { name: /Steam/ })).length).toBeGreaterThan(0);
 });
 
 test("429 : le message de limite s'affiche et la liste déjà affichée reste", async () => {

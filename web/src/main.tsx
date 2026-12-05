@@ -5,6 +5,7 @@ import { App, type AppDeps } from "./App.tsx";
 import { createInstaller } from "./device/install.ts";
 import { browserPushEnv, createPushDevice } from "./device/push.ts";
 import { browserStorage, createStore } from "./device/store.ts";
+import { createVisitorPrefs } from "./device/visitor.ts";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
@@ -14,6 +15,8 @@ const deps: AppDeps = {
   push: createPushDevice(browserPushEnv()),
   installer: createInstaller(window, () => matchMedia("(display-mode: standalone)").matches
     || (navigator as { standalone?: boolean }).standalone === true),
+  visitor: createVisitorPrefs(browserStorage(), () => new Date()),
+  language: navigator.language,
   now: () => new Date(),
   assign: (url) => location.assign(url),
 };

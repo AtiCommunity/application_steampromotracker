@@ -1,7 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Installer } from "../src/device/install.ts";
-import { appDeps, renderApp } from "./helpers/app.tsx";
+import { appDeps, renderApp, signInLink } from "./helpers/app.tsx";
 import { profile } from "./helpers/data.ts";
 import { expired, fail, offline, ok, type Answer } from "./helpers/fake-api.ts";
 import { fakePush } from "./helpers/fake-push.ts";
@@ -215,7 +215,7 @@ test("se déconnecter : la confirmation déconnecte", async () => {
   const context = await settings({ "POST /api/logout": ok({ ok: true }) });
   await context.user.click(section("Compte Steam").getByRole("button", { name: "Se déconnecter" }));
   await context.user.click(section("Compte Steam").getByRole("button", { name: "Se déconnecter" }));
-  expect(await screen.findByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
+  expect(await signInLink()).toBeTruthy();
   expect(context.api.names()).toContain("POST /api/logout");
 });
 

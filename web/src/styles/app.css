@@ -448,6 +448,30 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li:nth-child(5), .home-feature > li:nth-child(5), .home-cards > li:nth-child(5) { animation-delay: 160ms; }
 .rows > li:nth-child(6), .home-feature > li:nth-child(6), .home-cards > li:nth-child(6) { animation-delay: 200ms; }
 
+/* Visiteur sans compte : le bandeau qui présente la connexion, et les réglages d'en-tête. */
+.visitor-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.visitor-actions .toolbar-sort select { max-width: 11rem; }
+.visitor-login { background: var(--vert-vif); background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-weight: 700; white-space: nowrap; }
+.visitor-banner { position: relative; display: flex; flex-direction: column; gap: 0.625rem; margin: 0 0 1.25rem; padding: 1.25rem 3.5rem 1.25rem 1.25rem;
+  border: 1px solid var(--surface-survol); border-radius: 8px; background: linear-gradient(135deg, var(--halo-haut), var(--fond)); }
+.visitor-banner > * { margin: 0; }
+.visitor-banner h2 { font-size: 1.25rem; }
+.visitor-banner:focus-visible { outline-offset: 2px; }
+.visitor-close { position: absolute; top: 0.25rem; right: 0.25rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 6px; background: transparent; color: var(--texte-doux); font-size: 1.5rem; cursor: pointer; }
+.visitor-close:hover { color: var(--texte); background: var(--surface); }
+.visitor-perks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 0.625rem; }
+.visitor-perks li { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border: 1px solid var(--surface-survol); border-radius: 8px; background: rgb(16 24 34 / 55%); }
+.visitor-perks span { color: var(--texte-doux); font-size: 0.8125rem; }
+.visitor-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.button-steam { background: var(--vert-vif); background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-weight: 700; }
+.tabs button { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  color: var(--texte-doux); font: inherit; cursor: pointer; }
+.tabs button:hover { color: var(--texte); }
+@media (max-width: 699px) {
+  .visitor-actions { flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; }
+  .visitor-actions .toolbar-sort select { max-width: 8rem; }
+}
+
 /* Doit rester le dernier bloc : il coupe tout mouvement. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -11,9 +11,13 @@ const ITEMS: { to: Route; label: MessageKey }[] = [
   { to: { name: "settings" }, label: "nav.settings" },
 ];
 
-/** `route` à null : visiteur non connecté, la barre ne porte que la marque (sans lien ni navigation). */
-export function Shell({ route, t, offline, children }:
-  { route: Route | null; t: Translate; offline: boolean; children: ReactNode }) {
+/**
+ * `route` à null : la barre ne porte que la marque (sans lien ni navigation).
+ * `actions` : le visiteur sans compte ; la barre ne garde que « Semaine », et ces actions (pays, langue, connexion) à droite.
+ */
+export function Shell({ route, t, offline, actions, children }:
+  { route: Route | null; t: Translate; offline: boolean; actions?: ReactNode; children: ReactNode }) {
+  const items = actions ? ITEMS.slice(0, 1) : ITEMS;
   return (
     <div className={route ? "shell" : "shell shell-guest"}>
       <header className="topbar">
@@ -22,12 +26,13 @@ export function Shell({ route, t, offline, children }:
             <>
               <Link className="brand" to={HOME}><Brand t={t} /></Link>
               <nav className="nav" aria-label={t("nav.label")}>
-                {ITEMS.map((item) => (
+                {items.map((item) => (
                   <Link key={item.label} to={item.to} aria-current={route.name === item.to.name ? "page" : undefined}>
                     <span>{t(item.label)}</span>
                   </Link>
                 ))}
               </nav>
+              {actions}
             </>
           ) : (
             <p className="brand"><Brand t={t} /></p>

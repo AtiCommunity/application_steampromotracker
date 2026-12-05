@@ -3,17 +3,22 @@ import type { Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
 import { Shell } from "./components/Shell.tsx";
 import type { Installer } from "./device/install.ts";
+import type { VisitorPrefs, VisitorSettings } from "./device/visitor.ts";
 import { translator } from "./i18n/index.ts";
 import { useRoute } from "./router.ts";
 import { expireSession, startSession, type SessionDeps, type SessionState, signOut } from "./session/session.ts";
 import { History } from "./views/History.tsx";
 import { Settings } from "./views/Settings.tsx";
-import { SignedOut } from "./views/SignedOut.tsx";
+import { Visitor } from "./views/Visitor.tsx";
 import type { ViewProps } from "./views/types.ts";
 import { Week } from "./views/Week.tsx";
 
 export interface AppDeps extends SessionDeps {
   installer: Installer | null;
+  /** Pays, langue et bandeau d'un visiteur sans compte. */
+  visitor: VisitorPrefs;
+  /** La langue du navigateur, d'où se déduisent les réglages d'un premier visiteur. */
+  language: string;
   now(): Date;
   assign(url: string): void;
 }
@@ -21,7 +26,8 @@ export interface AppDeps extends SessionDeps {
 export function App({ deps }: { deps: AppDeps }) {
   const [state, setState] = useState<SessionState | null>(null);
   const { route } = useRoute();
-  const locale = state?.kind === "signedIn" ? state.profile.locale : "fr";
+  const [visitorSettings, setVisitorSettings] = useState<VisitorSettings>(() => deps.visitor.read(deps.language));
+  const locale = state?.kind === "signedIn" ? state.profile.locale : state?.kind === "signedOut" ? visitorSettings.locale : "fr";
   const t = useMemo(() => translator(locale), [locale]);
 
   // Chaque changement de session périme les vérifications encore en route.
@@ -109,7 +115,10 @@ export function App({ deps }: { deps: AppDeps }) {
     );
   }
   if (state.kind === "signedOut") {
-    return <SignedOut deps={deps} t={t} state={state} />;
+    return (
+      <Visitor deps={deps} t={t} state={state} settings={visitorSettings}
+        onSettings={(next) => { deps.visitor.save(next); setVisitorSettings(next); }} />
+    );
   }
 
   const view: ViewProps = {

@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import type { Country, Locale, WeekResponse } from "../../../server/src/api.ts";
+import { CategoryTabs } from "../components/CategoryTabs.tsx";
+import { GameSheet } from "../components/GameSheet.tsx";
+import { Shell } from "../components/Shell.tsx";
+import { usePublicHome } from "../data/usePublicHome.ts";
+import type { VisitorSettings } from "../device/visitor.ts";
+import type { MessageKey, Translate } from "../i18n/index.ts";
+import { closeGame, go, useRoute } from "../router.ts";
+import { flushPendingLogout, type SessionState } from "../session/session.ts";
+import { useMediaQuery } from "../useMediaQuery.ts";
+import type { AppDeps } from "../App.tsx";
+import { formatWeek } from "../format.ts";
+import { Home } from "./week/Home.tsx";
+
+const STEAM_START = "/api/auth/steam/start";
+const COUNTRIES: Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
+const PERKS = ["forYou", "wishlist", "gifts", "follow"] as const;
+
+/** Le bouton de connexion : une déconnexion restée en attente est d'abord terminée, sinon la nouvelle session serait fermée. */
+function useSteamSignIn(deps: AppDeps) {
+  const [error, setError] = useState<MessageKey | null>(null);
+  async function onClick(event: MouseEvent) {
+    if (!deps.store.logoutPending()) return;
+    event.preventDefault();
+    if (await flushPendingLogout(deps)) deps.assign(STEAM_START);
+    else setError("error.offline");
+  }
+  return { error, onClick };
+}
+
+export function Visitor({ deps, t, state, settings, onSettings }: {
+  deps: AppDeps; t: Translate; state: Extract<SessionState, { kind: "signedOut" }>;
+  settings: VisitorSettings; onSettings(next: VisitorSettings): void;
+}) {
+  const signIn = useSteamSignIn(deps);
+  const { route } = useRoute();
+  const { home, retry } = usePublicHome(deps.api, settings.country, settings.locale);
+  const [closed, setClosed] = useState(() => deps.visitor.bannerClosed());
+  const banner = useRef<HTMLElement>(null);
+  const wide = useMediaQuery("(min-width: 700px)");
+
+  // Le visiteur n'a que l'accueil : toute autre adresse y ramène (un jeu ouvert reste ouvert).
+  const stray = route.name !== "week" || route.category !== null || route.weekStart !== null;
+  useEffect(() => {
+    if (stray) go({ name: "week", weekStart: null, category: null, game: route.name === "week" ? route.game : null }, { replace: true });
+  }, [stray, route]);
+
+  const data = home.kind === "ready" ? home.data : null;
+  const week: WeekResponse | null = data && {
+    weekStart: data.weekStart ?? "", minDiscount: 50, total: 0, hidden: 0, taste: false, wishlistState: "none",
+    leads: { forYou: [], gifts: [], wishlist: [], followed: [], ...data.leads },
+  };
+  const everyone = data ? Object.values(data.leads).flat() : [];
+  const game = route.name === "week" ? route.game : null;
+  const selected = game === null ? null : everyone.find((g) => g.appid === game) ?? null;
+  const modal = !wide;
+  const empty = data !== null && everyone.length === 0;
+
+  const setBanner = (shut: boolean) => {
+    if (shut) deps.visitor.closeBanner(); else deps.visitor.openBanner();
+    setClosed(shut);
+  };
+  const reopen = () => {
+    setBanner(false);
+    window.setTimeout(() => banner.current?.focus(), 0);
+  };
+  const login = (className: string) => (
+    <a className={className} href={STEAM_START} onClick={(event) => void signIn.onClick(event)}>{t("signedout.steam")}</a>
+  );
+  const countries = data && data.countries.length > 0 ? data.countries : COUNTRIES;
+  const actions = (
+    <div className="visitor-actions">
+      <label className="toolbar-sort">
+        <span className="sr-only">{t("visitor.country")}</span>
+        <select value={data?.country ?? settings.country}
+          onChange={(event) => onSettings({ ...settings, country: event.target.value as Country })}>
+          {countries.map((c) => <option key={c} value={c}>{t(`settings.country.${c}`)}</option>)}
+        </select>
+      </label>
+      <label className="toolbar-sort">
+        <span className="sr-only">{t("visitor.language")}</span>
+        <select value={settings.locale} onChange={(event) => onSettings({ ...settings, locale: event.target.value as Locale })}>
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      {login("button visitor-login")}
+    </div>
+  );
+  const tabs = (
+    <CategoryTabs weekStart={null} current={null} t={t} locked={{ label: t("visitor.allLocked"), onOpen: reopen }} />
+  );
+
+  return (
+    <Shell route={{ name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions}>
+      <div className={selected ? "week week-open" : "week"}>
+        <div className="week-list" inert={selected !== null && modal}>
+          {wide && <div className="tabs-bar">{tabs}</div>}
+          <div className="page">
+            <header className="view-header">
+              <div><h1>{data?.weekStart ? formatWeek(data.weekStart, settings.locale) : t("nav.week")}</h1></div>
+            </header>
+            {!wide && tabs}
+            {state.notice && <p className="notice" role="status">{t(`notice.${state.notice}`)}</p>}
+            {signIn.error && <p className="notice notice-error" role="alert">{t(signIn.error)}</p>}
+            {!closed ? (
+              <section ref={banner} id="visitor-banner" tabIndex={-1} className="visitor-banner" aria-labelledby="visitor-banner-title">
+                <button type="button" className="visitor-close" aria-label={t("visitor.close")} onClick={() => setBanner(true)}>×</button>
+                <h2 id="visitor-banner-title">{t("visitor.preview")}</h2>
+                <p className="muted">{t("visitor.unlock")}</p>
+                <ul className="visitor-perks">
+                  {PERKS.map((perk) => (
+                    <li key={perk}><strong>{t(`visitor.${perk}.title`)}</strong><span>{t(`visitor.${perk}.text`)}</span></li>
+                  ))}
+                </ul>
+                <p className="visitor-cta">{login("button button-steam")}<span className="muted">{t("visitor.free")}</span></p>
+              </section>
+            ) : (
+              <p><button type="button" className="button button-quiet" onClick={reopen}>{t("visitor.reopen")}</button></p>
+            )}
+            {home.kind === "loading" && <p className="loading" role="status">{t("app.loading")}</p>}
+            {home.kind === "error" && (
+              <div role="alert">
+                <p className="notice notice-error">{t(`error.${home.error}`)}</p>
+                <button type="button" className="button" onClick={retry}>{t("action.retry")}</button>
+              </div>
+            )}
+            {empty && <p>{t("visitor.empty")}</p>}
+            {week && !empty && (
+              <Home week={week} weekStart={null} locale={settings.locale} t={t} selected={game}
+                onOpen={(appid) => go({ name: "week", weekStart: null, category: null, game: appid })}
+                visitor={{ loginHref: STEAM_START, onLogin: (event) => void signIn.onClick(event) }} />
+            )}
+          </div>
+        </div>
+        {selected && (
+          <GameSheet game={selected} locale={settings.locale} t={t} modal={modal} onClose={() => closeGame()}
+            api={deps.api} offline={false} visitor />
+        )}
+      </div>
+    </Shell>
+  );
+}

@@ -1,4 +1,4 @@
-import type { Game, ListResponse, Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
+import type { Game, ListResponse, PublicHomeResponse, Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
 
 export const profile = (over: Partial<Profile> = {}): Profile => ({
   steamid: "76561190000000001", personaName: "Joueuse A", country: "FR", minDiscount: 50, locale: "fr",
@@ -31,3 +31,10 @@ export const week = (
 
 /** Une page d'une catégorie. */
 export const page = (games: Game[], total = games.length): ListResponse => ({ total, games });
+
+/** L'aperçu d'un visiteur : trois rubriques, `over` règle le reste. */
+export const publicHome = (over: Partial<PublicHomeResponse> = {}): PublicHomeResponse => ({
+  weekStart: "2026-11-30", country: "FR", locale: "fr", countries: ["FR", "US"],
+  leads: { discounts: [game({ appid: 1 }), game({ appid: 2 })], topRated: [game({ appid: 3 })], news: [game({ appid: 4, isNew: true })] },
+  ...over,
+});
