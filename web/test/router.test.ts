@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { parseRoute, routeUrl, useRoute, type Route } from "../src/router.ts";
+import { parseRoute, routeUrl, setSharing, useRoute, type Route } from "../src/router.ts";
 
 beforeEach(() => history.replaceState(null, "", "/"));
 afterEach(cleanup);
@@ -63,4 +63,15 @@ test("fermer une fiche garde l'onglet", () => {
   const { result } = renderHook(() => useRoute());
   act(() => result.current.closeGame());
   expect(location.search).toBe("?categorie=remises");
+});
+
+test("une fiche ouverte porte le pays et la langue du partageur ; l'accueil n'en porte pas", () => {
+  setSharing({ country: "US", locale: "en" });
+  const game: Route = { name: "week", weekStart: null, category: null, game: 620 };
+  expect(routeUrl(game)).toBe("/?jeu=620&pays=US&langue=en");
+  expect(routeUrl({ ...game, game: null })).toBe("/");
+  const url = new URL(routeUrl(game), "https://x.test");
+  expect(parseRoute(url.pathname, url.search)).toEqual(game);
+  setSharing(null);
+  expect(routeUrl(game)).toBe("/?jeu=620");
 });

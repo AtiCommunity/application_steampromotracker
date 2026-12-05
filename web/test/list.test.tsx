@@ -464,7 +464,7 @@ test("ouvrir puis fermer une fiche garde la recherche", async () => {
   await user.type(search(), "jeu 3");
   await waitFor(() => expect(names()).toEqual(["Jeu 3"]));
   await user.click(document.querySelector<HTMLElement>("a[data-appid='3']")!);
-  expect(location.search).toBe("?categorie=tout&jeu=3");
+  expect(location.search).toBe("?categorie=tout&jeu=3&pays=FR&langue=fr");
   expect(search().value).toBe("jeu 3");
 });
 
@@ -532,7 +532,7 @@ test("grand écran : le premier jeu en aperçu sans toucher à l'adresse, puis l
   const length = history.length;
   await user.click(link(2));
   expect(previewed()).toBe("Jeu 2");
-  expect(location.search).toBe("?categorie=remises&jeu=2");
+  expect(location.search).toBe("?categorie=remises&jeu=2&pays=FR&langue=fr");
   expect(history.length).toBe(length);
   expect(document.querySelector(".sheet")).toBeNull();
 });

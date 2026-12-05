@@ -1,6 +1,6 @@
 /** Les adresses de l'application, et la navigation avec l'historique du navigateur. */
 import { useCallback, useSyncExternalStore } from "react";
-import type { ListDirection, ListSort } from "../../server/src/api.ts";
+import type { Country, ListDirection, ListSort, Locale } from "../../server/src/api.ts";
 import { CATEGORIES, SHOWS, SORT_SLUGS, type Category, type Show } from "./data/categories.ts";
 
 export type Route =
@@ -32,6 +32,12 @@ export function parseRoute(path: string, search: string): Route {
     ...(show && { show }), ...(sort && { sort }), ...(dir && { dir }) };
 }
 
+/** Les réglages de l'utilisateur connecté : une fiche ouverte les porte dans son adresse, pour que le lien partagé s'affiche comme chez lui. */
+let sharing: { country: Country; locale: Locale } | null = null;
+export function setSharing(value: { country: Country; locale: Locale } | null): void {
+  sharing = value;
+}
+
 export function routeUrl(route: Route): string {
   if (route.name === "history") return "/historique";
   if (route.name === "settings") return "/parametres";
@@ -43,7 +49,10 @@ export function routeUrl(route: Route): string {
     if (route.sort) query.set("tri", route.sort);
     if (route.sort && route.dir) query.set("sens", route.dir);
   }
-  if (route.game) query.set("jeu", String(route.game));
+  if (route.game) {
+    query.set("jeu", String(route.game));
+    if (sharing) { query.set("pays", sharing.country); query.set("langue", sharing.locale); }
+  }
   return query.size > 0 ? `${path}?${query}` : path;
 }
 
