@@ -13,7 +13,7 @@ import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "
 import { useWeekTags } from "../data/useWeekTags.ts";
 import { useWeek } from "../data/useWeek.ts";
 import { formatDate, formatWeek } from "../format.ts";
-import { closeGame, go } from "../router.ts";
+import { closeGame, go, setSharing } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { ViewProps } from "./types.ts";
 import { Home } from "./week/Home.tsx";
@@ -79,6 +79,15 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
   useEffect(() => {
     if (unknown) go({ name: "week", weekStart: requested, category: page, show, sort, dir, game: null }, { replace: true });
   }, [unknown, requested, category]);
+  // Le lien d'une fiche porte le pays et la langue du compte (aperçu Discord) ; une adresse ouverte sans eux les reçoit.
+  useEffect(() => {
+    setSharing({ country: profile.country, locale: profile.locale });
+    if (game === null) return;
+    const query = new URLSearchParams(location.search);
+    if (query.get("pays") !== profile.country || query.get("langue") !== profile.locale) {
+      go({ name: "week", weekStart: requested, category: page, show, sort, dir, game }, { replace: true });
+    }
+  }, [game, profile.country, profile.locale]);
   // Dans une catégorie, un grand écran montre le jeu à côté de la liste : pas de fiche par-dessus.
   const preview = useMediaQuery("(min-width: 1100px)") && category !== null;
   const sheetGame = preview ? null : selected;
