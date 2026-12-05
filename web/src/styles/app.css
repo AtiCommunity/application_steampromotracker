@@ -299,13 +299,31 @@ div.notice > :last-child { margin-bottom: 0; }
 .feature .tile-body .tags { max-height: 4.25rem; }
 /* « relative » : les textes pour lecteurs d'écran (en absolu) restent dans la rangée et n'élargissent pas la page. */
 .home-strip { position: relative; }
+.home-strip > .home-cards { min-width: 0; }
 .home-cards { position: relative; display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0.25rem; padding: 0.25rem; margin: -0.25rem; }
 .home-cards > li { flex: 0 0 14.5rem; scroll-snap-align: start; }
 /* Flèches : seulement avec un pointeur précis et assez de place ; l'écran tactile défile au doigt. */
-.strip-arrow { display: none; position: absolute; top: 40%; z-index: 2; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid rgba(127, 208, 255, 0.55); background: rgba(28, 42, 60, 0.92); color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
-.strip-prev { left: -0.75rem; }
-.strip-next { right: -0.75rem; }
-@media (min-width: 700px) and (hover: hover) { .strip-arrow { display: inline-grid; place-items: center; } }
+.strip-arrow {
+  display: none; align-self: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(127, 208, 255, 0.55); background: rgba(28, 42, 60, 0.92); color: var(--texte); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: background-color 150ms, border-color 150ms, box-shadow 150ms, transform 150ms, color 150ms;
+}
+.strip-arrow svg { display: block; transition: transform 150ms; }
+.strip-arrow:hover { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); box-shadow: 0 4px 16px rgba(108, 196, 245, 0.4); transform: scale(1.08); }
+.strip-prev:hover svg { transform: translateX(-2px); }
+.strip-next:hover svg { transform: translateX(2px); }
+.strip-arrow:active { transform: scale(0.94); box-shadow: none; }
+.strip-arrow:focus-visible { outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .strip-arrow, .strip-arrow svg { transition: none; } .strip-arrow:hover, .strip-arrow:active { transform: none; } .strip-prev:hover svg, .strip-next:hover svg { transform: none; } }
+/* Les flèches sont dans les marges de la rangée, à gauche et à droite : jamais sur les cartes. */
+@media (min-width: 700px) and (hover: hover) {
+  .home-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.75rem; }
+  .strip-arrow { display: grid; place-items: center; }
+  .strip-prev { grid-column: 1; grid-row: 1; }
+  .home-strip > .home-cards { grid-column: 2; grid-row: 1; }
+  .strip-next { grid-column: 3; grid-row: 1; }
+}
 @media (max-width: 699.98px) {
   .home .row-count { display: none; }
 }
