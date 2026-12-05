@@ -99,6 +99,7 @@ export const fr = {
   "filters.section.discount": "Remise minimale",
   "filters.section.tags": "Étiquettes",
   "filters.clear": "Effacer les filtres",
+  "filters.discountChip": "{min} %",
   "filters.apply": "Voir {total} jeux",
   "filters.applyNone": "Voir les jeux",
   "filters.open": "Filtres ({count})",

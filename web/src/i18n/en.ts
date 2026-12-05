@@ -101,6 +101,7 @@ export const en: Record<MessageKey, string> = {
   "filters.section.discount": "Minimum discount",
   "filters.section.tags": "Tags",
   "filters.clear": "Clear filters",
+  "filters.discountChip": "{min}%",
   "filters.apply": "Show {total} games",
   "filters.applyNone": "Show games",
   "filters.open": "Filters ({count})",

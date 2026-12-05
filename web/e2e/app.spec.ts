@@ -139,9 +139,10 @@ for (const size of SIZES) {
       const count = async () => Number((await page.getByText(/^Jeux : /).textContent())!.replace(/\D/g, ""));
       await expect(page.getByText("Jeux : 128")).toBeVisible();
       await noSideScroll(page);
-      await page.getByRole("button", { name: /^Étiquettes \(0\)/ }).click();
+      // Sous 900 px, les filtres sont dans une feuille que le bouton « Filtres » ouvre.
+      if (page.viewportSize()!.width < 900) await page.getByRole("button", { name: /^Filtres \(0\)/ }).click();
       await page.getByRole("button", { name: /^Action \(/ }).click();
-      await expect(page.getByRole("button", { name: "Étiquettes (1)" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Action \(/, pressed: true })).toBeVisible();
       await expect(page.getByText("Jeux : 128")).toHaveCount(0);
       const withTag = await count();
       expect(withTag).toBeLessThan(128);
@@ -564,7 +565,7 @@ test("« Tout » : pages de 50, alphabet et recherche", async ({ page, context, 
   await expect(page.getByText("Jeux : 12")).toBeVisible();
   await expect(page.locator("a.tile-row")).toHaveCount(12);
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Tous" }).click();
+  await page.getByRole("button", { name: "Tous", exact: true }).click();
   await expect(page.getByText("Jeux : 128")).toBeVisible();
   await expect(page.getByText("Page 1 sur 3")).toBeVisible();
   // La recherche ignore casse et accents, côté serveur.

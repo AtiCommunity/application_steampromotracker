@@ -81,8 +81,9 @@ export function FilterPanel({ query, show, shows, sorts, discount, currency, tag
             {/* Pas « disabled » pendant l'attente : le clavier garderait sa place. */}
             {steps.map((min) => (
               <button key={min} type="button" className="button button-quiet" aria-pressed={min === discount.value} aria-disabled={discount.busy}
-                disabled={disabled || discount.disabled} onClick={() => { if (!discount.busy) discount.onChange(min); }}>
-                {t("filters.discountFrom", { min })}
+                aria-label={t("filters.discountFrom", { min })} disabled={disabled || discount.disabled}
+                onClick={() => { if (!discount.busy) discount.onChange(min); }}>
+                {t("filters.discountChip", { min })}
               </button>
             ))}
           </div>
