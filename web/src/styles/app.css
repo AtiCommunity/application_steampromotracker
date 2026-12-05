@@ -153,8 +153,10 @@ div.notice > :last-child { margin-bottom: 0; }
 .toolbar-sort { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 400; color: var(--texte-doux); }
 .toolbar-sort select { width: 100%; }
 .toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.alphabet { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 1rem; }
-.alphabet .button { flex: 0 0 3rem; width: 3rem; padding-inline: 0; justify-content: center; text-align: center; }
+/* Une seule ligne, colonnes de même largeur : elle remplit l'écran large et défile sur téléphone. */
+.alphabet { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2rem, 1fr); gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; scrollbar-width: thin; }
+.alphabet .button { min-width: 0; padding-inline: 0; justify-content: center; text-align: center; }
+@media (max-width: 640px) { .alphabet { grid-auto-columns: 2.5rem; padding-bottom: 0.25rem; } }
 /* Doit rester après .button-quiet:hover (même spécificité : l'ordre des sources départage). */
 .alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent); }
 .alphabet .button, .pagination .button { border-radius: 6px; }
