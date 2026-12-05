@@ -76,9 +76,9 @@ test("se déconnecter sans serveur efface tout de l'appareil, même après recha
   await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Paramètres" }).click();
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("region", { name: "Compte Steam" }).getByRole("button", { name: "Se déconnecter" }).click();
-  await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Se connecter avec Steam" }).first()).toBeVisible();
   await page.goto(new URL("/", page.url()).href);
-  await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Se connecter avec Steam" }).first()).toBeVisible();
   await expect(page.getByText(/Jeu d'essai/)).toHaveCount(0);
   const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
   expect(kept).not.toContain("Jeu d'essai");

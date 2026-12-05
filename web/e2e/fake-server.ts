@@ -132,6 +132,12 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     return response.end();
   }
   if (route === "POST /api/logout") return send(response, 200, { ok: true }, choose("deconnecte"));
+  if (route === "GET /api/public/home") {
+    // L'aperçu du visiteur : trois rubriques de la dernière semaine, sans rien de personnel.
+    const latest = LISTS["2026-11-30"]!;
+    return send(response, 200, { weekStart: "2026-11-30", country: "FR", locale: "fr", countries: ["FR", "US"], leads: {
+      discounts: latest.discounts.slice(0, 30), topRated: latest.topRated.slice(0, 30), news: latest.news.slice(0, 20) } });
+  }
   if (route === "GET /api/push/public-key") return send(response, 200, { publicKey: PUBLIC_KEY });
   if (scenario(request) !== "connecte") return refuse(response, 401, "not_signed_in");
 

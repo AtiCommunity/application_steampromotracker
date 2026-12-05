@@ -13,7 +13,7 @@ for (const size of SIZES) {
       const problems = await watchProblems(page);
       await page.goto("/");
       await noSideScroll(page);
-      await page.getByRole("link", { name: "Se connecter avec Steam" }).click();
+      await page.getByRole("link", { name: "Se connecter avec Steam" }).first().click();
 
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
       await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
@@ -65,7 +65,7 @@ for (const size of SIZES) {
       await noSideScroll(page);
       await page.getByRole("button", { name: "Se déconnecter" }).click();
       await page.getByRole("region", { name: "Compte Steam" }).getByRole("button", { name: "Se déconnecter" }).click();
-      await expect(page.getByRole("link", { name: "Se connecter avec Steam" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Se connecter avec Steam" }).first()).toBeVisible();
       expect(problems).toEqual([]);
     });
 
