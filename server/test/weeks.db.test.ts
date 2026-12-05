@@ -558,3 +558,17 @@ test("contenu adulte : masqué des listes, de l'accueil, des totaux, des étique
   expect(await tagIds()).toEqual([19, 6650]);
   expect(await count()).toBe(3);
 });
+
+test("un visiteur lit le catalogue de son pays, sans possédé, ni masqué, ni suivi, et sans jeu adulte", async () => {
+  const { listCatalog } = await import("../src/routes/weeks.ts");
+  const me = await user("1");
+  await catalogRun("2026-11-30", "2026-11-30T10:00:00Z", [1, 2, 3, 4], {
+    each: (appid) => ({ tagIds: appid === 4 ? [12095] : [] }),
+  });
+  await catalogRun("2026-11-30", "2026-11-30T10:00:00Z", [9], { country: "US" });
+  await seedLibrary(db.pool, me.id, [2]);
+  const visitor = { kind: "visitor" as const, country: "FR" as const, locale: "fr" as const };
+  const { games } = await listCatalog(db.pool, visitor, "2026-11-30", 50, "all", {});
+  expect(games.map((g) => g.appid).sort()).toEqual([1, 2, 3]);
+  expect(games.every((g) => g.followed === false && g.country === "FR")).toBe(true);
+});

@@ -1,5 +1,6 @@
 import { loadTagNames } from "../catalog/tags.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import type pg from "pg";
 import type { Deps } from "../app.ts";
 import { requireAccount } from "../security/guard.ts";
 import { SESSION_COOKIE } from "../security/sessions.ts";
@@ -7,7 +8,7 @@ import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking
 import { adultClause } from "../selection/adult.ts";
 import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
-import type { Game, ListCategory, ListDirection, ListSort, TagsResponse, WeekResponse } from "../api.ts";
+import type { Country, Game, ListCategory, Locale, ListDirection, ListSort, TagsResponse, WeekResponse } from "../api.ts";
 
 function isMonday(day: string): boolean {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
@@ -130,6 +131,51 @@ function parseTags(value: string): number[] | null {
 
 const likeEscaped = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
+/** Qui lit le catalogue : un compte (sa bibliothèque, ses marques) ou un visiteur (un pays, rien de personnel). */
+export type Viewer = { kind: "account"; id: number } | { kind: "visitor"; country: Country; locale: Locale };
+
+export interface ListOptions {
+  search?: string; letter?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number;
+  activeOnly?: boolean; withTotal?: boolean; tagIds?: number[]; maxPrice?: number;
+}
+
+/** Remplace les numéros d'étiquettes par leurs noms dans la langue du lecteur, dans l'ordre de Steam. */
+async function named<T extends WithTagIds>(pool: pg.Pool, viewer: Viewer, games: T[]) {
+  let locale: Locale = viewer.kind === "visitor" ? viewer.locale : "fr";
+  if (viewer.kind === "account") {
+    const { rows } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [viewer.id]);
+    locale = rows[0]?.locale === "en" ? "en" : "fr";
+  }
+  const names = await loadTagNames(pool, locale, [...new Set(games.flatMap((g) => g.tagIds))]);
+  return games.map(({ tagIds, ...game }) => withStoreUrl({
+    ...game, tags: tagIds.flatMap((tag) => names.get(tag) ?? []) }));
+}
+
+/**
+ * Une page d'une catégorie : le catalogue de la semaine au pays du lecteur, filtré et classé par le serveur.
+ * Un visiteur est un « compte » sans identifiant : rien n'est possédé, masqué ni suivi.
+ */
+export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, minDiscount: number,
+  category: ListCategory, options: ListOptions): Promise<{ total: number | null; games: Game[] }> {
+  const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true, tagIds = [], maxPrice } = options;
+  const rule = RULES[category];
+  const pattern = `%${likeEscaped(plain(search.trim()))}%`;
+  const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
+  const source = viewer.kind === "account" ? "accounts a" : "(SELECT NULL::int AS id, $1::text AS country, true AS hide_adult) a";
+  const who = viewer.kind === "account" ? "a.id = $1" : "TRUE";
+  const first = viewer.kind === "account" ? viewer.id : viewer.country;
+  const from = `FROM ${source} JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
+     ${GAME_JOINS} ${rule.join ?? ""}
+     WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
+       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+  const [page, count] = await Promise.all([
+    pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
+      [first, day, minDiscount, pattern, offset]),
+    withTotal ? pool.query(`SELECT count(*)::int AS total ${from}`, [first, day, minDiscount, pattern]) : null,
+  ]);
+  return { total: count ? count.rows[0].total as number : null, games: await named(pool, viewer, page.rows) as Game[] };
+}
+
 /** Historique du compte connecté : toute requête est filtrée par son identifiant. */
 export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
@@ -144,14 +190,6 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   };
 
   // La remise minimale actuelle filtre tout l'affichage ; la base, elle, garde tout.
-  /** Remplace les numéros d'étiquettes par leurs noms dans la langue du compte, dans l'ordre de Steam. */
-  async function named<T extends WithTagIds>(id: number, games: T[]) {
-    const { rows } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [id]);
-    const names = await loadTagNames(pool, rows[0]?.locale === "en" ? "en" : "fr", [...new Set(games.flatMap((g) => g.tagIds))]);
-    return games.map(({ tagIds, ...game }) => withStoreUrl({
-      ...game, tags: tagIds.flatMap((tag) => names.get(tag) ?? []) }));
-  }
-
   async function minDiscountOf(id: number): Promise<number> {
     const { rows: [account] } = await pool.query("SELECT min_discount FROM accounts WHERE id = $1", [id]);
     return account.min_discount;
@@ -185,25 +223,8 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   });
 
   /** Une page d'une catégorie : le catalogue de la semaine au pays du compte, filtré et classé par le serveur. */
-  async function listGames(id: number, day: string, minDiscount: number, category: ListCategory, options: {
-    search?: string; letter?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number; activeOnly?: boolean; withTotal?: boolean;
-    tagIds?: number[]; maxPrice?: number;
-  }): Promise<{ total: number | null; games: Game[] }> {
-    const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true, tagIds = [], maxPrice } = options;
-    const rule = RULES[category];
-    const pattern = `%${likeEscaped(plain(search.trim()))}%`;
-    const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
-    const from = `FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
-       ${GAME_JOINS} ${rule.join ?? ""}
-       WHERE a.id = $1 AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-         AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
-    const [page, count] = await Promise.all([
-      pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
-        [id, day, minDiscount, pattern, offset]),
-      withTotal ? pool.query(`SELECT count(*)::int AS total ${from}`, [id, day, minDiscount, pattern]) : null,
-    ]);
-    return { total: count ? count.rows[0].total as number : null, games: await named(id, page.rows) as Game[] };
-  }
+  const listGames = (id: number, day: string, minDiscount: number, category: ListCategory, options: ListOptions) =>
+    listCatalog(pool, { kind: "account", id }, day, minDiscount, category, options);
 
   app.get<{ Params: { weekStart: string } }>(
     "/api/weeks/:weekStart", reading,
