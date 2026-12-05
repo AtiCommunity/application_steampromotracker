@@ -135,7 +135,7 @@ test("l'onglet « Suivis » liste les jeux suivis", async () => {
   await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Accueil" }));
   await user.click(await screen.findByRole("link", { name: "Tout voir : Suivis" }));
   expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
-  expect(location.search).toBe("?categorie=suivis");
+  expect(location.search).toBe("?categorie=tout&afficher=suivis");
   expect(isFollowed("Jeu 7")).toBe(true);
 });
 

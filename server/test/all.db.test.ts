@@ -149,3 +149,13 @@ test("un compte d'un autre pays ne voit que le catalogue de son pays", async () 
   const { body } = await all("", me.cookies);
   expect([ids(body), body.games[0].country, body.games[0].formattedPrice]).toEqual([[2], "US", "$5.00"]);
 });
+
+test("« Tout » en ordre recommandé suit les goûts du compte ; sans score, par remise", async () => {
+  const me = await seedUser(db.pool, "1");
+  await seed([1, 2, 3, 4], (appid) => ({ discount: appid === 4 ? 90 : 50 }));
+  await db.pool.query(
+    "INSERT INTO account_scores (account_id, week_start, appid, score) VALUES ($1, $2, 2, 0.9), ($1, $2, 3, 0.5)", [me.id, WEEK]);
+  expect(ids((await all("", me.cookies)).body)).toEqual([2, 3, 4, 1]);
+  // Un tri choisi par le compte ne dépend pas des goûts.
+  expect(ids((await all("?sort=name", me.cookies)).body)).toEqual([1, 2, 3, 4]);
+});

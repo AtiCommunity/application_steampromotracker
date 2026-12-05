@@ -66,7 +66,11 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
     order: "cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
-  all: { order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: false },
+  // « Tout » classé par les goûts du compte quand il en a (sans score, les jeux suivent, par remise).
+  all: {
+    join: "LEFT JOIN account_scores s ON s.account_id = a.id AND s.week_start = cg.week_start AND s.appid = cg.appid",
+    order: "s.score DESC NULLS LAST, cg.discount_pct DESC, cg.search_name, cg.appid", owned: false,
+  },
   // Un jeu suivi à la main reste visible même possédé (DLC, cadeau) : le compte l'a choisi.
   followed: {
     where: `cg.ended_at IS NULL AND EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow')`,

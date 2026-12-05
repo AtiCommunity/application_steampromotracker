@@ -321,8 +321,8 @@ test("la remise minimale actuelle filtre toutes les listes, sans rien effacer", 
   await discount(2, 80);
   await discount(3, 90);
   await threshold(me.id, 80);
-  // À la limite, le jeu reste.
-  expect(order((await list("all", me.cookies)).body.games)).toEqual([3, 2]);
+  // « Tout » suit les goûts du compte (2 avant 3), comme « Pour vous » ; à la limite, le jeu reste.
+  expect(order((await list("all", me.cookies)).body.games)).toEqual([2, 3]);
   expect(order((await list("forYou", me.cookies)).body.games)).toEqual([2, 3]);
   expect(await get(`/api/weeks/${WEEK}`, me.cookies)).toMatchObject({ body: { minDiscount: 80, total: 2, hidden: 1 } });
   expect((await get("/api/weeks", me.cookies)).body).toMatchObject({ minDiscount: 80 });

@@ -3,7 +3,8 @@ import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
 import { Link } from "../../components/Link.tsx";
-import { WISHLIST_EMPTY, type Category } from "../../data/categories.ts";
+import { WISHLIST_EMPTY } from "../../data/categories.ts";
+import type { Route } from "../../router.ts";
 import type { MessageKey, Translate } from "../../i18n/index.ts";
 
 /** Les sections de l'accueil ; le serveur en donne les premiers jeux, les réductions pour petits écrans sont dans la feuille de style. */
@@ -79,7 +80,13 @@ export function Home({ week, weekStart, locale, t, selected, onOpen }: {
     .map((s) => ({ ...s, games: week.leads[s.category] }))
     .filter((s) => s.games.length > 0 || isPersonal(s.category));
   const nothing = sections.every((s) => s.games.length === 0);
-  const to = (category: Category) => ({ name: "week" as const, weekStart, category, game: null });
+  // « Tout voir » ouvre Tout, réglé comme la rubrique : un sous-ensemble (« Afficher ») ou un tri.
+  const to = (category: keyof WeekResponse["leads"]): Route => {
+    const base = { name: "week" as const, weekStart, category: "all" as const, game: null };
+    if (category === "forYou") return { ...base, sort: "recommended" };
+    if (category === "topRated") return { ...base, sort: "reviews", dir: "desc" };
+    return { ...base, show: category };
+  };
 
   if (nothing) {
     return (

@@ -1,10 +1,13 @@
 /** Les adresses de l'application, et la navigation avec l'historique du navigateur. */
 import { useCallback, useSyncExternalStore } from "react";
-import { CATEGORIES, type Category } from "./data/categories.ts";
+import type { ListDirection, ListSort } from "../../server/src/api.ts";
+import { CATEGORIES, SHOWS, SORT_SLUGS, type Category, type Show } from "./data/categories.ts";
 
 export type Route =
   /** `category` null : l'accueil de la semaine. */
-  | { name: "week"; weekStart: string | null; category: Category | null; game: number | null }
+  | { name: "week"; weekStart: string | null; category: Category | null; game: number | null;
+      /** Dans « Tout » : le sous-ensemble affiché (Nouveautés, À offrir…) ; nul pour tous les jeux. */
+      show?: Show | null; sort?: ListSort | null; dir?: ListDirection | null }
   | { name: "history" }
   | { name: "settings" };
 
@@ -22,7 +25,11 @@ export function parseRoute(path: string, search: string): Route {
   const slug = query.get("categorie");
   const category = CATEGORIES.find((c) => SLUGS[c] === slug) ?? null;
   const game = Number(query.get("jeu"));
-  return { name: "week", weekStart, category, game: Number.isSafeInteger(game) && game > 0 ? game : null };
+  const show = category === "all" ? SHOWS.find((c) => SLUGS[c] === query.get("afficher")) ?? null : null;
+  const sort = category === "all" ? SORT_SLUGS.find((s) => s === query.get("tri")) ?? null : null;
+  const dir = sort && (query.get("sens") === "asc" || query.get("sens") === "desc") ? query.get("sens") as ListDirection : null;
+  return { name: "week", weekStart, category, game: Number.isSafeInteger(game) && game > 0 ? game : null,
+    ...(show && { show }), ...(sort && { sort }), ...(dir && { dir }) };
 }
 
 export function routeUrl(route: Route): string {
@@ -31,6 +38,11 @@ export function routeUrl(route: Route): string {
   const path = route.weekStart ? `/semaines/${route.weekStart}` : "/";
   const query = new URLSearchParams();
   if (route.category) query.set("categorie", SLUGS[route.category]);
+  if (route.category === "all") {
+    if (route.show) query.set("afficher", SLUGS[route.show]);
+    if (route.sort) query.set("tri", route.sort);
+    if (route.sort && route.dir) query.set("sens", route.dir);
+  }
   if (route.game) query.set("jeu", String(route.game));
   return query.size > 0 ? `${path}?${query}` : path;
 }
