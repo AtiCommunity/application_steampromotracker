@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.6.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.5.0...v1.6.0) (2026-12-05)
+
+
+### Nouveautés
+
+* **server:** masquer les jeux à contenu adulte, activé par défaut ([#45](https://github.com/AtiCommunity/application_steampromotracker/issues/45)) ([9f9c29f](https://github.com/AtiCommunity/application_steampromotracker/commit/9f9c29f5c22be375e424120ac6a1f40269b27701))
+* **web:** animer l'ouverture et la fermeture de la fiche jeu ([#46](https://github.com/AtiCommunity/application_steampromotracker/issues/46)) ([48216cb](https://github.com/AtiCommunity/application_steampromotracker/commit/48216cbb6fe31ae6d4d02104ef3c41828aa84686))
+* **web:** cœur « Suivre » en bouton et étiquette « Nouveau » dans le coin ([#36](https://github.com/AtiCommunity/application_steampromotracker/issues/36)) ([46d0652](https://github.com/AtiCommunity/application_steampromotracker/commit/46d0652aec87eeb8ac903d3fdf20947f1232d9fc))
+* **web:** préciser que la rubrique vient de la liste de souhaits Steam ([#41](https://github.com/AtiCommunity/application_steampromotracker/issues/41)) ([5247971](https://github.com/AtiCommunity/application_steampromotracker/commit/5247971b385fa6e982ca6b3376bae4121e5de420))
+* **web:** rendre Nouveautés défilable avec plus de jeux ([#42](https://github.com/AtiCommunity/application_steampromotracker/issues/42)) ([d1a6f1e](https://github.com/AtiCommunity/application_steampromotracker/commit/d1a6f1e1ddd2fa415ac52eb039290c7868f3051f))
+* **web:** renommer « Mes envies » en « Liste de souhaits en promo » ([#31](https://github.com/AtiCommunity/application_steampromotracker/issues/31)) ([8c5838e](https://github.com/AtiCommunity/application_steampromotracker/commit/8c5838e621b26f706ceae9f8176b5231bc690a6c))
+* **web:** signaler les promos bientôt terminées ([#38](https://github.com/AtiCommunity/application_steampromotracker/issues/38)) ([93a0a8c](https://github.com/AtiCommunity/application_steampromotracker/commit/93a0a8cdf929b60ab24322a4b4a8eb54bc281922))
+
+
+### Corrections
+
+* **serveur:** garder les jeux possédés dans la rubrique Suivis ([#37](https://github.com/AtiCommunity/application_steampromotracker/issues/37)) ([1756535](https://github.com/AtiCommunity/application_steampromotracker/commit/1756535e56752cc02997231795e3619b1e154fe8))
+* **web:** actualiser Suivis tout de suite après un favori ([#40](https://github.com/AtiCommunity/application_steampromotracker/issues/40)) ([076f189](https://github.com/AtiCommunity/application_steampromotracker/commit/076f18919b5dd1d18ddaf412ba00c5b93e130451))
+* **web:** ajouter un fondu sur les bords de la rangée Nouveautés ([#44](https://github.com/AtiCommunity/application_steampromotracker/issues/44)) ([ceb2b0d](https://github.com/AtiCommunity/application_steampromotracker/commit/ceb2b0ddf17bcf757f483bb2358b1920ede70356))
+* **web:** centrer, animer et sortir les flèches de Nouveautés ([#43](https://github.com/AtiCommunity/application_steampromotracker/issues/43)) ([9b8588f](https://github.com/AtiCommunity/application_steampromotracker/commit/9b8588faa2448a6fc3116f85f4ac91a76afe3192))
+* **web:** garder des étiquettes entières sur les cartes compactes ([#35](https://github.com/AtiCommunity/application_steampromotracker/issues/35)) ([52687e6](https://github.com/AtiCommunity/application_steampromotracker/commit/52687e67a512e4f43e9239a4bca97f9862f8cef7))
+* **web:** harmoniser les cartes compactes de l'accueil ([#32](https://github.com/AtiCommunity/application_steampromotracker/issues/32)) ([cbaff5b](https://github.com/AtiCommunity/application_steampromotracker/commit/cbaff5bb24c4e3fd3e45035df04f95b842973c60))
+* **web:** réafficher l'ancien prix sur les cartes compactes ([#34](https://github.com/AtiCommunity/application_steampromotracker/issues/34)) ([e4e9bcb](https://github.com/AtiCommunity/application_steampromotracker/commit/e4e9bcb638f98a6b4dfee90946b3254dd26e5821))
+* **web:** relire la rubrique Suivis à chaque ajout ou retrait d'un favori ([#39](https://github.com/AtiCommunity/application_steampromotracker/issues/39)) ([8190d78](https://github.com/AtiCommunity/application_steampromotracker/commit/8190d78cb766e1d035ad80a670e00707c1885e56))
+
 ## [1.5.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.4.1...v1.5.0) (2026-12-03)
 
 
