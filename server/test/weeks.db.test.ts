@@ -532,3 +532,29 @@ test("un jeu masqué sort de l'accueil, des totaux et des étiquettes de ce comp
   expect((await get(`/api/weeks/${WEEK}`, other.cookies)).body.total).toBe(3);
   expect((await get(`/api/weeks/${WEEK}/tags`, other.cookies)).body.tags).toEqual([{ id: 777, name: "Masque", count: 3 }]);
 });
+
+test("contenu adulte : masqué des listes, de l'accueil, des totaux, des étiquettes et des semaines ; visible une fois le filtre coupé", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T09:00:00Z", [1, 2, 3], { each: (appid) => ({ tagIds: appid === 1 ? [6650, 19] : appid === 2 ? [24904] : [19] }) });
+  await collection(me.id, "2026-12-01T09:30:00Z", WEEK);
+  await db.pool.query(`INSERT INTO tags (language, id, name, read_at) VALUES ('french', 19, 'Action', now()), ('french', 6650, 'Nudité', now())`);
+  const appids = async (url: string) => ((await get(url, me.cookies)).body.games as { appid: number }[]).map((g) => g.appid).sort();
+  const week = async () => (await get(`/api/weeks/${WEEK}`, me.cookies)).body;
+  const tagIds = async () => ((await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body.tags as { id: number }[]).map((t) => t.id).sort();
+  const count = async () => (await get("/api/weeks", me.cookies)).body.weeks[0].count;
+
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all`)).toEqual([3]);
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all&search=jeu%201`)).toEqual([]);
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all&tags=19`)).toEqual([3]);
+  const home = await week();
+  expect(home.total).toBe(1);
+  expect(Object.values(home.leads as Record<string, { appid: number }[]>).flat().map((g) => g.appid).every((a) => a === 3)).toBe(true);
+  expect(await tagIds()).toEqual([19]);
+  expect(await count()).toBe(1);
+
+  await db.pool.query("UPDATE accounts SET hide_adult = false WHERE id = $1", [me.id]);
+  expect(await appids(`/api/weeks/${WEEK}/games?category=all`)).toEqual([1, 2, 3]);
+  expect((await week()).total).toBe(3);
+  expect(await tagIds()).toEqual([19, 6650]);
+  expect(await count()).toBe(3);
+});

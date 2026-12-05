@@ -1,5 +1,6 @@
 /** Alertes préparées à la fin du classement : une par jeu en promo, par semaine et par type. */
 import type pg from "pg";
+import { adultClause } from "../selection/adult.ts";
 
 export interface AlertDeps {
   pool: pg.Pool;
@@ -26,6 +27,7 @@ export async function queueAlerts(deps: AlertDeps, accountId: number, weekStart:
          CROSS JOIN LATERAL (SELECT min(id) AS first_id, max(id) AS last_id FROM catalog_runs
            WHERE country = cg.country AND week_start = cg.week_start) AS runs
        WHERE a.id = $1 AND a.disabled_at IS NULL AND cg.ended_at IS NULL AND cg.discount_pct >= a.min_discount
+         AND NOT EXISTS (SELECT 1 FROM game_infos i WHERE i.appid = cg.appid AND ${adultClause()})
          AND NOT EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'hide')
      ), wanted AS (
        SELECT p.appid, p.name, p.discount_pct, 'follow' AS kind FROM promo p

@@ -102,6 +102,7 @@ Sur le serveur, une fois :
 - [ ] Comparer cinq jeux (prix et remise) avec la boutique Steam.
 - [ ] Devises : choisir tour à tour GB, CA, AU, CH, PL, BR et JP dans les réglages. Pour chacune, le relevé `catalogue XX` réussit (noter sa durée) et cinq prix sont ceux de la boutique de ce pays. Le yen (JP) est le point à surveiller : il n'a pas de centimes.
 - [ ] Passage planifié de 5 h (heure de Paris) : une ligne `catalogue FR` puis une ligne « ok » par compte dans le journal.
+- [ ] Filtre de contenu adulte : vérifier les numéros d'étiquettes de `server/src/selection/adult.ts` (12095 Sexual Content, 6650 Nudity, 24904 NSFW, 9130 Hentai) avec `SELECT id, name FROM tags WHERE id IN (12095, 6650, 24904, 9130) AND language = 'english';`, puis constater que ces jeux disparaissent des listes (réglage activé par défaut dans **Paramètres**).
 - [ ] `docker compose restart` : les données sont toujours là et le journal ne montre pas de seconde collecte.
 
 Sur Android, Windows et Omarchy (et sur Safari ou Samsung Internet si vous en disposez) :

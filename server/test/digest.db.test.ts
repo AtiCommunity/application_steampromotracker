@@ -7,7 +7,7 @@ import { testDb } from "./helpers/db.ts";
 let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
-beforeEach(async () => { await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs CASCADE"); });
+beforeEach(async () => { await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE"); });
 
 // 2026-12-01 : heure d'hiver, Paris = UTC+1.
 const NOON = new Date("2026-12-01T11:00:00Z"); // 12 h à Paris
@@ -184,6 +184,17 @@ describe("alertes périmées entre le classement et l'envoi", () => {
   test("masqué après coup", () => stale((id) => db.pool.query("UPDATE game_marks SET mark = 'hide' WHERE account_id = $1 AND appid = 1", [id])));
   test("plus suivi", () => stale((id) => db.pool.query("DELETE FROM game_marks WHERE account_id = $1 AND appid = 1", [id])));
   test("promo finie", () => stale(() => db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 1")));
+  test("contenu adulte, filtre actif : alerte périmée", () => stale(async () => {
+    await db.pool.query("INSERT INTO game_infos (appid, tag_ids, review_count, quality, is_game, read_at) VALUES (1, '{12095}', 0, 0, true, now())");
+  }));
+  test("contenu adulte, filtre coupé : alerte envoyée", async () => {
+    const id = await account("1");
+    await subscribe(id, A);
+    await alert(id, 1, "follow", "Adulte");
+    await db.pool.query("INSERT INTO game_infos (appid, tag_ids, review_count, quality, is_game, read_at) VALUES (1, '{12095}', 0, 0, true, now())");
+    await db.pool.query("UPDATE accounts SET hide_adult = false WHERE id = $1", [id]);
+    expect(await run(fake().push)).toEqual({ accounts: 1, sent: 1 });
+  });
   test("type suivis coupé : rien à envoyer", () => alone("follow", (id) => db.pool.query("UPDATE accounts SET notify_follow = false WHERE id = $1", [id])));
   test("type envies coupé : rien à envoyer", () => alone("wishlist", (id) => db.pool.query("UPDATE accounts SET notify_wishlist = false WHERE id = $1", [id])));
   test("type goûts coupé : rien à envoyer", () => alone("taste", (id) => db.pool.query("UPDATE accounts SET notify_taste = false WHERE id = $1", [id])));

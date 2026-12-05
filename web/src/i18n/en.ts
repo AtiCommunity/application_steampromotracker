@@ -216,6 +216,8 @@ export const en: Record<MessageKey, string> = {
   "settings.hiddenNone": "No hidden games.",
   "settings.unhide": "Show again",
   "settings.unhideNamed": "Show {name} again",
+  "settings.hideAdult": "Hide adult content games",
+  "settings.hideAdultHelp": "Hides games with sexual content (lists, search, alerts and the daily summary). On by default. This filter relies on the tags players give games on Steam, so a few games may slip through.",
   "settings.saved": "Preference saved.",
   "settings.install": "Install on this device",
   "install.button": "Install",
