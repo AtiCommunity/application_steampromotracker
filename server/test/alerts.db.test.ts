@@ -152,3 +152,15 @@ test("classement : prépare les alertes ; une panne d'alerte laisse le classemen
   }
   expect((await db.pool.query("SELECT 1 FROM collection_failures")).rowCount).toBe(0);
 });
+
+test("contenu adulte : aucune alerte tant que le filtre est actif, une alerte une fois coupé", async () => {
+  const me = await seedUser(db.pool, "1");
+  await seedCatalogRun(db.pool, WEEK, "2026-12-01T09:00:00Z", [1, 2], { each: (appid) => ({ tagIds: appid === 1 ? [12095, 19] : [19] }) });
+  await mark(me.id, 1, "follow");
+  await mark(me.id, 2, "follow");
+  expect(await queue(me.id)).toBe(1);
+  expect((await alerts(me.id)).map((a) => a.appid)).toEqual([2]);
+  await db.pool.query("UPDATE accounts SET hide_adult = false WHERE id = $1", [me.id]);
+  expect(await queue(me.id)).toBe(1);
+  expect((await alerts(me.id)).map((a) => a.appid)).toEqual([1, 2]);
+});

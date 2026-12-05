@@ -12,6 +12,7 @@ export async function seedUser(pool: pg.Pool, steamid: string, country = "FR") {
 
 export interface SeedGame {
   name: string; discount: number; finalCents: number; reviewPercent: number | null; reviewCount: number;
+  tagIds: number[];
 }
 
 /** Un relevé du catalogue et les jeux qu'il contient ; un jeu déjà relevé garde sa première apparition. */
@@ -22,11 +23,11 @@ export async function seedCatalogRun(pool: pg.Pool, week: string, at: string, ap
   const { rows: [run] } = await pool.query(
     "INSERT INTO catalog_runs (country, week_start, collected_at) VALUES ($1, $2, $3) RETURNING id", [country, week, at]);
   for (const appid of appids) {
-    const game: SeedGame = { name: `Jeu ${appid}`, discount, finalCents: 400, reviewPercent: 90, reviewCount: 12, ...each(appid) };
+    const game: SeedGame = { name: `Jeu ${appid}`, discount, finalCents: 400, reviewPercent: 90, reviewCount: 12, tagIds: [], ...each(appid) };
     await pool.query(
       `INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, quality, image_url, is_game, read_at)
-       VALUES ($1, '{}', $2, $3, $5, NULL, true, $4) ON CONFLICT DO NOTHING`,
-      [appid, game.reviewPercent, game.reviewCount, at, quality(game.reviewPercent, game.reviewCount)]);
+       VALUES ($1, $6::int[], $2, $3, $5, NULL, true, $4) ON CONFLICT DO NOTHING`,
+      [appid, game.reviewPercent, game.reviewCount, at, quality(game.reviewPercent, game.reviewCount), game.tagIds]);
     await pool.query(
       `INSERT INTO catalog_games (country, week_start, appid, name, search_name, discount_pct, best_discount_pct,
          final_cents, original_cents, formatted_price, ends_at, first_run_id, last_run_id, first_seen_at)

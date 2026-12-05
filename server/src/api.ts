@@ -18,6 +18,8 @@ export interface Profile {
   notifyWishlist: boolean;
   notifyTaste: boolean;
   notifyHour: number;
+  /** Masque les jeux à étiquette de contenu adulte (actif par défaut). */
+  hideAdult: boolean;
   hasPersonalKey: boolean;
   personalKeyInvalid: boolean;
 }

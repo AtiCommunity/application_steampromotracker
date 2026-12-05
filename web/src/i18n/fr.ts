@@ -212,6 +212,8 @@ export const fr = {
   "settings.hiddenNone": "Aucun jeu masqué.",
   "settings.unhide": "Réafficher",
   "settings.unhideNamed": "Réafficher {name}",
+  "settings.hideAdult": "Masquer les jeux à contenu adulte",
+  "settings.hideAdultHelp": "Cache les jeux à caractère sexuel (listes, recherche, alertes et résumé quotidien). Activé par défaut. Ce filtre repose sur les étiquettes des joueurs sur Steam : quelques jeux peuvent y échapper.",
   "settings.saved": "Préférence enregistrée.",
   "settings.install": "Installer sur cet appareil",
   "install.button": "Installer",

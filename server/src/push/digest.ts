@@ -1,5 +1,6 @@
 /** Un résumé par jour et par compte : tous les jeux en promo d'un coup, à l'heure choisie (heure de Paris). */
 import type pg from "pg";
+import { adultClause } from "../selection/adult.ts";
 import type { Locale } from "../api.ts";
 import { digestMessage, type DigestGroups } from "./message.ts";
 import type { PushSender } from "./send.ts";
@@ -22,10 +23,11 @@ export function parisHour(date: Date): number {
 
 /**
  * L'état ACTUEL d'une alerte (al) et de son compte (a) : les alertes sont préparées au classement et envoyées plus tard.
- * Ni masquée, promo non finie, type toujours voulu et toujours vrai (suivi, ou dans la liste de souhaits).
+ * Ni masquée, ni de contenu adulte (filtre du compte), promo non finie, type toujours voulu et toujours vrai (suivi, ou dans la liste de souhaits).
  */
 const STILL_VALID = `
   NOT EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = al.account_id AND m.appid = al.appid AND m.mark = 'hide')
+  AND NOT EXISTS (SELECT 1 FROM game_infos i WHERE i.appid = al.appid AND ${adultClause()})
   AND EXISTS (SELECT 1 FROM catalog_games cg WHERE cg.country = a.country AND cg.week_start = al.week_start
     AND cg.appid = al.appid AND cg.ended_at IS NULL)
   AND CASE al.kind

@@ -60,6 +60,17 @@ test("la langue : seule sa propriété est envoyée, et l'écran change", async 
   expect(context.deps.store.profile()?.locale).toBe("en");
 });
 
+test("contenu adulte : coché par défaut, décocher envoie seulement hideAdult", async () => {
+  const context = await settings({ "PATCH /api/me": ok(profile({ hideAdult: false })) });
+  const box = screen.getByRole("checkbox", { name: /Masquer les jeux à contenu adulte/ }) as HTMLInputElement;
+  expect(box.checked).toBe(true);
+  expect(screen.getByText(/étiquettes des joueurs/)).toBeTruthy();
+  await context.user.click(box);
+  await waitFor(() => expect(context.deps.store.profile()?.hideAdult).toBe(false));
+  expect(box.checked).toBe(false);
+  expect(bodies(context, "PATCH /api/me")).toEqual([{ hideAdult: false }]);
+});
+
 test("pays et devise : seule la propriété country est envoyée", async () => {
   const context = await settings({ "PATCH /api/me": ok(profile({ country: "US" })) });
   const select = screen.getByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
