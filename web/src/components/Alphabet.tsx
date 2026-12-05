@@ -2,7 +2,7 @@ import type { Translate } from "../i18n/index.ts";
 
 /** Les lettres proposées : « 0-9 » pour les chiffres, « # » pour tout autre début de nom. */
 export const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-const KEYS = ["", "0-9", ...LETTERS, "#"];
+const KEYS = ["", "#", "0-9", ...LETTERS];
 
 /** Un jeu par première lettre : un clic sur la lettre choisie filtre la liste, un second clic la retire. */
 export function Alphabet({ letter, disabled, t, onPick }: {

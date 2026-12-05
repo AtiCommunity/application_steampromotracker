@@ -153,8 +153,11 @@ div.notice > :last-child { margin-bottom: 0; }
 .toolbar-sort { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 400; color: var(--texte-doux); }
 .toolbar-sort select { width: 100%; }
 .toolbar-checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.alphabet { display: flex; flex-wrap: nowrap; gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; }
-.alphabet .button { flex: 1 0 auto; min-width: 1.75rem; padding-inline: 0.25rem; }
+/* Une seule ligne : « Tous » plus large, les 28 autres boutons de même largeur ; elle remplit l'écran large et défile sinon. */
+.alphabet { display: grid; grid-template-columns: minmax(3rem, 1.5fr) repeat(28, minmax(2rem, 1fr)); gap: 0.25rem; margin-bottom: 1rem; overflow-x: auto; scrollbar-width: thin; }
+.alphabet .button { min-width: 0; padding-inline: 0; justify-content: center; text-align: center; }
+/* Dès que la ligne doit défiler : des boutons plus larges, faciles à toucher. */
+@media (max-width: 1180px) { .alphabet { grid-template-columns: 3.75rem repeat(28, 2.75rem); padding-bottom: 0.25rem; } }
 /* Doit rester après .button-quiet:hover (même spécificité : l'ordre des sources départage). */
 .alphabet .button[aria-pressed="true"], .pagination .button[aria-current="page"] { background: var(--accent); color: var(--sur-accent); }
 .alphabet .button, .pagination .button { border-radius: 6px; }
