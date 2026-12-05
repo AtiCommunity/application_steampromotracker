@@ -22,6 +22,8 @@ for (const size of SIZES) {
         const row = (await page.locator(".visitor-cta").boundingBox())!;
         // Elle remplit la largeur restante de sa ligne : elle ne passe à la ligne qu'au bord.
         expect(text!.x + text!.width).toBeGreaterThan(row.x + row.width - 2);
+        // Une seule ligne : la place ne manque pas sur un grand écran.
+        if (size.width >= 1100) expect(text!.height).toBeLessThan(30);
         expect(Math.abs(button!.y + button!.height / 2 - (text!.y + text!.height / 2))).toBeLessThan(button!.height / 2);
       }
 
