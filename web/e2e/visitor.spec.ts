@@ -19,6 +19,9 @@ for (const size of SIZES) {
       if (size.width >= 700) {
         // Le bouton et la phrase « C'est gratuit » sont côte à côte, pas l'un sous l'autre.
         const [button, text] = await Promise.all([".visitor-cta .button", ".visitor-cta .muted"].map((q) => page.locator(q).boundingBox()));
+        const row = (await page.locator(".visitor-cta").boundingBox())!;
+        // Elle remplit la largeur restante de sa ligne : elle ne passe à la ligne qu'au bord.
+        expect(text!.x + text!.width).toBeGreaterThan(row.x + row.width - 2);
         expect(Math.abs(button!.y + button!.height / 2 - (text!.y + text!.height / 2))).toBeLessThan(button!.height / 2);
       }
 
