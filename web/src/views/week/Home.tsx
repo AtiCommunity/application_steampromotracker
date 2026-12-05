@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { Locale, WeekResponse } from "../../../../server/src/api.ts";
 import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
@@ -41,6 +41,20 @@ const Chevron = ({ points }: { points: string }) => (
  */
 function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
   const row = useRef<HTMLUListElement>(null);
+  // Un fondu sur chaque bord où des cartes sont coupées : on voit qu'il y en a d'autres de ce côté.
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const measure = () => {
+    const el = row.current;
+    if (!el) return;
+    const start = el.scrollLeft > 4;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setEdges((previous) => (previous.start === start && previous.end === end ? previous : { start, end }));
+  };
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  });
   const move = (direction: 1 | -1) => {
     const el = row.current;
     if (!el) return;
@@ -49,7 +63,7 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
   };
   return (
     <div className="home-strip">
-      <ul className="home-cards" ref={row}>{children}</ul>
+      <ul className={`home-cards${edges.start ? " fade-start" : ""}${edges.end ? " fade-end" : ""}`} ref={row} onScroll={measure}>{children}</ul>
       <button type="button" className="strip-arrow strip-prev" aria-label={t("home.scrollPrev")} onClick={() => move(-1)}><Chevron points="15 6 9 12 15 18" /></button>
       <button type="button" className="strip-arrow strip-next" aria-label={t("home.scrollNext")} onClick={() => move(1)}><Chevron points="9 6 15 12 9 18" /></button>
     </div>
