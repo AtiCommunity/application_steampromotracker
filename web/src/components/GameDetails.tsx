@@ -26,7 +26,7 @@ export function GameDetails({ game, locale, t, headingId, api, offline = false, 
     <>
       {media
         ? <Gallery key={game.appid} media={media} cover={game.imageUrl} t={t} />
-        : <GameArt key={game.appid} src={game.imageUrl} name={game.name} />}
+        : <GameArt key={game.appid} src={game.imageUrl} name={game.name} wide />}
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 id={headingId}>{game.name}</h2>

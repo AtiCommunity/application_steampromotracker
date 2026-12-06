@@ -754,3 +754,17 @@ for (const size of SIZES) {
     expect(problems.filter((p) => !p.includes("media"))).toEqual([]);
   });
 }
+
+test("la fiche garde le même cadre avant et après l'arrivée de la galerie (pas de saut ni de zoom)", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.route("**/api/games/1000/media", async (route) => { await page.waitForTimeout(800); await route.continue(); });
+  await page.goto("/?jeu=1000");
+  const art = page.locator(".sheet .art");
+  await expect(art).toBeVisible();
+  await page.locator(".sheet").evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+  const before = (await art.boundingBox())!;
+  await expect(page.locator(".sheet .gallery-main")).toBeVisible();
+  const after = (await page.locator(".sheet .gallery-main").boundingBox())!;
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+});
