@@ -157,7 +157,7 @@ La sortie contient des identifiants de jeux, pas la clé. Rapportez, pour chacun
 
 ## Vérifier les captures et les trailers (à lancer par vous)
 
-**Non vérifié.** Le serveur lit les médias d'un jeu avec `IStoreBrowseService/GetItems` (`include_screenshots`, `include_trailers`) ; la forme de la réponse (`trailers.highlights[]` avec `trailer_url_format`, `trailer_480p[]` ou `trailer_max[]` de `{filename, type}`, `screenshot_medium` ; `screenshots.all_ages_screenshots[]` de `{filename}`) et les deux hôtes (`shared.akamai.steamstatic.com/store_item_assets/`, `video.akamai.steamstatic.com/store_trailers/`) sont des suppositions : `server/src/steam/media.ts` n'en garde que ce qui y ressemble et rend « aucun média » sinon. À lancer sur le serveur (la clé reste dans l'environnement, jamais dans la sortie) :
+**Non vérifié.** Le serveur lit les médias d'un jeu avec `IStoreBrowseService/GetItems` (`include_screenshots`, `include_trailers`) ; la forme de la réponse (`trailers.highlights[]` avec `trailer_url_format`, `trailer_480p[]` ou `trailer_max[]` de `{filename, type}`, `screenshot_medium` ; `screenshots.all_ages_screenshots[]` de `{filename}`) et l'hôte (`shared.akamai.steamstatic.com/store_item_assets/`, base commune des images et des vidéos d'après des exemples publics : `trailer_url_format` vaut `steam/apps/${FILENAME}?t=…`) restent à confirmer ; le serveur lit aussi `other_trailers` et, à défaut de `trailer_480p`/`trailer_max`, la courte `microtrailer`. Il écrit « médias : rien d'exploitable » dans son journal quand il ne reconnaît rien. Les hypothèses : `server/src/steam/media.ts` n'en garde que ce qui y ressemble et rend « aucun média » sinon. À lancer sur le serveur (la clé reste dans l'environnement, jamais dans la sortie) :
 
 ```sh
 curl -sSG "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/" --data-urlencode "key=$STEAM_SERVER_KEY" \
@@ -165,4 +165,4 @@ curl -sSG "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/" --data
   | jq '.response.store_items[0] | {trailers: (.trailers | keys? // null), highlight: (.trailers.highlights[0] // null), screenshots: (.screenshots | keys? // null), shot: (.screenshots.all_ages_screenshots[0] // null)}'
 ```
 
-Rapportez le résultat : il ne contient que des noms de fichiers, pas la clé. Si les champs ou les hôtes diffèrent (ou si les trailers ne sont qu'en flux `.m3u8`/`.mpd`), seul `server/src/steam/media.ts` est à adapter, avec la politique de contenu (`server/src/content-policy.ts`) si l'hôte change ; en attendant, la fiche garde l'image du jeu seule.
+Rapportez le résultat : il ne contient que des noms de fichiers, pas la clé. Si les champs ou les hôtes diffèrent (ou si les trailers ne sont qu'en flux adaptatif `.mpd`), seul `server/src/steam/media.ts` est à adapter, avec la politique de contenu (`server/src/content-policy.ts`) si l'hôte change ; en attendant, la fiche garde l'image du jeu seule.

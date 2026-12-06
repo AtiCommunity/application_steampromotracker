@@ -8,9 +8,10 @@ export type { GameMedia } from "../api.ts";
 
 // Formes SUPPOSÉES de la réponse de GetItems (voir docs/essai-steam.md) : tout ce qui n'y ressemble pas est ignoré.
 export const IMAGE_HOST = "shared.akamai.steamstatic.com";
-export const VIDEO_HOST = "video.akamai.steamstatic.com";
+// Forme relevée dans des exemples publics de réponses (trailer_url_format « steam/apps/${FILENAME}?t=… ») : les vidéos
+// sont sous la même base que les images. Reste à confirmer sur le serveur (docs/essai-steam.md).
 const IMAGE_BASE = `https://${IMAGE_HOST}/store_item_assets/`;
-const VIDEO_BASE = `https://${VIDEO_HOST}/store_trailers/`;
+const VIDEO_BASE = IMAGE_BASE;
 const MAX_TRAILERS = 5;
 const MAX_SCREENSHOTS = 20;
 const TYPES = ["video/mp4", "video/webm"] as const;
@@ -33,7 +34,8 @@ function join(base: string, format: string | null, filename: unknown): string | 
 
 function parseTrailer(item: JsonObject): GameTrailer | null {
   const format = text(item["trailer_url_format"]);
-  for (const key of ["trailer_480p", "trailer_max"]) {
+  // Les flux adaptatifs (« adaptive_trailers », .mpd) ne sont pas lus ; la micro-vidéo (courte boucle) ne sert qu'à défaut.
+  for (const key of ["trailer_480p", "trailer_max", "microtrailer"]) {
     for (const file of list(item[key])) {
       const type = TYPES.find((t) => t === file["type"]);
       const src = type && join(VIDEO_BASE, format, file["filename"]);
@@ -48,8 +50,8 @@ export function parseGameMedia(item: unknown): GameMedia {
   const source = asObject(item);
   const media: GameMedia = { trailers: [], screenshots: [] };
   if (!source) return media;
-  const highlights = asObject(source["trailers"])?.["highlights"];
-  for (const raw of list(highlights)) {
+  const trailers = asObject(source["trailers"]);
+  for (const raw of [...list(trailers?.["highlights"]), ...list(trailers?.["other_trailers"])]) {
     const trailer = parseTrailer(raw);
     if (trailer) media.trailers.push(trailer);
     if (media.trailers.length >= MAX_TRAILERS) break;

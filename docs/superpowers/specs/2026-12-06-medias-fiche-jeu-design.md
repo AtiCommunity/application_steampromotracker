@@ -10,7 +10,7 @@ Antoine veut, dans la fiche de n'importe quelle carte, voir les captures d'écra
 - Routes : `GET /api/games/:appid/media` (compte) et `GET /api/public/games/:appid/media` (visiteur). Seuls les jeux connus du catalogue (`game_infos`) sont servis ; 60 lectures par minute.
 - **Contenu adulte** : un jeu à étiquette adulte masqué pour le lecteur répond 404 ; les captures « mature_content » de Steam ne sont jamais gardées.
 - **Interface** : la galerie remplace l'image d'en-tête dans la fiche. Premier média = l'image d'en-tête (avec ▶ s'il y a un trailer, lu au clic seulement), puis trailers, puis captures ; flèches, compteur, rangée de miniatures. Sans média, la fiche reste comme avant.
-- **Politique de contenu** : ajout de `media-src` et d'une adresse d'images, nommées une à une (hôtes vidéo de Steam), sans joker. Les adresses reçues de Steam sont rejetées si leur hôte n'est pas dans cette liste.
+- **Politique de contenu** : ajout de `media-src` sur l'hôte des images de Steam (`shared.akamai.steamstatic.com`, où se trouvent aussi les vidéos d'après les exemples publics), sans joker. Les adresses reçues de Steam sont rejetées si leur hôte n'est pas dans cette liste.
 - Seul `server/src/steam/` parle à Steam (`steam/media.ts`).
 
 ## Non-objectifs

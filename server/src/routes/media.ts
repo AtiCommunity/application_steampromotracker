@@ -30,6 +30,7 @@ export function mediaRoutes(app: FastifyInstance, deps: Deps): void {
     if (running) return running;
     const job = (async () => {
       const media = (await fetchGameMedia(deps.http, deps.config.steamServerKey, appid)) ?? { trailers: [], screenshots: [] };
+      if (media.trailers.length + media.screenshots.length === 0) app.log.info({ appid }, "médias : rien d'exploitable dans la réponse de Steam");
       await pool.query(
         `INSERT INTO game_media (appid, media, fetched_at) VALUES ($1, $2, $3)
          ON CONFLICT (appid) DO UPDATE SET media = $2, fetched_at = $3`, [appid, JSON.stringify(media), deps.now()]);

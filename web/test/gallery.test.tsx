@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const V = "https://video.akamai.steamstatic.com/store_trailers/";
+const V = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
 const I = "https://shared.akamai.steamstatic.com/store_item_assets/";
 const media = (over: Partial<GameMedia> = {}): GameMedia => ({
   trailers: [{ name: "Annonce", poster: `${V}p.jpg`, src: `${V}a.mp4`, type: "video/mp4" }],
