@@ -59,7 +59,7 @@ export function PriceChart({ points, lowestCents, sinceWeek, currentCents, count
   };
 
   const shown = active === null ? null : points[active]!;
-  const right = active !== null && active > last * 0.4;
+  const right = active !== null && active > last / 2;
   const mid = Math.floor(last / 2);
   return (
     <div className="chart">
@@ -91,8 +91,7 @@ export function PriceChart({ points, lowestCents, sinceWeek, currentCents, count
             </text>
           ))}
         </svg>
-        <div role="status" className={`chart-tip${right ? " is-right" : ""}`}
-          style={active === null ? undefined : { left: `${(x(active) / W) * 100}%` }}>
+        <div role="status" className={`chart-tip${right ? " is-left" : ""}`}>
           {shown && (
             <>
               <strong>{formatWeek(shown.weekStart, locale)}</strong>
