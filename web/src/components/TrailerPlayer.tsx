@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameTrailer } from "../../../server/src/api.ts";
+import { readSound, saveSound } from "../device/player.ts";
 import type { Translate } from "../i18n/index.ts";
 
 const HLS = "application/vnd.apple.mpegurl";
@@ -13,6 +14,20 @@ export function TrailerPlayer({ trailer, poster, t }: { trailer: GameTrailer; po
   const [attempt, setAttempt] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const source = trailer.sources[attempt];
+  // Le son choisi sur une vidéo vaut pour les suivantes ; sans choix, un volume modéré (jamais à fond).
+  const sound = useRef<{ stop(): void } | null>(null);
+  const attach = useCallback((element: HTMLVideoElement | null) => {
+    video.current = element;
+    sound.current?.stop();
+    sound.current = null;
+    if (!element) return;
+    const kept = readSound();
+    element.volume = kept.volume;
+    element.muted = kept.muted;
+    const save = () => saveSound({ volume: element.volume, muted: element.muted });
+    element.addEventListener("volumechange", save);
+    sound.current = { stop: () => element.removeEventListener("volumechange", save) };
+  }, []);
   useEffect(() => {
     const element = video.current;
     if (!element || !source) return;
@@ -42,5 +57,5 @@ export function TrailerPlayer({ trailer, poster, t }: { trailer: GameTrailer; po
     };
   }, [source]);
   if (!source) return <p className="gallery-error" role="alert">{t("media.videoError")}</p>;
-  return <video ref={video} controls autoPlay playsInline poster={poster ?? undefined} onError={() => setAttempt((n) => n + 1)} />;
+  return <video ref={attach} controls autoPlay playsInline poster={poster ?? undefined} onError={() => setAttempt((n) => n + 1)} />;
 }
