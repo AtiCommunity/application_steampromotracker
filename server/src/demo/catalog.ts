@@ -1,0 +1,111 @@
+/** Catalogue fictif : même contrat que `CatalogCollector`, sans Steam. Les données sont régénérées chaque journée de collecte. */
+import type pg from "pg";
+import { COUNTRIES, type Country } from "../catalog/constants.ts";
+import { lastRun, saveCatalogRun, saveInfos, type CatalogRun } from "../catalog/store.ts";
+import type { CatalogSource } from "../collect/catalog-collector.ts";
+import { lastDue, parisDate, weekStart } from "../selection/week.ts";
+import type { CatalogEntry, GameInfo } from "../steam/models.ts";
+import { DEMO_PAST_WEEKS, DEMO_TAGS, demoGames, endsAtOf, nameOf, priceOf, weekState, type DemoGame } from "./data.ts";
+
+const DAY_MS = 86_400_000;
+
+export function infoOf(game: DemoGame, coverBase: string): GameInfo {
+  return {
+    appid: game.appid, tagIds: game.tagIds, reviewPercent: game.reviewPercent, reviewCount: game.reviewCount,
+    imageUrl: game.hasCover ? `${coverBase}/demo/cover/${game.appid}.svg` : null, isGame: true,
+  };
+}
+
+export class DemoCatalog implements CatalogSource {
+  readonly #pool: pg.Pool;
+  readonly #now: () => Date;
+  readonly #coverBase: string;
+  readonly #games = demoGames();
+  readonly #flights = new Map<Country, Promise<CatalogRun>>();
+
+  constructor(options: { pool: pg.Pool; now(): Date; baseUrl: URL }) {
+    this.#pool = options.pool;
+    this.#now = options.now;
+    this.#coverBase = options.baseUrl.origin;
+  }
+
+  ensure(country: Country): Promise<CatalogRun> {
+    const flight = this.#flights.get(country);
+    if (flight) return flight;
+    const started = this.#ensure(country).finally(() => { this.#flights.delete(country); });
+    this.#flights.set(country, started);
+    return started;
+  }
+
+  /** Tous les pays d'avance : un visiteur sans compte voit déjà une liste. */
+  async prepareAll(): Promise<void> {
+    for (const country of Object.keys(COUNTRIES) as Country[]) await this.ensure(country);
+  }
+
+  async #ensure(country: Country): Promise<CatalogRun> {
+    const now = this.#now();
+    const last = await lastRun(this.#pool, country);
+    if (last && last.collectedAt >= lastDue(now)) return last;
+    return this.#generate(country, now);
+  }
+
+  #entry(game: DemoGame, country: Country, discountPct: number, endsAt: Date | null): CatalogEntry {
+    return {
+      deal: { appid: game.appid, name: nameOf(game, country), discountPct, endsAt, ...priceOf(country, game.baseEurCents, discountPct) },
+      info: infoOf(game, this.#coverBase),
+    };
+  }
+
+  async #generate(country: Country, now: Date): Promise<CatalogRun> {
+    const pool = this.#pool;
+    const week = weekStart(parisDate(now));
+    await this.#saveTags(now);
+    await saveInfos(pool, this.#games.map((g) => infoOf(g, this.#coverBase)), now);
+    await this.#pastWeeks(country, week);
+
+    // La semaine en cours est refaite à neuf : deux relevés, pour que « Nouveau » et « terminée » existent.
+    await pool.query("DELETE FROM catalog_games WHERE country = $1 AND week_start = $2", [country, week]);
+    await pool.query("DELETE FROM catalog_runs WHERE country = $1 AND week_start = $2", [country, week]);
+    const current = this.#games.map((game) => ({ game, state: weekState(game, 0) })).filter((x) => x.state.onSale);
+    const entry = ({ game, state }: (typeof current)[number]) =>
+      this.#entry(game, country, state.discountPct, endsAtOf(state.ending, now));
+    await saveCatalogRun(pool, {
+      country, now: new Date(now.getTime() - 60_000), endedAppids: [],
+      entries: current.filter((x) => !x.state.isNew).map(entry),
+    });
+    return saveCatalogRun(pool, {
+      country, now,
+      entries: current.filter((x) => x.state.ending !== "ended").map(entry),
+      endedAppids: current.filter((x) => x.state.ending === "ended").map((x) => x.game.appid),
+    });
+  }
+
+  /** L'historique : une semaine entière à la fois, créée une seule fois (les semaines passées ne changent plus). */
+  async #pastWeeks(country: Country, currentWeek: string): Promise<void> {
+    for (let k = 1; k <= DEMO_PAST_WEEKS; k++) {
+      const monday = new Date(Date.parse(`${currentWeek}T00:00:00Z`) - k * 7 * DAY_MS);
+      const week = monday.toISOString().slice(0, 10);
+      const { rows } = await this.#pool.query(
+        "SELECT 1 FROM catalog_runs WHERE country = $1 AND week_start = $2 LIMIT 1", [country, week]);
+      if (rows.length > 0) continue;
+      const wednesday = new Date(monday.getTime() + 2 * DAY_MS + 12 * 3_600_000);
+      const sunday = new Date(monday.getTime() + 6 * DAY_MS + 17 * 3_600_000);
+      const entries = this.#games
+        .map((game) => ({ game, state: weekState(game, k) })).filter((x) => x.state.onSale)
+        .map(({ game, state }) => this.#entry(game, country, state.discountPct, sunday));
+      await saveCatalogRun(this.#pool, { country, now: wednesday, entries, endedAppids: [] });
+    }
+  }
+
+  async #saveTags(now: Date): Promise<void> {
+    const languages = [...new Set(Object.values(COUNTRIES))];
+    for (const language of languages) {
+      const names = DEMO_TAGS.map((t) => (language === "french" ? t.fr : t.en));
+      await this.#pool.query(
+        `INSERT INTO tags (language, id, name, read_at)
+         SELECT $1, x.id, x.name, $4 FROM unnest($2::int[], $3::text[]) AS x(id, name)
+         ON CONFLICT (language, id) DO UPDATE SET name = EXCLUDED.name, read_at = EXCLUDED.read_at`,
+        [language, DEMO_TAGS.map((t) => t.id), names, now]);
+    }
+  }
+}

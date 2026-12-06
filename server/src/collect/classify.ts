@@ -14,7 +14,7 @@ import { fetchWishlist } from "../steam/wishlist.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
 import { COUNTRIES, type Country } from "../catalog/constants.ts";
 import { queueAlerts } from "./alerts.ts";
-import type { CatalogCollector } from "./catalog-collector.ts";
+import type { CatalogSource } from "./catalog-collector.ts";
 
 export type { FailureReason };
 
@@ -28,8 +28,16 @@ export interface ClassifyDeps {
   http: JsonGetter;
   serverKey: string;
   encryptionKey: Buffer;
-  catalog: CatalogCollector;
+  catalog: CatalogSource;
+  /** Mode démo : bibliothèque et liste de souhaits fictives, sans lecture chez Steam. */
+  accounts?: AccountSource;
   now(): Date;
+}
+
+/** Ce que Steam dirait d'un compte, fourni sans Steam par le mode démo (`demo/account.ts`). */
+export interface AccountSource {
+  library(steamid: string): OwnedGame[];
+  wishlist(steamid: string): number[];
 }
 
 interface Account {
@@ -107,8 +115,12 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
   const run = await deps.catalog.ensure(country);
   const catalog = await loadOnSale(deps.pool, country, run.weekStart);
   if (catalog.length === 0) throw new SteamFormatError("aucune promo reçue");
-  const library = await readLibrary(deps, account);
-  const wishlist = await readWishlist(deps, account);
+  const library = deps.accounts
+    ? { games: deps.accounts.library(account.steamid), readAt: deps.now(), stale: false }
+    : await readLibrary(deps, account);
+  const wishlist: { appids: number[] | null; state: WishlistState } = deps.accounts
+    ? { appids: deps.accounts.wishlist(account.steamid), state: "ok" }
+    : await readWishlist(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
   const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos });
 

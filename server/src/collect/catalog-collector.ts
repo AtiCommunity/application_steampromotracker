@@ -19,7 +19,12 @@ export interface CatalogDeps {
 /** Après une panne de Steam, on ne le rappelle pas avant ce délai. */
 const RETRY_DELAY_MS = 3_600_000;
 
-export class CatalogCollector {
+/** Ce dont le classement a besoin : le relevé du jour d'un pays. Le mode démo en fournit un sans Steam. */
+export interface CatalogSource {
+  ensure(country: Country): Promise<CatalogRun>;
+}
+
+export class CatalogCollector implements CatalogSource {
   readonly #deps: CatalogDeps;
   readonly #flights = new Map<Country, Promise<CatalogRun>>();
   readonly #failures = new Map<Country, { at: number; error: unknown }>();
