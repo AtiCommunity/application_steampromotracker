@@ -112,7 +112,7 @@ export async function saveCatalogRun(pool: pg.Pool, input: {
 }
 
 /** Les jeux en promo au dernier relevé de la semaine, avec leurs infos. */
-export async function loadOnSale(pool: pg.Pool, country: Country, week: string): Promise<CatalogEntry[]> {
+export async function loadOnSale(pool: Queryable, country: Country, week: string): Promise<CatalogEntry[]> {
   const { rows } = await pool.query(
     `SELECT g.appid, g.name, g.discount_pct, g.final_cents, g.original_cents, g.formatted_price, g.ends_at,
        i.tag_ids, i.review_percent, i.review_count, i.image_url, i.is_game

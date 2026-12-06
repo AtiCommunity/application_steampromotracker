@@ -1,10 +1,14 @@
 /** Démarrage du serveur : configuration, base, planificateur, puis écoute. */
 import { buildApp } from "./app.ts";
-import { activeCountries, CatalogCollector } from "./collect/catalog-collector.ts";
+import { activeCountries, CatalogCollector, type CatalogSource } from "./collect/catalog-collector.ts";
 import { classifyAccount } from "./collect/classify.ts";
 import { Scheduler } from "./collect/scheduler.ts";
 import { lastRun } from "./catalog/store.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
+import { DemoAccountSource } from "./demo/account.ts";
+import { DemoCatalog } from "./demo/catalog.ts";
+import { checkDemoMarker } from "./demo/guard.ts";
+import { NoSteam } from "./demo/no-steam.ts";
 import { migrate } from "./db/migrate.ts";
 import { describeError } from "./describe-error.ts";
 import { createPool } from "./db/pool.ts";
@@ -16,20 +20,29 @@ import { SteamHttp } from "./steam/http.ts";
 async function main(config: Config): Promise<void> {
   const now = () => new Date();
   const log = (line: string) => console.log(`${now().toISOString()} ${line}`);
-  const http = new SteamHttp();
+  // Mode démo (instance de test seulement) : jamais d'appel à Steam, catalogue et compte fictifs.
+  const http = config.demo ? new NoSteam() : new SteamHttp();
   const pool = createPool(config.databaseUrl);
   await migrate(pool);
+  await checkDemoMarker(pool, config.demo);
   await verifyEncryptionKey(pool, config.encryptionKey);
 
-  const collector = new CatalogCollector({ pool, http, serverKey: config.steamServerKey, now });
+  const demoCatalog = config.demo ? new DemoCatalog({ pool, now, baseUrl: config.baseUrl }) : null;
+  const collector: CatalogSource = demoCatalog ?? new CatalogCollector({ pool, http, serverKey: config.steamServerKey, now });
   const classifyDeps = {
     pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
     catalog: collector,
+    ...(config.demo ? { accounts: new DemoAccountSource() } : {}),
   };
+  if (demoCatalog) {
+    await demoCatalog.prepareAll();
+    log("mode démo : données fictives, aucun appel à Steam");
+  }
   const push = webPushSender(config.vapid);
   const scheduler = new Scheduler({
     pool, now, log,
     catalogs: async () => {
+      if (demoCatalog) return demoCatalog.prepareAll();
       for (const country of await activeCountries(pool)) {
         const started = Date.now();
         const before = await lastRun(pool, country);

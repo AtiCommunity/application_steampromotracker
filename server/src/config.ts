@@ -9,6 +9,8 @@ export interface Config {
   baseUrl: URL;
   databaseUrl: string;
   steamServerKey: string;
+  /** Données fictives, sans aucun appel à Steam : réservé à l'instance de test (compose.test.yaml). */
+  demo: boolean;
   encryptionKey: Buffer;
   vapid: { publicKey: string; privateKey: string; subject: string };
   port: number;
@@ -52,7 +54,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw invalid("BASE_URL", "attendu : https://nom-de-domaine, sans chemin (http admis pour localhost)");
   }
   const databaseUrl = matching("DATABASE_URL", /^postgres(ql)?:\/\//, "attendu : une adresse postgres://");
-  const steamServerKey = required("STEAM_SERVER_KEY");
+  const demo = (env["DEMO_DATA"] ?? "").trim() === "1";
+  // En démo, la clé Steam n'est jamais utilisée : elle n'est pas exigée.
+  const steamServerKey = demo ? (env["STEAM_SERVER_KEY"] ?? "").trim() : required("STEAM_SERVER_KEY");
   const encryptionKey = Buffer.from(
     matching("ENCRYPTION_KEY", KEY_32, "attendu : 32 octets en base64, produits par la commande « secrets »"),
     "base64",
@@ -63,7 +67,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const port = Number((env["PORT"] ?? "").trim() || "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw invalid("PORT", "attendu : un numéro de port");
   return {
-    baseUrl, databaseUrl, steamServerKey, encryptionKey, port,
+    baseUrl, databaseUrl, steamServerKey, demo, encryptionKey, port,
     vapid: { publicKey, privateKey, subject: baseUrl.origin },
   };
 }

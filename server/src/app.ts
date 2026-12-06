@@ -9,6 +9,7 @@ import type pg from "pg";
 import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
 import type { PushSender } from "./push/send.ts";
+import { demoRoutes } from "./demo/routes.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { mediaRoutes } from "./routes/media.ts";
 import { marksRoutes } from "./routes/marks.ts";
@@ -121,6 +122,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   mediaRoutes(app, deps);
   pushRoutes(app, deps);
   sessionRoutes(app, deps);
+  if (deps.config.demo) demoRoutes(app);
 
   return app;
 }

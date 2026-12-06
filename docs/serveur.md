@@ -406,7 +406,7 @@ Comment ça marche, en bref :
 
 - **Deux dossiers, deux projets Docker.** La production reste dans son dossier actuel, sur une version publiée. Le test vit dans un second clone, avec son propre `.env` (autres clés, autre `BASE_URL`) ; ses conteneurs, sa base et ses volumes s'appellent `soldes-test-…`. Rien n'est partagé : la production ne dépend pas du test.
 - **Pas de second Caddy.** Le serveur de test n'écoute que sur `127.0.0.1:3001` du VPS (invisible d'Internet) et `tailscale serve`, qui tourne sur le VPS, le publie en HTTPS **dans le tailnet seulement**. Tailscale obtient et renouvelle seul le certificat : rien à monter dans Docker, rien à changer dans la configuration de Caddy ni de la production.
-- **Charge Steam.** Le test ne relève que les pays des comptes qui s'y connectent : avec votre seul compte, un seul pays, une fois toutes les 5 heures. Il ne double donc que ce relevé-là, avec la même clé Steam (une seule par compte Steam). Ne laissez personne d'autre se connecter au test.
+- **Aucune charge Steam.** Le test n'appelle jamais Steam : il tourne sur des données fictives (voir « Données fictives du test »). Seule la connexion Steam (OpenID) est réelle.
 - **Mémoire.** Le fichier `compose.test.yaml` plafonne le serveur et la base à 512 Mo chacun, 1 processeur chacun. Avant de commencer, regardez ce qu'il reste : `free -h` doit montrer au moins 1,5 Go « available » avec la production en marche. Ensuite, `docker stats --no-stream` donne la consommation réelle.
 
 ### Ce que vous faites, une seule fois
@@ -450,6 +450,32 @@ Comment ça marche, en bref :
 | L'adresse ne s'ouvre pas | Appareil sans Tailscale actif, ou MagicDNS désactivé sur cet appareil |
 | Erreur de certificat | Quelques minutes après l'étape 3 ; relancez la commande `serve` |
 | Connexion Steam impossible | `BASE_URL` ne correspond pas à l'adresse ouverte dans le navigateur (le port inclus) |
+
+### Données fictives du test
+
+L'instance de test n'appelle jamais Steam : `compose.test.yaml` pose `DEMO_DATA=1`. Le serveur y fabrique lui-même environ 120 jeux fictifs (noms inventés, couvertures dessinées par le serveur), pour les 9 pays et leurs devises, sur la semaine en cours et 52 semaines d'historique (une année) : quelques milliers de lignes, quelques Mo. Tout est refait chaque jour à 5 h (Paris), avec des dates de fin relatives à « maintenant ». La production n'est pas concernée : sans `DEMO_DATA`, le code n'y change rien.
+
+Ce qu'on y trouve : remises de 1 à 100 %, prix à un à quatre chiffres (et en yens entiers), promos « Dernier jour », « Se termine bientôt », terminées, expirées sans que Steam l'ait confirmé, jeux « Nouveau », jeux sans avis, avec peu d'avis, sans étiquette, sans image, à contenu adulte, jamais soldés avant, soldés souvent ou au plus bas cette semaine.
+
+Chaque semaine du catalogue fictif existe aussi pour votre compte (classement et « Pour vous » compris) : l'historique et le sélecteur de semaines montrent donc toute l'année, avec des semaines creuses et de grandes soldes (une semaine sur 13).
+
+Votre compte reste votre **vrai compte Steam** (la connexion Steam est réelle) mais, sur le test, sa bibliothèque (25 jeux) et sa liste de souhaits (8 jeux) sont fictives et stables : « Pour vous », « À offrir », la liste de souhaits en promo et les alertes fonctionnent normalement. Le pseudo Steam n'est pas lu. Les liens « Voir sur Steam » mènent à des pages qui n'existent pas : les jeux sont inventés.
+
+**Passer le test aux données fictives** (une fois ; les comptes, réglages et appareils du test sont perdus) :
+
+    cd ~/soldes-test          # votre dossier de test
+    git fetch && git switch <branche ou main>
+    docker compose down
+    docker volume ls --filter name=soldes-test     # repérez le volume de la base : soldes-test_pgdata
+    docker volume rm soldes-test_pgdata            # JAMAIS le volume sans « test » dans son nom
+    docker compose up -d --build
+    docker compose logs -t server | grep "mode démo"
+
+Si la durée de l'historique change dans une nouvelle version, recréez le volume de la même façon : les semaines manquantes ne s'ajoutent qu'au prochain relevé de 5 h.
+
+Le serveur refuse de démarrer si la base contient déjà de vrais relevés (« recréez le volume ») : c'est voulu, les données fictives et réelles ne doivent pas se mélanger. Même garde dans l'autre sens : une base de démo ne démarre pas sans `DEMO_DATA=1`. Reconnectez-vous ensuite avec Steam, puis réactivez les notifications sur chaque appareil.
+
+**Revenir au vrai catalogue** : retirez les deux lignes de `compose.test.yaml` (`DEMO_DATA` et `STEAM_SERVER_KEY`), recréez le volume comme ci-dessus et rajoutez la clé Steam du test dans `.env`.
 
 ### Mettre à jour le test et la production, séparément
 

@@ -54,3 +54,12 @@ test.each([
   expect(message).toContain(name);
   expect(message).not.toContain(value);
 });
+
+test("mode démo : DEMO_DATA=1 dispense de la clé Steam ; sans elle, la clé reste exigée", () => {
+  const { STEAM_SERVER_KEY: _omitted, ...withoutKey } = ENV;
+  expect(loadConfig({ ...withoutKey, DEMO_DATA: "1" }).demo).toBe(true);
+  expect(loadConfig({ ...ENV, DEMO_DATA: "1" }).steamServerKey).toBe("FAKESERVERKEY");
+  expect(() => loadConfig(withoutKey)).toThrow("STEAM_SERVER_KEY");
+  expect(loadConfig(ENV).demo).toBe(false);
+  expect(loadConfig({ ...ENV, DEMO_DATA: "oui" }).demo).toBe(false);
+});

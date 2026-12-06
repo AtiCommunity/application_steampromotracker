@@ -304,6 +304,9 @@ test("l'instance de test privée : projet et image à part, aucun port public, p
   expect(all["server"]).toContain("mem_limit:");
   expect(all["db"]).toContain("mem_limit:");
   expect(read("compose.yaml")).toContain("image: soldes-steam-serveur\n");
+  // Données fictives : seulement dans le test, jamais dans la production.
+  expect(all["server"]).toContain('DEMO_DATA: "1"');
+  expect(read("compose.yaml")).not.toContain("DEMO_DATA");
   expect(read(".dockerignore").split("\n")).toContain("!compose.test.yaml");
   expect(stage("test")).toContain("compose.test.yaml");
 });
