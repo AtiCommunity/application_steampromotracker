@@ -1,29 +1,86 @@
 # Steam Promo Tracker
 
-Les soldes Steam de la semaine, à votre mesure : une application web à héberger soi-même, installable sur téléphone et sur PC.
+Les promotions Steam de la semaine, classées pour vous, avec leur historique : une application web installable sur téléphone et sur PC, hébergée par vos soins.
 
-Application indépendante, non affiliée à Valve. Steam est une marque de Valve Corporation.
+![Version](https://img.shields.io/github/v/release/AtiCommunity/application_steampromotracker?label=version)
+![CI](https://img.shields.io/github/actions/workflow/status/AtiCommunity/application_steampromotracker/ci.yml?branch=main&label=CI)
+![PWA](https://img.shields.io/badge/PWA-installable-5a4fcf)
+![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-blue)
 
-## Ce qu'elle fait
+> Application indépendante, **non affiliée à Valve**. Steam est une marque de Valve Corporation.
 
-- Le serveur relève lui-même, avec sa clé, le catalogue de toutes les promotions (de -1 % à -100 %) (une fois toutes les 5 heures, par pays), rangées par semaine, avec un historique.
-- Une sélection **Pour vous** classée surtout d'après vos goûts (le temps passé sur vos jeux et leurs étiquettes rares ; sans temps de jeu, elle suit les avis), et les catégories **Mieux notés**, **Grosses remises**, **Nouveautés**, **À offrir** (vos jeux en promo) et **Tout** : chaque catégorie classe tout le catalogue de la semaine, avec recherche, tri, pagination par pages de 50 et alphabet (première lettre du nom). Votre clé d'API personnelle ne sert qu'à lire une bibliothèque privée.
-- Dans les listes, des filtres par **étiquettes** (3 au plus) et par **prix maximum**, en plus de la remise.
-- **Suivre** ou **masquer** un jeu depuis la liste ou la fiche : l'onglet **Suivis** réunit vos jeux suivis en promo, les jeux masqués disparaissent des listes et se réaffichent dans les Paramètres. Masquer n'influence pas « Pour vous ».
-- Dans la fiche d'un jeu, l'**historique de prix** (courbe sur 26 semaines au plus) et la mention « plus bas relevé depuis le … » : il s'agit des relevés de ce serveur, pas de l'histoire du prix sur Steam.
-- **Ma liste de souhaits Steam en promo** : les jeux en promo de votre liste de souhaits Steam (elle doit être publique ; sinon l'onglet l'explique).
-- **Alertes quotidiennes** : jeux suivis, jeux de votre liste de souhaits et, si vous le voulez, une sélection selon vos goûts. Un seul résumé par jour, à l'heure choisie dans les Paramètres (heure de Paris), à activer sur chaque appareil. Vos jeux déjà possédés ne sont jamais signalés.
-- La dernière semaine consultée et les pages de liste déjà lues (10 au plus par liste) restent lisibles hors connexion ; une page jamais lue demande une connexion.
-- Connexion avec Steam : la première connexion crée le compte. Interface en français ou en anglais.
+## Utiliser l'application
 
-## L'installer
+### Sans compte
 
-Il faut un VPS avec Docker et Docker Compose, un nom de domaine et une clé d'API Steam. Rien d'autre n'est à installer. Le guide pas à pas, avec les mises à jour, les sauvegardes et le retour en arrière : [docs/serveur.md](docs/serveur.md).
+Ouvrez le site : un aperçu de l'accueil (Grosses remises, Mieux notés, Nouveautés) s'affiche sans connexion. **Tout** (recherche, tris, filtres) et l'**Historique** sont ouverts aussi. Seuls les classements liés à votre compte demandent une connexion.
 
-## Ce qui n'a pas été essayé
+### Avec Steam
 
-Les essais automatiques utilisent une fausse API Steam, des notifications simulées et Chrome sous Linux. N'ont pas été essayés : Firefox, Safari et WebKit ; de vrais appareils avec la version 1.0 ; l'image Docker des essais de navigateur ; la lecture d'une vraie liste de souhaits Steam (le point d'accès est une supposition à vérifier, voir [docs/essai-steam.md](docs/essai-steam.md)) ; l'envoi réel du résumé quotidien. Avant d'ouvrir l'application à d'autres personnes, lisez la dernière section du guide.
+Touchez **Se connecter avec Steam** : la première connexion crée le compte, sans code ni formulaire. Le site lit votre bibliothèque (publique, ou privée avec une clé d'API personnelle saisie dans les Paramètres) pour personnaliser les listes.
+
+### Les rubriques
+
+| Rubrique | Contenu |
+| --- | --- |
+| **Pour vous** | Tout le catalogue classé d'après vos goûts (temps de jeu et étiquettes) ; sans temps de jeu, d'après les avis |
+| **Grosses remises**, **Mieux notés**, **Nouveautés** | Les plus fortes remises, les jeux les mieux notés, les promos récentes |
+| **À offrir** | Vos jeux en promo, pour les offrir |
+| **Suivis** | Les jeux que vous suivez (cœur), en promo cette semaine |
+| **Ma liste de souhaits Steam en promo** | Votre liste de souhaits Steam (elle doit être publique) |
+| **Tout** | Tout le catalogue de la semaine : recherche, alphabet, tris (remise, prix, avis, nom), étiquettes (3 au plus), prix maximum, remise minimale |
+
+Les badges **Nouveau**, **Dernier jour** et **Se termine bientôt** repèrent les promos à ne pas rater. Les jeux masqués disparaissent des listes (Paramètres pour les réafficher) ; le contenu adulte est masqué par défaut.
+
+### La fiche d'un jeu
+
+Une galerie de captures et de trailers, le prix et la remise, et un **graphique de prix** (26 semaines au plus : prix, prix normal, plus bas relevé). Il reflète les relevés de ce serveur, pas l'histoire complète du prix sur Steam.
+
+### Historique
+
+Les semaines passées, avec leurs promos, pour comparer.
+
+### Alertes quotidiennes
+
+Activez les notifications **sur chaque appareil** voulu, puis choisissez dans les Paramètres : jeux suivis, liste de souhaits, jeux proches de vos goûts. Un seul résumé par jour, à l'heure de votre choix (heure de Paris). Vos jeux déjà possédés ne sont jamais signalés. Les appareils connectés se gèrent dans les Paramètres.
+
+### Pays, devises, langues
+
+Neuf devises (FR, US, GB, CA, AU, CH, PL, BR, JP), à choisir dans la barre du haut. Interface en français ou en anglais. Les noms des jeux viennent de Steam (français pour la France, anglais ailleurs).
+
+### Installer sur l'appareil
+
+L'application est une PWA : utilisez « Installer » du navigateur ou le bouton des Paramètres. Les dernières listes lues restent consultables hors connexion.
+
+## Fonctionnement
+
+Le serveur relève lui-même le catalogue des promotions (de -1 % à -100 %) avec sa clé d'API Steam, toutes les 5 heures (heure de Paris) et par pays, puis garde l'historique. Chaque compte est classé à partir de ce catalogue partagé. Les tests n'appellent jamais Steam.
+
+## Installer son propre serveur
+
+Il faut un VPS avec **Docker et Docker Compose**, un nom de domaine (HTTPS) et une [clé d'API Steam](https://steamcommunity.com/dev/apikey). Rien d'autre n'est à installer.
+
+    git clone git@github.com:AtiCommunity/application_steampromotracker.git
+    # puis suivre le guide : création du .env, tests, démarrage
+    docker compose up -d --build
+
+Les clés ne vont que dans le fichier `.env` du serveur, jamais dans le dépôt.
+
+| Guide | Sujet |
+| --- | --- |
+| [docs/serveur.md](docs/serveur.md) | Installation pas à pas, mises à jour, sauvegardes, retour en arrière, aperçus de liens, instance de test privée |
+| [docs/serveur.md](docs/serveur.md#données-fictives-du-test) | Serveur de test en **mode démo** (`DEMO_DATA=1`, `compose.test.yaml`) : jeux fictifs, aucun appel à Steam |
+| [docs/essai-steam.md](docs/essai-steam.md) | Vérifier les réponses réelles de Steam (liste de souhaits, médias), commandes lancées par vous |
+| [docs/ci.md](docs/ci.md) | Vérifications automatiques et versions |
 
 ## Développer
 
-Node 26 et une base PostgreSQL jetable (`TEST_DATABASE_URL`). `npm run test:all`, `npm run typecheck`, `npm run build -w @soldes/web`, `npm run e2e -w @soldes/web`. Les règles du projet sont dans [CLAUDE.md](CLAUDE.md). Vérifications automatiques et versions : [docs/ci.md](docs/ci.md).
+Node 26 et une base PostgreSQL jetable (`TEST_DATABASE_URL`).
+
+    npm test                          # sans base
+    npm run test:all                  # avec base
+    npm run typecheck
+    npm run build -w @soldes/web
+    npm run e2e -w @soldes/web        # essais de navigateur
+
+Structure : `server/` (API, collecte, notifications), `web/` (application React), `docs/` (guides, conceptions, plans). Les règles du projet sont dans [CLAUDE.md](CLAUDE.md) ; l'historique des versions dans [CHANGELOG.md](CHANGELOG.md).
