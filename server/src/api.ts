@@ -166,3 +166,17 @@ export interface PushDevicesResponse {
 export type ApiErrorCode =
   | "invalid_request" | "too_many_requests" | "internal" | "not_signed_in" | "bad_origin" | "not_found"
   | "invalid_key_format" | "unsupported_push_service" | "unknown_subscription" | "too_many_marks";
+
+/** Un trailer d'un jeu : l'affiche et un fichier vidéo lisible directement par le navigateur. */
+export interface GameTrailer {
+  name: string;
+  poster: string | null;
+  src: string;
+  type: "video/mp4" | "video/webm";
+}
+
+/** Les captures d'écran et les trailers de Steam pour un jeu (listes vides : rien à montrer). */
+export interface GameMedia {
+  trailers: GameTrailer[];
+  screenshots: { thumb: string; full: string }[];
+}
