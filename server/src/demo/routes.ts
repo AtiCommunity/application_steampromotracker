@@ -7,7 +7,7 @@ import { DEMO_FIRST_APPID, DEMO_GAME_COUNT, demoGames, unit } from "./data.ts";
 const GAMES = demoGames();
 const FILE = /^(\d{7})\.svg$/;
 const SHOT = /^(\d{7})-(\d{1,2})\.svg$/;
-const TRAILER = readFileSync(new URL("./trailer.webm", import.meta.url));
+const TRAILER = readFileSync(new URL("./trailer.mp4", import.meta.url));
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function coverSvg(index: number): string {
@@ -37,5 +37,30 @@ export function demoRoutes(app: FastifyInstance): void {
     return reply.type("image/svg+xml").send(shotSvg(appid, n));
   });
 
-  app.get("/demo/trailer.webm", async (_request, reply) => reply.type("video/webm").send(TRAILER));
+  // Un lecteur vidéo (Safari surtout) demande des morceaux avec « Range » : sans réponse 206, la lecture reste à 0 s.
+  app.get("/demo/trailer.mp4", async (request, reply) => {
+    reply.header("accept-ranges", "bytes").type("video/mp4");
+    const header = request.headers.range;
+    if (header === undefined) return reply.send(TRAILER);
+    const range = byteRange(header, TRAILER.length);
+    if (!range) return reply.code(416).header("content-range", `bytes */${TRAILER.length}`).send();
+    return reply.code(206).header("content-range", `bytes ${range.start}-${range.end}/${TRAILER.length}`)
+      .send(TRAILER.subarray(range.start, range.end + 1));
+  });
+}
+
+/** « bytes=a-b », « bytes=a- » ou « bytes=-n » sur un fichier de `size` octets ; `null` : plage impossible. */
+export function byteRange(header: string, size: number): { start: number; end: number } | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match || (match[1] === "" && match[2] === "")) return null;
+  let start: number;
+  let end: number;
+  if (match[1] === "") {
+    start = Math.max(0, size - Number(match[2]));
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+  }
+  return start <= end && start < size ? { start, end } : null;
 }

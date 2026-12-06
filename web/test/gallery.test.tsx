@@ -30,8 +30,19 @@ describe("galerie de la fiche", () => {
     const play = await within(panel).findByRole("button", { name: /Lire le trailer Annonce/ });
     expect(panel.querySelector("video")).toBeNull();
     fireEvent.click(play);
-    expect(panel.querySelector("video source")!.getAttribute("src")).toBe(`${V}a.mp4`);
+    expect(panel.querySelector("video")!.getAttribute("src")).toBe(`${V}a.mp4`);
     expect(within(panel).getByText(/1 sur 3 · Annonce/)).toBeTruthy();
+  });
+
+  test("une vidéo illisible affiche un message au lieu de rester figée", async () => {
+    renderApp(routes({ "GET /api/games/10/media": ok(media()) }), "/?jeu=10");
+    const panel = await screen.findByRole("complementary");
+    fireEvent.click(await within(panel).findByRole("button", { name: /Lire le trailer/ }));
+    expect(within(panel).queryByRole("alert")).toBeNull();
+    fireEvent.error(panel.querySelector("video")!);
+    expect(within(panel).getByRole("alert").textContent).toBe("Cette vidéo ne peut pas être lue ici.");
+    fireEvent.click(within(panel).getByRole("button", { name: "Avancer dans la galerie" }));
+    expect(within(panel).queryByRole("alert")).toBeNull();
   });
 
   test("flèches et miniatures changent de média, et la vidéo s'arrête", async () => {

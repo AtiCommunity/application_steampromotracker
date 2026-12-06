@@ -1,4 +1,4 @@
-/** Médias fictifs du mode démo : captures dessinées par le serveur et un trailer vidéo généré (aucun contenu de Valve ni d'ailleurs). */
+/** Médias fictifs du mode démo : captures dessinées par le serveur et un trailer vidéo généré (MP4 H.264, lisible partout) (aucun contenu de Valve ni d'ailleurs). */
 import type { GameMedia } from "../api.ts";
 import { DEMO_FIRST_APPID, DEMO_GAME_COUNT, demoGames, unit } from "./data.ts";
 
@@ -17,7 +17,7 @@ export function demoMedia(appid: number): GameMedia {
   const poster = `/demo/shot/${appid}-1.svg`;
   return {
     trailers: Array.from({ length: trailers }, (_, n) => ({
-      name: n === 0 ? "Bande-annonce fictive" : "Aperçu fictif", poster, src: "/demo/trailer.webm", type: "video/webm" as const })),
+      name: n === 0 ? "Bande-annonce fictive" : "Aperçu fictif", poster, src: "/demo/trailer.mp4", type: "video/mp4" as const })),
     screenshots: Array.from({ length: shots }, (_, n) => {
       const url = `/demo/shot/${appid}-${n + 1}.svg`;
       return { thumb: url, full: url };
