@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.2](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.8.1...v1.8.2) (2026-12-06)
+
+
+### Corrections
+
+* **web:** lire les vrais trailers de Steam (adresses et HLS) ([#61](https://github.com/AtiCommunity/application_steampromotracker/issues/61)) ([25cd293](https://github.com/AtiCommunity/application_steampromotracker/commit/25cd293897906d586e1006b3fa97818abd90b768))
+
+
+### Documentation
+
+* refaire le README ([#62](https://github.com/AtiCommunity/application_steampromotracker/issues/62)) ([20fbf04](https://github.com/AtiCommunity/application_steampromotracker/commit/20fbf043d5e18a2a69c4ab41d8a1f22594bfe49c))
+
 ## [1.8.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.8.0...v1.8.1) (2026-12-06)
 
 
