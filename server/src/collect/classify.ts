@@ -14,7 +14,7 @@ import { fetchWishlist } from "../steam/wishlist.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
 import { COUNTRIES, type Country } from "../catalog/constants.ts";
 import { queueAlerts } from "./alerts.ts";
-import type { CatalogCollector } from "./catalog-collector.ts";
+import type { CatalogSource } from "./catalog-collector.ts";
 
 export type { FailureReason };
 
@@ -28,8 +28,26 @@ export interface ClassifyDeps {
   http: JsonGetter;
   serverKey: string;
   encryptionKey: Buffer;
-  catalog: CatalogCollector;
+  catalog: CatalogSource;
+  /** Mode démo : bibliothèque et liste de souhaits fictives, sans lecture chez Steam. */
+  accounts?: AccountSource;
   now(): Date;
+}
+
+/** Ce que Steam dirait d'un compte, fourni sans Steam par le mode démo (`demo/account.ts`). */
+export interface AccountSource {
+  library(steamid: string): OwnedGame[];
+  wishlist(steamid: string): number[];
+  /** Les semaines passées du compte (dans la transaction du classement), pour que son historique ne soit pas vide. */
+  backfill(client: pg.PoolClient, input: BackfillInput): Promise<void>;
+}
+
+export interface BackfillInput {
+  account: { id: number; country: Country };
+  currentWeek: string;
+  owned: readonly OwnedGame[];
+  ownedInfos: readonly GameInfo[];
+  readAt: Date;
 }
 
 interface Account {
@@ -107,8 +125,12 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
   const run = await deps.catalog.ensure(country);
   const catalog = await loadOnSale(deps.pool, country, run.weekStart);
   if (catalog.length === 0) throw new SteamFormatError("aucune promo reçue");
-  const library = await readLibrary(deps, account);
-  const wishlist = await readWishlist(deps, account);
+  const library = deps.accounts
+    ? { games: deps.accounts.library(account.steamid), readAt: deps.now(), stale: false }
+    : await readLibrary(deps, account);
+  const wishlist: { appids: number[] | null; state: WishlistState } = deps.accounts
+    ? { appids: deps.accounts.wishlist(account.steamid), state: "ok" }
+    : await readWishlist(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
   const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos });
 
@@ -130,6 +152,8 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
          SELECT $1, $2, x.appid, x.score FROM unnest($3::int[], $4::float4[]) AS x(appid, score)`,
         [account.id, run.weekStart, appids, appids.map((appid) => scores.get(appid))]);
     }
+    await deps.accounts?.backfill(client, {
+      account, currentWeek: run.weekStart, owned: library.games, ownedInfos, readAt: library.readAt });
     if (!library.stale) {
       await client.query(
         `INSERT INTO libraries (account_id, games, read_at) VALUES ($1, $2, $3)
