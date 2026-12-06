@@ -14,6 +14,7 @@ export const testConfig = (): Config => ({
   baseUrl: new URL(BASE),
   databaseUrl: "postgres://inutilisee",
   steamServerKey: "FAKESERVERKEY",
+  demo: false,
   encryptionKey: randomBytes(32),
   vapid: { publicKey: "PUBLIC", privateKey: "PRIVATE", subject: BASE },
   port: 3000,
