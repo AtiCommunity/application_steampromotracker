@@ -15,6 +15,11 @@ services:
       - "127.0.0.1:3001:3000"
     mem_limit: 512m
     cpus: 1.0
+    environment:
+      # Mode démo : jeux, prix et historique fictifs et légers, aucun appel à Steam (docs/serveur.md,
+      # « Données fictives du test »). La clé Steam du .env n'est pas utilisée. Jamais dans compose.yaml.
+      DEMO_DATA: "1"
+      STEAM_SERVER_KEY: demo-sans-steam
 
   db:
     mem_limit: 512m
