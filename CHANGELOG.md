@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.7.0...v1.8.0) (2026-12-06)
+
+
+### Nouveautés
+
+* **serveur:** remplir le serveur de test de données fictives ([#56](https://github.com/AtiCommunity/application_steampromotracker/issues/56)) ([f56e2ac](https://github.com/AtiCommunity/application_steampromotracker/commit/f56e2acb649d9e4a436abe38f97dcd6715c307b8))
+* **web:** afficher captures et trailers dans la fiche d'un jeu ([#55](https://github.com/AtiCommunity/application_steampromotracker/issues/55)) ([5bf7c9e](https://github.com/AtiCommunity/application_steampromotracker/commit/5bf7c9e71acefe14a94867eb6aef17fbc01d399f))
+* **web:** détailler le graphique des prix relevés ([#58](https://github.com/AtiCommunity/application_steampromotracker/issues/58)) ([218b662](https://github.com/AtiCommunity/application_steampromotracker/commit/218b6629248bec712242817e1c60229eecc5a4e0))
+
 ## [1.7.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.6.0...v1.7.0) (2026-12-05)
 
 
