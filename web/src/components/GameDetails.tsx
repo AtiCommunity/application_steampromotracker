@@ -1,8 +1,10 @@
 import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Api } from "../api/client.ts";
 import { useHistory } from "../data/useHistory.ts";
+import { useMedia } from "../data/useMedia.ts";
 import { formatDate } from "../format.ts";
 import type { Translate } from "../i18n/index.ts";
+import { Gallery } from "./Gallery.tsx";
 import { GameArt } from "./GameArt.tsx";
 import { MarkMenu } from "./MarkMenu.tsx";
 import { Tags } from "./Tags.tsx";
@@ -19,9 +21,12 @@ export function GameDetails({ game, locale, t, headingId, api, offline = false, 
   visitorCountry?: string;
 }) {
   const history = useHistory(api, game.appid, offline, visitorCountry);
+  const media = useMedia(api, game.appid, offline, visitorCountry !== undefined);
   return (
     <>
-      <GameArt key={game.appid} src={game.imageUrl} name={game.name} />
+      {media
+        ? <Gallery key={game.appid} media={media} cover={game.imageUrl} t={t} />
+        : <GameArt key={game.appid} src={game.imageUrl} name={game.name} />}
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 id={headingId}>{game.name}</h2>

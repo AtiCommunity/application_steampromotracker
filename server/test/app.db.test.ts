@@ -8,15 +8,15 @@ let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
 
-test("migrer deux fois ne change rien : les quatre fichiers, les tables attendues", async () => {
+test("migrer deux fois ne change rien : les cinq fichiers, les tables attendues", async () => {
   await migrate(db.pool);
   const { rows } = await db.pool.query("SELECT name FROM schema_migrations");
-  expect(rows.map((r) => r.name)).toEqual(["001_init.sql", "002_appareils_notifications.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(["001_init.sql", "002_appareils_notifications.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql", "005_medias_jeux.sql"]);
   const tables = await db.pool.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1");
   expect(tables.rows.map((r) => r.table_name)).toEqual([
     "account_scores", "accounts", "alerts", "catalog_games", "catalog_runs", "collection_failures", "collections",
-    "game_infos", "game_marks", "libraries", "openid_nonces", "push_subscriptions", "schema_migrations", "sessions", "settings", "tags", "wishlists"]);
+    "game_infos", "game_marks", "game_media", "libraries", "openid_nonces", "push_subscriptions", "schema_migrations", "sessions", "settings", "tags", "wishlists"]);
 });
 
 test("une base d'une version précédente fait échouer migrate, sans rien modifier", async () => {
@@ -26,7 +26,7 @@ test("une base d'une version précédente fait échouer migrate, sans rien modif
   // Seuls les messages de ConfigError sont affichés au démarrage : sans cela l'utilisateur lirait « Error ».
   await expect(migrate(old.pool)).rejects.toBeInstanceOf(ConfigError);
   expect((await old.pool.query("SELECT name FROM schema_migrations ORDER BY 1")).rows.map((r) => r.name))
-    .toEqual(["001_init.sql", "002_appareils_notifications.sql", "002_settings.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql"]);
+    .toEqual(["001_init.sql", "002_appareils_notifications.sql", "002_settings.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql", "005_medias_jeux.sql"]);
   await old.close();
 });
 

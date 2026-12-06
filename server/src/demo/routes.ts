@@ -1,9 +1,13 @@
 /** Couvertures fictives du mode démo : une image SVG par jeu, générée à la demande (aucune image de Valve ni d'ailleurs). */
 import type { FastifyInstance } from "fastify";
+import { readFileSync } from "node:fs";
+import { shotSvg } from "./media.ts";
 import { DEMO_FIRST_APPID, DEMO_GAME_COUNT, demoGames, unit } from "./data.ts";
 
 const GAMES = demoGames();
 const FILE = /^(\d{7})\.svg$/;
+const SHOT = /^(\d{7})-(\d{1,2})\.svg$/;
+const TRAILER = readFileSync(new URL("./trailer.webm", import.meta.url));
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function coverSvg(index: number): string {
@@ -24,4 +28,14 @@ export function demoRoutes(app: FastifyInstance): void {
     if (index < 0 || index >= DEMO_GAME_COUNT) return reply.code(404).send({ error: "not_found" });
     return reply.type("image/svg+xml").send(coverSvg(index));
   });
+
+  app.get<{ Params: { file: string } }>("/demo/shot/:file", async (request, reply) => {
+    const match = SHOT.exec(request.params.file);
+    const appid = match ? Number(match[1]) : 0;
+    const n = match ? Number(match[2]) : 0;
+    if (appid < DEMO_FIRST_APPID || appid >= DEMO_FIRST_APPID + DEMO_GAME_COUNT || n < 1 || n > 10) return reply.code(404).send({ error: "not_found" });
+    return reply.type("image/svg+xml").send(shotSvg(appid, n));
+  });
+
+  app.get("/demo/trailer.webm", async (_request, reply) => reply.type("video/webm").send(TRAILER));
 }

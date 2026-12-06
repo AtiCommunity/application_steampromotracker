@@ -455,6 +455,8 @@ Comment ça marche, en bref :
 
 L'instance de test n'appelle jamais Steam : `compose.test.yaml` pose `DEMO_DATA=1`. Le serveur y fabrique lui-même environ 120 jeux fictifs (noms inventés, couvertures dessinées par le serveur), pour les 9 pays et leurs devises, sur la semaine en cours et 52 semaines d'historique (une année) : quelques milliers de lignes, quelques Mo. Tout est refait chaque jour à 5 h (Paris), avec des dates de fin relatives à « maintenant ». La production n'est pas concernée : sans `DEMO_DATA`, le code n'y change rien.
 
+**Médias de la fiche** : en démo, la galerie montre des captures dessinées par le serveur (`/demo/shot/…`) et un court trailer vidéo généré (`server/src/demo/trailer.webm`, 6 s, sans son) ; le rang du jeu varie les cas (aucun média, captures seules, deux trailers, dix captures pour la rangée qui défile). Le serveur de test ne lit donc jamais les vrais médias de Steam ; ceux-ci ne se vérifient qu'en production, avec la commande de `docs/essai-steam.md`.
+
 Ce qu'on y trouve : remises de 1 à 100 %, prix à un à quatre chiffres (et en yens entiers), promos « Dernier jour », « Se termine bientôt », terminées, expirées sans que Steam l'ait confirmé, jeux « Nouveau », jeux sans avis, avec peu d'avis, sans étiquette, sans image, à contenu adulte, jamais soldés avant, soldés souvent ou au plus bas cette semaine.
 
 Chaque semaine du catalogue fictif existe aussi pour votre compte (classement et « Pour vous » compris) : l'historique et le sélecteur de semaines montrent donc toute l'année, avec des semaines creuses et de grandes soldes (une semaine sur 13).

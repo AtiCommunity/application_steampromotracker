@@ -125,6 +125,15 @@ function weekOf(request: IncomingMessage, weekStart: string): WeekResponse | nul
 }
 
 /** Huit semaines de prix pour tout jeu connu : le plus récent est le plus bas. */
+const FAKE_MEDIA = {
+  trailers: [{ name: "Annonce", poster: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/poster.jpg",
+    src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/movie480.mp4", type: "video/mp4" }],
+  screenshots: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+    const url = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/ss_${n}.jpg`;
+    return { thumb: url, full: url };
+  }),
+};
+
 function priceHistory(appid: number): PriceHistory | null {
   const known = Object.values(LISTS).flatMap((l) => l.all).find((g) => g.appid === appid);
   if (!known) return null;
@@ -158,6 +167,7 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     const found = priceHistory(Number(publicHistory[1]));
     return found ? send(response, 200, found) : refuse(response, 404, "not_found");
   }
+  if (request.method === "GET" && /^\/api\/public\/games\/\d+\/media$/.test(path)) return send(response, 200, FAKE_MEDIA);
   if (route === "GET /api/public/games") {
     // « Tout » pour le visiteur : le catalogue de la dernière semaine, sans « Recommandé » ni sous-ensemble du compte.
     const query = new URL(request.url ?? "/", "http://127.0.0.1").searchParams;
@@ -210,6 +220,7 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     response.writeHead(204, marksCookie(marks));
     return response.end();
   }
+  if (request.method === "GET" && /^\/api\/games\/\d+\/media$/.test(path)) return send(response, 200, FAKE_MEDIA);
   const history = request.method === "GET" ? /^\/api\/games\/(\d+)\/history$/.exec(path) : null;
   if (history) {
     const found = priceHistory(Number(history[1]));
