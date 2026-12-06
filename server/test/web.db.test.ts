@@ -34,7 +34,8 @@ test("la politique de contenu est exactement celle prévue", async () => {
   const response = await get("/");
   expect(response.headers["content-security-policy"]).toBe(
     "default-src 'self'; img-src 'self' https://shared.akamai.steamstatic.com; "
-    + "media-src 'self' https://shared.akamai.steamstatic.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    + "media-src 'self' blob: https://video.akamai.steamstatic.com; "
+    + "connect-src 'self' https://video.akamai.steamstatic.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   expect(response.headers["x-content-type-options"]).toBe("nosniff");
 });
 
