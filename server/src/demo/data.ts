@@ -7,7 +7,7 @@ import type { Country } from "../api.ts";
 export const DEMO_FIRST_APPID = 9_000_001;
 export const DEMO_GAME_COUNT = 120;
 /** Semaines d'historique avant la semaine en cours. */
-export const DEMO_PAST_WEEKS = 11;
+export const DEMO_PAST_WEEKS = 52;
 
 export interface DemoTag { id: number; fr: string; en: string }
 export const DEMO_TAGS: readonly DemoTag[] = [
@@ -115,6 +115,10 @@ export function weekState(game: DemoGame, w: number): WeekState {
   }
   const roll = unit(i, w);
   const past = { ending: "none" as const, isNew: false };
+  // Les grandes soldes saisonnières (une semaine sur 13) : presque tout est en promo, à gros prix cassés.
+  if (w % 13 === 5 && pattern !== 0) {
+    return { onSale: true, discountPct: DISCOUNTS[7 + Math.floor(unit(w, i + 500) * 6)]!, ...past };
+  }
   switch (pattern) {
     case 0: return OFF;
     case 1: return roll < 0.7 ? { onSale: true, discountPct: DISCOUNTS[Math.floor(unit(w, i) * DISCOUNTS.length)]!, ...past } : OFF;

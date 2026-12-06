@@ -38,6 +38,16 @@ export interface ClassifyDeps {
 export interface AccountSource {
   library(steamid: string): OwnedGame[];
   wishlist(steamid: string): number[];
+  /** Les semaines passées du compte (dans la transaction du classement), pour que son historique ne soit pas vide. */
+  backfill(client: pg.PoolClient, input: BackfillInput): Promise<void>;
+}
+
+export interface BackfillInput {
+  account: { id: number; country: Country };
+  currentWeek: string;
+  owned: readonly OwnedGame[];
+  ownedInfos: readonly GameInfo[];
+  readAt: Date;
 }
 
 interface Account {
@@ -142,6 +152,8 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
          SELECT $1, $2, x.appid, x.score FROM unnest($3::int[], $4::float4[]) AS x(appid, score)`,
         [account.id, run.weekStart, appids, appids.map((appid) => scores.get(appid))]);
     }
+    await deps.accounts?.backfill(client, {
+      account, currentWeek: run.weekStart, owned: library.games, ownedInfos, readAt: library.readAt });
     if (!library.stale) {
       await client.query(
         `INSERT INTO libraries (account_id, games, read_at) VALUES ($1, $2, $3)

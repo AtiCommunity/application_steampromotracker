@@ -453,9 +453,11 @@ Comment ça marche, en bref :
 
 ### Données fictives du test
 
-L'instance de test n'appelle jamais Steam : `compose.test.yaml` pose `DEMO_DATA=1`. Le serveur y fabrique lui-même environ 120 jeux fictifs (noms inventés, couvertures dessinées par le serveur), pour les 9 pays et leurs devises, sur la semaine en cours et 11 semaines d'historique : quelques milliers de lignes, quelques Mo. Tout est refait chaque jour à 5 h (Paris), avec des dates de fin relatives à « maintenant ». La production n'est pas concernée : sans `DEMO_DATA`, le code n'y change rien.
+L'instance de test n'appelle jamais Steam : `compose.test.yaml` pose `DEMO_DATA=1`. Le serveur y fabrique lui-même environ 120 jeux fictifs (noms inventés, couvertures dessinées par le serveur), pour les 9 pays et leurs devises, sur la semaine en cours et 52 semaines d'historique (une année) : quelques milliers de lignes, quelques Mo. Tout est refait chaque jour à 5 h (Paris), avec des dates de fin relatives à « maintenant ». La production n'est pas concernée : sans `DEMO_DATA`, le code n'y change rien.
 
 Ce qu'on y trouve : remises de 1 à 100 %, prix à un à quatre chiffres (et en yens entiers), promos « Dernier jour », « Se termine bientôt », terminées, expirées sans que Steam l'ait confirmé, jeux « Nouveau », jeux sans avis, avec peu d'avis, sans étiquette, sans image, à contenu adulte, jamais soldés avant, soldés souvent ou au plus bas cette semaine.
+
+Chaque semaine du catalogue fictif existe aussi pour votre compte (classement et « Pour vous » compris) : l'historique et le sélecteur de semaines montrent donc toute l'année, avec des semaines creuses et de grandes soldes (une semaine sur 13).
 
 Votre compte reste votre **vrai compte Steam** (la connexion Steam est réelle) mais, sur le test, sa bibliothèque (25 jeux) et sa liste de souhaits (8 jeux) sont fictives et stables : « Pour vous », « À offrir », la liste de souhaits en promo et les alertes fonctionnent normalement. Le pseudo Steam n'est pas lu. Les liens « Voir sur Steam » mènent à des pages qui n'existent pas : les jeux sont inventés.
 
@@ -468,6 +470,8 @@ Votre compte reste votre **vrai compte Steam** (la connexion Steam est réelle) 
     docker volume rm soldes-test_pgdata            # JAMAIS le volume sans « test » dans son nom
     docker compose up -d --build
     docker compose logs -t server | grep "mode démo"
+
+Si la durée de l'historique change dans une nouvelle version, recréez le volume de la même façon : les semaines manquantes ne s'ajoutent qu'au prochain relevé de 5 h.
 
 Le serveur refuse de démarrer si la base contient déjà de vrais relevés (« recréez le volume ») : c'est voulu, les données fictives et réelles ne doivent pas se mélanger. Même garde dans l'autre sens : une base de démo ne démarre pas sans `DEMO_DATA=1`. Reconnectez-vous ensuite avec Steam, puis réactivez les notifications sur chaque appareil.
 

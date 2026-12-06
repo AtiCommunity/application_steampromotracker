@@ -38,13 +38,16 @@ test("les cas de la semaine en cours sont tous présents", () => {
   expect(games.every((g) => g.tagIds.every((t) => known.has(t)))).toBe(true);
 });
 
-test("l'historique couvre des profils variés sur 11 semaines", () => {
+test("l'historique couvre des profils variés sur toute l'année (52 semaines)", () => {
   const weeks = (g: (typeof games)[number]) =>
     Array.from({ length: DEMO_PAST_WEEKS }, (_, k) => weekState(g, k + 1)).filter((s) => s.onSale).length;
   const counts = games.map(weeks);
   expect(counts).toContain(0);
   expect(counts).toContain(DEMO_PAST_WEEKS);
   expect(counts.some((n) => n > 0 && n < DEMO_PAST_WEEKS)).toBe(true);
+  // Les semaines diffèrent : grandes soldes saisonnières et semaines creuses.
+  const perWeek = Array.from({ length: DEMO_PAST_WEEKS }, (_, k) => games.filter((g) => weekState(g, k + 1).onSale).length);
+  expect(Math.max(...perWeek)).toBeGreaterThan(Math.min(...perWeek) + 20);
 });
 
 test("prix : les 9 devises, du yen entier aux prix à quatre chiffres, remise de 100 % à zéro", () => {

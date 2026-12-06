@@ -18,7 +18,7 @@ const NOW = new Date("2026-12-03T10:00:00Z"); // jeudi, semaine du 2026-11-30
 const catalog = () => new DemoCatalog({ pool, now: () => NOW, baseUrl: new URL("https://test.exemple.ts.net") });
 const count = async (sql: string) => Number((await pool.query(sql)).rows[0].n);
 
-test("un pays : la semaine en cours, 11 semaines d'historique, des relevés pour « Nouveau »", async () => {
+test("un pays : la semaine en cours, 52 semaines d'historique, des relevés pour « Nouveau »", async () => {
   const run = await catalog().ensure("FR");
   expect(run.weekStart).toBe("2026-11-30");
   expect(await count("SELECT count(*) n FROM catalog_runs WHERE country = 'FR'")).toBe(2 + DEMO_PAST_WEEKS);
@@ -44,20 +44,13 @@ test("idempotent : relancé le même jour, rien ne change ; régénéré, sans d
   expect(await count("SELECT count(*) n FROM catalog_runs WHERE country = 'FR'")).toBe(2 + DEMO_PAST_WEEKS);
 });
 
-test("la semaine change : l'ancienne reste en historique", async () => {
-  const monday = new DemoCatalog({ pool, now: () => new Date("2026-12-07T10:00:00Z"), baseUrl: new URL("https://x.test") });
-  expect((await monday.ensure("FR")).weekStart).toBe("2026-12-07");
-  expect(await count("SELECT count(*) n FROM catalog_games WHERE country = 'FR' AND week_start = '2026-11-30'")).toBeGreaterThan(60);
-  expect(await count("SELECT count(*) n FROM catalog_runs WHERE country = 'FR'")).toBe(2 + DEMO_PAST_WEEKS + 2); // la nouvelle semaine (2 relevés) ; la plus ancienne semaine d'historique s'ajoute
-});
-
 test("tous les pays, avec un volume très léger", async () => {
   await catalog().prepareAll();
   for (const country of Object.keys(COUNTRIES) as Country[]) {
-    expect(await count(`SELECT count(*) n FROM catalog_games WHERE country = '${country}'`), country).toBeGreaterThan(300);
+    expect(await count(`SELECT count(*) n FROM catalog_games WHERE country = '${country}'`), country).toBeGreaterThan(1500);
   }
-  expect(await count("SELECT count(*) n FROM catalog_games")).toBeLessThan(10_000);
-  expect(Number((await pool.query("SELECT pg_total_relation_size('catalog_games') s")).rows[0].s)).toBeLessThan(5_000_000);
+  expect(await count("SELECT count(*) n FROM catalog_games")).toBeLessThan(60_000);
+  expect(Number((await pool.query("SELECT pg_total_relation_size('catalog_games') s")).rows[0].s)).toBeLessThan(15_000_000);
   expect((await pool.query("SELECT formatted_price FROM catalog_games WHERE country = 'JP' LIMIT 1")).rows[0].formatted_price).toMatch(/[¥￥]/);
 });
 
@@ -72,4 +65,17 @@ test("un compte est classé sans le moindre appel à Steam", async () => {
   expect((await pool.query(`SELECT wishlist_state, taste FROM collections WHERE account_id = ${id}`)).rows[0])
     .toEqual({ wishlist_state: "ok", taste: true });
   expect(await count(`SELECT cardinality(appids) n FROM wishlists WHERE account_id = ${id}`)).toBe(8);
+  // Son historique : une semaine par semaine du catalogue, avec ses scores, relancer ne double rien.
+  const weeks = () => count(`SELECT count(DISTINCT week_start) n FROM collections WHERE account_id = ${id}`);
+  const catalogWeeks = await count("SELECT count(DISTINCT week_start) n FROM catalog_runs WHERE country = 'FR' AND week_start <= '2026-11-30'");
+  expect(catalogWeeks).toBeGreaterThanOrEqual(1 + DEMO_PAST_WEEKS);
+  expect(await weeks()).toBe(catalogWeeks);
+  expect(await count(`SELECT count(DISTINCT week_start) n FROM account_scores WHERE account_id = ${id}`)).toBe(catalogWeeks);
+});
+
+test("la semaine change : l'ancienne reste en historique", async () => {
+  const monday = new DemoCatalog({ pool, now: () => new Date("2026-12-07T10:00:00Z"), baseUrl: new URL("https://x.test") });
+  expect((await monday.ensure("FR")).weekStart).toBe("2026-12-07");
+  expect(await count("SELECT count(*) n FROM catalog_games WHERE country = 'FR' AND week_start = '2026-11-30'")).toBeGreaterThan(60);
+  expect(await count("SELECT count(*) n FROM catalog_runs WHERE country = 'FR'")).toBe(2 + DEMO_PAST_WEEKS + 2); // la nouvelle semaine (2 relevés) ; la plus ancienne semaine d'historique s'ajoute
 });
