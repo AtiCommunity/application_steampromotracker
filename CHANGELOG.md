@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.8.0...v1.8.1) (2026-12-06)
+
+
+### Corrections
+
+* **web:** garder le même cadre avant et après l'arrivée de la galerie ([59596cf](https://github.com/AtiCommunity/application_steampromotracker/commit/59596cf5f002a60b92ea9ecc8fa0bb5a8f717a76))
+* **web:** lire les trailers de la galerie par morceaux ([68aed52](https://github.com/AtiCommunity/application_steampromotracker/commit/68aed522d0a91a1230fda9730ea4eb7ba8d7b058))
+* **web:** lire les trailers par morceaux et signaler une vidéo illisible ([f4847b8](https://github.com/AtiCommunity/application_steampromotracker/commit/f4847b8564e61539927b46134a57503cb7fdf78e))
+
 ## [1.8.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.7.0...v1.8.0) (2026-12-06)
 
 
