@@ -128,7 +128,7 @@ function weekOf(request: IncomingMessage, weekStart: string): WeekResponse | nul
 const FAKE_MEDIA = {
   trailers: [{ name: "Annonce", poster: "https://video.akamai.steamstatic.com/store_trailers/steam/apps/1/poster.jpg",
     src: "https://video.akamai.steamstatic.com/store_trailers/steam/apps/1/movie480.mp4", type: "video/mp4" }],
-  screenshots: [1, 2, 3].map((n) => {
+  screenshots: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
     const url = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/ss_${n}.jpg`;
     return { thumb: url, full: url };
   }),

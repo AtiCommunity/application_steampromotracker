@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { GameMedia } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 
@@ -24,6 +24,15 @@ export function Gallery({ media, cover, t }: { media: GameMedia; cover: string |
   const [playing, setPlaying] = useState(false);
   const go = (to: number) => { setIndex((to + list.length) % list.length); setPlaying(false); };
   const slide = list[index]!;
+  const strip = useRef<HTMLUListElement>(null);
+  // La rangée défile (horizontalement seulement, pas la page) pour garder la miniature active au milieu.
+  useEffect(() => {
+    const row = strip.current;
+    const thumb = row?.querySelector<HTMLElement>("[aria-current='true']");
+    if (!row || !thumb || typeof row.scrollTo !== "function") return;
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollTo({ left: thumb.offsetLeft - (row.clientWidth - thumb.offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" });
+  }, [index]);
   const key = (event: KeyboardEvent) => {
     if (event.target instanceof HTMLVideoElement) return;
     if (event.key === "ArrowLeft") { event.preventDefault(); go(index - 1); }
@@ -53,7 +62,7 @@ export function Gallery({ media, cover, t }: { media: GameMedia; cover: string |
         )}
       </div>
       {list.length > 1 && (
-        <ul className="gallery-thumbs">
+        <ul className="gallery-thumbs" ref={strip}>
           {list.map((item, i) => (
             <li key={item.src}>
               <button type="button" className={`gallery-thumb${item.kind === "video" ? " is-video" : ""}`} aria-label={item.label}

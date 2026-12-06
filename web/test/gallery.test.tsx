@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import type { GameMedia } from "../../server/src/api.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, profile, week, weeks } from "./helpers/data.ts";
@@ -58,5 +58,17 @@ describe("galerie de la fiche", () => {
     renderApp(routes({ "GET /api/games/10/media": fail("unreachable", 502) }), "/?jeu=10");
     const again = await screen.findByRole("complementary");
     expect(within(again).queryByRole("region", { name: /Images et vidéos/ })).toBeNull();
+  });
+
+  test("la rangée de miniatures défile pour suivre le média actif", async () => {
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo as never;
+    onTestFinished(() => { delete (Element.prototype as { scrollTo?: unknown }).scrollTo; });
+    renderApp(routes({ "GET /api/games/10/media": ok(media()) }), "/?jeu=10");
+    const panel = await screen.findByRole("complementary");
+    scrollTo.mockClear();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Avancer dans la galerie" }));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+    expect(scrollTo.mock.calls.at(-1)![0]).toMatchObject({ left: expect.any(Number) });
   });
 });
