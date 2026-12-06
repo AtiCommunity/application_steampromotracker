@@ -3,6 +3,7 @@ import type { Deps } from "../app.ts";
 import type { GameMedia } from "../api.ts";
 import { requireAccount } from "../security/guard.ts";
 import { adultClause } from "../selection/adult.ts";
+import { demoMedia } from "../demo/media.ts";
 import { fetchGameMedia } from "../steam/media.ts";
 
 const MAX_ID = 2_147_483_647;
@@ -29,7 +30,8 @@ export function mediaRoutes(app: FastifyInstance, deps: Deps): void {
     const running = inflight.get(appid);
     if (running) return running;
     const job = (async () => {
-      const media = (await fetchGameMedia(deps.http, deps.config.steamServerKey, appid)) ?? { trailers: [], screenshots: [] };
+      // Serveur de test : jamais d'appel à Steam, des médias fictifs.
+      const media = deps.config.demo ? demoMedia(appid) : (await fetchGameMedia(deps.http, deps.config.steamServerKey, appid)) ?? { trailers: [], screenshots: [] };
       if (media.trailers.length + media.screenshots.length === 0) app.log.info({ appid }, "médias : rien d'exploitable dans la réponse de Steam");
       await pool.query(
         `INSERT INTO game_media (appid, media, fetched_at) VALUES ($1, $2, $3)
