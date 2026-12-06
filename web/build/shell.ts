@@ -16,6 +16,9 @@ export function injectShell(source: string, files: { path: string; content: Uint
   return parts.join(JSON.stringify(shell));
 }
 
+/** Le lecteur de flux vidéo (hls.js) ne se charge qu'au clic sur un trailer : il ne fait pas partie de la coquille gardée hors connexion. */
+export const LAZY = /^\/assets\/hls[-.]/;
+
 export function shellPlugin(): Plugin {
   let out = "";
   return {
@@ -29,7 +32,7 @@ export function shellPlugin(): Plugin {
         path: `/${relative(out, path).split(sep).join("/")}`, content: await readFile(path),
       })));
       const worker = join(out, "sw.js");
-      await writeFile(worker, injectShell(await readFile(worker, "utf8"), files.filter((f) => f.path !== "/sw.js")));
+      await writeFile(worker, injectShell(await readFile(worker, "utf8"), files.filter((f) => f.path !== "/sw.js" && !LAZY.test(f.path))));
     },
   };
 }

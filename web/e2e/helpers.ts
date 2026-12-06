@@ -11,8 +11,8 @@ const ART = readFileSync(new URL("../public/icon-512.png", import.meta.url));
 export const localImages = async (context: BrowserContext) => {
   await context.route("https://shared.akamai.steamstatic.com/**", (route) =>
     route.fulfill({ contentType: "image/png", body: ART }));
-  await context.route("https://video.akamai.steamstatic.com/**", (route) =>
-    route.fulfill({ contentType: "image/png", body: ART }));
+  // Les vidéos restent « en chargement » : aucun essai ne lit un vrai trailer.
+  await context.route("https://video.akamai.steamstatic.com/**", () => {});
 };
 
 export const signedIn = (context: BrowserContext, url: string) =>

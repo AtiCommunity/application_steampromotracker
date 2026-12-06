@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { GameMedia } from "../../../server/src/api.ts";
+import type { GameMedia, GameTrailer } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
+import { TrailerPlayer } from "./TrailerPlayer.tsx";
 
 type Slide =
   | { kind: "image"; src: string; thumb: string; label: string }
-  | { kind: "video"; src: string; type: string; poster: string | null; thumb: string | null; label: string };
+  | { kind: "video"; trailer: GameTrailer; poster: string | null; thumb: string | null; label: string };
 
 /** Premier média : l'image du jeu (affiche du premier trailer s'il y en a un), puis les autres trailers, puis les captures. */
 function slides(media: GameMedia, cover: string | null, t: Translate): Slide[] {
   const list: Slide[] = media.trailers.map((trailer, i) => ({
-    kind: "video", src: trailer.src, type: trailer.type, poster: i === 0 ? cover ?? trailer.poster : trailer.poster,
+    kind: "video", trailer, poster: i === 0 ? cover ?? trailer.poster : trailer.poster,
     thumb: i === 0 ? cover ?? trailer.poster : trailer.poster, label: trailer.name || t("media.trailer"),
   }));
   if (media.trailers.length === 0 && cover) list.push({ kind: "image", src: cover, thumb: cover, label: t("media.cover") });
@@ -22,9 +23,7 @@ export function Gallery({ media, cover, t }: { media: GameMedia; cover: string |
   const list = slides(media, cover, t);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  // Une vidéo que le navigateur ne sait pas lire (ou que le réseau refuse) : un message, pas un lecteur figé à 0 s.
-  const [broken, setBroken] = useState<string | null>(null);
-  const go = (to: number) => { setIndex((to + list.length) % list.length); setPlaying(false); setBroken(null); };
+  const go = (to: number) => { setIndex((to + list.length) % list.length); setPlaying(false); };
   const slide = list[index]!;
   const strip = useRef<HTMLUListElement>(null);
   // La rangée défile (horizontalement seulement, pas la page) pour garder la miniature active au milieu.
@@ -44,11 +43,7 @@ export function Gallery({ media, cover, t }: { media: GameMedia; cover: string |
     <section className="gallery" aria-label={t("media.gallery")} onKeyDown={key}>
       <div className="gallery-main">
         {slide.kind === "image" && <img src={slide.src} alt="" />}
-        {slide.kind === "video" && playing && (
-          <video controls autoPlay playsInline preload="auto" poster={slide.poster ?? undefined} src={slide.src}
-            onError={() => setBroken(slide.src)} />
-        )}
-        {slide.kind === "video" && playing && broken === slide.src && <p className="gallery-error" role="alert">{t("media.videoError")}</p>}
+        {slide.kind === "video" && playing && <TrailerPlayer key={index} trailer={slide.trailer} poster={slide.poster} t={t} />}
         {slide.kind === "video" && !playing && (
           <button type="button" className="gallery-play" onClick={() => setPlaying(true)} aria-label={t("media.play", { name: slide.label })}>
             {slide.poster && <img src={slide.poster} alt="" />}
@@ -66,7 +61,7 @@ export function Gallery({ media, cover, t }: { media: GameMedia; cover: string |
       {list.length > 1 && (
         <ul className="gallery-thumbs" ref={strip}>
           {list.map((item, i) => (
-            <li key={item.src}>
+            <li key={i}>
               <button type="button" className={`gallery-thumb${item.kind === "video" ? " is-video" : ""}`} aria-label={item.label}
                 aria-current={i === index ? "true" : undefined} onClick={() => go(i)}>
                 {item.kind === "video" ? (item.thumb && <img src={item.thumb} alt="" loading="lazy" />) : <img src={item.thumb} alt="" loading="lazy" />}

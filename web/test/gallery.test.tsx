@@ -5,16 +5,30 @@ import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, profile, week, weeks } from "./helpers/data.ts";
 import { fail, ok, type Answer } from "./helpers/fake-api.ts";
 
+const hlsLoaded = vi.fn();
+const attached = vi.fn();
+vi.mock("hls.js", () => {
+  class Hls {
+    static isSupported() { return true; }
+    static Events = { ERROR: "hlsError" };
+    on() {}
+    loadSource(url: string) { hlsLoaded(url); }
+    attachMedia() { attached(); }
+    destroy() {}
+  }
+  return { default: Hls };
+});
+
 afterEach(cleanup);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({ media: query, matches: true, addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const V = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
+const V = "https://video.akamai.steamstatic.com/store_trailers/";
 const I = "https://shared.akamai.steamstatic.com/store_item_assets/";
 const media = (over: Partial<GameMedia> = {}): GameMedia => ({
-  trailers: [{ name: "Annonce", poster: `${V}p.jpg`, src: `${V}a.mp4`, type: "video/mp4" }],
+  trailers: [{ name: "Annonce", poster: `${V}p.jpg`, sources: [{ src: `${V}a.mp4`, type: "video/mp4" }] }],
   screenshots: [{ thumb: `${I}1.jpg`, full: `${I}1.jpg` }, { thumb: `${I}2.jpg`, full: `${I}2.jpg` }],
   ...over,
 });
@@ -34,15 +48,31 @@ describe("galerie de la fiche", () => {
     expect(within(panel).getByText(/1 sur 3 · Annonce/)).toBeTruthy();
   });
 
-  test("une vidéo illisible affiche un message au lieu de rester figée", async () => {
-    renderApp(routes({ "GET /api/games/10/media": ok(media()) }), "/?jeu=10");
+  test("une source qui échoue laisse la place à la suivante, puis à un message", async () => {
+    const two: GameMedia = media({ trailers: [{ name: "Annonce", poster: null, sources: [
+      { src: `${V}a.mp4`, type: "video/mp4" }, { src: `${V}b.webm`, type: "video/webm" }] }] });
+    renderApp(routes({ "GET /api/games/10/media": ok(two) }), "/?jeu=10");
     const panel = await screen.findByRole("complementary");
     fireEvent.click(await within(panel).findByRole("button", { name: /Lire le trailer/ }));
+    expect(panel.querySelector("video")!.getAttribute("src")).toBe(`${V}a.mp4`);
     expect(within(panel).queryByRole("alert")).toBeNull();
     fireEvent.error(panel.querySelector("video")!);
-    expect(within(panel).getByRole("alert").textContent).toBe("Cette vidéo ne peut pas être lue ici.");
+    await waitFor(() => expect(panel.querySelector("video")!.getAttribute("src")).toBe(`${V}b.webm`));
+    fireEvent.error(panel.querySelector("video")!);
+    expect((await within(panel).findByRole("alert")).textContent).toBe("Cette vidéo ne peut pas être lue ici.");
+    expect(panel.querySelector("video")).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "Avancer dans la galerie" }));
     expect(within(panel).queryByRole("alert")).toBeNull();
+  });
+
+  test("un flux HLS passe par hls.js quand le navigateur ne le lit pas seul", async () => {
+    const hls: GameMedia = media({ trailers: [{ name: "Annonce", poster: null, sources: [
+      { src: `${V}x/hls_264_master.m3u8?t=1`, type: "application/vnd.apple.mpegurl" }] }] });
+    renderApp(routes({ "GET /api/games/10/media": ok(hls) }), "/?jeu=10");
+    const panel = await screen.findByRole("complementary");
+    fireEvent.click(await within(panel).findByRole("button", { name: /Lire le trailer/ }));
+    await waitFor(() => expect(hlsLoaded).toHaveBeenCalledWith(`${V}x/hls_264_master.m3u8?t=1`));
+    expect(attached).toHaveBeenCalled();
   });
 
   test("flèches et miniatures changent de média, et la vidéo s'arrête", async () => {

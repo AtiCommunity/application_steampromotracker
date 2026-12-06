@@ -127,7 +127,7 @@ function weekOf(request: IncomingMessage, weekStart: string): WeekResponse | nul
 /** Huit semaines de prix pour tout jeu connu : le plus récent est le plus bas. */
 const FAKE_MEDIA = {
   trailers: [{ name: "Annonce", poster: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/poster.jpg",
-    src: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/movie480.mp4", type: "video/mp4" }],
+    sources: [{ src: "https://video.akamai.steamstatic.com/store_trailers/1/2/h/9/movie480.mp4", type: "video/mp4" }] }],
   screenshots: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
     const url = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/ss_${n}.jpg`;
     return { thumb: url, full: url };

@@ -17,7 +17,10 @@ export function demoMedia(appid: number): GameMedia {
   const poster = `/demo/shot/${appid}-1.svg`;
   return {
     trailers: Array.from({ length: trailers }, (_, n) => ({
-      name: n === 0 ? "Bande-annonce fictive" : "Aperçu fictif", poster, src: "/demo/trailer.mp4", type: "video/mp4" as const })),
+      name: n === 0 ? "Bande-annonce fictive" : "Aperçu fictif", poster, sources: [
+        // Le second trailer commence par un fichier introuvable : le lecteur doit passer tout seul au suivant.
+        ...(n === 1 ? [{ src: "/demo/introuvable.mp4", type: "video/mp4" as const }] : []),
+        { src: "/demo/trailer.mp4", type: "video/mp4" as const }] })),
     screenshots: Array.from({ length: shots }, (_, n) => {
       const url = `/demo/shot/${appid}-${n + 1}.svg`;
       return { thumb: url, full: url };
