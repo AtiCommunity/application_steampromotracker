@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { PriceHistory } from "../../server/src/api.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
@@ -49,11 +49,54 @@ describe("courbe de prix de la fiche", () => {
     const chart = await within(panel).findByRole("img");
     expect(chart.getAttribute("aria-label")).toMatch(/de 7,99.* à 6,99.* sur 4 semaines/);
     expect(panel.querySelectorAll("svg").length).toBeGreaterThanOrEqual(1);
-    expect(panel.querySelectorAll("circle").length).toBe(4);
+    expect(panel.querySelectorAll(".chart-dot").length).toBe(4);
     expect(within(panel).getByText("Plus bas relevé")).toBeTruthy();
     expect(panel.textContent).toContain("relevé depuis le 9 novembre 2026");
     expect(panel.textContent).not.toMatch(/historique de Steam/i);
     expect(context.api.names()).toContain("GET /api/games/10/history");
+  });
+
+  test("axes : prix extrêmes et dates de début et de fin", async () => {
+    renderApp(sheetRoutes({ "GET /api/games/10/history": ok(curve()) }), "/?jeu=10");
+    const panel = await screen.findByRole("complementary");
+    const svg = (await within(panel).findByRole("img")) as unknown as SVGElement;
+    const labels = Array.from(svg.querySelectorAll("text")).map((n) => n.textContent ?? "");
+    expect(labels.some((l) => /5,99/.test(l))).toBe(true);
+    expect(labels.some((l) => /9,99/.test(l))).toBe(true);
+    expect(labels.some((l) => /9 nov/.test(l))).toBe(true);
+    expect(labels.some((l) => /30 nov/.test(l))).toBe(true);
+  });
+
+  test("clavier : les flèches parcourent les semaines et l'infobulle donne date, prix et remise", async () => {
+    renderApp(sheetRoutes({ "GET /api/games/10/history": ok(curve()) }), "/?jeu=10");
+    const panel = await screen.findByRole("complementary");
+    await within(panel).findByRole("img");
+    const plot = panel.querySelector(".chart-plot") as HTMLElement;
+    expect(plot.getAttribute("tabindex")).toBe("0");
+    expect(within(panel).queryByRole("status")?.textContent ?? "").toBe("");
+    fireEvent.keyDown(plot, { key: "End" });
+    const tip = within(panel).getByRole("status");
+    expect(tip.textContent).toContain("30 novembre 2026");
+    expect(tip.textContent).toContain("6,99");
+    expect(tip.textContent).toContain("-50");
+    expect(tip.textContent).toContain("20,00");
+    fireEvent.keyDown(plot, { key: "ArrowLeft" });
+    expect(within(panel).getByRole("status").textContent).toContain("23 novembre 2026");
+    fireEvent.keyDown(plot, { key: "Home" });
+    expect(within(panel).getByRole("status").textContent).toContain("9 novembre 2026");
+    fireEvent.keyDown(plot, { key: "Escape" });
+    expect(within(panel).getByRole("status").textContent).toBe("");
+  });
+
+  test("toucher : le point le plus proche s'affiche", async () => {
+    renderApp(sheetRoutes({ "GET /api/games/10/history": ok(curve()) }), "/?jeu=10");
+    const panel = await screen.findByRole("complementary");
+    const svg = (await within(panel).findByRole("img")) as unknown as SVGElement;
+    svg.getBoundingClientRect = () => ({ left: 0, width: 300, top: 0, height: 110, right: 300, bottom: 110, x: 0, y: 0, toJSON() {} });
+    fireEvent.pointerDown(svg, { clientX: 295, clientY: 50 });
+    expect(within(panel).getByRole("status").textContent).toContain("30 novembre 2026");
+    fireEvent.pointerDown(svg, { clientX: 60, clientY: 50 });
+    expect(within(panel).getByRole("status").textContent).toContain("9 novembre 2026");
   });
 
   test("le prix actuel n'est pas le plus bas : pas de badge, la courbe reste", async () => {
