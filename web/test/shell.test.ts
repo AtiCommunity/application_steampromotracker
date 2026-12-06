@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { injectShell } from "../build/shell.ts";
+import { injectShell, LAZY } from "../build/shell.ts";
 
 const files = (page = "<html>1</html>") => [
   { path: "/assets/app.js", content: new TextEncoder().encode("code") }, { path: "/index.html", content: page },
@@ -56,4 +56,15 @@ test("le nom « Steam Promo Tracker » remplace l'ancien partout où il se lit",
 test("l'icône est le logo Prisme de la conception", () => {
   const spec = new URL("../../docs/superpowers/specs/2026-12-01-logo-prisme.svg", import.meta.url);
   expect(readFileSync(open("icon.svg"), "utf8")).toBe(readFileSync(spec, "utf8"));
+});
+
+test("le lecteur de flux vidéo (hls.js) reste hors de la coquille gardée hors connexion", () => {
+  expect(LAZY.test("/assets/hls-Bex0U6oX.js")).toBe(true);
+  expect(LAZY.test("/assets/index-DZ_z2RPJ.js")).toBe(false);
+  // Le build réel : si le morceau n'existe plus sous ce nom, la coquille le garderait sans qu'on s'en aperçoive.
+  const built = "dist/assets";
+  if (existsSync(built)) {
+    const names = readdirSync(built);
+    expect(names.some((n) => LAZY.test(`/assets/${n}`))).toBe(true);
+  }
 });

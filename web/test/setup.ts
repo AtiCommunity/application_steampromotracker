@@ -17,3 +17,9 @@ configure({
     return result;
   },
 });
+
+// jsdom ne lit aucune vidéo : ces deux méthodes n'y sont pas faites.
+if (typeof HTMLMediaElement !== "undefined") {
+  HTMLMediaElement.prototype.load = () => {};
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+}
