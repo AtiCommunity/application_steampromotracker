@@ -142,7 +142,7 @@ export const fr = {
   "chart.lowest": "Plus bas relevé",
   "chart.since": "relevé depuis le {date}",
   "chart.hint": "Graphique des prix : flèches gauche et droite pour lire chaque semaine",
-  "chart.legend": "Rond vert : plus bas relevé. Pointillé : prix normal.",
+  "chart.legend": "Rond vert : prix le plus bas. Pointillé : prix normal.",
   "chart.original": "au lieu de {price}",
   "action.cancel": "Annuler",
   "settings.offline": "Hors connexion : les réglages ne peuvent pas être modifiés.",

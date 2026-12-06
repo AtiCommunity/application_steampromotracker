@@ -144,7 +144,7 @@ export const en: Record<MessageKey, string> = {
   "chart.lowest": "Lowest recorded",
   "chart.since": "recorded since {date}",
   "chart.hint": "Price chart: left and right arrows read each week",
-  "chart.legend": "Green ring: lowest recorded. Dotted line: regular price.",
+  "chart.legend": "Green ring: cheapest price. Dotted line: regular price.",
   "chart.original": "instead of {price}",
   "action.cancel": "Cancel",
   "settings.offline": "Offline: settings cannot be changed.",
