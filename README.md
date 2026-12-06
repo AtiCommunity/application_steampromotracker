@@ -40,7 +40,7 @@ Une galerie de captures et de trailers, le prix et la remise, et un **graphique 
 
 Les semaines passées, avec leurs promos, pour comparer.
 
-### Alertes
+### Alertes quotidiennes
 
 Activez les notifications **sur chaque appareil** voulu, puis choisissez dans les Paramètres : jeux suivis, liste de souhaits, jeux proches de vos goûts. Un seul résumé par jour, à l'heure de votre choix (heure de Paris). Vos jeux déjà possédés ne sont jamais signalés. Les appareils connectés se gèrent dans les Paramètres.
 
