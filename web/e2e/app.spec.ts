@@ -738,7 +738,7 @@ for (const size of SIZES) {
     await expect(gallery).toBeVisible();
     await expect(gallery.getByText("1 sur 9 · Annonce")).toBeVisible();
     await gallery.getByRole("button", { name: /Lire le trailer/ }).click();
-    await expect(gallery.locator("video source")).toHaveAttribute("src", /movie480\.mp4$/);
+    await expect(gallery.locator("video")).toHaveAttribute("src", /movie480\.mp4$/);
     await gallery.getByRole("button", { name: "Avancer dans la galerie" }).click();
     await expect(gallery.locator("video")).toHaveCount(0);
     await expect(gallery.getByText("2 sur 9 · Capture d'écran 1")).toBeVisible();

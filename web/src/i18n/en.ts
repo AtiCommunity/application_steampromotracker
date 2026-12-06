@@ -145,6 +145,7 @@ export const en: Record<MessageKey, string> = {
   "media.play": "Play trailer {name}",
   "media.trailer": "Trailer",
   "media.shot": "Screenshot {n}",
+  "media.videoError": "This video cannot be played here.",
   "media.cover": "Game image",
   "sheet.store": "View on Steam",
   "chart.title": "Recorded prices",

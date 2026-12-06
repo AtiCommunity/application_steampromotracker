@@ -22,7 +22,9 @@ export function Gallery({ media, cover, t }: { media: GameMedia; cover: string |
   const list = slides(media, cover, t);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const go = (to: number) => { setIndex((to + list.length) % list.length); setPlaying(false); };
+  // Une vidéo que le navigateur ne sait pas lire (ou que le réseau refuse) : un message, pas un lecteur figé à 0 s.
+  const [broken, setBroken] = useState<string | null>(null);
+  const go = (to: number) => { setIndex((to + list.length) % list.length); setPlaying(false); setBroken(null); };
   const slide = list[index]!;
   const strip = useRef<HTMLUListElement>(null);
   // La rangée défile (horizontalement seulement, pas la page) pour garder la miniature active au milieu.
@@ -43,10 +45,10 @@ export function Gallery({ media, cover, t }: { media: GameMedia; cover: string |
       <div className="gallery-main">
         {slide.kind === "image" && <img src={slide.src} alt="" />}
         {slide.kind === "video" && playing && (
-          <video controls autoPlay playsInline preload="none" poster={slide.poster ?? undefined}>
-            <source src={slide.src} type={slide.type} />
-          </video>
+          <video controls autoPlay playsInline preload="auto" poster={slide.poster ?? undefined} src={slide.src}
+            onError={() => setBroken(slide.src)} />
         )}
+        {slide.kind === "video" && playing && broken === slide.src && <p className="gallery-error" role="alert">{t("media.videoError")}</p>}
         {slide.kind === "video" && !playing && (
           <button type="button" className="gallery-play" onClick={() => setPlaying(true)} aria-label={t("media.play", { name: slide.label })}>
             {slide.poster && <img src={slide.poster} alt="" />}

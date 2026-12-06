@@ -35,9 +35,19 @@ test("démo : captures fictives et trailer servis par le serveur, rien hors de l
   for (const bad of ["/demo/shot/9000121-1.svg", "/demo/shot/9000002-0.svg", "/demo/shot/9000002-11.svg", "/demo/shot/1-1.svg"]) {
     expect((await app.inject(bad)).statusCode, bad).toBe(404);
   }
-  const video = await app.inject("/demo/trailer.webm");
+  const video = await app.inject("/demo/trailer.mp4");
   expect(video.statusCode).toBe(200);
-  expect(video.headers["content-type"]).toBe("video/webm");
-  expect(video.rawPayload.length).toBeGreaterThan(1000);
+  expect(video.headers["content-type"]).toBe("video/mp4");
+  expect(video.headers["accept-ranges"]).toBe("bytes");
+  const size = video.rawPayload.length;
+  expect(size).toBeGreaterThan(1000);
+  // Les lecteurs vidéo lisent par morceaux : 206 avec la plage demandée, 416 hors du fichier.
+  const part = await app.inject({ url: "/demo/trailer.mp4", headers: { range: "bytes=0-99" } });
+  expect(part.statusCode).toBe(206);
+  expect(part.headers["content-range"]).toBe(`bytes 0-99/${size}`);
+  expect(part.rawPayload.length).toBe(100);
+  const tail = await app.inject({ url: "/demo/trailer.mp4", headers: { range: "bytes=-50" } });
+  expect(tail.headers["content-range"]).toBe(`bytes ${size - 50}-${size - 1}/${size}`);
+  expect((await app.inject({ url: "/demo/trailer.mp4", headers: { range: `bytes=${size}-` } })).statusCode).toBe(416);
   await app.close();
 });

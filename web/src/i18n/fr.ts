@@ -143,6 +143,7 @@ export const fr = {
   "media.play": "Lire le trailer {name}",
   "media.trailer": "Trailer",
   "media.shot": "Capture d'écran {n}",
+  "media.videoError": "Cette vidéo ne peut pas être lue ici.",
   "media.cover": "Image du jeu",
   "sheet.store": "Voir sur Steam",
   "chart.title": "Prix relevés",
