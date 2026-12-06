@@ -11,7 +11,7 @@ beforeEach(() => {
     media: query, matches: wide, addEventListener() {}, removeEventListener() {},
   }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const routes = (...games: Parameters<typeof week>[1] & object): Record<string, Answer> => ({
   "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
@@ -29,6 +29,8 @@ async function open(appid = 10, url = "/") {
 }
 
 test("l'adresse ?jeu= ouvre la fiche dès le premier chargement, avec tout son contenu", async () => {
+  // La date est fixée : à moins de 3 jours de la fin, « Se termine bientôt » remplacerait « Nouveau ».
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T12:00:00Z") });
   renderApp(appDeps(routes(game({ appid: 10, isNew: true, endsAt: "2026-12-08T18:00:00.000Z" }))), "/?jeu=10");
   const panel = await screen.findByRole("complementary");
   const inside = within(panel);
