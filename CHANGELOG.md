@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.8.2...v1.9.0) (2026-12-06)
+
+
+### Nouveautés
+
+* **web:** garder le volume des vidéos d'une vidéo à l'autre ([3f1a3b0](https://github.com/AtiCommunity/application_steampromotracker/commit/3f1a3b035b11deab2f0610d498470e825a33c762))
+
+
+### Corrections
+
+* **web:** couper le son des vidéos par défaut et garder le volume ([7da5e6e](https://github.com/AtiCommunity/application_steampromotracker/commit/7da5e6e8ac890cceee807f76a1ab4b06716bec0f))
+* **web:** couper le son des vidéos par défaut et garder le volume ([4e8a14c](https://github.com/AtiCommunity/application_steampromotracker/commit/4e8a14cfbf2890f7ce01cc0bbcd6e5a63493ca63))
+
 ## [1.8.2](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.8.1...v1.8.2) (2026-12-06)
 
 
