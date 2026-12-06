@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, profile, week, weeks } from "./helpers/data.ts";
 import { ok, type Answer } from "./helpers/fake-api.ts";
@@ -29,6 +29,9 @@ async function open(appid = 10, url = "/") {
 }
 
 test("l'adresse ?jeu= ouvre la fiche dès le premier chargement, avec tout son contenu", async () => {
+  // La fin prévue (8 décembre) doit rester à plus de 3 jours : sans cela « Se termine bientôt » remplace « Nouveau ».
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T12:00:00Z") });
+  onTestFinished(() => { vi.useRealTimers(); });
   renderApp(appDeps(routes(game({ appid: 10, isNew: true, endsAt: "2026-12-08T18:00:00.000Z" }))), "/?jeu=10");
   const panel = await screen.findByRole("complementary");
   const inside = within(panel);
