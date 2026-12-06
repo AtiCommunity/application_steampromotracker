@@ -37,3 +37,8 @@ export function currencySymbol(country: Country, locale: Locale): string {
 export function formatDay(day: string, locale: Locale): string {
   return written(new Intl.DateTimeFormat(TAGS[locale], { dateStyle: "long", timeZone: "UTC" }), new Date(`${day}T00:00:00Z`), locale);
 }
+
+/** Un jour sans heure en abrégé (« 9 nov. »), pour l'axe des dates d'un graphique. */
+export function formatShortDay(day: string, locale: Locale): string {
+  return written(new Intl.DateTimeFormat(TAGS[locale], { day: "numeric", month: "short", timeZone: "UTC" }), new Date(`${day}T00:00:00Z`), locale);
+}
