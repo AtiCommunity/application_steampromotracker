@@ -234,7 +234,7 @@ for (const size of SIZES) {
       // Le bouton de fermeture ne colle pas au visuel du jeu.
       await page.locator(".sheet").evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
       const close = (await page.locator(".sheet-close").boundingBox())!;
-      const art = (await page.locator(".sheet .art").boundingBox())!;
+      const art = (await page.locator(".sheet .art, .sheet .gallery").first().boundingBox())!;
       expect(art.y - (close.y + close.height)).toBeGreaterThanOrEqual(12);
       await page.keyboard.press("Escape");
       await expect(page.locator(".sheet")).toHaveCount(0);
@@ -727,3 +727,22 @@ test.describe("mouvement réduit", () => {
     expect(await page.locator("ul.rows > li").first().evaluate((item) => getComputedStyle(item).opacity)).toBe("1");
   });
 });
+
+for (const size of SIZES) {
+  test(`${size.width}×${size.height} : la fiche d'un jeu montre la galerie, sans violation ni débordement`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize(size);
+    await signedIn(context, baseURL!);
+    const problems = await watchProblems(page);
+    await page.goto("/?jeu=1000");
+    const gallery = page.getByRole("region", { name: "Images et vidéos du jeu" });
+    await expect(gallery).toBeVisible();
+    await expect(gallery.getByText("1 sur 4 · Annonce")).toBeVisible();
+    await gallery.getByRole("button", { name: /Lire le trailer/ }).click();
+    await expect(gallery.locator("video source")).toHaveAttribute("src", /movie480\.mp4$/);
+    await gallery.getByRole("button", { name: "Avancer dans la galerie" }).click();
+    await expect(gallery.locator("video")).toHaveCount(0);
+    await expect(gallery.getByText("2 sur 4 · Capture d'écran 1")).toBeVisible();
+    await noSideScroll(page);
+    expect(problems.filter((p) => !p.includes("media"))).toEqual([]);
+  });
+}

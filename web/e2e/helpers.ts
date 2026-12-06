@@ -8,9 +8,12 @@ export const SIZES = [
 const ART = readFileSync(new URL("../public/icon-512.png", import.meta.url));
 
 /** Aucun essai ne joint Steam : ses images sont remplacées sur place. */
-export const localImages = (context: BrowserContext) =>
-  context.route("https://shared.akamai.steamstatic.com/**", (route) =>
+export const localImages = async (context: BrowserContext) => {
+  await context.route("https://shared.akamai.steamstatic.com/**", (route) =>
     route.fulfill({ contentType: "image/png", body: ART }));
+  await context.route("https://video.akamai.steamstatic.com/**", (route) =>
+    route.fulfill({ contentType: "image/png", body: ART }));
+};
 
 export const signedIn = (context: BrowserContext, url: string) =>
   context.addCookies([{ name: "scenario", value: "connecte", url }]);
