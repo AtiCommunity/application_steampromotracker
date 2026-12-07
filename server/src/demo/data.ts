@@ -19,7 +19,10 @@ export const DEMO_TAGS: readonly DemoTag[] = [
   { id: 3859, fr: "Multijoueur", en: "Multiplayer" }, { id: 1742, fr: "Histoire riche", en: "Story Rich" },
   { id: 12095, fr: "Contenu sexuel", en: "Sexual Content" }, { id: 6650, fr: "Nudité", en: "Nudity" },
   { id: 24904, fr: "NSFW", en: "NSFW" }, { id: 9130, fr: "Hentai", en: "Hentai" },
+  { id: 4004, fr: "Incrémental", en: "Incremental" },
 ];
+/** Rare dans la bibliothèque fictive : sert à montrer les envies du moment (« Pour vous »). */
+const INCREMENTAL_TAG = 4004;
 const COMMON_TAGS = DEMO_TAGS.slice(0, 12).map((t) => t.id);
 
 const ADJECTIVES = [
@@ -59,6 +62,7 @@ function tagsOf(i: number): number[] {
   if (i % 17 === 5) return [];
   const count = 2 + (i % 5);
   const tags = Array.from({ length: count }, (_, k) => COMMON_TAGS[(i * 3 + k) % COMMON_TAGS.length]!);
+  if (i % 10 === 3) tags.push(INCREMENTAL_TAG);
   if (i % 11 === 0) tags.push(12095);
   if (i % 29 === 0) tags.push(6650, 24904);
   if (i % 53 === 0) tags.push(9130);
