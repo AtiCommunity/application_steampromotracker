@@ -507,7 +507,7 @@ test("/tags : triées par nombre décroissant puis par nom, noms de la langue du
   expect((await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body.tags).toEqual([{ id: 10, name: "Action EN", count: 3 }]);
 });
 
-test("/tags : au plus 40 étiquettes, remise minimale respectée, jeux possédés et autre pays exclus", async () => {
+test("/tags : toutes les étiquettes (pas de coupe), remise minimale respectée, jeux possédés et autre pays exclus", async () => {
   const me = await user("1");
   await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3, 4], { each: (appid) => ({ discount: appid === 2 ? 20 : 60 }) });
   await catalogRun(WEEK, "2026-12-01T04:00:00Z", [5], { country: "US" });
@@ -517,7 +517,7 @@ test("/tags : au plus 40 étiquettes, remise minimale respectée, jeux possédé
   await library(me.id, [4]);
   await threshold(me.id, 50);
   const { tags } = (await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body;
-  expect(tags).toHaveLength(40);
+  expect(tags).toHaveLength(45);
   // 100 : jeux 1 et 3 seulement (2 sous la remise, 4 possédé, 5 hors pays) ; 101 : jeu 1 seul.
   expect(tags[0]).toEqual({ id: 100, name: "T100", count: 2 });
   expect(tags[1]).toEqual({ id: 101, name: "T101", count: 1 });
