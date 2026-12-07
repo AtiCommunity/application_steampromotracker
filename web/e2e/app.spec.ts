@@ -58,7 +58,7 @@ for (const size of SIZES) {
       await expect(sheet.getByText("relevé depuis le 12 octobre 2026")).toBeVisible();
       await expect(sheet.locator("[style]")).toHaveCount(0);
       // Le volet n'a ni barre ni emplacement de barre : la largeur utile est celle du volet.
-      expect(await sheet.evaluate((e) => e.offsetWidth - e.clientWidth - e.clientLeft)).toBe(0);
+      expect(await sheet.evaluate((e) => (e as HTMLElement).offsetWidth - e.clientWidth - e.clientLeft)).toBe(0);
       await expect(page.getByRole("dialog")).toHaveCount(1);
       await noSideScroll(page);
       await page.goBack();
