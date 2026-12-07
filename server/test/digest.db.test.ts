@@ -74,7 +74,7 @@ test("avant l'heure choisie : rien ; après : un message pour toutes les alertes
   expect(calls).toHaveLength(0);
   expect(await run(push)).toEqual({ accounts: 1, sent: 1 });
   expect(calls).toHaveLength(1);
-  expect(calls[0]![1]).toEqual({ title: "Steam Promo Tracker", body: "Jeu 1, Jeu 2 en promo", url: "/?categorie=suivis" });
+  expect(calls[0]![1]).toEqual({ title: "Steam Promo Tracker", body: "❤️ Liste de souhaits : Jeu 2 −50 %\n⭐ Suivis : Jeu 1 −50 %", url: "/?categorie=mes-envies" });
   expect(await unsent()).toBe(0);
   expect(await digestAt(id)).toEqual(NOON);
 });
@@ -107,7 +107,7 @@ test("un jeu suivi, en envies et dans les goûts n'est compté qu'une fois", asy
   await alert(id, 2, "taste", "Celeste");
   const { push, calls } = fake();
   await run(push);
-  expect(calls[0]![1].body).toBe("Hades, Celeste en promo");
+  expect(calls[0]![1].body).toBe("🎯 Pour vous : Hades −50 %, Celeste −50 %");
   expect(await unsent()).toBe(0);
 });
 
@@ -167,7 +167,7 @@ describe("alertes périmées entre le classement et l'envoi", () => {
     await change(id);
     const { push, calls } = fake();
     expect(await run(push)).toEqual({ accounts: 1, sent: 1 });
-    expect(calls[0]![1].body).toBe("Valable en promo");
+    expect(calls[0]![1].body).toBe("⭐ Suivis : Valable −50 %");
     expect(await unsent()).toBe(0);
   };
   const alone = async (kind: string, change: (id: number) => Promise<unknown>) => {
@@ -226,16 +226,16 @@ test("message en anglais pour un compte en", async () => {
   await alert(id, 1, "taste", "Hades");
   const { push, calls } = fake();
   await run(push);
-  expect(calls[0]![1]).toEqual({ title: "Steam Promo Tracker", body: "Hades on sale", url: "/?categorie=pour-vous" });
+  expect(calls[0]![1]).toEqual({ title: "Steam Promo Tracker", body: "🎯 For you: Hades −50%", url: "/?categorie=pour-vous" });
 });
 
-test("trois noms puis « +N » ; url envies sans suivis", async () => {
+test("deux noms puis « +N » ; url envies sans suivis", async () => {
   const id = await account("1");
   await subscribe(id, A);
   for (let i = 1; i <= 5; i++) await alert(id, i, "wishlist");
   const { push, calls } = fake();
   await run(push);
-  expect(calls[0]![1].body).toBe("Jeu 1, Jeu 2, Jeu 3 +2 en promo");
+  expect(calls[0]![1].body).toBe("❤️ Liste de souhaits : Jeu 1 −50 %, Jeu 2 −50 %, +3");
   expect(calls[0]![1].url).toBe("/?categorie=mes-envies");
 });
 
@@ -266,7 +266,7 @@ test("un appareil en échec garde son message et le reçoit à la reprise, les a
   const later = fake();
   await run(later.push, new Date(NOON.getTime() + 3_600_000));
   expect(later.calls.map(([t]) => t.endpoint)).toEqual([B]);
-  expect(later.calls[0]![1].body).toBe("Jeu 1 en promo");
+  expect(later.calls[0]![1].body).toBe("⭐ Suivis : Jeu 1 −50 %");
   expect((await db.pool.query("SELECT 1 FROM push_subscriptions WHERE retry_payload IS NOT NULL")).rowCount).toBe(0);
 });
 
@@ -316,7 +316,7 @@ test("un compte n'est jamais notifié des alertes d'un autre", async () => {
   const { push, calls } = fake();
   await run(push);
   expect(Object.fromEntries(calls.map(([t, p]) => [t.endpoint, p.body])))
-    .toEqual({ [A]: "PourA en promo", "https://fcm.googleapis.com/b": "PourB en promo" });
+    .toEqual({ [A]: "⭐ Suivis : PourA −50 %", "https://fcm.googleapis.com/b": "⭐ Suivis : PourB −50 %" });
 });
 
 test("le planificateur appelle digests à chaque tour, même si elle échoue", async () => {
@@ -360,15 +360,15 @@ test.each([
   expect(await sendsAt("2026-12-01T15:00:00Z", last)).toBe(expected);
 });
 
-test("un jeu suivi, en envies et goûts : groupe suivis, url suivis, toutes les lignes envoyées", async () => {
+test("un jeu suivi, en envies et goûts : groupe goûts, url goûts, toutes les lignes envoyées", async () => {
   const id = await account("1");
   await subscribe(id, A);
   await alert(id, 5, "taste", "Taste");
   for (const kind of ["follow", "wishlist", "taste"]) await alert(id, 1, kind, "Hades");
   const { push, calls } = fake();
   await run(push);
-  expect(calls[0]![1].url).toBe("/?categorie=suivis");
-  expect(calls[0]![1].body).toBe("Hades, Taste en promo");
+  expect(calls[0]![1].url).toBe("/?categorie=pour-vous");
+  expect(calls[0]![1].body).toBe("🎯 Pour vous : Hades −50 %, Taste −50 %");
   expect((await db.pool.query("SELECT count(*) FROM alerts WHERE sent_at = $1", [NOON])).rows[0].count).toBe(4);
 });
 
@@ -378,7 +378,7 @@ test("plus de 3 jeux avec doublons : « +N » compte chaque jeu une fois", async
   for (let i = 1; i <= 5; i++) { await alert(id, i, "follow"); await alert(id, i, "wishlist"); await alert(id, i, "taste"); }
   const { push, calls } = fake();
   await run(push);
-  expect(calls[0]![1].body).toBe("Jeu 1, Jeu 2, Jeu 3 +2 en promo");
+  expect(calls[0]![1].body).toBe("🎯 Pour vous : Jeu 1 −50 %, Jeu 2 −50 %, +3");
   expect(await unsent()).toBe(0);
 });
 

@@ -2,7 +2,7 @@
 import type pg from "pg";
 import { adultClause } from "../selection/adult.ts";
 import type { Locale } from "../api.ts";
-import { digestMessage, type DigestGroups } from "./message.ts";
+import { DIGEST_ORDER, digestMessage, type DigestGroups } from "./message.ts";
 import type { PushSender } from "./send.ts";
 
 const MIN_GAP_MS = 20 * 3_600_000;
@@ -13,7 +13,6 @@ const RETRY_WINDOW_MS = 86_400_000;
 /** Une session expirée n'ouvre plus rien : son appareil ne reçoit plus rien non plus. */
 const liveSession = (param: number) =>
   `EXISTS (SELECT 1 FROM sessions s WHERE s.token_hash = p.session_hash AND s.expires_at > $${param})`;
-const KINDS = ["follow", "wishlist", "taste"] as const;
 
 export function parisHour(date: Date): number {
   const hour = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" })
@@ -100,18 +99,18 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
        WHERE a.id = al.account_id AND al.account_id = $1 AND al.sent_at IS NULL AND NOT (${STILL_VALID})`,
       [accountId, current]);
     const { rows: alerts } = await client.query(
-      `SELECT appid, kind, name FROM alerts WHERE account_id = $1 AND sent_at IS NULL
+      `SELECT appid, kind, name, discount_pct FROM alerts WHERE account_id = $1 AND sent_at IS NULL
        ORDER BY discount_pct DESC, appid`, [accountId]);
     if (subs.length === 0 || alerts.length === 0) {
       await client.query("COMMIT"); // les alertes closes comme périmées sont gardées
       return 0;
     }
     // Un jeu présent dans plusieurs groupes n'est compté que dans le plus prioritaire.
-    const groups: DigestGroups = { follow: [], wishlist: [], taste: [] };
+    const groups: DigestGroups = { taste: [], wishlist: [], follow: [] };
     const placed = new Set<number>();
-    for (const kind of KINDS) {
+    for (const kind of DIGEST_ORDER) {
       for (const a of alerts) {
-        if (a.kind === kind && !placed.has(a.appid)) { placed.add(a.appid); groups[kind].push(a.name); }
+        if (a.kind === kind && !placed.has(a.appid)) { placed.add(a.appid); groups[kind].push({ name: a.name, discount: a.discount_pct }); }
       }
     }
     const payload = digestMessage(account.locale === "en" ? "en" as Locale : "fr", groups);

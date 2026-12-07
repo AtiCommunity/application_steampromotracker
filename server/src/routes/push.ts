@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
 import { isAllowedPushEndpoint } from "../push/endpoints.ts";
-import { TEST_MESSAGE } from "../push/message.ts";
+import { testMessage } from "../push/message.ts";
 import { requireAccount } from "../security/guard.ts";
 
 const endpoint = { type: "string", maxLength: 2000 };
@@ -67,7 +67,7 @@ export function pushRoutes(app: FastifyInstance, deps: Deps): void {
         return reply.code(404).send({ error: "unknown_subscription" });
       }
       const { id, ...target } = subscription;
-      const result = await deps.push.send(target, TEST_MESSAGE);
+      const result = await deps.push.send(target, testMessage(request.account!.locale === "en" ? "en" : "fr"));
       if (result === "gone") await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [id]);
       return { result };
     });
