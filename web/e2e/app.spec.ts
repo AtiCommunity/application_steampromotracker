@@ -718,7 +718,7 @@ test.describe("cascade d'apparition", () => {
 
 test.describe("accueil animé", () => {
   test.use({ reducedMotion: "no-preference" });
-  test("une rubrique hors écran apparaît en y arrivant, et les nouveautés avancent seules jusqu'au premier geste", async ({ page, context, baseURL }) => {
+  test("une rubrique hors écran apparaît en y arrivant, et les nouveautés avancent seules jusqu'au premier geste puis reprennent", async ({ page, context, baseURL }) => {
     await signedIn(context, baseURL!);
     await page.goto("/");
     const strip = page.locator(".home-cards").first();
@@ -726,9 +726,11 @@ test.describe("accueil animé", () => {
     await strip.scrollIntoViewIfNeeded();
     const before = await strip.evaluate((el) => el.scrollLeft);
     await expect.poll(() => strip.evaluate((el) => el.scrollLeft), { timeout: 8000 }).toBeGreaterThan(before + 20);
-    await strip.hover();
-    await page.mouse.wheel(60, 0);
+    await page.locator(".strip-next").first().click();
+    await page.mouse.move(5, 5);
     await expect(strip).not.toHaveClass(/is-drifting/);
+    // Après un moment sans geste, il repart.
+    await expect(strip).toHaveClass(/is-drifting/, { timeout: 12000 });
     const last = page.locator(".home-section.reveal").last();
     await last.scrollIntoViewIfNeeded();
     await expect(last).toHaveClass(/is-in/);

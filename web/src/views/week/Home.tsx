@@ -62,12 +62,14 @@ function useReveal() {
 
 /** Vitesse de défilement des nouveautés, en pixels par seconde : lente, pour rester discrète. */
 const DRIFT_SPEED = 28;
+/** Après un geste de la personne (doigt, molette, clavier, flèche), le défilement automatique reprend au bout de ce temps d'inactivité, en millisecondes. */
+const DRIFT_IDLE = 8000;
 /** Attente en bout de rangée avant de revenir au début, en millisecondes. */
 const DRIFT_WAIT = 2500;
 
 /**
  * Les nouveautés avancent doucement toutes seules. Elles s'arrêtent au survol, au toucher, au focus,
- * quand la rangée ou l'onglet n'est pas visible, et pour de bon dès que la personne la manie elle-même.
+ * quand la rangée ou l'onglet n'est pas visible, et après chaque geste de la personne (reprise après un temps d'inactivité).
  */
 function useDrift(row: React.RefObject<HTMLUListElement | null>) {
   const [drifting, setDrifting] = useState(false);
@@ -75,13 +77,15 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
   useEffect(() => {
     const el = row.current;
     if (!el || reducedMotion() || typeof IntersectionObserver === "undefined") return;
-    let paused = false, visible = false, over = false, stopped = false;
-    let frame = 0, last = 0, carry = 0, waitUntil = 0;
+    let paused = false, visible = false, over = false, resumeAt = 0;
+    let frame = 0, last = 0, carry = 0, waitUntil = 0, active = true;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const dt = Math.min(now - last, 100);
       last = now;
-      if (paused || !visible || over || stopped || document.hidden) { carry = 0; return; }
+      if (now < resumeAt) { carry = 0; return; }
+      if (!active) { active = true; setDrifting(true); }
+      if (paused || !visible || over || document.hidden) { carry = 0; return; }
       if (now < waitUntil) return;
       const max = el.scrollWidth - el.clientWidth;
       if (max <= 0) return;
@@ -90,7 +94,7 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
       const step = Math.floor(carry);
       if (step >= 1) { carry -= step; el.scrollLeft += step; }
     };
-    const stop = () => { stopped = true; setDrifting(false); };
+    const stop = () => { resumeAt = performance.now() + DRIFT_IDLE; active = false; setDrifting(false); };
     halt.current = stop;
     const hold = () => { paused = true; };
     const release = () => { paused = false; };
