@@ -13,7 +13,8 @@ test("le visiteur voit les trois rubriques ouvertes et le bandeau, et aucune rub
   renderApp(visitor());
   expect(await screen.findByRole("heading", { level: 2, name: BANNER })).toBeTruthy();
   for (const name of ["Grosses remises", "Mieux notés", "Dernières nouveautés"]) {
-    expect(screen.getByRole("heading", { level: 2, name })).toBeTruthy();
+    // Le bandeau s'affiche avant les rubriques : on attend leurs titres au lieu de les lire d'emblée.
+    expect(await screen.findByRole("heading", { level: 2, name })).toBeTruthy();
   }
   for (const name of ["Pour vous", "À offrir", "Suivis"]) {
     expect(screen.queryByRole("heading", { level: 2, name })).toBeNull();
