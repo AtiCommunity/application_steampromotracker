@@ -254,9 +254,11 @@ div.notice > :last-child { margin-bottom: 0; }
 @media (max-width: 699px) { .sheet .gallery-main { aspect-ratio: auto; width: 100%; height: min(56.25vw, max(10rem, calc(100vh - 42rem))); height: min(56.25vw, max(10rem, calc(100dvh - 42rem))); } }
 .sheet[data-closing] { animation: sheet-out 200ms ease-in forwards; }
 .sheet-backdrop { display: none; }
-/* Le volet n'a pas de barre de défilement ni d'emplacement réservé : il défile au toucher ou à la molette si besoin. */
-.sheet { scrollbar-width: none; }
-.sheet::-webkit-scrollbar { display: none; }
+/* Pas d'emplacement réservé : la barre n'existe que si le contenu défile, fine et bien visible alors. */
+.sheet { scrollbar-width: thin; scrollbar-color: rgb(168 190 214 / 0.8) transparent; }
+.sheet::-webkit-scrollbar { width: 8px; }
+.sheet::-webkit-scrollbar-thumb { background: rgb(168 190 214 / 0.8); border-radius: 4px; }
+.sheet::-webkit-scrollbar-track { background: transparent; }
 @keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes sheet-out { from { transform: none; } to { transform: translateX(100%); } }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
