@@ -256,7 +256,9 @@ div.notice > :last-child { margin-bottom: 0; }
   .sheet-close { float: left; margin: 0.5rem 0 0.75rem 0.5rem; }
   .sheet-backdrop { display: block; position: fixed; z-index: 19; inset: 0; background: rgb(0 0 0 / 0.55); animation: backdrop-in 220ms ease-out; }
   .sheet-backdrop[data-closing] { animation: backdrop-out 200ms ease-in forwards; }
-  .sheet .gallery-main, .sheet .art { max-height: 55vh; }
+  /* La galerie laisse la place au prix et à la courbe : tout tient dans la hauteur de l'écran. */
+  .sheet .gallery-main { aspect-ratio: auto; height: min(56.25cqw, max(15rem, calc(100vh - 32rem))); height: min(56.25cqw, max(15rem, calc(100dvh - 32rem))); }
+  .sheet .art { max-height: max(15rem, calc(100dvh - 32rem)); }
 }
 /* Assez large : prix et courbe côte à côte sous la galerie. */
 @container (min-width: 44rem) {
