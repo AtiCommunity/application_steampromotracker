@@ -201,6 +201,7 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     ];
     return send(response, 200, profileOf(request, change), cookies.length > 0 ? { "set-cookie": cookies } : {});
   }
+  if (route === "GET /api/me/interests") return send(response, 200, { detected: [], pinned: [], dropped: [] });
   if (route === "GET /api/marks") {
     const marks = marksOf(request);
     const of = (kind: string) => Object.entries(marks).filter(([, k]) => k === kind)
