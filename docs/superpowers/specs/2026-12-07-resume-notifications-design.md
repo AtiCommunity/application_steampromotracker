@@ -38,3 +38,7 @@ Steam Promo Tracker
 - L'adresse ouverte au clic est celle de la première ligne.
 - `digestMessage` reçoit les remises avec les noms ; `digest.ts` les lit déjà dans `alerts.discount_pct`.
 - Tests unitaires sur `digestMessage` ; aucun appel à Steam.
+
+## Notification de test
+
+Le bouton de test existant (`TEST_MESSAGE` dans `push/message.ts`) envoie un exemple fictif au même format que le résumé, avec une dernière ligne qui dit que c'est un exemple (« Exemple fictif : ceci est une notification de test. » / « Fake example: this is a test notification. »). Les jeux cités sont inventés et la langue suit celle du compte. Adresse ouverte au clic : `/`.
