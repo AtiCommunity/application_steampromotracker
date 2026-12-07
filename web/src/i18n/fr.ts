@@ -125,6 +125,7 @@ export const fr = {
   "game.noReviews": "Aucun avis",
   "game.reviewCount": "{count} avis",
   "game.new": "Nouveau",
+  "game.free": "Gratuit",
   "game.ended": "Terminée",
   "game.lastDay": "Dernier jour",
   "game.endingSoon": "Se termine bientôt",
