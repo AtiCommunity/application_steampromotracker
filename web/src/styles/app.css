@@ -556,11 +556,14 @@ div.notice > :last-child { margin-bottom: 0; }
 .filter-section > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .filter-body { display: grid; gap: 0.5rem; padding-bottom: 0.75rem; }
 .filter-body select { width: 100%; }
-.filter-choices { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+/* Tous les boutons du panneau (Afficher, sens du tri, remise, effacer) prennent toute la largeur du panneau. */
+.filter-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.filter-panel .button { width: 100%; }
+.filter-choices .button, .filter-clear { justify-content: center; }
 .filter-choices .button, .tag-chosen .button, .tag-options .button { min-height: 2.25rem; }
 .filter-choices .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
 .filter-choices .button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
-.filter-clear { justify-self: start; }
+.filter-clear { justify-self: stretch; }
 .filter-backdrop { position: fixed; z-index: 30; inset: 0; background: rgb(0 0 0 / 0.5); animation: backdrop-in 200ms ease-out; }
 .filter-sheet { position: fixed; z-index: 31; inset: auto 0 0 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; max-height: 90vh; background: var(--surface); border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6); animation: filter-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); padding-bottom: env(safe-area-inset-bottom); }
 .filter-sheet:focus { outline: none; }
