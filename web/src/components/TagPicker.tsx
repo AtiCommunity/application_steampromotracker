@@ -31,7 +31,9 @@ export function TagPicker({ tags, selected, disabled, loading = false, error = n
           {chosen.map((tag) => (
             <li key={tag.id}>
               <button type="button" className="button button-quiet" disabled={disabled} aria-label={t("filters.tags.remove", { name: tag.name })}
-                onClick={() => onChange(selected.filter((id) => id !== tag.id))}>{tag.name} ✕</button>
+                onClick={() => onChange(selected.filter((id) => id !== tag.id))}>
+                <span className="tag-name">{tag.name}</span> <span className="tag-count">✕</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -45,9 +47,9 @@ export function TagPicker({ tags, selected, disabled, loading = false, error = n
           const on = selected.includes(tag.id);
           return (
             <li key={tag.id}>
-              <button type="button" className="button button-quiet" aria-pressed={on} disabled={disabled || (full && !on)}
+              <button type="button" className="button button-quiet" title={tag.name} aria-pressed={on} disabled={disabled || (full && !on)}
                 onClick={() => onChange(on ? selected.filter((id) => id !== tag.id) : [...selected, tag.id])}>
-                {tag.name} ({tag.count})
+                <span className="tag-name">{tag.name}</span> <span className="tag-count">({tag.count})</span>
               </button>
             </li>
           );
