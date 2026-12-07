@@ -421,10 +421,13 @@ div.notice > :last-child { margin-bottom: 0; }
 .preview { position: sticky; top: calc(var(--haut-fixe) + 1rem); max-height: calc(100vh - var(--haut-fixe) - 2rem); max-height: calc(100dvh - var(--haut-fixe) - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
 .preview .sheet-body .price { width: fit-content; margin: 1rem 0; }
 .tag-picker { display: grid; gap: 0.5rem; }
-.tag-chosen, .tag-options { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+/* Toutes les étiquettes ont la même forme : une colonne, pleine largeur, même hauteur ; le nom est tronqué par « … », le nombre reste à droite. */
+.tag-chosen, .tag-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
 /* La liste défile dans sa boîte : elle ne pousse plus la page. */
 .tag-options { max-height: 14rem; overflow-y: auto; scrollbar-width: thin; align-content: flex-start; }
-.tag-options .button, .tag-chosen .button { max-width: 100%; overflow-wrap: anywhere; }
+.tag-options .button, .tag-chosen .button { width: 100%; min-width: 0; justify-content: space-between; gap: 0.5rem; text-align: left; }
+.tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-count { flex: none; opacity: 0.8; font-size: 0.8125rem; }
 .tag-options .button[aria-pressed="true"], .tag-chosen .button { background: var(--accent); color: var(--sur-accent, #fff); }
 
 /* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
