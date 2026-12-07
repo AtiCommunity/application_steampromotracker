@@ -67,7 +67,8 @@ export function pushRoutes(app: FastifyInstance, deps: Deps): void {
         return reply.code(404).send({ error: "unknown_subscription" });
       }
       const { id, ...target } = subscription;
-      const result = await deps.push.send(target, testMessage(request.account!.locale === "en" ? "en" : "fr"));
+      const { rows: [account] } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [request.account!.id]);
+      const result = await deps.push.send(target, testMessage(account?.locale === "en" ? "en" : "fr"));
       if (result === "gone") await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [id]);
       return { result };
     });
