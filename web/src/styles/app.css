@@ -1,4 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
+/* Barres de défilement discrètes : piste transparente, seul le curseur se voit (plus clair au survol). */
+* { scrollbar-width: thin; scrollbar-color: rgb(169 184 201 / 0.35) transparent; }
+*:hover { scrollbar-color: rgb(169 184 201 / 0.6) transparent; }
 html { color-scheme: dark; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0; color: var(--texte);
