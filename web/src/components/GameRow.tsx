@@ -3,7 +3,7 @@ import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameArt } from "./GameArt.tsx";
 import { MarkMenu } from "./MarkMenu.tsx";
-import { PriceBlock } from "./PriceBlock.tsx";
+import { FreeRibbon, PriceBlock, isFree } from "./PriceBlock.tsx";
 import { LIST_TAGS, Tags } from "./Tags.tsx";
 import { StateBadge } from "./StateBadge.tsx";
 import { useGameLink } from "./useGameLink.ts";
@@ -19,10 +19,11 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
   const nameId = useId();
   return (
     <li>
-      <a className={`tile tile-row tile-row-${variant}${position !== undefined ? " tile-row-numbered" : ""}`} {...link} aria-current={selected ? "true" : undefined}>
+      <a className={`${isFree(game) ? "tile-free " : ""}tile tile-row tile-row-${variant}${position !== undefined ? " tile-row-numbered" : ""}`} {...link} aria-current={selected ? "true" : undefined}>
         {position !== undefined && <span className="row-position">{position}</span>}
         <GameArt src={game.imageUrl} name={game.name} />
         <StateBadge game={game} t={t} />
+        <FreeRibbon game={game} t={t} />
         <div className="row-body">
           <h3 id={nameId}>{game.name}</h3>
           <p className="tile-meta">

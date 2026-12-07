@@ -2,7 +2,7 @@ import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameArt } from "./GameArt.tsx";
 import { FEATURE_TAGS, LIST_TAGS, Tags } from "./Tags.tsx";
-import { PriceBlock } from "./PriceBlock.tsx";
+import { FreeRibbon, PriceBlock, isFree } from "./PriceBlock.tsx";
 import { StateBadge } from "./StateBadge.tsx";
 import { useGameLink } from "./useGameLink.ts";
 
@@ -12,9 +12,10 @@ export function GameTile({ game, locale, t, selected = false, className, onOpen 
   const link = useGameLink(game.appid, onOpen);
   return (
     <li className={className}>
-      <a className="tile" {...link} aria-current={selected ? "true" : undefined}>
+      <a className={isFree(game) ? "tile tile-free" : "tile"} {...link} aria-current={selected ? "true" : undefined}>
         <GameArt src={game.imageUrl} name={game.name} />
         <StateBadge game={game} t={t} />
+        <FreeRibbon game={game} t={t} />
         <div className="tile-body">
           <h3>{game.name}</h3>
           <p className="tile-meta">

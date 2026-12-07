@@ -434,11 +434,11 @@ div.notice > :last-child { margin-bottom: 0; }
 .tag-count { flex: none; opacity: 0.8; font-size: 0.8125rem; }
 .tag-options .button[aria-pressed="true"], .tag-chosen .button { background: var(--accent); color: var(--sur-accent, #fff); }
 
-/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
+/* Suivre et masquer : un bouton « ⋯ » dans le coin bas droit de chaque ligne (le haut droit porte le ruban « Gratuit ») (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
 .marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
 .rows > li, .home-feature > li { position: relative; }
 .rows > li > .tile-row, .home-feature > li > .tile-row { padding-right: 5.5rem; }
-.rows > li > .marks, .home-feature > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; }
+.rows > li > .marks, .home-feature > li > .marks { position: absolute; z-index: 1; bottom: 0.25rem; right: 0.25rem; }
 /* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
 .rows > li > .marks, .home-feature > li > .marks { transition: transform 200ms; }
 @media (hover: hover) {
@@ -446,7 +446,7 @@ div.notice > :last-child { margin-bottom: 0; }
   .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: translateY(-3px); }
 }
 .rows > li > .marks:has(.mark-menu), .home-feature > li > .marks:has(.mark-menu) { z-index: 6; }
-.rows > li > .marks .mark-menu, .home-feature > li > .marks .mark-menu { top: 2.75rem; }
+.rows > li > .marks .mark-menu, .home-feature > li > .marks .mark-menu { top: auto; bottom: 2.75rem; }
 .marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
 .marks .mark-heart { color: var(--texte-doux); }
 .marks .mark-heart.is-followed { color: var(--alerte); }
@@ -620,6 +620,21 @@ div.notice > :last-child { margin-bottom: 0; }
 .gallery-thumb[aria-current="true"] { opacity: 1; outline: 2px solid var(--accent); outline-offset: -2px; }
 .gallery-thumb.is-video::after { content: "▶"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--texte); text-shadow: 0 0 4px #000; }
 .gallery-thumb:hover { opacity: 1; }
+
+/* Jeu à −100 % : fondu vert, reflet qui passe de temps en temps, ruban « Gratuit » (statique si le mouvement est réduit). */
+.tile-free { background: linear-gradient(100deg, var(--surface) 40%, rgba(163, 230, 53, 0.18)); box-shadow: inset 0 0 0 1px rgba(163, 230, 53, 0.28); }
+.tile-free::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.14) 50%, transparent 60%);
+  transform: translateX(-100%); animation: free-pass 3.2s ease-in-out infinite;
+}
+@keyframes free-pass { 60%, 100% { transform: translateX(100%); } }
+.ribbon-free {
+  position: absolute; z-index: 1; top: 0.5rem; right: -1.6rem; width: 6.25rem; padding: 0.125rem 0; text-align: center;
+  transform: rotate(35deg); background: #a3e635; color: #10200a; font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; pointer-events: none;
+}
+.price-free { background: linear-gradient(100deg, var(--fond), rgba(163, 230, 53, 0.22)); }
+.home .tile-row.tile-free .price, .home .tile-free .price { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
