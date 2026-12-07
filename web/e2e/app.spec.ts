@@ -716,6 +716,35 @@ test.describe("cascade d'apparition", () => {
   });
 });
 
+test.describe("accueil animé", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("une rubrique hors écran apparaît en y arrivant, et les nouveautés avancent seules jusqu'au premier geste", async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    const strip = page.locator(".home-cards").first();
+    await expect(strip.locator("li").first()).toBeVisible();
+    await strip.scrollIntoViewIfNeeded();
+    const before = await strip.evaluate((el) => el.scrollLeft);
+    await expect.poll(() => strip.evaluate((el) => el.scrollLeft), { timeout: 8000 }).toBeGreaterThan(before + 20);
+    await strip.hover();
+    await page.mouse.wheel(60, 0);
+    await expect(strip).not.toHaveClass(/is-drifting/);
+    const last = page.locator(".home-section.reveal").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toHaveClass(/is-in/);
+  });
+  test("avec « réduire les animations », rien n'avance seul et tout est visible", async ({ page, context, baseURL }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    const strip = page.locator(".home-cards").first();
+    await expect(strip.locator("li").first()).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(await strip.evaluate((el) => el.scrollLeft)).toBe(0);
+    await expect(strip).not.toHaveClass(/is-drifting/);
+  });
+});
+
 test.describe("mouvement réduit", () => {
   test.use({ reducedMotion: "reduce" });
   test("aucune carte ne s'anime", async ({ page, context, baseURL }) => {
