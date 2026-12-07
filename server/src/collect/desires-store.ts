@@ -1,7 +1,7 @@
 /** Lecture des signaux d'envie d'un compte, puis calcul des poids (`selection/desires.ts`). */
 import type pg from "pg";
 import { loadInfos } from "../catalog/store.ts";
-import { desireWeights } from "../selection/desires.ts";
+import { decay, desireWeights, INTEREST_HALF_LIFE_DAYS, DAY_MS } from "../selection/desires.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
 
 /** Au plus 40 étiquettes de filtre gardées par compte ; les moins récentes partent d'abord. */
@@ -35,4 +35,27 @@ export async function loadDesires(pool: pg.Pool, input: {
     drops,
   });
   return { desires, drops: new Set(drops) };
+}
+
+/** Plafond du compte d'une étiquette : un filtre martelé ne pèse pas plus que quelques usages. */
+const MAX_INTEREST_WEIGHT = 6;
+
+/** Note les étiquettes d'un filtre de « Tout » : compte décompté dans le temps, puis plus d'étiquettes que la limite → les plus anciennes partent. */
+export async function recordTagFilter(pool: pg.Pool, accountId: number, tagIds: readonly number[], now: Date): Promise<void> {
+  if (tagIds.length === 0) return;
+  const { rows } = await pool.query("SELECT tag_id, weight, updated_at FROM account_interests WHERE account_id = $1 AND tag_id = ANY($2::int[])",
+    [accountId, tagIds]);
+  const before = new Map(rows.map((r) => [r.tag_id as number, r]));
+  for (const tag of new Set(tagIds)) {
+    const old = before.get(tag);
+    const kept = old ? (old.weight as number) * decay((now.getTime() - (old.updated_at as Date).getTime()) / DAY_MS, INTEREST_HALF_LIFE_DAYS) : 0;
+    await pool.query(
+      `INSERT INTO account_interests (account_id, tag_id, weight, updated_at) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (account_id, tag_id) DO UPDATE SET weight = EXCLUDED.weight, updated_at = EXCLUDED.updated_at`,
+      [accountId, tag, Math.min(MAX_INTEREST_WEIGHT, kept + 1), now]);
+  }
+  await pool.query(
+    `DELETE FROM account_interests WHERE account_id = $1 AND tag_id NOT IN (
+       SELECT tag_id FROM account_interests WHERE account_id = $1 ORDER BY updated_at DESC, tag_id LIMIT $2)`,
+    [accountId, MAX_INTERESTS]);
 }

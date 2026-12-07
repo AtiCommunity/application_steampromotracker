@@ -1,4 +1,5 @@
 import { loadTagNames } from "../catalog/tags.ts";
+import { recordTagFilter } from "../collect/desires-store.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Deps } from "../app.ts";
@@ -303,6 +304,10 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       const query = parseListQuery(request.query, "recommended");
       if (!isMonday(day) || !query) return reply.code(400).send({ error: "invalid_request" });
       const id = request.account!.id;
+      // Un filtre d'étiquettes dans « Tout » dit ce que le compte cherche : noté une fois par recherche (pas par page).
+      if (query.options.tagIds?.length && !query.options.offset) {
+        await recordTagFilter(pool, id, query.options.tagIds, deps.now()).catch(() => undefined);
+      }
       return listGames(id, day, await minDiscountOf(id), query.category, query.options);
     });
 

@@ -121,6 +121,16 @@ export interface Mark {
   name: string;
 }
 
+/** Une étiquette des envies du moment ; `weight` de 0 à 1 pour une détectée. */
+export interface InterestTag { tagId: number; name: string; weight: number }
+
+/** Les envies du moment : étiquettes détectées (les plus fortes, épinglées exclues), épinglées et retirées. */
+export interface InterestsResponse {
+  detected: InterestTag[];
+  pinned: InterestTag[];
+  dropped: InterestTag[];
+}
+
 /** Les jeux que le compte suit et ceux qu'il masque. */
 export interface MarksResponse {
   follow: Mark[];
