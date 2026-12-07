@@ -434,11 +434,11 @@ div.notice > :last-child { margin-bottom: 0; }
 .tag-count { flex: none; opacity: 0.8; font-size: 0.8125rem; }
 .tag-options .button[aria-pressed="true"], .tag-chosen .button { background: var(--accent); color: var(--sur-accent, #fff); }
 
-/* Suivre et masquer : un bouton « ⋯ » dans le coin haut droit de chaque ligne (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
+/* Suivre et masquer : un bouton « ⋯ » dans le coin bas droit de chaque ligne (le haut droit porte le ruban « Gratuit ») (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
 .marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
 .rows > li, .home-feature > li { position: relative; }
 .rows > li > .tile-row, .home-feature > li > .tile-row { padding-right: 5.5rem; }
-.rows > li > .marks, .home-feature > li > .marks { position: absolute; z-index: 1; top: 0.25rem; right: 0.25rem; }
+.rows > li > .marks, .home-feature > li > .marks { position: absolute; z-index: 1; bottom: 0.25rem; right: 0.25rem; }
 /* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
 .rows > li > .marks, .home-feature > li > .marks { transition: transform 200ms; }
 @media (hover: hover) {
@@ -446,7 +446,7 @@ div.notice > :last-child { margin-bottom: 0; }
   .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: translateY(-3px); }
 }
 .rows > li > .marks:has(.mark-menu), .home-feature > li > .marks:has(.mark-menu) { z-index: 6; }
-.rows > li > .marks .mark-menu, .home-feature > li > .marks .mark-menu { top: 2.75rem; }
+.rows > li > .marks .mark-menu, .home-feature > li > .marks .mark-menu { top: auto; bottom: 2.75rem; }
 .marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
 .marks .mark-heart { color: var(--texte-doux); }
 .marks .mark-heart.is-followed { color: var(--alerte); }
