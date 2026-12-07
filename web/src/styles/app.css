@@ -1,5 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { color-scheme: dark; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Barres de défilement : seule la poignée se voit, sans fond de piste (la couleur du système, claire, jurait avec la nuit). */
+* { scrollbar-color: rgba(168, 190, 214, 0.38) transparent; }
 body {
   margin: 0; color: var(--texte);
   /* Nuit lumineuse : un halo bleu en haut, qui s'éteint vers le bas ; « fond » reste la couleur de repli. */
