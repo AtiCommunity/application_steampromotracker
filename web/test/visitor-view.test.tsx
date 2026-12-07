@@ -12,7 +12,7 @@ const visitor = (extra: Record<string, never | unknown> = {}) => appDeps({ "GET 
 test("le visiteur voit les trois rubriques ouvertes et le bandeau, et aucune rubrique du compte", async () => {
   renderApp(visitor());
   expect(await screen.findByRole("heading", { level: 2, name: BANNER })).toBeTruthy();
-  for (const name of ["Grosses remises", "Mieux notés", "Nouveautés"]) {
+  for (const name of ["Grosses remises", "Mieux notés", "Dernières nouveautés"]) {
     expect(screen.getByRole("heading", { level: 2, name })).toBeTruthy();
   }
   for (const name of ["Pour vous", "À offrir", "Suivis"]) {
@@ -65,7 +65,7 @@ test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommand�
   expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "name"]);
   expect(sort.value).toBe("discount");
   const choices = within(screen.getByText("Afficher").closest("details")!).getAllByRole("button").map((b) => b.textContent);
-  expect(choices).toEqual(["Tous les jeux", "Nouveautés", "Bien notés"]);
+  expect(choices).toEqual(["Tous les jeux", "Dernières nouveautés", "Bien notés"]);
   // La remise minimale est un réglage du compte.
   expect(screen.queryByText("Remise minimale")).toBeNull();
   expect(context.api.names().some((r) => r.includes("/api/weeks"))).toBe(false);

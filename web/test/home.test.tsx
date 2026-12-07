@@ -36,14 +36,14 @@ const namesIn = (name: string) =>
   within(section(name)).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 test("les sept rubriques dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
   await show();
-  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Nouveautés", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
+  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Dernières nouveautés", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
   expect(namesIn("À offrir")).toEqual(seq(20, 24));
   expect(namesIn("Ma liste de souhaits Steam en promo")).toEqual(seq(30, 32));
   expect(namesIn("Suivis")).toEqual(seq(40, 41));
   expect(namesIn("Pour vous")).toEqual(seq(1, 6));
   expect(namesIn("Mieux notés")).toEqual(seq(1, 5));
   expect(namesIn("Grosses remises")).toEqual(seq(12, 8));
-  expect(namesIn("Nouveautés")).toEqual(seq(1, 10));
+  expect(namesIn("Dernières nouveautés")).toEqual(seq(1, 10));
 });
 
 test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mieux notés » est numéroté", async () => {
@@ -59,7 +59,7 @@ test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mi
 
 test.each([
   ["Pour vous", "?categorie=tout&tri=recommended"], ["Mieux notés", "?categorie=tout&tri=reviews&sens=desc"],
-  ["Grosses remises", "?categorie=tout&afficher=remises"], ["Nouveautés", "?categorie=tout&afficher=nouveautes"],
+  ["Grosses remises", "?categorie=tout&afficher=remises"], ["Dernières nouveautés", "?categorie=tout&afficher=nouveautes"],
   ["À offrir", "?categorie=tout&afficher=a-offrir"], ["Ma liste de souhaits Steam en promo", "?categorie=tout&afficher=mes-envies"], ["Suivis", "?categorie=tout&afficher=suivis"],
 ])("« Tout voir » de %s ouvre Tout réglé comme la rubrique", async (name, search) => {
   const { user } = await show();
@@ -129,8 +129,8 @@ test("les jeux de l'accueil montrent leurs étiquettes : cinq au plus, huit pour
 
 test("les nouveautés : vingt jeux dans une rangée qui défile, avec des flèches pour le grand écran", async () => {
   await show({ news: ids(1, 20) });
-  expect(namesIn("Nouveautés")).toEqual(seq(1, 20));
-  const news = within(section("Nouveautés"));
+  expect(namesIn("Dernières nouveautés")).toEqual(seq(1, 20));
+  const news = within(section("Dernières nouveautés"));
   expect(news.getByRole("button", { name: "Nouveautés précédentes" })).toBeTruthy();
   expect(news.getByRole("button", { name: "Nouveautés suivantes" })).toBeTruthy();
 });
