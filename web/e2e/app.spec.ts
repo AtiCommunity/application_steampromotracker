@@ -59,10 +59,13 @@ for (const size of SIZES) {
       await expect(sheet.locator("[style]")).toHaveCount(0);
       // Le volet n'a ni barre ni emplacement de barre : la largeur utile est celle du volet.
       expect(await sheet.evaluate((e) => (e as HTMLElement).offsetWidth - e.clientWidth - e.clientLeft)).toBe(0);
+      // La page derrière est figée : sa barre ne reste pas collée au bord du volet.
+      expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("hidden");
       await expect(page.getByRole("dialog")).toHaveCount(1);
       await noSideScroll(page);
       await page.goBack();
       await expect(sheet).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
 
       await openMenu(page);

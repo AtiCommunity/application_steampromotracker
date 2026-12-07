@@ -47,6 +47,16 @@ export function GameSheet({ game, locale, t, modal, onClose: close, api, offline
     return () => nav?.removeAttribute("inert");
   }, [modal]);
 
+  // Le volet est collé au bord de l'écran : la page derrière ne défile plus et sa barre disparaît, sans que rien ne bouge
+  // (la largeur de la barre est rendue en marge, cachée sous le volet).
+  useEffect(() => {
+    const root = document.documentElement;
+    const bar = window.innerWidth - root.clientWidth;
+    root.style.overflow = "hidden";
+    if (bar > 0) root.style.paddingRight = `${bar}px`;
+    return () => { root.style.overflow = ""; root.style.paddingRight = ""; };
+  }, []);
+
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     document.addEventListener("keydown", escape);
