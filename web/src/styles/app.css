@@ -236,30 +236,48 @@ div.notice > :last-child { margin-bottom: 0; }
 .history a { transition: background-color 150ms; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 3rem; padding: 0.75rem 1rem; background: var(--surface); border-radius: 3px; color: var(--texte); font-weight: 600; text-decoration: none; }
 .history a:hover { background: var(--surface-haute); }
 
-/* Fiche d'un jeu : plein écran, puis panneau superposé, puis panneau à côté de la grille. */
+/* Fiche d'un jeu : plein écran sur téléphone, volet large superposé dès 700 px. */
 .sheet { position: fixed; z-index: 20; inset: var(--encoche) 0 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); padding-bottom: env(safe-area-inset-bottom); }
 .sheet-close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem 0.5rem 0.75rem 0; background: var(--surface); }
 .sheet .art { clear: both; }
 .sheet-body { padding: 0.75rem 1rem 1.5rem; }
 .sheet-body .price { width: fit-content; margin: 1rem 0; }
-.sheet-store { display: inline-flex; align-items: center; text-decoration: none; margin-top: 0.5rem; }
+.sheet-store { display: inline-flex; align-items: center; text-decoration: none; }
+/* Prix et bouton Steam sur une même ligne : la fiche tient dans la hauteur de l'écran. */
+.sheet-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.sheet-info > * { flex: 0 0 100%; min-width: 0; margin-top: 0; margin-bottom: 0.5rem; }
+.sheet-info > .price { flex: 0 0 auto; order: 1; margin: 0.25rem 0 0.5rem; }
+.sheet-info > .sheet-store { flex: 0 0 auto; order: 2; margin: 0.25rem 0 0.5rem; }
+.sheet-info > .sheet-head ~ p:not(.tile-meta) { order: 3; }
+.sheet-chart .chart-title, .sheet-chart .chart-lowest { display: inline-block; vertical-align: middle; margin: 0 0.5rem 0.25rem 0; }
+.sheet-chart .chart-legend, .sheet-chart .chart-since { display: inline; margin: 0.25rem 0.75rem 0 0; }
+@media (max-width: 699px) { .sheet .gallery-main { aspect-ratio: auto; width: 100%; height: min(56.25vw, max(10rem, calc(100vh - 42rem))); height: min(56.25vw, max(10rem, calc(100dvh - 42rem))); } }
 .sheet[data-closing] { animation: sheet-out 200ms ease-in forwards; }
 .sheet-backdrop { display: none; }
+/* Pas d'emplacement réservé : la barre n'existe que si le contenu défile, fine et bien visible alors. */
+.sheet { scrollbar-width: thin; scrollbar-color: rgb(168 190 214 / 0.8) transparent; }
+.sheet::-webkit-scrollbar { width: 8px; }
+.sheet::-webkit-scrollbar-thumb { background: rgb(168 190 214 / 0.8); border-radius: 4px; }
+.sheet::-webkit-scrollbar-track { background: transparent; }
 @keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes sheet-out { from { transform: none; } to { transform: translateX(100%); } }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+/* Dès 700 px, la fiche est un volet large par-dessus la page : la liste derrière ne bouge pas, un fond l'assombrit. */
 @media (min-width: 700px) {
-  .sheet { inset: var(--encoche) 0 0 auto; width: min(24rem, 100%); border-left: 1px solid var(--surface-haute); }
+  .sheet { inset: var(--encoche) 0 0 auto; width: min(64rem, max(62vw, 46rem), 100%); min-width: min(30rem, 100%); border-left: 1px solid var(--surface-haute); container-type: inline-size; box-shadow: -12px 0 32px rgb(0 0 0 / 0.45); }
   /* Le bouton Fermer est du côté d'où le panneau se referme. */
   .sheet-close { float: left; margin: 0.5rem 0 0.75rem 0.5rem; }
-  .sheet-backdrop { display: block; position: fixed; z-index: 19; inset: 0; background: rgb(0 0 0 / 0.5); animation: backdrop-in 220ms ease-out; }
+  .sheet-backdrop { display: block; position: fixed; z-index: 19; inset: 0; background: rgb(0 0 0 / 0.55); animation: backdrop-in 220ms ease-out; }
   .sheet-backdrop[data-closing] { animation: backdrop-out 200ms ease-in forwards; }
+  /* La galerie laisse la place au prix et à la courbe : tout tient dans la hauteur de l'écran. */
+  .sheet .gallery-main { aspect-ratio: auto; height: min(56.25cqw, max(11rem, calc(100vh - 32rem))); height: min(56.25cqw, max(11rem, calc(100dvh - 32rem))); }
+  .sheet .art { max-height: max(11rem, calc(100dvh - 32rem)); }
 }
-@media (min-width: 1100px) {
-  .week-open .week-list { margin-right: 24rem; }
-  /* Le panneau est à côté de la grille : pas de fond assombri. */
-  .sheet-backdrop { display: none; }
+/* Assez large : prix et courbe côte à côte sous la galerie. */
+@container (min-width: 44rem) {
+  .sheet-body { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.5fr); gap: 0 1.5rem; align-items: start; }
+  .sheet-chart .chart { margin-top: 0; }
 }
 
 .settings { display: grid; gap: 1.5rem; max-width: 40rem; }

@@ -18,7 +18,7 @@ const routes = (...games: Parameters<typeof week>[1] & object): Record<string, A
   "GET /api/weeks/2026-11-30": ok(week("2026-11-30", games.length ? games : [game({ appid: 10 }), game({ appid: 20 })])),
 });
 const tile = (appid: number) => document.querySelector<HTMLAnchorElement>(`a.tile[data-appid="${appid}"]`)!;
-const sheet = () => screen.queryByRole("complementary") ?? screen.queryByRole("dialog");
+const sheet = () => screen.queryByRole("dialog");
 
 async function open(appid = 10, url = "/") {
   const context = appDeps(routes());
@@ -32,7 +32,7 @@ test("l'adresse ?jeu= ouvre la fiche dès le premier chargement, avec tout son c
   // La date est fixée : à moins de 3 jours de la fin, « Se termine bientôt » remplacerait « Nouveau ».
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T12:00:00Z") });
   renderApp(appDeps(routes(game({ appid: 10, isNew: true, endsAt: "2026-12-08T18:00:00.000Z" }))), "/?jeu=10");
-  const panel = await screen.findByRole("complementary");
+  const panel = await screen.findByRole("dialog");
   const inside = within(panel);
   expect(inside.getByRole("heading", { level: 2, name: "Jeu 10" })).toBeTruthy();
   expect(panel.querySelector("img")).toBeTruthy();
@@ -51,16 +51,16 @@ test("l'adresse ?jeu= ouvre la fiche dès le premier chargement, avec tout son c
 
 test("offre terminée sans avis : la date de fin et « Aucun avis »", async () => {
   renderApp(appDeps(routes(game({ appid: 10, reviewPercent: null, endedAt: "2026-12-03T04:00:00.000Z" }))), "/?jeu=10");
-  const panel = await screen.findByRole("complementary");
+  const panel = await screen.findByRole("dialog");
   expect(panel.textContent).toContain("Terminée le 3 décembre");
   expect(panel.textContent).toContain("Aucun avis");
   expect(panel.textContent).not.toContain("Fin prévue");
 });
 
-test("panneau : la liste reste utilisable ; « Fermer » ferme et rend le focus à la tuile", async () => {
+test("volet large : par-dessus la liste, qui ne bouge pas ; « Fermer » ferme et rend le focus à la tuile", async () => {
   const { user } = await open();
-  expect(sheet()).toBe(screen.getByRole("complementary"));
-  expect(tile(10).closest("[inert]")).toBeNull();
+  expect(sheet()).toBe(screen.getByRole("dialog"));
+  expect(tile(10).closest("[inert]")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Fermer" }));
   await waitFor(() => expect(sheet()).toBeNull());
   expect(location.search).toBe("");
@@ -71,7 +71,7 @@ test("d'une fiche à l'autre : un seul retour suffit à fermer", async () => {
   const { user } = await open();
   const length = history.length;
   await user.click(tile(20));
-  expect(within(screen.getByRole("complementary")).getByRole("heading", { name: "Jeu 20" })).toBeTruthy();
+  expect(within(screen.getByRole("dialog")).getByRole("heading", { name: "Jeu 20" })).toBeTruthy();
   expect(history.length).toBe(length);
   expect(document.activeElement).toBe(tile(20));
 });

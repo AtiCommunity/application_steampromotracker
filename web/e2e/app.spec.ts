@@ -57,10 +57,15 @@ for (const size of SIZES) {
       await expect(sheet.getByText("Plus bas relevé")).toBeVisible();
       await expect(sheet.getByText("relevé depuis le 12 octobre 2026")).toBeVisible();
       await expect(sheet.locator("[style]")).toHaveCount(0);
-      await expect(page.getByRole("dialog")).toHaveCount(size.width < 700 ? 1 : 0);
+      // Le volet n'a ni barre ni emplacement de barre : la largeur utile est celle du volet.
+      expect(await sheet.evaluate((e) => (e as HTMLElement).offsetWidth - e.clientWidth - e.clientLeft)).toBe(0);
+      // La page derrière est figée : sa barre ne reste pas collée au bord du volet.
+      expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("hidden");
+      await expect(page.getByRole("dialog")).toHaveCount(1);
       await noSideScroll(page);
       await page.goBack();
       await expect(sheet).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
 
       await openMenu(page);
@@ -674,9 +679,9 @@ test("téléphone : la miniature d'une ligne fait au moins 128 px et le prix pas
     expect(art.width).toBeGreaterThanOrEqual(127);
     expect(price.y).toBeGreaterThanOrEqual(art.y + art.height);
     expect(body.x).toBeGreaterThanOrEqual(art.x + art.width);
-    // L'image et le prix sont centrés en hauteur dans la ligne (à 3 px près : le rendu des polices varie de 2 px selon la machine).
+    // L'image et le prix sont centrés en hauteur dans la ligne (à 4 px près : le rendu des polices varie de 3 px selon la machine).
     const top = art.y - box.y, bottom = box.y + box.height - (price.y + price.height);
-    expect(Math.abs(top - bottom)).toBeLessThanOrEqual(3);
+    expect(Math.abs(top - bottom)).toBeLessThanOrEqual(4);
   }
   await noSideScroll(page);
   await page.screenshot({ path: "test-results/mobile-lignes.png", fullPage: true });
