@@ -100,18 +100,17 @@ test("jeu possédé en envie : aucune alerte", async () => {
   expect(await queue(me.id)).toBe(0);
 });
 
-test("goûts : seulement parmi les 5 premiers de « Pour vous » et nouveaux au dernier relevé", async () => {
+test("goûts : seulement parmi les 5 premiers de « Pour vous », nouveaux ou non", async () => {
   const me = await seedUser(db.pool, "1");
   await db.pool.query("UPDATE accounts SET notify_taste = true");
   await seedCatalogRun(db.pool, WEEK, "2026-12-01T08:00:00Z", [1, 2]);
-  // Au second relevé : 1 et 2 déjà vus, 3 à 9 nouveaux.
   await seedCatalogRun(db.pool, WEEK, "2026-12-01T09:00:00Z", [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  // Meilleurs scores : 1 (ancien), puis 9, 8, 7, 6 ; 5, 4, 3, 2 en dessous.
+  // Meilleurs scores : 1 (ancien), puis 9, 8, 7 ; 6, 5, 4, 3, 2 en dessous.
   for (const [appid, value] of [[1, 99], [9, 90], [8, 80], [7, 70], [6, 60], [5, 50], [4, 40], [3, 30], [2, 20]] as const) {
     await score(me.id, appid, value);
   }
-  expect(await queue(me.id)).toBe(4);
-  expect((await alerts(me.id)).map((a) => a.appid)).toEqual([6, 7, 8, 9]);
+  expect(await queue(me.id)).toBe(5);
+  expect((await alerts(me.id)).map((a) => a.appid)).toEqual([1, 6, 7, 8, 9]);
   expect((await alerts(me.id)).every((a) => a.kind === "taste")).toBe(true);
 });
 
