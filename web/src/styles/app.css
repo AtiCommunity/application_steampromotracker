@@ -251,9 +251,11 @@ div.notice > :last-child { margin-bottom: 0; }
 .sheet-info > .sheet-head ~ p:not(.tile-meta) { order: 3; }
 .sheet-chart .chart-title, .sheet-chart .chart-lowest { display: inline-block; vertical-align: middle; margin: 0 0.5rem 0.25rem 0; }
 .sheet-chart .chart-legend, .sheet-chart .chart-since { display: inline; margin: 0.25rem 0.75rem 0 0; }
-@media (max-width: 699px) { .sheet .gallery-main { max-height: max(10rem, calc(100dvh - 42rem)); } }
+@media (max-width: 699px) { .sheet .gallery-main { aspect-ratio: auto; width: 100%; height: min(56.25vw, max(10rem, calc(100vh - 42rem))); height: min(56.25vw, max(10rem, calc(100dvh - 42rem))); } }
 .sheet[data-closing] { animation: sheet-out 200ms ease-in forwards; }
 .sheet-backdrop { display: none; }
+/* Le volet est collé à la barre de la page : tant qu'il est ouvert, la page derrière ne défile plus et sa barre disparaît (la place reste réservée, rien ne bouge). */
+html:has(.sheet) { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes sheet-out { from { transform: none; } to { transform: translateX(100%); } }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
