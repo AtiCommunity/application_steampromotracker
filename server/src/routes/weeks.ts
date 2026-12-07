@@ -63,8 +63,10 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
     order: "cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   news: {
-    where: "(cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id)",
-    order: "cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
+    // Les derniers jeux ajoutés au catalogue, les plus récents d'abord : la rubrique ne se vide jamais
+    // (le badge « Nouveau » `isNew`, lui, garde son sens strict : apparu au tout dernier relevé).
+    where: "cg.ended_at IS NULL",
+    order: "cg.first_run_id DESC, cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
   // « Tout » classé par les goûts du compte quand il en a (sans score, les jeux suivent, par remise).

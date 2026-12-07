@@ -211,19 +211,24 @@ test("« Grosses remises » : au moins 50 avis et 70 % d'avis positifs, de la pl
   expect(order((await list("discounts", me.cookies)).body.games)).toEqual([3, 1]);
 });
 
-test("« Nouveautés » : seulement les jeux apparus au dernier relevé d'une semaine qui en a eu un avant", async () => {
+test("« Dernières nouveautés » : les jeux ajoutés le plus récemment d'abord, jamais vide tant qu'il y a des promos", async () => {
   const me = await user("1");
   await catalogRun(WEEK, "2026-11-30T10:00:00Z", [1, 2]);
-  expect((await list("news", me.cookies)).body).toMatchObject({ total: 0, games: [] });
+  // Premier relevé de la semaine : la rubrique n'est pas vide, mais aucun jeu n'a le badge « Nouveau ».
+  const first = await list("news", me.cookies);
+  expect(order(first.body.games)).toEqual([1, 2]);
+  expect(first.body.games.some((g: { isNew: boolean }) => g.isNew)).toBe(false);
   await catalogRun(WEEK, "2026-12-01T10:00:00Z", [1, 2, 3]);
   const { body } = await list("news", me.cookies);
-  expect(order(body.games)).toEqual([3]);
+  expect(order(body.games)[0]).toBe(3);
   expect(body.games[0].isNew).toBe(true);
   expect((await list("all", me.cookies)).body.games.filter((g: { isNew: boolean }) => g.isNew).map((g: { appid: number }) => g.appid))
     .toEqual([3]);
-  // Un relevé plus récent sans le jeu 3 : il n'est plus apparu « au dernier ».
-  await catalogRun(WEEK, "2026-12-02T10:00:00Z", [1, 2]);
-  expect((await list("news", me.cookies)).body.games).toEqual([]);
+  // Un relevé plus récent sans nouveau jeu : le 3 reste en tête (continuité), sans badge.
+  await catalogRun(WEEK, "2026-12-02T10:00:00Z", [1, 2, 3]);
+  const later = await list("news", me.cookies);
+  expect(order(later.body.games)[0]).toBe(3);
+  expect(later.body.games.some((g: { isNew: boolean }) => g.isNew)).toBe(false);
 });
 
 const library = (account: number, appids: number[]) => seedLibrary(db.pool, account, appids);
