@@ -12,6 +12,7 @@ import type { PushSender } from "./push/send.ts";
 import { demoRoutes } from "./demo/routes.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { mediaRoutes } from "./routes/media.ts";
+import { interestsRoutes } from "./routes/interests.ts";
 import { marksRoutes } from "./routes/marks.ts";
 import { historyRoutes } from "./routes/history.ts";
 import { meRoutes } from "./routes/me.ts";
@@ -118,6 +119,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   weekRoutes(app, deps);
   publicRoutes(app, deps);
   marksRoutes(app, deps);
+  interestsRoutes(app, deps);
   historyRoutes(app, deps);
   mediaRoutes(app, deps);
   pushRoutes(app, deps);

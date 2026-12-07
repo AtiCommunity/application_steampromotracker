@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { deleteOwnAccount } from "../session/session.ts";
 import { AccountSettings, DeleteSection } from "./settings/Account.tsx";
 import { DevicesSection } from "./settings/Devices.tsx";
+import { InterestsSection } from "./settings/Interests.tsx";
 import { HiddenSection } from "./settings/Marks.tsx";
 import { InstallSection } from "./settings/Install.tsx";
 import { KeySection } from "./settings/Key.tsx";
@@ -41,6 +42,9 @@ export function Settings(props: ViewProps & { onSignOut(): void }) {
         </Group>
         <Group title={t("settings.group.display")}>
           <PreferencesSection {...props} />
+        </Group>
+        <Group title={t("settings.group.interests")}>
+          <InterestsSection {...props} />
         </Group>
         <Group title={t("settings.group.notifications")}>
           <NotificationsSection {...props} />
