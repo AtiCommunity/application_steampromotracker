@@ -57,13 +57,12 @@ for (const size of SIZES) {
       await expect(sheet.getByText("Plus bas relevé")).toBeVisible();
       await expect(sheet.getByText("relevé depuis le 12 octobre 2026")).toBeVisible();
       await expect(sheet.locator("[style]")).toHaveCount(0);
-      // La page derrière ne défile plus : pas de seconde barre à côté de celle du volet.
-      expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe("hidden");
+      // Le volet n'a ni barre ni emplacement de barre : la largeur utile est celle du volet.
+      expect(await sheet.evaluate((e) => e.offsetWidth - e.clientWidth - e.clientLeft)).toBe(0);
       await expect(page.getByRole("dialog")).toHaveCount(1);
       await noSideScroll(page);
       await page.goBack();
       await expect(sheet).toHaveCount(0);
-      expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe("hidden");
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
 
       await openMenu(page);

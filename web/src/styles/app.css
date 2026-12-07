@@ -254,8 +254,9 @@ div.notice > :last-child { margin-bottom: 0; }
 @media (max-width: 699px) { .sheet .gallery-main { aspect-ratio: auto; width: 100%; height: min(56.25vw, max(10rem, calc(100vh - 42rem))); height: min(56.25vw, max(10rem, calc(100dvh - 42rem))); } }
 .sheet[data-closing] { animation: sheet-out 200ms ease-in forwards; }
 .sheet-backdrop { display: none; }
-/* Le volet est collé à la barre de la page : tant qu'il est ouvert, la page derrière ne défile plus et sa barre disparaît (la place reste réservée, rien ne bouge). */
-html:has(.sheet) { overflow: hidden; scrollbar-gutter: stable; }
+/* Le volet n'a pas de barre de défilement ni d'emplacement réservé : il défile au toucher ou à la molette si besoin. */
+.sheet { scrollbar-width: none; }
+.sheet::-webkit-scrollbar { display: none; }
 @keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes sheet-out { from { transform: none; } to { transform: translateX(100%); } }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
