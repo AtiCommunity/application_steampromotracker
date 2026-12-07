@@ -77,7 +77,8 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   const weekTags = useWeekTags(inAll && data?.weekStart ? data.weekStart : null, 1, tagsWanted, listProps, source);
   const selected = game === null ? null
     : (inAll ? fetched.games : everyone).find((g) => g.appid === game) ?? null;
-  const modal = !wide;
+  // La fiche est toujours un volet à part, par-dessus la liste : celle-ci ne bouge pas.
+  const modal = true;
   const empty = data !== null && everyone.length === 0;
 
   const setBanner = (shut: boolean) => {

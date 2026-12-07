@@ -57,7 +57,7 @@ for (const size of SIZES) {
       await expect(sheet.getByText("Plus bas relevé")).toBeVisible();
       await expect(sheet.getByText("relevé depuis le 12 octobre 2026")).toBeVisible();
       await expect(sheet.locator("[style]")).toHaveCount(0);
-      await expect(page.getByRole("dialog")).toHaveCount(size.width < 700 ? 1 : 0);
+      await expect(page.getByRole("dialog")).toHaveCount(1);
       await noSideScroll(page);
       await page.goBack();
       await expect(sheet).toHaveCount(0);

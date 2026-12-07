@@ -36,7 +36,8 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
   const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !shownWeek ? weeks.error : null;
 
   const wide = useMediaQuery("(min-width: 700px)");
-  const modal = !wide;
+  // La fiche est toujours un volet à part, par-dessus la liste : celle-ci ne bouge pas.
+  const modal = true;
   // Recherche et tri repartent à zéro d'une catégorie ou d'une semaine à l'autre.
   // Une adresse peut ouvrir Tout déjà trié (« Tout voir ») : ce tri est le point de départ de la liste.
   const start: ListQuery = sort ? { ...DEFAULT_LIST_QUERY, sort, direction: dir ?? NATURAL_DIRECTION[sort] } : DEFAULT_LIST_QUERY;
