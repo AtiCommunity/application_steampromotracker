@@ -38,6 +38,90 @@ const Chevron = ({ points }: { points: string }) => (
     <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>);
 
+
+const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Une rubrique apparaît quand elle entre à l'écran (ses cartes montent alors en cascade, voir la feuille de style).
+ * Sans IntersectionObserver ou avec « réduire les animations », elle est visible d'emblée.
+ */
+function useReveal() {
+  const ref = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined" || reducedMotion());
+  useEffect(() => {
+    const el = ref.current;
+    if (seen || !el) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setSeen(true); observer.disconnect(); }
+    }, { threshold: 0.1 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [seen]);
+  return { ref, seen };
+}
+
+/** Vitesse de défilement des nouveautés, en pixels par seconde : lente, pour rester discrète. */
+const DRIFT_SPEED = 28;
+/** Après un geste de la personne (doigt, molette, clavier, flèche), le défilement automatique reprend au bout de ce temps d'inactivité, en millisecondes. */
+const DRIFT_IDLE = 8000;
+/** Attente en bout de rangée avant de revenir au début, en millisecondes. */
+const DRIFT_WAIT = 2500;
+
+/**
+ * Les nouveautés avancent doucement toutes seules. Elles s'arrêtent au survol, au toucher, au focus,
+ * quand la rangée ou l'onglet n'est pas visible, et après chaque geste de la personne (reprise après un temps d'inactivité).
+ */
+function useDrift(row: React.RefObject<HTMLUListElement | null>) {
+  const [drifting, setDrifting] = useState(false);
+  const halt = useRef(() => {});
+  useEffect(() => {
+    const el = row.current;
+    if (!el || reducedMotion() || typeof IntersectionObserver === "undefined") return;
+    let paused = false, visible = false, over = false, resumeAt = 0;
+    let frame = 0, last = 0, carry = 0, waitUntil = 0, active = true;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const dt = Math.min(now - last, 100);
+      last = now;
+      if (now < resumeAt) { carry = 0; return; }
+      if (!active) { active = true; setDrifting(true); }
+      if (paused || !visible || over || document.hidden) { carry = 0; return; }
+      if (now < waitUntil) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 0) return;
+      if (el.scrollLeft >= max - 1) { waitUntil = now + DRIFT_WAIT; el.scrollTo({ left: 0, behavior: "smooth" }); return; }
+      carry += (DRIFT_SPEED * dt) / 1000;
+      const step = Math.floor(carry);
+      if (step >= 1) { carry -= step; el.scrollLeft += step; }
+    };
+    const stop = () => { resumeAt = performance.now() + DRIFT_IDLE; active = false; setDrifting(false); };
+    halt.current = stop;
+    const hold = () => { paused = true; };
+    const release = () => { paused = false; };
+    const observer = new IntersectionObserver((entries) => { visible = entries.some((e) => e.isIntersecting); });
+    observer.observe(el);
+    const parent = el.parentElement ?? el;
+    const enter = () => { over = true; };
+    const leave = () => { over = false; };
+    parent.addEventListener("mouseenter", enter);
+    parent.addEventListener("mouseleave", leave);
+    el.addEventListener("touchstart", hold, { passive: true });
+    el.addEventListener("touchend", release, { passive: true });
+    el.addEventListener("focusin", hold);
+    el.addEventListener("focusout", release);
+    for (const type of ["wheel", "touchmove", "keydown", "pointerdown"]) el.addEventListener(type, stop, { passive: true });
+    setDrifting(true);
+    frame = requestAnimationFrame((now) => { last = now; frame = requestAnimationFrame(tick); });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      parent.removeEventListener("mouseenter", enter);
+      parent.removeEventListener("mouseleave", leave);
+    };
+  }, [row]);
+  return { drifting, halt: () => halt.current() };
+}
+
 /**
  * Les nouveautés : une rangée qui défile (au doigt, à la molette, ou avec les flèches sur grand écran).
  * Les flèches sont masquées par la feuille de style sur téléphone ; le clavier atteint les cartes elles-mêmes.
@@ -58,18 +142,29 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   });
+  const { drifting, halt } = useDrift(row);
   const move = (direction: 1 | -1) => {
+    halt();
     const el = row.current;
     if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = reducedMotion();
     el.scrollBy({ left: direction * el.clientWidth * 0.85, behavior: reduced ? "auto" : "smooth" });
   };
   return (
     <div className="home-strip">
-      <ul className={`home-cards${edges.start ? " fade-start" : ""}${edges.end ? " fade-end" : ""}`} ref={row} onScroll={measure}>{children}</ul>
+      <ul className={`home-cards${drifting ? " is-drifting" : ""}${edges.start ? " fade-start" : ""}${edges.end ? " fade-end" : ""}`} ref={row} onScroll={measure}>{children}</ul>
       <button type="button" className="strip-arrow strip-prev" aria-label={t("home.scrollPrev")} onClick={() => move(-1)}><Chevron points="15 6 9 12 15 18" /></button>
       <button type="button" className="strip-arrow strip-next" aria-label={t("home.scrollNext")} onClick={() => move(1)}><Chevron points="9 6 15 12 9 18" /></button>
     </div>
+  );
+}
+
+function Section({ category, heading, children }: { category: string; heading: string; children: ReactNode }) {
+  const { ref, seen } = useReveal();
+  return (
+    <section ref={ref} className={`home-section home-section-${category} reveal${seen ? " is-in" : ""}`} aria-labelledby={heading}>
+      {children}
+    </section>
   );
 }
 
@@ -135,7 +230,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
         }
         const heading = `home-${category}`;
         return (
-          <section key={category} className={`home-section home-section-${category}`} aria-labelledby={heading}>
+          <Section key={category} category={category} heading={heading}>
             <header>
               <h2 id={heading}>{t(title)}</h2>
               <Link to={to(category)} aria-label={t("home.seeAllOf", { category: t(title) })} onClick={startAtTop}>
@@ -143,7 +238,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
               </Link>
             </header>
             {list}
-          </section>
+          </Section>
         );
       })}
     </div>

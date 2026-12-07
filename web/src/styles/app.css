@@ -290,6 +290,8 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li, .home-feature > li, .home-cards > li { display: flex; min-width: 0; }
 .tile-row .price { position: relative; }
 .tile-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.5rem 0.625rem; }
+/* La languette (« Dernier jour », « Se termine bientôt »…) est posée dans le coin : toutes les lignes, étiquetées ou non, gardent la même marge haute et basse pour avoir la même hauteur ; elle ne couvre pas le titre (sur téléphone, elle reste au-dessus de l'image, dans la colonne de gauche). */
+@media (min-width: 700px) { .tile-row { padding-block: 1.5rem; } }
 .tile-row .art { flex: none; width: 4.5rem; }
 .tile-row .art-missing { padding: 0.125rem; font-size: 0.625rem; line-height: 1.2; }
 .row-position { flex: none; width: 1.5rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--texte-doux); }
@@ -414,7 +416,7 @@ div.notice > :last-child { margin-bottom: 0; }
 @media (min-width: 900px) and (max-width: 1279.98px) {
   .home-lead .tile-row .art { display: none; }
   /* Sans vignette, la languette ne doit pas couvrir le nom : la ligne lui laisse sa place. */
-  .home-lead .tile-row:has(.badge-corner) { padding-top: 1.375rem; }
+  .home-lead .tile-row { padding-block: 1.375rem; }
 }
 
 /* Onglet sur grand écran : la liste et, à droite, l'aperçu du jeu qui reste en vue. */
@@ -494,6 +496,25 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows > li:nth-child(4), .home-feature > li:nth-child(4), .home-cards > li:nth-child(4) { animation-delay: 120ms; }
 .rows > li:nth-child(5), .home-feature > li:nth-child(5), .home-cards > li:nth-child(5) { animation-delay: 160ms; }
 .rows > li:nth-child(6), .home-feature > li:nth-child(6), .home-cards > li:nth-child(6) { animation-delay: 200ms; }
+
+/* Accueil : chaque rubrique apparaît en entrant à l'écran, et ses cartes montent alors en cascade. */
+.home-section.reveal { transition: opacity 600ms ease, transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.home-section.reveal:not(.is-in) { opacity: 0; transform: translateY(16px); }
+.home-section.reveal:not(.is-in) li { animation-play-state: paused; }
+/* Détails vivants : le bloc de remise se remplit de gauche à droite, le badge « Dernier jour » pulse doucement. */
+@keyframes remplit { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes pulse-last { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 157, 138, 0); } 50% { box-shadow: 0 0 0 4px rgba(255, 157, 138, 0.35); } }
+.home-section.reveal .price strong { animation: remplit 800ms 250ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.home-section.reveal:not(.is-in) .price strong { animation-play-state: paused; }
+.home-section.reveal .badge-last { animation: pulse-last 2.4s ease-in-out infinite; }
+.home-section.reveal:not(.is-in) .badge-last { animation-play-state: paused; }
+/* Les nouveautés qui avancent seules : l'aimantation, qui ramènerait chaque pas en arrière, est suspendue. */
+.home-cards.is-drifting { scroll-snap-type: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-section.reveal { transition: none; }
+  .home-section.reveal:not(.is-in) { opacity: 1; transform: none; }
+  .home-section.reveal .price strong, .home-section.reveal .badge-last { animation: none; }
+}
 
 /* Visiteur sans compte : le bandeau qui présente la connexion, et les réglages d'en-tête. */
 /* Pays et langue : en haut à droite de la ligne de la marque sur téléphone (drapeau et symbole), dans la barre sur grand écran. */
