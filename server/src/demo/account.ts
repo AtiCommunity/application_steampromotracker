@@ -30,6 +30,8 @@ export class DemoAccountSource implements AccountSource {
       appid: g.appid, name: g.nameEn,
       // Quelques jeux jamais lancés, les autres de quelques minutes à plus de 1 000 heures.
       playtimeMinutes: k % 6 === 5 ? 0 : Math.floor(unit(seed, g.index + 1000) ** 3 * 70_000),
+      // Les trois premiers jeux sont joués en ce moment.
+      recentMinutes: k < 3 ? 120 * (k + 1) : 0,
     }));
   }
 

@@ -14,6 +14,7 @@ import { fetchWishlist } from "../steam/wishlist.ts";
 import type { CatalogEntry, GameInfo, OwnedGame } from "../steam/models.ts";
 import { COUNTRIES, type Country } from "../catalog/constants.ts";
 import { queueAlerts } from "./alerts.ts";
+import { loadDesires } from "./desires-store.ts";
 import type { CatalogSource } from "./catalog-collector.ts";
 
 export type { FailureReason };
@@ -132,7 +133,9 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
     ? { appids: deps.accounts.wishlist(account.steamid), state: "ok" }
     : await readWishlist(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
-  const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos });
+  const { desires, drops } = await loadDesires(deps.pool, {
+    accountId: account.id, now: deps.now(), catalog, owned: library.games, ownedInfos, wishlist: wishlist.appids });
+  const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos, desires, drops });
 
   const result = await transaction<CollectResult>(deps.pool, async (client) => {
     // Verrou : le compte a pu être désactivé ou supprimé pendant les appels à Steam.

@@ -18,6 +18,7 @@ function readGame(value: unknown): OwnedGame {
     appid,
     name: typeof name === "string" ? name : "",
     playtimeMinutes: asCount(game?.["playtime_forever"]) ?? 0,
+    recentMinutes: asCount(game?.["playtime_2weeks"]) ?? 0,
   };
 }
 
