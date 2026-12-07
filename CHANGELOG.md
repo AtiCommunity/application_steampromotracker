@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.10.0...v1.11.0) (2026-12-07)
+
+
+### Nouveautés
+
+* **serveur:** « Pour vous » selon les envies du moment ([#77](https://github.com/AtiCommunity/application_steampromotracker/issues/77)) ([a34ccb4](https://github.com/AtiCommunity/application_steampromotracker/commit/a34ccb42a2cd4ab2aa46b88a0f3867e051d752f3))
+
 ## [1.10.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.9.0...v1.10.0) (2026-12-07)
 
 
