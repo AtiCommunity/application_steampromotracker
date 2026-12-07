@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.10.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.9.0...v1.10.0) (2026-12-07)
+
+
+### Nouveautés
+
+* **notifications:** résumé quotidien par rubrique et test fictif ([#69](https://github.com/AtiCommunity/application_steampromotracker/issues/69)) ([19a73e5](https://github.com/AtiCommunity/application_steampromotracker/commit/19a73e532dff97c9b6d874a6d1741c368316a129))
+* **web:** animer la page d'accueil ([#73](https://github.com/AtiCommunity/application_steampromotracker/issues/73)) ([5c1aa28](https://github.com/AtiCommunity/application_steampromotracker/commit/5c1aa286ca68a72066223b424cc8bd7276f2e4f8))
+* **web:** élargir la fiche jeu et l'indépendre de l'accueil ([#74](https://github.com/AtiCommunity/application_steampromotracker/issues/74)) ([b6ea1bd](https://github.com/AtiCommunity/application_steampromotracker/commit/b6ea1bd87804ccfb528b3c943033853f45eeb463))
+* **web:** mettre en valeur les jeux à −100 % ([#75](https://github.com/AtiCommunity/application_steampromotracker/issues/75)) ([107e04e](https://github.com/AtiCommunity/application_steampromotracker/commit/107e04eb0608766a0d9f620ed97ed2f6be7aa6b7))
+* **web:** uniformiser les étiquettes et boutons des filtres de Tout ([#68](https://github.com/AtiCommunity/application_steampromotracker/issues/68)) ([d3153d2](https://github.com/AtiCommunity/application_steampromotracker/commit/d3153d2b9d4391310b62c805b6e3143d226cc383))
+
+
+### Corrections
+
+* **serveur:** lister toutes les étiquettes du filtre, sans coupe à 40 ([#76](https://github.com/AtiCommunity/application_steampromotracker/issues/76)) ([717df88](https://github.com/AtiCommunity/application_steampromotracker/commit/717df8848acb824d1a834800c653e0a1c0228943))
+* **web:** « Dernières nouveautés » ne se vide plus ([#67](https://github.com/AtiCommunity/application_steampromotracker/issues/67)) ([73902a2](https://github.com/AtiCommunity/application_steampromotracker/commit/73902a2dd6d2927426af3f0bead49653808e1b90))
+* **web:** barres de défilement à fond transparent ([#72](https://github.com/AtiCommunity/application_steampromotracker/issues/72)) ([3406f73](https://github.com/AtiCommunity/application_steampromotracker/commit/3406f737082b6133e5da960aa25db134ea4bca43))
+
 ## [1.9.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.8.2...v1.9.0) (2026-12-06)
 
 
