@@ -2,21 +2,32 @@ import { useEffect, useState } from "react";
 import type { WeeksResponse } from "../../../server/src/api.ts";
 import { Link } from "../components/Link.tsx";
 import { loadWeeks, type Loaded } from "../data/load.ts";
+import { isFresh, ownerOf, rememberedWeeks, rememberWeeks } from "../data/memory.ts";
 import { formatDate, formatWeek } from "../format.ts";
 import type { ViewProps } from "./types.ts";
 
 export function History({ deps, profile, t, onExpired }: ViewProps) {
-  const [weeks, setWeeks] = useState<Loaded<WeeksResponse> | null>(null);
+  const owner = ownerOf(profile);
+  // La liste déjà lue s'affiche tout de suite ; elle n'est relue que si elle a plus de cinq minutes.
+  const [weeks, setWeeks] = useState<Loaded<WeeksResponse> | null>(() => {
+    const kept = rememberedWeeks(owner);
+    return kept ? { kind: "fresh", data: kept.data } : null;
+  });
 
   useEffect(() => {
     let current = true;
+    const now = deps.now().getTime();
+    if (isFresh(rememberedWeeks(owner), now)) return;
     void loadWeeks(deps).then((result) => {
       if (!current) return;
       if (result.kind === "expired") onExpired();
-      else setWeeks(result);
+      else {
+        if (result.kind === "fresh") rememberWeeks(owner, result.data, deps.now().getTime());
+        setWeeks(result);
+      }
     });
     return () => { current = false; };
-  }, [deps, onExpired]);
+  }, [deps, onExpired, owner]);
 
   const list = weeks?.kind === "fresh" || weeks?.kind === "saved" ? weeks.data.weeks : null;
   // La valeur qu'a appliquée le serveur, pas celle que l'appareil a gardée.
