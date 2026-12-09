@@ -8,10 +8,10 @@ let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
 
-test("migrer deux fois ne change rien : les huit fichiers, les tables attendues", async () => {
+test("migrer deux fois ne change rien : les neuf fichiers, les tables attendues", async () => {
   await migrate(db.pool);
   const { rows } = await db.pool.query("SELECT name FROM schema_migrations");
-  expect(rows.map((r) => r.name)).toEqual(["001_init.sql", "002_appareils_notifications.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql", "005_medias_jeux.sql", "006_vider_medias.sql", "007_envies_du_moment.sql", "008_raison_pour_vous.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(["001_init.sql", "002_appareils_notifications.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql", "005_medias_jeux.sql", "006_vider_medias.sql", "007_envies_du_moment.sql", "008_raison_pour_vous.sql", "009_purger_anciens_scores.sql"]);
   const tables = await db.pool.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1");
   expect(tables.rows.map((r) => r.table_name)).toEqual([
@@ -26,7 +26,7 @@ test("une base d'une version précédente fait échouer migrate, sans rien modif
   // Seuls les messages de ConfigError sont affichés au démarrage : sans cela l'utilisateur lirait « Error ».
   await expect(migrate(old.pool)).rejects.toBeInstanceOf(ConfigError);
   expect((await old.pool.query("SELECT name FROM schema_migrations ORDER BY 1")).rows.map((r) => r.name))
-    .toEqual(["001_init.sql", "002_appareils_notifications.sql", "002_settings.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql", "005_medias_jeux.sql", "006_vider_medias.sql", "007_envies_du_moment.sql", "008_raison_pour_vous.sql"]);
+    .toEqual(["001_init.sql", "002_appareils_notifications.sql", "002_settings.sql", "003_appareils_connectes.sql", "004_filtre_contenu_adulte.sql", "005_medias_jeux.sql", "006_vider_medias.sql", "007_envies_du_moment.sql", "008_raison_pour_vous.sql", "009_purger_anciens_scores.sql"]);
   await old.close();
 });
 

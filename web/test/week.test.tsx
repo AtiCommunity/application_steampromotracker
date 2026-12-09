@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 const LAST = "2026-12-01T04:00:00.000Z";
 const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
 const listRoute = (category: string, search = "", weekStart = "2026-11-30") =>
-  `GET /api/weeks/${weekStart}/games?category=${category}&search=${encodeURIComponent(search).replace(/%20/g, "+")}&sort=recommended&offset=0`;
+  `GET /api/weeks/${weekStart}/games?category=${category}&search=${encodeURIComponent(search).replace(/%20/g, "+")}${weekStart === "2026-11-30" ? "&sort=recommended" : "&sort=discount&dir=desc"}&offset=0`;
 /** Une semaine et, pour chaque catégorie, les mêmes jeux. */
 const withGames = (games: Game[], weekStart = "2026-11-30"): Record<string, Answer> => ({
   [`GET /api/weeks/${weekStart}`]: ok(week(weekStart, games)),

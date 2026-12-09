@@ -43,6 +43,8 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
 
   // L'accueil n'existe que pour la semaine courante : `/semaines/<date>` sans catégorie mène à « Tout », ou à l'accueil si c'est la semaine courante.
   const latest = data?.weeks[0]?.weekStart ?? null;
+  // La semaine en cours, même demandée par son adresse, garde son classement par goûts.
+  const archived = past && requested !== latest;
   useEffect(() => {
     if (!past || asked !== null || latest === null) return;
     go(requested === latest
@@ -55,13 +57,17 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
   const modal = true;
   // Recherche et tri repartent à zéro d'une catégorie ou d'une semaine à l'autre.
   // Une adresse peut ouvrir Tout déjà trié (« Tout voir ») : ce tri est le point de départ de la liste.
-  const start: ListQuery = sort ? { ...DEFAULT_LIST_QUERY, sort, direction: dir ?? NATURAL_DIRECTION[sort] } : DEFAULT_LIST_QUERY;
+  // Une semaine passée n'a plus de classement par goûts : son tri de départ est la remise.
+  const base: ListQuery = archived ? { ...DEFAULT_LIST_QUERY, sort: "discount", direction: NATURAL_DIRECTION.discount } : DEFAULT_LIST_QUERY;
+  const wanted = sort === "recommended" && archived ? null : sort;
+  const start: ListQuery = wanted ? { ...base, sort: wanted, direction: dir ?? NATURAL_DIRECTION[wanted] } : base;
   const listKey = `${weekStart}:${category}:${sort}:${dir}`;
-  const [typed, setTyped] = useState<{ key: string; query: ListQuery }>({ key: listKey, query: start });
-  const listQuery = typed.key === listKey ? typed.query : start;
+  const [typed, setTyped] = useState<{ key: string; query: ListQuery } | null>(null);
+  const listQuery = typed?.key === listKey ? typed.query : start;
   const setListQuery = (query: ListQuery) => setTyped({ key: listKey, query });
   const applied = shownWeek?.minDiscount ?? profile.minDiscount;
-  const fetched = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
+  // Une semaine demandée par son adresse n'est lue qu'une fois la semaine en cours connue : son tri de départ en dépend.
+  const fetched = useList(category !== null && shownWeek && (!past || latest !== null) ? shownWeek.weekStart : null, category, listQuery, props, applied);
   // Les étiquettes ne sont lues qu'à la première ouverture de leur liste.
   const [tagsWanted, setTagsWanted] = useState(false);
   const weekTags = useWeekTags(category !== null && shownWeek ? shownWeek.weekStart : null, applied, tagsWanted, props);
@@ -191,7 +197,7 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
         hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p> : <p>{t("week.empty")}</p>
       )}
       {shownWeek && category !== null && (
-        <ListView key={category} list={list} category={category} show={page === "all" ? (show ?? "all") : null}
+        <ListView key={category} past={archived} list={list} category={category} show={page === "all" ? (show ?? "all") : null}
           onShow={(next) => go({ name: "week", weekStart: requested, category: "all", show: next === "all" ? null : next, game: null })} week={shownWeek} query={listQuery} locale={profile.locale}
           country={profile.country} weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)}
           t={t} selected={game} preview={preview} discount={discount} offline={offline} api={props.deps.api} weekSaved={savedAt !== null}

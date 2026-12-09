@@ -58,6 +58,21 @@ test("classement : tout le catalogue est noté, sans limite de nombre ni de remi
   expect(collection).toMatchObject({ week_start: "2026-11-30", country: "FR", library_stale: false });
 });
 
+test("les scores des semaines passées sont supprimés au classement, la semaine en cours est gardée", async () => {
+  const { run } = world();
+  const id = await account();
+  const other = await account("76561197960287931");
+  await db.pool.query(
+    `INSERT INTO account_scores (account_id, week_start, appid, score) VALUES ($1, '2026-11-23', 1, 0.5), ($1, '2026-11-16', 2, 0.4), ($2, '2026-11-23', 1, 0.3)`,
+    [id, other]);
+  expect((await run(id)).status).toBe("ok");
+  const weeksOf = async (accountId: number) => (await db.pool.query(
+    "SELECT DISTINCT to_char(week_start, 'YYYY-MM-DD') AS w FROM account_scores WHERE account_id = $1 ORDER BY 1", [accountId])).rows.map((r) => r.w);
+  expect(await weeksOf(id)).toEqual(["2026-11-30"]);
+  // Un autre compte non classé garde ses lignes : la purge est par compte.
+  expect(await weeksOf(other)).toEqual(["2026-11-23"]);
+});
+
 test("deux comptes du même pays : un seul relevé du catalogue, deux classements différents", async () => {
   const { api, run, reads } = world([1, 2, 3]);
   const [a, b] = [await account(), await account("2")];
