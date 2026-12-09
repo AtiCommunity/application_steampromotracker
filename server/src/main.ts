@@ -2,6 +2,7 @@
 import { buildApp } from "./app.ts";
 import { activeCountries, CatalogCollector, type CatalogSource } from "./collect/catalog-collector.ts";
 import { classifyAccount } from "./collect/classify.ts";
+import { EventHub } from "./events/hub.ts";
 import { Scheduler } from "./collect/scheduler.ts";
 import { lastRun } from "./catalog/store.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
@@ -39,8 +40,10 @@ async function main(config: Config): Promise<void> {
     log("mode démo : données fictives, aucun appel à Steam");
   }
   const push = webPushSender(config.vapid);
+  const events = new EventHub();
   const scheduler = new Scheduler({
     pool, now, log,
+    onCollected: (id) => events.publish({ type: "collected" }, id),
     catalogs: async () => {
       if (demoCatalog) return demoCatalog.prepareAll();
       for (const country of await activeCountries(pool)) {
@@ -48,7 +51,10 @@ async function main(config: Config): Promise<void> {
         const before = await lastRun(pool, country);
         try {
           const run = await collector.ensure(country);
-          if (run.id !== before?.id) log(`catalogue ${country} : ${((Date.now() - started) / 1000).toFixed(1)} s`);
+          if (run.id !== before?.id) {
+            log(`catalogue ${country} : ${((Date.now() - started) / 1000).toFixed(1)} s`);
+            events.publish({ type: "collected" });
+          }
         } catch (error) {
           log(`catalogue ${country} en échec (${error instanceof Error ? error.name : "erreur inconnue"})`);
         }
@@ -63,18 +69,20 @@ async function main(config: Config): Promise<void> {
       const result = await classifyAccount(classifyDeps, id);
       const outcome = result.status === "failed" ? `échec : ${result.reason}` : result.status;
       log(`classement du compte ${id} : ${outcome} en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+      return result;
     },
   });
   const app = await buildApp({
     config, pool, http, now,
     fetch: (url, init) => fetch(url, init),
-    push,
+    push, events,
     collectSoon: (id) => scheduler.collectSoon(id),
   });
   await app.listen({ host: "0.0.0.0", port: config.port });
   scheduler.start();
 
   const shutdown = async () => {
+    events.closeAll();
     await app.close();
     await scheduler.stop();
     await pool.end();
