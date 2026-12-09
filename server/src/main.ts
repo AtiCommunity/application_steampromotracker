@@ -31,7 +31,7 @@ async function main(config: Config): Promise<void> {
   const demoCatalog = config.demo ? new DemoCatalog({ pool, now, baseUrl: config.baseUrl }) : null;
   const collector: CatalogSource = demoCatalog ?? new CatalogCollector({ pool, http, serverKey: config.steamServerKey, now });
   const classifyDeps = {
-    pool, http, now, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
+    pool, http, now, log, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
     catalog: collector,
     ...(config.demo ? { accounts: new DemoAccountSource() } : {}),
   };

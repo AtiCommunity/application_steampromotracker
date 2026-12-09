@@ -305,6 +305,8 @@ La version 1.0 réunit tout ce qui précède : application, catégories, barre d
 
 Rechargez ensuite l'application **deux fois** sur chaque appareil, envoyez une notification de test **sans réactiver**, puis faites les essais de la section 6. Après la recréation de la base, aucune liste n'existe avant le premier relevé du catalogue et le premier classement du compte : ils partent une minute après la première connexion. Suivez-les avec `docker compose logs -t server | grep -E "catalogue|classement du compte"`.
 
+Chaque étape du classement d'un compte écrit sa durée (jamais de clé ni d'identifiant Steam) : `docker compose logs -t server | grep "classement du compte"` donne par exemple `classement du compte 3 : catalogue (4210 promos) 0.4 s`, `bibliothèque (812 jeux) 1.4 s`, `liste de souhaits (35 jeux) 0.9 s` (ces deux lectures partent ensemble : leurs durées se chevauchent), `étiquettes lot 1/9 (100 jeux) 1.1 s`…, `envies`, `calcul « Pour vous »`, `enregistrement` et `total`. Pour une première connexion, additionnez les lots d'étiquettes : c'est en général l'étape la plus longue.
+
 **Application déjà installée** : son nouveau nom et sa nouvelle icône peuvent tarder, ou demander de la désinstaller puis de la réinstaller. Dans ce cas, il faut se reconnecter et **réactiver les notifications**.
 
 Revenir à la version précédente, sans restaurer la base, avec le commit noté à l'étape 1 (essayé dans l'atelier avec les tests, pas sur le VPS) :
