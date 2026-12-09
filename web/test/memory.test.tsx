@@ -24,7 +24,7 @@ test("revenir de l'historique à l'accueil le montre aussitôt, sans rien redema
   // La liste des semaines vient d'être lue : ni « Chargement… » ni nouvelle demande.
   expect(screen.queryByRole("status")).toBeNull();
 
-  await user.click(screen.getAllByRole("link", { name: "Semaine" })[0]!);
+  await user.click(screen.getAllByRole("link", { name: "Accueil" })[0]!);
   expect(screen.getAllByText("Jeu mémorisé").length).toBeGreaterThan(0);
   expect(screen.queryByText("Chargement…")).toBeNull();
   expect(reads(context, "GET /api/weeks")).toBe(1);
