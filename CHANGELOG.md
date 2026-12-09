@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.11.0...v1.11.1) (2026-12-09)
+
+
+### Corrections
+
+* **web:** lire la courbe des prix dans l'aperçu étroit de Tout ([#79](https://github.com/AtiCommunity/application_steampromotracker/issues/79)) ([29e5939](https://github.com/AtiCommunity/application_steampromotracker/commit/29e593994a3173e3105f7e25895985cb1fa76f66))
+
 ## [1.11.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.10.0...v1.11.0) (2026-12-07)
 
 
