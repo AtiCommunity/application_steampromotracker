@@ -71,7 +71,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   const past = requested !== null;
   const inAll = route.name === "week" && (route.category === "all" || pastHome);
   // Seuls les réglages sans compte comptent : « Recommandé » et les sous-ensembles du compte retombent sur Tout, par remise.
-  const show = inAll && (route.show === "news" || route.show === "discounts") ? route.show : null;
+  const show = inAll && (route.show === "news" || route.show === "ending" || route.show === "discounts") ? route.show : null;
   const routeSort = inAll && route.sort && route.sort !== "recommended" ? route.sort : null;
   const start: ListQuery = { ...DEFAULT_LIST_QUERY, sort: routeSort ?? "discount",
     direction: routeSort ? (inAll && route.dir) || NATURAL_DIRECTION[routeSort] : "desc" };
@@ -166,7 +166,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
             )}
             {week && inAll && (
               <ListView key={show ?? "all"} list={fetched} category={show ?? "all"} show={show ?? "all"} visitor
-                onShow={(next) => go({ name: "week", weekStart: requested, category: "all", show: next === "all" ? null : next as "news" | "discounts", game: null })}
+                onShow={(next) => go({ name: "week", weekStart: requested, category: "all", show: next === "all" ? null : next as "news" | "ending" | "discounts", game: null })}
                 week={week} query={listQuery} locale={settings.locale} country={data!.country}
                 weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)} t={t} selected={game} preview={false}
                 discount={null} offline={false} api={deps.api} weekSaved={false}

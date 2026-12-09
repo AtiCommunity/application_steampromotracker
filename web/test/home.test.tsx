@@ -12,10 +12,10 @@ const seq = (from: number, to: number) =>
   Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => `Jeu ${from + (to > from ? i : -i)}`);
 const ids = (from: number, to: number): Game[] =>
   seq(from, to).map((name) => game({ appid: Number(name.slice(4)) }));
-const LEADS = { forYou: ids(1, 6), topRated: ids(1, 5), discounts: ids(12, 8), news: ids(1, 10), gifts: ids(20, 24), wishlist: ids(30, 32), followed: ids(40, 41) };
+const LEADS = { forYou: ids(1, 6), topRated: ids(1, 5), discounts: ids(12, 8), news: ids(1, 10), ending: ids(50, 53), gifts: ids(20, 24), wishlist: ids(30, 32), followed: ids(40, 41) };
 
 async function show(leads: Partial<WeekResponse["leads"]> = LEADS, over: Partial<WeekResponse> = {}) {
-  const full = { forYou: [], topRated: [], discounts: [], news: [], gifts: [], wishlist: [], followed: [], ...leads };
+  const full = { forYou: [], topRated: [], discounts: [], news: [], ending: [], gifts: [], wishlist: [], followed: [], ...leads };
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { leads: full, total: 12, ...over })),
@@ -36,7 +36,7 @@ const namesIn = (name: string) =>
   within(section(name)).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 test("les sept rubriques dans l'ordre, chacune avec les jeux que le serveur donne", async () => {
   await show();
-  expect(titles()).toEqual(["Pour vous", "Mieux notés", "Grosses remises", "Dernières nouveautés", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
+  expect(titles()).toEqual(["Pour vous", "Dernières nouveautés", "Mieux notés", "Grosses remises", "Derniers moments pour acheter", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
   expect(namesIn("À offrir")).toEqual(seq(20, 24));
   expect(namesIn("Ma liste de souhaits Steam en promo")).toEqual(seq(30, 32));
   expect(namesIn("Suivis")).toEqual(seq(40, 41));
@@ -44,6 +44,7 @@ test("les sept rubriques dans l'ordre, chacune avec les jeux que le serveur donn
   expect(namesIn("Mieux notés")).toEqual(seq(1, 5));
   expect(namesIn("Grosses remises")).toEqual(seq(12, 8));
   expect(namesIn("Dernières nouveautés")).toEqual(seq(1, 10));
+  expect(namesIn("Derniers moments pour acheter")).toEqual(seq(50, 53));
 });
 
 test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mieux notés » est numéroté", async () => {

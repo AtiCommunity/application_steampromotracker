@@ -58,6 +58,7 @@ const LATEST: Record<ListCategory, Game[]> = {
   topRated: games.filter(rated).sort((a, b) => b.reviewPercent! - a.reviewPercent!),
   discounts: games.filter((g) => rated(g) && g.reviewPercent! >= 70).sort((a, b) => b.discountPct - a.discountPct),
   news: games.filter((g) => g.isNew),
+  ending: [],
   gifts,
   all: [...games, ...CATALOG],
   followed: [],
@@ -66,7 +67,7 @@ const LATEST: Record<ListCategory, Game[]> = {
 
 /** Semaine d'avant : trois jeux, tout relève de « Pour vous » et de « Tout ». */
 const OLDER: Record<ListCategory, Game[]> = {
-  forYou: games.slice(0, 3), topRated: [], discounts: [], news: [], gifts: [], all: games.slice(0, 3), followed: [], wishlist: [],
+  forYou: games.slice(0, 3), topRated: [], discounts: [], news: [], ending: [], gifts: [], all: games.slice(0, 3), followed: [], wishlist: [],
 };
 
 export const LISTS: Record<string, Record<ListCategory, Game[]>> = { "2026-11-30": LATEST, "2026-11-23": OLDER };

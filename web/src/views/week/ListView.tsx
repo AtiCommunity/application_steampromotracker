@@ -17,12 +17,12 @@ import { useMediaQuery } from "../../useMediaQuery.ts";
 
 const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 const VARIANTS: Record<ListCategory, RowVariant> = {
-  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
+  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", ending: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
 };
 /** Ce qu'un visiteur peut trier et afficher : rien qui demande un compte. */
 const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "name"];
-const VISITOR_SHOWS = ["news", "discounts"] as const;
-const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
+const VISITOR_SHOWS = ["news", "ending", "discounts"] as const;
+const EMPTY = { news: "category.noNews", ending: "category.noEnding", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
 export function ListView({ past, list, category, show, onShow, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, visitor, onQuery, onOpen }: {
@@ -110,7 +110,7 @@ export function ListView({ past, list, category, show, onShow, week, query, loca
         <>
           <p>{t(query.search !== "" ? "all.empty"
             : category === "wishlist" ? WISHLIST_EMPTY[week.wishlistState]
-            : category === "news" || category === "gifts" || category === "followed" ? EMPTY[category]
+            : category === "news" || category === "ending" || category === "gifts" || category === "followed" ? EMPTY[category]
             : week.total === 0 && hides ? "week.belowMinimum" : "category.empty", { min: week.minDiscount })}</p>
           {hides && category !== "gifts" && <p className="muted">{t("filters.discountHides")}</p>}
         </>

@@ -7,11 +7,11 @@ import { isMonday, listCatalog, parseListQuery, weekTags } from "./weeks.ts";
 
 /** Remise minimale et nombre de jeux de l'aperçu du visiteur. */
 const VISITOR_MIN_DISCOUNT = 50;
-const LEADS = { discounts: 30, topRated: 30, news: 20 } as const;
+const LEADS = { discounts: 30, topRated: 30, news: 20, ending: 30 } as const;
 const CACHE_MS = 300_000;
 const COUNTRY_LIST = Object.keys(COUNTRIES) as Country[];
 /** Les catégories du catalogue entier qui ne demandent aucun compte. */
-const PUBLIC_CATEGORIES: readonly ListCategory[] = ["all", "news", "discounts", "topRated"];
+const PUBLIC_CATEGORIES: readonly ListCategory[] = ["all", "news", "ending", "discounts", "topRated"];
 const isCountry = (value: string): value is Country => (COUNTRY_LIST as string[]).includes(value);
 
 /**
@@ -51,7 +51,7 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
     const { countries, chosen, weekStart, unknown } = await resolve(country, week);
     if (unknown) return reply.code(404).send({ error: "not_found" });
     const viewer = { kind: "visitor" as const, country: chosen, locale: locale as Locale };
-    const leads = { discounts: [], topRated: [], news: [] } as PublicHomeResponse["leads"];
+    const leads = { discounts: [], topRated: [], news: [], ending: [] } as PublicHomeResponse["leads"];
     if (weekStart) {
       for (const [category, limit] of Object.entries(LEADS) as [keyof typeof LEADS, number][]) {
         const page = await listCatalog(pool, viewer, weekStart, VISITOR_MIN_DISCOUNT, category,

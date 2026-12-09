@@ -67,7 +67,7 @@ export interface Game {
 }
 
 /** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
-export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "gifts" | "all" | "followed" | "wishlist";
+export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "ending" | "gifts" | "all" | "followed" | "wishlist";
 /** « recommended » : l'ordre propre à la catégorie. */
 export type ListSort = "recommended" | "discount" | "price" | "reviews" | "name";
 /** Sens d'un tri choisi ; sans sens, chaque tri a le sien (remise et avis : décroissant, prix et nom : croissant). */
@@ -86,7 +86,7 @@ export interface WeekResponse {
   /** État de la liste de souhaits à la dernière collecte de la semaine : « ok » lue, « stale » ancienne, « private » privée, « none » pas encore lue. */
   wishlistState: "ok" | "stale" | "private" | "none";
   /** Les premiers jeux en cours de chaque catégorie, pour l'accueil. */
-  leads: Record<"forYou" | "topRated" | "discounts" | "news" | "gifts" | "wishlist" | "followed", Game[]>;
+  leads: Record<"forYou" | "topRated" | "discounts" | "news" | "ending" | "gifts" | "wishlist" | "followed", Game[]>;
 }
 
 /** L'aperçu de l'accueil pour un visiteur sans compte : le catalogue de son pays (ou de FR, puis US, à défaut de relevé). */
@@ -96,7 +96,7 @@ export interface PublicHomeResponse {
   locale: Locale;
   /** Les pays dont le catalogue existe : seuls ceux-là sont à proposer. */
   countries: Country[];
-  leads: Record<"discounts" | "topRated" | "news", Game[]>;
+  leads: Record<"discounts" | "topRated" | "news" | "ending", Game[]>;
 }
 
 /** L'arrivée d'un compte : tout ce qu'il faut pour afficher l'accueil, en un seul appel. */

@@ -11,6 +11,7 @@ import { Gallery } from "./Gallery.tsx";
 import { GameArt } from "./GameArt.tsx";
 import { MarkMenu } from "./MarkMenu.tsx";
 import { Tags } from "./Tags.tsx";
+import { Reason } from "./Reason.tsx";
 import { PriceBlock } from "./PriceBlock.tsx";
 import { PriceChart } from "./PriceChart.tsx";
 import { StateBadge } from "./StateBadge.tsx";
@@ -52,6 +53,7 @@ export function GameDetails({ game: listed, locale, t, headingId, api, offline =
             {fresh && <button type="button" className="button" onClick={apply}>{t("game.update")}</button>}
           </p>
         )}
+        <Reason game={game} t={t} full />
         <Tags tags={game.tags} t={t} expandable />
         <PriceBlock game={game} locale={locale} t={t} />
         {ended

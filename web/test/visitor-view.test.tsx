@@ -36,7 +36,7 @@ test("« Tout voir » de chaque rubrique ouvre Tout, réglé comme la rubrique",
   await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
   const links = screen.getAllByRole("link", { name: /^Tout voir/ });
   expect(links.map((l) => l.getAttribute("href"))).toEqual([
-    "/?categorie=tout&tri=reviews&sens=desc", "/?categorie=tout&afficher=remises", "/?categorie=tout&afficher=nouveautes",
+    "/?categorie=tout&afficher=nouveautes", "/?categorie=tout&tri=reviews&sens=desc", "/?categorie=tout&afficher=remises",
   ]);
 });
 
@@ -66,7 +66,7 @@ test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommand�
   expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "name"]);
   expect(sort.value).toBe("discount");
   const choices = within(screen.getByText("Afficher").closest("details")!).getAllByRole("button").map((b) => b.textContent);
-  expect(choices).toEqual(["Tous les jeux", "Dernières nouveautés", "Bien notés"]);
+  expect(choices).toEqual(["Tous les jeux", "Dernières nouveautés", "Derniers moments pour acheter", "Bien notés"]);
   // La remise minimale est un réglage du compte.
   expect(screen.queryByText("Remise minimale")).toBeNull();
   expect(context.api.names().some((r) => r.includes("/api/weeks"))).toBe(false);
@@ -96,7 +96,7 @@ test.each(["/parametres", "/?categorie=suivis"])("%s ramène le visiteur à l'ac
 
 test("changer de pays relit l'aperçu et garde le choix sur l'appareil", async () => {
   const context = visitor({ "GET /api/public/home?country=US&locale=fr": ok(publicHome({ country: "US", leads: {
-    discounts: [game({ appid: 77, name: "Jeu américain" })], topRated: [], news: [] } })) });
+    discounts: [game({ appid: 77, name: "Jeu américain" })], topRated: [], news: [], ending: [] } })) });
   const { user } = renderApp(context);
   await user.selectOptions(await screen.findByLabelText("Pays et devise"), "US");
   expect(await screen.findByText("Jeu américain")).toBeTruthy();
@@ -118,7 +118,7 @@ test("un pays sans relevé : le pays rendu par le serveur est celui qui s'affich
 
 test("aucune promo : le message dit de revenir, sans plantage", async () => {
   renderApp(visitor({ "GET /api/public/home?country=FR&locale=fr": ok(publicHome({
-    weekStart: null, countries: [], leads: { discounts: [], topRated: [], news: [] } })) }));
+    weekStart: null, countries: [], leads: { discounts: [], topRated: [], news: [], ending: [] } })) }));
   expect(await screen.findByText(/Pas encore de promos pour ce pays/)).toBeTruthy();
 });
 
@@ -154,7 +154,7 @@ test("ouvrir un jeu montre sa fiche et son historique de prix, lu sur la route p
 });
 
 test("Historique : les semaines relevées au pays du visiteur, et l'ouverture d'une semaine passée", async () => {
-  const past = publicHome({ weekStart: "2026-11-23", leads: { discounts: [game({ appid: 21, name: "Ancien jeu" })], topRated: [], news: [] } });
+  const past = publicHome({ weekStart: "2026-11-23", leads: { discounts: [game({ appid: 21, name: "Ancien jeu" })], topRated: [], news: [], ending: [] } });
   const context = visitor({
     "GET /api/public/weeks?country=FR&locale=fr": ok({ country: "FR", locale: "fr", countries: ["FR", "US"],
       weeks: [{ weekStart: "2026-11-30", count: 120 }, { weekStart: "2026-11-23", count: 80 }] }),
