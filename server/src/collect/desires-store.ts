@@ -11,19 +11,26 @@ export const MAX_INTERESTS = 40;
 export async function loadDesires(pool: pg.Pool, input: {
   accountId: number; now: Date; catalog: readonly CatalogEntry[]; owned: readonly OwnedGame[];
   ownedInfos: readonly GameInfo[]; wishlist: readonly number[] | null;
-}): Promise<{ desires: Map<number, number>; drops: Set<number> }> {
+}): Promise<{
+  desires: Map<number, number>; drops: Set<number>;
+  /** Pour `scoreGames` : jeux suivis (avec nom), souhaits (nom connu s'ils sont en promo), jeux masqués et leurs informations. */
+  follows: { appid: number; name: string; at: Date }[]; wishlist: { appid: number; name: string | null }[];
+  hidden: number[]; knownInfos: Map<number, GameInfo>;
+}> {
   const { accountId, owned } = input;
-  const [{ rows: marks }, { rows: interests }, { rows: choices }, { rows: kept }] = await Promise.all([
-    pool.query("SELECT appid, created_at FROM game_marks WHERE account_id = $1 AND mark = 'follow'", [accountId]),
+  const [{ rows: allMarks }, { rows: interests }, { rows: choices }, { rows: kept }] = await Promise.all([
+    pool.query("SELECT appid, name, mark, created_at FROM game_marks WHERE account_id = $1", [accountId]),
     pool.query("SELECT tag_id, weight, updated_at FROM account_interests WHERE account_id = $1", [accountId]),
     pool.query("SELECT tag_id, choice FROM account_tag_choices WHERE account_id = $1", [accountId]),
     // La liste de souhaits gardée sert quand Steam ne la rend pas cette fois.
     input.wishlist ? Promise.resolve({ rows: [] }) : pool.query("SELECT appids FROM wishlists WHERE account_id = $1", [accountId]),
   ]);
+  const marks = allMarks.filter((m) => m.mark === "follow");
+  const hidden = allMarks.filter((m) => m.mark === "hide").map((m) => m.appid as number);
   const wishlist = input.wishlist ?? (kept[0]?.appids as number[] | undefined) ?? [];
   const recentPlay = owned.flatMap((g) => (g.recentMinutes ?? 0) > 0 ? [{ appid: g.appid, minutes: g.recentMinutes! }] : []);
   const known = new Map(input.ownedInfos.map((g) => [g.appid, g]));
-  const missing = [...marks.map((m) => m.appid as number), ...wishlist].filter((appid) => !known.has(appid));
+  const missing = [...marks.map((m) => m.appid as number), ...hidden, ...wishlist].filter((appid) => !known.has(appid));
   for (const [appid, info] of await loadInfos(pool, missing)) known.set(appid, info);
   const drops = choices.filter((c) => c.choice === "drop").map((c) => c.tag_id as number);
   const desires = desireWeights({
@@ -34,7 +41,12 @@ export async function loadDesires(pool: pg.Pool, input: {
     pins: choices.filter((c) => c.choice === "pin").map((c) => c.tag_id as number),
     drops,
   });
-  return { desires, drops: new Set(drops) };
+  const names = new Map(input.catalog.map((e) => [e.deal.appid, e.deal.name]));
+  return {
+    desires, drops: new Set(drops), hidden, knownInfos: known,
+    follows: marks.map((m) => ({ appid: m.appid as number, name: m.name as string, at: m.created_at as Date })),
+    wishlist: wishlist.map((appid) => ({ appid, name: names.get(appid) ?? null })),
+  };
 }
 
 /** Plafond du compte d'une étiquette : un filtre martelé ne pèse pas plus que quelques usages. */
