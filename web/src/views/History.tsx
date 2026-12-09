@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { WeeksResponse } from "../../../server/src/api.ts";
-import { Link } from "../components/Link.tsx";
+import { TimelineSkeleton, WeekTimeline } from "../components/WeekTimeline.tsx";
 import { loadWeeks, type Loaded } from "../data/load.ts";
 import { isFresh, ownerOf, rememberedWeeks, rememberWeeks } from "../data/memory.ts";
-import { formatDate, formatWeek } from "../format.ts";
+import { formatDate } from "../format.ts";
 import type { ViewProps } from "./types.ts";
 
 export function History({ deps, profile, t, onExpired }: ViewProps) {
@@ -35,21 +35,12 @@ export function History({ deps, profile, t, onExpired }: ViewProps) {
   return (
     <div className="page">
       <h1>{t("nav.history")}</h1>
-      {weeks === null && <p className="loading" role="status">{t("app.loading")}</p>}
+      {weeks === null && <TimelineSkeleton t={t} />}
       {weeks?.kind === "saved" && <p className="muted">{t("week.saved", { date: formatDate(weeks.savedAt, profile.locale) })}</p>}
       {weeks?.kind === "missing" && <p className="notice notice-error" role="alert">{t(`error.${weeks.error}`)}</p>}
       {list?.length === 0 && <p>{t("history.empty")}</p>}
       {minDiscount > 50 && list && list.length > 0 && <p className="muted">{t("history.filtered", { min: minDiscount })}</p>}
-      <ul className="history">
-        {list?.map((week) => (
-          <li key={week.weekStart}>
-            <Link to={{ name: "week", weekStart: week.weekStart, category: "all", game: null }}>
-              <span>{formatWeek(week.weekStart, profile.locale)}{week.weekStart === list[0]!.weekStart && <> ({t("history.current")})</>}</span>
-              <span className="muted">{t("history.games", { count: week.count })}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {list && list.length > 0 && <WeekTimeline weeks={list} locale={profile.locale} t={t} />}
     </div>
   );
 }

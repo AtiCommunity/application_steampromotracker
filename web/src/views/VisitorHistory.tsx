@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Country, Locale, PublicWeeksResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
-import { Link } from "../components/Link.tsx";
-import { formatWeek } from "../format.ts";
+import { TimelineSkeleton, WeekTimeline } from "../components/WeekTimeline.tsx";
 import type { Translate } from "../i18n/index.ts";
 import type { AppDeps } from "../App.tsx";
 
@@ -22,7 +21,7 @@ export function VisitorHistory({ deps, t, country, locale }: { deps: AppDeps; t:
   return (
     <div className="page">
       <h1>{t("nav.history")}</h1>
-      {answered === null && <p className="loading" role="status">{t("app.loading")}</p>}
+      {answered === null && <TimelineSkeleton t={t} />}
       {answered?.error && (
         <div role="alert">
           <p className="notice notice-error">{t(`error.${answered.error}`)}</p>
@@ -30,16 +29,7 @@ export function VisitorHistory({ deps, t, country, locale }: { deps: AppDeps; t:
         </div>
       )}
       {answered?.weeks?.length === 0 && <p>{t("visitor.empty")}</p>}
-      <ul className="history">
-        {answered?.weeks?.map((week) => (
-          <li key={week.weekStart}>
-            <Link to={{ name: "week", weekStart: week.weekStart, category: "all", game: null }}>
-              <span>{formatWeek(week.weekStart, locale)}{week.weekStart === answered.weeks![0]!.weekStart && <> ({t("history.current")})</>}</span>
-              <span className="muted">{t("history.games", { count: week.count })}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {answered?.weeks && answered.weeks.length > 0 && <WeekTimeline weeks={answered.weeks} locale={locale} t={t} />}
     </div>
   );
 }

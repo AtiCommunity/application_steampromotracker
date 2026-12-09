@@ -7,7 +7,11 @@ import { profile } from "./helpers/data.ts";
 afterEach(cleanup);
 
 const visitor = () => appDeps({ "GET /api/me": expired } as never);
-const burger = () => screen.findByRole("button", { name: "Ouvrir le menu" });
+const burger = async () => {
+  const button = await screen.findByRole("button", { name: "Ouvrir le menu" });
+  await waitFor(() => expect(document.querySelector(".skel")).toBeNull());
+  return screen.findByRole("button", { name: "Ouvrir le menu" }) ?? button;
+};
 
 test("le bouton ☰ ouvre le panneau, le focus va à « Fermer le menu », la page derrière est inerte", async () => {
   const { user } = renderApp(visitor());

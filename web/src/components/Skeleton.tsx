@@ -47,14 +47,19 @@ export function ListSkeleton({ t }: { t: Translate }) {
   );
 }
 
-/** Réglages : un titre et quelques panneaux. */
-export function PanelsSkeleton({ t }: { t: Translate }) {
+/** Réglages : le titre est connu, les groupes (titre + panneaux) sont à la forme de la page. */
+export function SettingsSkeleton({ t }: { t: Translate }) {
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">{t("app.loading")}</span>
-      <div aria-hidden="true" className="skel-panels">
-        <span className="skel skel-title" />
-        {[0, 1, 2].map((i) => <div key={i} className="skel skel-panel" />)}
+      <h1 aria-hidden="true">{t("nav.settings")}</h1>
+      <div className="settings" aria-hidden="true">
+        {[2, 1, 2, 1].map((panels, g) => (
+          <section key={g} className="settings-group">
+            <span className="skel skel-title" />
+            {Array.from({ length: panels }, (_, i) => <div key={i} className="skel skel-panel" />)}
+          </section>
+        ))}
       </div>
     </div>
   );

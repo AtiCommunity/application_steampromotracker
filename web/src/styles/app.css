@@ -236,7 +236,20 @@ div.notice > :last-child { margin-bottom: 0; }
 .price-off strong { background: var(--surface-haute); color: var(--texte-doux); }
 .price-off em { color: var(--texte-doux); }
 
-.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; max-width: 40rem; }
+.timeline { max-width: 44rem; margin: 0 auto; }
+.timeline-month { margin: 1.5rem 0 0.5rem; font-size: 1.0625rem; text-transform: capitalize; }
+.history { list-style: none; margin: 0; padding: 0 0 0 1.5rem; display: grid; gap: 0.5rem; position: relative; }
+.history::before { content: ""; position: absolute; left: 0.4rem; top: 0; bottom: 0; width: 2px; background: var(--surface-haute); }
+.history > li { position: relative; }
+.history > li::before { content: ""; position: absolute; left: -1.35rem; top: 50%; width: 0.65rem; height: 0.65rem; margin-top: -0.325rem; border-radius: 50%; background: var(--surface-haute); border: 2px solid var(--fond); }
+.history > li.is-current::before { background: var(--accent); }
+.history > li.is-current a { background: var(--surface-haute); }
+.history-now { color: var(--vert-vif); }
+.history-bar { flex: 1 0 100%; height: 6px; border-radius: 3px; background: var(--surface-haute); overflow: hidden; }
+.history > li.is-current .history-bar { background: var(--surface); }
+.history-bar i { display: block; height: 100%; background: var(--accent); }
+.skel-history { height: 4rem; }
+.timeline > section > .skel-title { display: block; }
 .history a { transition: background-color 150ms; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 3rem; padding: 0.75rem 1rem; background: var(--surface); border-radius: 3px; color: var(--texte); font-weight: 600; text-decoration: none; }
 .history a:hover { background: var(--surface-haute); }
 
@@ -670,11 +683,6 @@ div.notice > :last-child { margin-bottom: 0; }
 @keyframes live-in { from { opacity: 0; transform: translate(-50%, 0.5rem); } }
 
 .sheet-changed { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }
-}
-
 /* Squelettes de premier chargement : formes grises discrètes, un léger balayage (supprimé si l'on préfère moins d'animations). */
 .skel { display: block; background: linear-gradient(90deg, var(--surface) 0%, var(--surface-haute) 50%, var(--surface) 100%) 0 0 / 200% 100%; border-radius: 3px; animation: skel-sweep 1.6s ease-in-out infinite; }
 @keyframes skel-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
@@ -684,8 +692,13 @@ div.notice > :last-child { margin-bottom: 0; }
 .skel-row { height: 4.25rem; }
 .skel-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.75rem; overflow: hidden; }
 .skel-card { flex: 0 0 14.5rem; height: 11rem; }
-@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
-.skel-panels { display: flex; flex-direction: column; gap: 1rem; max-width: 40rem; }
-.skel-panel { height: 7rem; }
+.skel-panel { height: 6rem; }
+.settings-group > .skel-title { margin: 0; }
 .skel-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .skel-chips > li { height: 2.25rem; border-radius: 999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }
+}
+
