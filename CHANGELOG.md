@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.13.1...v1.14.0) (2026-12-09)
+
+
+### Nouveautés
+
+* **web:** rubrique « Derniers moments pour acheter » sur l'accueil ([#97](https://github.com/AtiCommunity/application_steampromotracker/issues/97)) ([5f74c30](https://github.com/AtiCommunity/application_steampromotracker/commit/5f74c305fa36028c5068565cdd0ab4bdd27d14fc))
+
+
+### Corrections
+
+* **web:** « À offrir » et « Ma liste de souhaits » côte à côte sur l'accueil ([#99](https://github.com/AtiCommunity/application_steampromotracker/issues/99)) ([3851270](https://github.com/AtiCommunity/application_steampromotracker/commit/3851270a213b1c2c5c1a4e53bf717e15e6a3de91))
+
 ## [1.13.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.13.0...v1.13.1) (2026-12-09)
 
 
