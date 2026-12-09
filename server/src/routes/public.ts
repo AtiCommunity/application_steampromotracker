@@ -84,6 +84,19 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
     return await listCatalog(pool, { kind: "visitor", country: chosen, locale }, weekStart, 1, query.category, query.options) as ListResponse;
   });
 
+  /** Un seul jeu du catalogue public (la fiche ouverte d'un visiteur vérifie son prix) ; 404 s'il n'est plus listé. */
+  app.get<{ Params: { appid: string }; Querystring: { country?: string; locale?: string; week?: string } }>("/api/public/game/:appid", reading(), async (request, reply) => {
+    const { country = "FR", locale = "fr", week } = request.query;
+    const appid = /^\d{1,10}$/.test(request.params.appid) ? Number(request.params.appid) : 0;
+    if (!isCountry(country) || (locale !== "fr" && locale !== "en") || (week !== undefined && !isMonday(week))
+      || appid < 1 || appid > 2_147_483_647) return reply.code(400).send({ error: "invalid_request" });
+    const { chosen, weekStart, unknown } = await resolve(country, week);
+    if (unknown || !weekStart) return reply.code(404).send({ error: "not_found" });
+    const { games } = await listCatalog(pool, { kind: "visitor", country: chosen, locale }, weekStart, 1, "all",
+      { appid, limit: 1, withTotal: false });
+    return games[0] ?? reply.code(404).send({ error: "not_found" });
+  });
+
   app.get<{ Querystring: { country?: string; locale?: string; week?: string } }>("/api/public/tags", reading(), async (request, reply) => {
     const { country = "FR", locale = "fr", week } = request.query;
     if (!isCountry(country) || (locale !== "fr" && locale !== "en") || (week !== undefined && !isMonday(week))) {
