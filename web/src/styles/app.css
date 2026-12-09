@@ -438,9 +438,10 @@ div.notice > :last-child { margin-bottom: 0; }
 }
 
 /* Onglet sur grand écran : la liste et, à droite, l'aperçu du jeu qui reste en vue. */
+/* L'aperçu est son propre conteneur : la mise en page de la fiche suit sa largeur, pas celle de la colonne de la liste. */
 .list-column { min-width: 0; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
-.preview { position: sticky; top: calc(var(--haut-fixe) + 1rem); max-height: calc(100vh - var(--haut-fixe) - 2rem); max-height: calc(100dvh - var(--haut-fixe) - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
+.preview { container-type: inline-size; position: sticky; top: calc(var(--haut-fixe) + 1rem); max-height: calc(100vh - var(--haut-fixe) - 2rem); max-height: calc(100dvh - var(--haut-fixe) - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
 .preview .sheet-body .price { width: fit-content; margin: 1rem 0; }
 .tag-picker { display: grid; gap: 0.5rem; }
 /* Toutes les étiquettes ont la même forme : une colonne, pleine largeur, même hauteur ; le nom est tronqué par « … », le nombre reste à droite. */
