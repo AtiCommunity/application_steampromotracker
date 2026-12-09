@@ -14,6 +14,8 @@ export const LIVE_ID: string = (() => {
 })();
 
 export interface LiveSource {
+  /** Comme `EventSource.readyState` : 2 = fermé pour de bon (réponse 502 ou 429, par exemple), le navigateur ne réessaie plus. */
+  readyState?: number;
   addEventListener(type: string, listener: (event: { data?: string }) => void): void;
   close(): void;
 }
@@ -21,6 +23,10 @@ export interface LiveSource {
 export type OpenLive = (url: string) => LiveSource | null;
 
 export const browserLive: OpenLive = (url) => (typeof EventSource === "undefined" ? null : new EventSource(url));
+
+/** Délai avant de rouvrir un flux fermé : 2 s, doublé à chaque échec, jusqu'à 30 s. */
+const RETRY_FIRST = 2000;
+const RETRY_MAX = 30000;
 
 export type AccountScope = "marks" | "profile" | "interests";
 
@@ -69,13 +75,23 @@ export function useLive({ open, enabled, onStale, onAccount }: {
 
   useEffect(() => {
     if (!enabled || !open) return;
-    const source = open(`/api/events?id=${LIVE_ID}`);
-    if (!source) return;
+    let source: LiveSource | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let retry = RETRY_FIRST;
+    let gone = false;
     let first = true;
     const read = (event: { data?: string }): Record<string, unknown> => {
       try { return JSON.parse(event.data ?? "{}") as Record<string, unknown>; } catch { return {}; }
     };
+    const connect = () => {
+      const next = open(`/api/events?id=${LIVE_ID}`);
+      if (!next) return;
+      source = next;
+      listen(next);
+    };
+    const listen = (source: LiveSource) => {
     source.addEventListener("hello", (event) => {
+      retry = RETRY_FIRST;
       const time = Date.parse(String(read(event)["serverTime"] ?? ""));
       if (!Number.isNaN(time)) setServerOffset(time - Date.now());
       // Reconnexion après une coupure (réseau, redémarrage du serveur) : des signaux ont pu être manqués.
@@ -94,8 +110,17 @@ export function useLive({ open, enabled, onStale, onAccount }: {
       callbacks.current.onAccount?.(scope);
       if (scope !== "marks") raise(true);
     });
-    source.addEventListener("error", () => { dropped.current = true; });
-    return () => source.close();
+    source.addEventListener("error", () => {
+      dropped.current = true;
+      // Fermé pour de bon : le navigateur n'essaie plus seul, on rouvre avec un délai croissant.
+      if (source.readyState !== 2 || gone || timer) return;
+      source.close();
+      timer = setTimeout(() => { timer = undefined; connect(); }, retry);
+      retry = Math.min(retry * 2, RETRY_MAX);
+    });
+    };
+    connect();
+    return () => { gone = true; clearTimeout(timer); source?.close(); };
   }, [enabled, open, raise]);
 
   useEffect(() => {
