@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
+import { announce } from "../events/announce.ts";
 import { requireAccount } from "../security/guard.ts";
 import type { Mark, MarkKind, MarksResponse } from "../api.ts";
 
@@ -69,6 +70,7 @@ export function marksRoutes(app: FastifyInstance, deps: Deps): void {
       } finally {
         client.release();
       }
+      announce(deps.events, request, "marks");
       return reply.code(204).send();
     });
 
@@ -78,6 +80,7 @@ export function marksRoutes(app: FastifyInstance, deps: Deps): void {
       const appid = parseAppid(request.params.appid);
       if (appid === null) return reply.code(400).send({ error: "invalid_request" });
       await pool.query("DELETE FROM game_marks WHERE account_id = $1 AND appid = $2", [request.account!.id, appid]);
+      announce(deps.events, request, "marks");
       return reply.code(204).send();
     });
 }

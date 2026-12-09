@@ -2,12 +2,12 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
 import type { LiveEvent } from "../events/hub.ts";
+import { liveIdOf } from "../events/announce.ts";
 import { readSession, SESSION_COOKIE } from "../security/sessions.ts";
 
 const PING_MS = 25_000;
 /** Au-delà, le flux le plus ancien du compte est fermé. */
 export const MAX_STREAMS_PER_ACCOUNT = 5;
-const ORIGIN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export function eventRoutes(app: FastifyInstance, deps: Deps): void {
   app.get<{ Querystring: { id?: unknown } }>(
@@ -17,7 +17,7 @@ export function eventRoutes(app: FastifyInstance, deps: Deps): void {
       const token = request.cookies[SESSION_COOKIE];
       const session = token ? await readSession(deps.pool, token, deps.now()) : null;
       const accountId = session?.accountId ?? null;
-      const id = typeof request.query.id === "string" && ORIGIN.test(request.query.id) ? request.query.id : undefined;
+      const id = liveIdOf(request) ?? (typeof request.query.id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(request.query.id) ? request.query.id : undefined);
 
       reply.hijack();
       const raw = reply.raw;
