@@ -5,9 +5,17 @@ import type { Translate } from "../i18n/index.ts";
 /** Les prix longs (quatre chiffres, devises à symbole large) rétrécissent pour garder le bloc de la même largeur partout. */
 const lengthClass = (price: string) => (price.length >= 10 ? " price-xlong" : price.length >= 8 ? " price-long" : "");
 
+/** Un jeu à −100 % : gratuit le temps de la promo. Une promo finie n'est plus mise en valeur. */
+export const isFree = (game: Game) => game.discountPct >= 100 && !game.endedAt;
+
+/** Ruban dans le coin haut droit d'une carte (`.tile`). */
+export function FreeRibbon({ game, t }: { game: Game; t: Translate }) {
+  return isFree(game) ? <span className="ribbon-free" aria-hidden="true">{t("game.free")}</span> : null;
+}
+
 export function PriceBlock({ game, locale, t }: { game: Game; locale: Locale; t: Translate }) {
   return (
-    <div className={`${game.endedAt ? "price price-off" : "price"}${lengthClass(game.formattedPrice)}`}>
+    <div className={`${game.endedAt ? "price price-off" : "price"}${isFree(game) ? " price-free" : ""}${lengthClass(game.formattedPrice)}`}>
       <strong>{t("price.discount", { pct: game.discountPct })}</strong>
       <span className="price-values">
         <span className="sr-only">{t("price.original")} </span>

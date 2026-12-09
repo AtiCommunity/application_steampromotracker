@@ -44,7 +44,7 @@ describe("lecteur", () => {
 
   async function play() {
     renderApp(routes(), "/?jeu=10");
-    const panel = await screen.findByRole("complementary");
+    const panel = await screen.findByRole("dialog");
     fireEvent.click(await within(panel).findByRole("button", { name: /Lire le trailer/ }));
     return panel.querySelector("video")!;
   }

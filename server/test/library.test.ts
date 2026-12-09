@@ -69,16 +69,16 @@ test("capture réelle library_public.json", async () => {
   const body = JSON.parse(readFileSync(new URL("fixtures/real/library_public.json", import.meta.url), "utf8"));
   const games = await fetchLibrary(byKey({ s: body }), "s", "1");
   expect(games).toHaveLength(5);
-  expect(games![0]).toEqual({ appid: 10, name: "Counter-Strike", playtimeMinutes: 15 });
+  expect(games![0]).toEqual({ appid: 10, name: "Counter-Strike", playtimeMinutes: 15, recentMinutes: 0 });
 });
 
 test("nom ou temps de jeu absent : le jeu reste compté comme possédé", async () => {
   const games = await fetchLibrary(
-    { getJson: async () => ({ response: { game_count: 2, games: [{ appid: 7 }, { appid: 620, name: "Portal 2", playtime_forever: 9 }] } }) },
+    { getJson: async () => ({ response: { game_count: 2, games: [{ appid: 7 }, { appid: 620, name: "Portal 2", playtime_forever: 9, playtime_2weeks: 12 }] } }) },
     "k", "76500000000000001");
   expect(games).toEqual([
-    { appid: 7, name: "", playtimeMinutes: 0 },
-    { appid: 620, name: "Portal 2", playtimeMinutes: 9 },
+    { appid: 7, name: "", playtimeMinutes: 0, recentMinutes: 0 },
+    { appid: 620, name: "Portal 2", playtimeMinutes: 9, recentMinutes: 12 },
   ]);
 });
 

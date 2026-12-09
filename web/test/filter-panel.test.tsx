@@ -135,7 +135,7 @@ test("FilterPanel : trier applique le sens naturel, le sens se change à part, A
   expect(second.props.onQuery).toHaveBeenLastCalledWith({ ...priced, direction: "desc" });
   cleanup();
   const third = panel({ show: "all" });
-  await user.click(screen.getByRole("button", { name: "Nouveautés" }));
+  await user.click(screen.getByRole("button", { name: "Dernières nouveautés" }));
   expect(third.props.onShow).toHaveBeenCalledWith("news");
 });
 

@@ -12,6 +12,8 @@ export interface OwnedGame {
   readonly appid: number;
   readonly name: string;
   readonly playtimeMinutes: number;
+  /** Minutes jouées ces deux dernières semaines (`playtime_2weeks`) ; absent des bibliothèques gardées avant. */
+  readonly recentMinutes?: number;
 }
 
 export interface LibraryResult {

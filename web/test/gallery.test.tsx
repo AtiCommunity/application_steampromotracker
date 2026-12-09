@@ -40,7 +40,7 @@ const routes = (extra: Record<string, Answer>) => appDeps({
 describe("galerie de la fiche", () => {
   test("trailer en premier : rien ne se charge avant le clic, puis la vidéo se lit", async () => {
     renderApp(routes({ "GET /api/games/10/media": ok(media()) }), "/?jeu=10");
-    const panel = await screen.findByRole("complementary");
+    const panel = await screen.findByRole("dialog");
     const play = await within(panel).findByRole("button", { name: /Lire le trailer Annonce/ });
     expect(panel.querySelector("video")).toBeNull();
     fireEvent.click(play);
@@ -52,7 +52,7 @@ describe("galerie de la fiche", () => {
     const two: GameMedia = media({ trailers: [{ name: "Annonce", poster: null, sources: [
       { src: `${V}a.mp4`, type: "video/mp4" }, { src: `${V}b.webm`, type: "video/webm" }] }] });
     renderApp(routes({ "GET /api/games/10/media": ok(two) }), "/?jeu=10");
-    const panel = await screen.findByRole("complementary");
+    const panel = await screen.findByRole("dialog");
     fireEvent.click(await within(panel).findByRole("button", { name: /Lire le trailer/ }));
     expect(panel.querySelector("video")!.getAttribute("src")).toBe(`${V}a.mp4`);
     expect(within(panel).queryByRole("alert")).toBeNull();
@@ -69,7 +69,7 @@ describe("galerie de la fiche", () => {
     const hls: GameMedia = media({ trailers: [{ name: "Annonce", poster: null, sources: [
       { src: `${V}x/hls_264_master.m3u8?t=1`, type: "application/vnd.apple.mpegurl" }] }] });
     renderApp(routes({ "GET /api/games/10/media": ok(hls) }), "/?jeu=10");
-    const panel = await screen.findByRole("complementary");
+    const panel = await screen.findByRole("dialog");
     fireEvent.click(await within(panel).findByRole("button", { name: /Lire le trailer/ }));
     await waitFor(() => expect(hlsLoaded).toHaveBeenCalledWith(`${V}x/hls_264_master.m3u8?t=1`));
     expect(attached).toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe("galerie de la fiche", () => {
 
   test("flèches et miniatures changent de média, et la vidéo s'arrête", async () => {
     renderApp(routes({ "GET /api/games/10/media": ok(media()) }), "/?jeu=10");
-    const panel = await screen.findByRole("complementary");
+    const panel = await screen.findByRole("dialog");
     fireEvent.click(await within(panel).findByRole("button", { name: /Lire le trailer/ }));
     fireEvent.click(within(panel).getByRole("button", { name: "Avancer dans la galerie" }));
     expect(panel.querySelector("video")).toBeNull();
@@ -92,12 +92,12 @@ describe("galerie de la fiche", () => {
 
   test("sans média ou en erreur : l'image du jeu seule, sans galerie", async () => {
     renderApp(routes({ "GET /api/games/10/media": ok(media({ trailers: [], screenshots: [] })) }), "/?jeu=10");
-    const panel = await screen.findByRole("complementary");
+    const panel = await screen.findByRole("dialog");
     await waitFor(() => expect(within(panel).getByText("Voir sur Steam")).toBeTruthy());
     expect(within(panel).queryByRole("region", { name: /Images et vidéos/ })).toBeNull();
     cleanup();
     renderApp(routes({ "GET /api/games/10/media": fail("unreachable", 502) }), "/?jeu=10");
-    const again = await screen.findByRole("complementary");
+    const again = await screen.findByRole("dialog");
     expect(within(again).queryByRole("region", { name: /Images et vidéos/ })).toBeNull();
   });
 
@@ -106,7 +106,7 @@ describe("galerie de la fiche", () => {
     Element.prototype.scrollTo = scrollTo as never;
     onTestFinished(() => { delete (Element.prototype as { scrollTo?: unknown }).scrollTo; });
     renderApp(routes({ "GET /api/games/10/media": ok(media()) }), "/?jeu=10");
-    const panel = await screen.findByRole("complementary");
+    const panel = await screen.findByRole("dialog");
     scrollTo.mockClear();
     fireEvent.click(await within(panel).findByRole("button", { name: "Avancer dans la galerie" }));
     await waitFor(() => expect(scrollTo).toHaveBeenCalled());

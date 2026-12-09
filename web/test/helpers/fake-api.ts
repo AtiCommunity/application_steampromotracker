@@ -23,7 +23,9 @@ export type Answer = ApiResult<unknown> | ApiResult<unknown>[];
  * Fausse API. Une liste de réponses est consommée dans l'ordre, la dernière restant en place ;
  * une route non prévue fait échouer le test.
  */
-export function fakeApi(routes: Record<string, Answer>) {
+export function fakeApi(given: Record<string, Answer>) {
+  // La liste des envies du moment se charge dès l'ouverture des Réglages : vide par défaut.
+  const routes: Record<string, Answer> = { "GET /api/me/interests": { ok: true, data: { detected: [], pinned: [], dropped: [] } } as ApiResult<unknown>, ...given };
   const calls: { route: string; body: unknown }[] = [];
   const api: Api = async <T>(method: string, url: string, body?: unknown) => {
     const route = `${method} ${url}`;

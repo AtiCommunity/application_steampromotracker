@@ -211,19 +211,24 @@ test("« Grosses remises » : au moins 50 avis et 70 % d'avis positifs, de la pl
   expect(order((await list("discounts", me.cookies)).body.games)).toEqual([3, 1]);
 });
 
-test("« Nouveautés » : seulement les jeux apparus au dernier relevé d'une semaine qui en a eu un avant", async () => {
+test("« Dernières nouveautés » : les jeux ajoutés le plus récemment d'abord, jamais vide tant qu'il y a des promos", async () => {
   const me = await user("1");
   await catalogRun(WEEK, "2026-11-30T10:00:00Z", [1, 2]);
-  expect((await list("news", me.cookies)).body).toMatchObject({ total: 0, games: [] });
+  // Premier relevé de la semaine : la rubrique n'est pas vide, mais aucun jeu n'a le badge « Nouveau ».
+  const first = await list("news", me.cookies);
+  expect(order(first.body.games)).toEqual([1, 2]);
+  expect(first.body.games.some((g: { isNew: boolean }) => g.isNew)).toBe(false);
   await catalogRun(WEEK, "2026-12-01T10:00:00Z", [1, 2, 3]);
   const { body } = await list("news", me.cookies);
-  expect(order(body.games)).toEqual([3]);
+  expect(order(body.games)[0]).toBe(3);
   expect(body.games[0].isNew).toBe(true);
   expect((await list("all", me.cookies)).body.games.filter((g: { isNew: boolean }) => g.isNew).map((g: { appid: number }) => g.appid))
     .toEqual([3]);
-  // Un relevé plus récent sans le jeu 3 : il n'est plus apparu « au dernier ».
-  await catalogRun(WEEK, "2026-12-02T10:00:00Z", [1, 2]);
-  expect((await list("news", me.cookies)).body.games).toEqual([]);
+  // Un relevé plus récent sans nouveau jeu : le 3 reste en tête (continuité), sans badge.
+  await catalogRun(WEEK, "2026-12-02T10:00:00Z", [1, 2, 3]);
+  const later = await list("news", me.cookies);
+  expect(order(later.body.games)[0]).toBe(3);
+  expect(later.body.games.some((g: { isNew: boolean }) => g.isNew)).toBe(false);
 });
 
 const library = (account: number, appids: number[]) => seedLibrary(db.pool, account, appids);
@@ -502,7 +507,7 @@ test("/tags : triées par nombre décroissant puis par nom, noms de la langue du
   expect((await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body.tags).toEqual([{ id: 10, name: "Action EN", count: 3 }]);
 });
 
-test("/tags : au plus 40 étiquettes, remise minimale respectée, jeux possédés et autre pays exclus", async () => {
+test("/tags : toutes les étiquettes (pas de coupe), remise minimale respectée, jeux possédés et autre pays exclus", async () => {
   const me = await user("1");
   await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3, 4], { each: (appid) => ({ discount: appid === 2 ? 20 : 60 }) });
   await catalogRun(WEEK, "2026-12-01T04:00:00Z", [5], { country: "US" });
@@ -512,7 +517,7 @@ test("/tags : au plus 40 étiquettes, remise minimale respectée, jeux possédé
   await library(me.id, [4]);
   await threshold(me.id, 50);
   const { tags } = (await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body;
-  expect(tags).toHaveLength(40);
+  expect(tags).toHaveLength(45);
   // 100 : jeux 1 et 3 seulement (2 sous la remise, 4 possédé, 5 hors pays) ; 101 : jeu 1 seul.
   expect(tags[0]).toEqual({ id: 100, name: "T100", count: 2 });
   expect(tags[1]).toEqual({ id: 101, name: "T101", count: 1 });

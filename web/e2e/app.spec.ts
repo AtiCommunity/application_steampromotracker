@@ -57,10 +57,15 @@ for (const size of SIZES) {
       await expect(sheet.getByText("Plus bas relevé")).toBeVisible();
       await expect(sheet.getByText("relevé depuis le 12 octobre 2026")).toBeVisible();
       await expect(sheet.locator("[style]")).toHaveCount(0);
-      await expect(page.getByRole("dialog")).toHaveCount(size.width < 700 ? 1 : 0);
+      // Le volet n'a ni barre ni emplacement de barre : la largeur utile est celle du volet.
+      expect(await sheet.evaluate((e) => (e as HTMLElement).offsetWidth - e.clientWidth - e.clientLeft)).toBe(0);
+      // La page derrière est figée : sa barre ne reste pas collée au bord du volet.
+      expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("hidden");
+      await expect(page.getByRole("dialog")).toHaveCount(1);
       await noSideScroll(page);
       await page.goBack();
       await expect(sheet).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
       await expect(page.getByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeVisible();
 
       await openMenu(page);
@@ -82,7 +87,7 @@ for (const size of SIZES) {
       await signedIn(context, baseURL!);
       await page.goto("/");
       const section = (name: string) => page.getByRole("region", { name });
-      await expect(section("Nouveautés")).toBeVisible();
+      await expect(section("Dernières nouveautés")).toBeVisible();
       // Les lignes de chaque rubrique sont dans une boîte qui défile : la page ne s'allonge pas avec elles.
       const rows = (name: string) => section(name).locator(".home-scroll > li");
       await expect(rows("Pour vous")).toHaveCount(6);
@@ -90,7 +95,7 @@ for (const size of SIZES) {
       await expect(rows("Grosses remises")).not.toHaveCount(0);
       await expect(section("Mieux notés").locator(".row-count").first())
         .toBeVisible({ visible: size.width >= 700 });
-      const cards = section("Nouveautés").locator(".home-cards");
+      const cards = section("Dernières nouveautés").locator(".home-cards");
       // Les cartes défilent dans leur rangée (jamais la page), sur tous les écrans.
       expect(await cards.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -393,6 +398,21 @@ test("1440 px : après défilement, l'aperçu commence sous la bande", async ({ 
   expect((await preview.boundingBox())!.y).toBeGreaterThanOrEqual(await stuckBottom(page, 1440));
 });
 
+test("1440 px : dans l'aperçu étroit de « Tout », la courbe passe sous le prix, pleine largeur", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=tout");
+  const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
+  await expect(preview).toBeVisible();
+  const chart = preview.locator(".sheet-chart .chart");
+  await expect(chart).toBeVisible();
+  const info = (await preview.locator(".sheet-info").boundingBox())!;
+  const plot = (await chart.boundingBox())!;
+  const side = (await preview.boundingBox())!;
+  expect(plot.y).toBeGreaterThanOrEqual(info.y + info.height - 1);
+  expect(plot.width).toBeGreaterThan(side.width * 0.7);
+});
+
 test("sur téléphone, les catégories défilent avec la page", async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 600 });
   await signedIn(context, baseURL!);
@@ -674,9 +694,9 @@ test("téléphone : la miniature d'une ligne fait au moins 128 px et le prix pas
     expect(art.width).toBeGreaterThanOrEqual(127);
     expect(price.y).toBeGreaterThanOrEqual(art.y + art.height);
     expect(body.x).toBeGreaterThanOrEqual(art.x + art.width);
-    // L'image et le prix sont centrés en hauteur dans la ligne (à 3 px près : le rendu des polices varie de 2 px selon la machine).
+    // L'image et le prix sont centrés en hauteur dans la ligne (à 4 px près : le rendu des polices varie de 3 px selon la machine).
     const top = art.y - box.y, bottom = box.y + box.height - (price.y + price.height);
-    expect(Math.abs(top - bottom)).toBeLessThanOrEqual(3);
+    expect(Math.abs(top - bottom)).toBeLessThanOrEqual(4);
   }
   await noSideScroll(page);
   await page.screenshot({ path: "test-results/mobile-lignes.png", fullPage: true });
@@ -713,6 +733,37 @@ test.describe("cascade d'apparition", () => {
     expect(names.length).toBeGreaterThan(6);
     expect(names.slice(0, 6)).toEqual(Array(6).fill("monte"));
     expect(names.slice(6).every((name) => name === "none")).toBe(true);
+  });
+});
+
+test.describe("accueil animé", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("une rubrique hors écran apparaît en y arrivant, et les nouveautés avancent seules jusqu'au premier geste puis reprennent", async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    const strip = page.locator(".home-cards").first();
+    await expect(strip.locator("li").first()).toBeVisible();
+    await strip.scrollIntoViewIfNeeded();
+    const before = await strip.evaluate((el) => el.scrollLeft);
+    await expect.poll(() => strip.evaluate((el) => el.scrollLeft), { timeout: 8000 }).toBeGreaterThan(before + 20);
+    await page.locator(".strip-next").first().click();
+    await page.mouse.move(5, 5);
+    await expect(strip).not.toHaveClass(/is-drifting/);
+    // Après un moment sans geste, il repart.
+    await expect(strip).toHaveClass(/is-drifting/, { timeout: 12000 });
+    const last = page.locator(".home-section.reveal").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toHaveClass(/is-in/);
+  });
+  test("avec « réduire les animations », rien n'avance seul et tout est visible", async ({ page, context, baseURL }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signedIn(context, baseURL!);
+    await page.goto("/");
+    const strip = page.locator(".home-cards").first();
+    await expect(strip.locator("li").first()).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(await strip.evaluate((el) => el.scrollLeft)).toBe(0);
+    await expect(strip).not.toHaveClass(/is-drifting/);
   });
 });
 

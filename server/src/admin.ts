@@ -7,7 +7,7 @@ import { loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
 import { describeError } from "./describe-error.ts";
-import { TEST_MESSAGE } from "./push/message.ts";
+import { testMessage } from "./push/message.ts";
 import { webPushSender, type PushSender } from "./push/send.ts";
 import { resetEncryptionKey } from "./security/key-check.ts";
 import { randomToken } from "./security/secrets.ts";
@@ -32,15 +32,15 @@ export function secretLines(): string[] {
 
 async function sendTestToAccount(pool: pg.Pool, push: PushSender, id: number, log: (line: string) => void) {
   const { rows } = await pool.query(
-    `SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s JOIN accounts a ON a.id = s.account_id
+    `SELECT s.id, s.endpoint, s.p256dh, s.auth, a.locale FROM push_subscriptions s JOIN accounts a ON a.id = s.account_id
      WHERE s.account_id = $1 AND a.disabled_at IS NULL ORDER BY s.id`, [id]);
   if (rows.length === 0) {
     log("Aucun appareil abonné pour ce compte.");
     return 1;
   }
   const counts = { sent: 0, failed: 0, gone: 0 };
-  for (const { id: subscription, ...target } of rows) {
-    const result = await push.send(target, TEST_MESSAGE);
+  for (const { id: subscription, locale, ...target } of rows) {
+    const result = await push.send(target, testMessage(locale === "en" ? "en" : "fr"));
     counts[result]++;
     if (result === "gone") await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [subscription]);
   }

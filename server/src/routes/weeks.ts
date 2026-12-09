@@ -1,4 +1,5 @@
 import { loadTagNames } from "../catalog/tags.ts";
+import { recordTagFilter } from "../collect/desires-store.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Deps } from "../app.ts";
@@ -39,7 +40,6 @@ const MAX_SEARCH = 100;
 const MAX_OFFSET = 10_000_000;
 const MAX_ID = 2_147_483_647;
 const MAX_TAGS = 3;
-const TAG_LIST_SIZE = 40;
 
 const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"];
@@ -63,8 +63,10 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
     order: "cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   news: {
-    where: "(cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id)",
-    order: "cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
+    // Les derniers jeux ajoutés au catalogue, les plus récents d'abord : la rubrique ne se vide jamais
+    // (le badge « Nouveau » `isNew`, lui, garde son sens strict : apparu au tout dernier relevé).
+    where: "cg.ended_at IS NULL",
+    order: "cg.first_run_id DESC, cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
   // « Tout » classé par les goûts du compte quand il en a (sans score, les jeux suivent, par remise).
@@ -196,7 +198,7 @@ export function parseListQuery(query: { category?: unknown; search?: unknown; le
     maxPrice: maxPrice === undefined ? undefined : Number(maxPrice) } };
 }
 
-/** Les étiquettes les plus présentes parmi les jeux visibles de la semaine au pays du lecteur (remise minimale comprise). */
+/** Toutes les étiquettes présentes parmi les jeux visibles de la semaine au pays du lecteur (remise minimale comprise). */
 export async function weekTags(pool: pg.Pool, viewer: Viewer, day: string, minDiscount: number): Promise<TagsResponse> {
   const source = viewer.kind === "account" ? "accounts a" : "(SELECT NULL::int AS id, $1::text AS country, true AS hide_adult) a";
   const who = viewer.kind === "account" ? "a.id = $1" : "TRUE";
@@ -215,10 +217,9 @@ export async function weekTags(pool: pg.Pool, viewer: Viewer, day: string, minDi
     locale = account?.locale === "en" ? "en" : "fr";
   }
   const names = await loadTagNames(pool, locale, rows.map((r) => r.id as number));
-  // Une étiquette sans nom connu n'est pas montrée ; le tri et la coupe se font après les noms.
+  // Une étiquette sans nom connu n'est pas montrée ; le tri se fait après les noms. Aucune coupe : le sélecteur a sa recherche.
   const tags = rows.flatMap((r) => names.has(r.id) ? [{ id: r.id as number, name: names.get(r.id)!, count: r.count as number }] : [])
-    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id))
-    .slice(0, TAG_LIST_SIZE);
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id));
   return { tags };
 }
 
@@ -303,10 +304,14 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       const query = parseListQuery(request.query, "recommended");
       if (!isMonday(day) || !query) return reply.code(400).send({ error: "invalid_request" });
       const id = request.account!.id;
+      // Un filtre d'étiquettes dans « Tout » dit ce que le compte cherche : noté une fois par recherche (pas par page).
+      if (query.options.tagIds?.length && !query.options.offset) {
+        await recordTagFilter(pool, id, query.options.tagIds, deps.now()).catch(() => undefined);
+      }
       return listGames(id, day, await minDiscountOf(id), query.category, query.options);
     });
 
-  /** Les étiquettes les plus présentes parmi les jeux de la semaine que le compte peut voir (remise minimale comprise). */
+  /** Toutes les étiquettes présentes parmi les jeux de la semaine que le compte peut voir (remise minimale comprise). */
   app.get<{ Params: { weekStart: string } }>(
     "/api/weeks/:weekStart/tags", reading,
     async (request, reply) => {

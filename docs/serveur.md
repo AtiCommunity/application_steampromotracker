@@ -507,3 +507,10 @@ Si le test pose un problème de ressources pendant que vous cherchez : l'étape 
 ## Aperçu des liens partagés (Discord…)
 
 Une adresse `/?jeu=<appid>&pays=US&langue=en` reçoit, côté serveur, des balises Open Graph et Twitter (`server/src/share-preview.ts`) lues dans le catalogue partagé du pays : aucun compte, aucun appel à Steam. Sans `pays` ni `langue` : France, français, euro. Pour essayer après un déploiement : `curl -s 'https://<site>/?jeu=<appid>' | grep og:`. Discord garde un aperçu en cache : coller un lien différent (autre paramètre) pour le revoir.
+
+
+## « Pour vous » : envies du moment
+
+Le score de « Pour vous » (`selection/rank.ts`, `selection/desires.ts`) vaut 35 % goûts de fond (bibliothèque, temps de jeu en logarithme × rareté des étiquettes), 50 % envies du moment et 15 % avis. Sans aucune envie détectée, il reste à 90 % goûts de fond et 10 % avis. Les envies sont un poids de 0 à 1 par étiquette, tiré de : jeux joués ces deux dernières semaines (`playtime_2weeks`, lu par `steam/library.ts`), jeux suivis ♥ (demi-vie 30 jours), liste de souhaits (poids moyen, sans date), étiquettes filtrées dans « Tout » (table `account_interests`, 40 par compte au plus, demi-vie 14 jours). Les étiquettes épinglées valent 1, les retirées ne comptent plus nulle part (table `account_tag_choices`, 10 épinglées au plus) ; `GET`/`PUT`/`DELETE /api/me/interests` et la section « Mes envies du moment » des Réglages les gèrent, et chaque choix relance le classement du compte. Migration `007_envies_du_moment.sql`.
+
+**À vérifier sur le VPS** : que Steam rend bien `playtime_2weeks` pour votre compte (sinon seuls ♥, souhaits, filtres et épinglages comptent). En démo, trois jeux de la bibliothèque fictive sont « joués récemment » et dix pour cent des jeux portent l'étiquette fictive « Incrémental ».

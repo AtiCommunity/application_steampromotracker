@@ -10,7 +10,8 @@ import { keysOf } from "./helpers/storage.ts";
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 // Valeur factice au bon format ; ce n'est la clé de personne.
-const MARKS = { "GET /api/marks": ok({ follow: [], hide: [] }) };
+const MARKS = { "GET /api/marks": ok({ follow: [], hide: [] }),
+  "GET /api/me/interests": ok({ detected: [], pinned: [], dropped: [] }) };
 const FAKE_KEY = "ab".repeat(16);
 const ENDPOINT = "https://push.test/1";
 
@@ -34,10 +35,10 @@ const section = (name: string) => within(screen.getByRole("region", { name }));
 test("les groupes et rubriques dans l'ordre, et la page se termine par le pied de page", async () => {
   await settings();
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-    "Compte", "Affichage", "Notifications", "Appareils connectés", "Jeux masqués", "Divers", "Zone sensible",
+    "Compte", "Affichage", "Pour vous", "Notifications", "Appareils connectés", "Jeux masqués", "Divers", "Zone sensible",
   ]);
   expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-    "Compte Steam", "Contenu", "Notifications sur cet appareil", "Sessions ouvertes",
+    "Compte Steam", "Contenu", "Mes envies du moment", "Notifications sur cet appareil", "Sessions ouvertes",
     "Liste des jeux masqués", "Clé d'API personnelle", "Installer sur cet appareil", "Supprimer mes données du site",
   ]);
   expect(section("Compte Steam").getByText("Joueuse A")).toBeTruthy();
@@ -409,4 +410,30 @@ test("appareils connectés : un échec est dit, la liste reste", async () => {
 test("l'appareil annonce son nom au serveur à l'ouverture", async () => {
   const context = await settings();
   await waitFor(() => expect(bodies(context, "PUT /api/session/device")).toEqual([{ deviceName: "Firefox · Linux" }]));
+});
+
+const TAGS = (tagId: number, name: string, weight = 0.8) => ({ tagId, name, weight });
+
+test("envies du moment : épingler une étiquette détectée, puis la retirer", async () => {
+  const detected = { detected: [TAGS(2, "Incrémental"), TAGS(1, "Action")], pinned: [], dropped: [] };
+  const afterPin = { detected: [TAGS(1, "Action")], pinned: [TAGS(2, "Incrémental", 1)], dropped: [] };
+  const afterDrop = { detected: [], pinned: [TAGS(2, "Incrémental", 1)], dropped: [TAGS(1, "Action", 0)] };
+  const context = await settings({
+    "GET /api/me/interests": ok(detected),
+    "PUT /api/me/interests/2": ok(afterPin),
+    "PUT /api/me/interests/1": ok(afterDrop),
+  });
+  const mine = section("Mes envies du moment");
+  expect(await mine.findByText("Incrémental")).toBeTruthy();
+  await context.user.click(mine.getByRole("button", { name: "Épingler Incrémental" }));
+  await waitFor(() => expect(mine.getByRole("heading", { name: "Épinglées" })).toBeTruthy());
+  expect(bodies(context, "PUT /api/me/interests/2")).toEqual([{ choice: "pin" }]);
+  await context.user.click(mine.getByRole("button", { name: "Retirer Action" }));
+  await waitFor(() => expect(mine.getByRole("heading", { name: "Retirées" })).toBeTruthy());
+  expect(bodies(context, "PUT /api/me/interests/1")).toEqual([{ choice: "drop" }]);
+});
+
+test("envies du moment : rien détecté affiche l'explication", async () => {
+  await settings();
+  expect(await section("Mes envies du moment").findByText(/Rien détecté/)).toBeTruthy();
 });
