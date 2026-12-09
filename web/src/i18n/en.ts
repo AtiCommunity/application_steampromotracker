@@ -69,6 +69,8 @@ export const en: Record<MessageKey, string> = {
   "home.seeAll": "See all",
   "home.scrollPrev": "Previous new deals",
   "home.scrollNext": "Next new deals",
+  "home.pauseDrift": "Pause automatic scrolling",
+  "home.resumeDrift": "Resume automatic scrolling",
   "home.seeAllOf": "See all: {category}",
   "home.allEnded": "All of this week's deals have ended.",
   "home.seeForYou": "See “For you”",
