@@ -30,6 +30,8 @@ export interface Live {
   /** Ce nouveau vient d'un autre appareil (et non d'une collecte). */
   fromOtherDevice: boolean;
   dismissed: boolean;
+  /** Compte les signaux « collecte terminée » (et les reconnexions) : de quoi relancer une vérification. */
+  signal: number;
   dismiss(): void;
   clear(): void;
 }
@@ -45,6 +47,7 @@ export function useLive({ open, enabled, onStale, onAccount }: {
   const [stale, setStale] = useState(false);
   const [fromOtherDevice, setFromOther] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [signal, setSignal] = useState(0);
   const staleRef = useRef(false);
   const dropped = useRef(false);
   const callbacks = useRef({ onStale, onAccount });
@@ -52,6 +55,7 @@ export function useLive({ open, enabled, onStale, onAccount }: {
 
   const raise = useCallback((other: boolean) => {
     staleRef.current = true;
+    if (!other) setSignal((n) => n + 1);
     setStale(true);
     setDismissed(false);
     setFromOther((previous) => (staleRef.current && previous && !other ? previous : other));
@@ -105,5 +109,5 @@ export function useLive({ open, enabled, onStale, onAccount }: {
     };
   }, [enabled, clear]);
 
-  return { stale, fromOtherDevice, dismissed, dismiss: () => setDismissed(true), clear };
+  return { stale, fromOtherDevice, dismissed, signal, dismiss: () => setDismissed(true), clear };
 }

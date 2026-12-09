@@ -663,6 +663,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .live-banner .live-close { padding-inline: 0.5rem; }
 @keyframes live-in { from { opacity: 0; transform: translate(-50%, 0.5rem); } }
 
+.sheet-changed { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }

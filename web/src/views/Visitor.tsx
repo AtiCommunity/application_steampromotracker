@@ -14,6 +14,9 @@ import { flushPendingLogout, type SessionState } from "../session/session.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { AppDeps } from "../App.tsx";
 import { formatWeek } from "../format.ts";
+import { LiveBanner } from "../components/LiveBanner.tsx";
+import { LiveContext } from "../data/liveContext.ts";
+import { useLive } from "../data/useLive.ts";
 import { VisitorHistory } from "./VisitorHistory.tsx";
 import { Home } from "./week/Home.tsx";
 import { ListView } from "./week/ListView.tsx";
@@ -42,7 +45,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   const { route } = useRoute();
   // Une semaine passée (ouverte depuis l'historique) ou la dernière.
   const requested = route.name === "week" ? route.weekStart : null;
-  const { home, retry } = usePublicHome(deps.api, settings.country, settings.locale, requested);
+  const { home, retry, reload } = usePublicHome(deps.api, settings.country, settings.locale, requested);
   const [closed, setClosed] = useState(() => deps.visitor.bannerClosed());
   const banner = useRef<HTMLElement>(null);
   const wide = useMediaQuery("(min-width: 700px)");
@@ -73,6 +76,11 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   const source = data ? { country: data.country, locale: settings.locale } : undefined;
   const listProps = { deps, offline: false, onExpired: () => undefined };
   const fetched = useList(inAll && data?.weekStart ? data.weekStart : null, show ?? "all", listQuery, listProps, 1, source);
+  // Le lien avec le serveur : un bandeau après une collecte ; relecture silencieuse au retour sur l'onglet.
+  const reloadAll = () => { reload(); fetched.refetch(); };
+  const reloadRef = useRef(reloadAll);
+  reloadRef.current = reloadAll;
+  const live = useLive({ open: deps.live, enabled: true, onStale: () => reloadRef.current() });
   const [tagsWanted, setTagsWanted] = useState(false);
   const weekTags = useWeekTags(inAll && data?.weekStart ? data.weekStart : null, 1, tagsWanted, listProps, source);
   const selected = game === null ? null
@@ -107,6 +115,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
     ...(show && { show }), ...(routeSort && { sort: routeSort }), game: appid });
 
   return (
+    <LiveContext.Provider value={{ signal: live.signal, weekStart: null, visitor: { country: data?.country ?? settings.country, locale: settings.locale } }}>
     <Shell route={history ? { name: "history" } : { name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
       {history ? (
         <VisitorHistory deps={deps} t={t} country={data?.country ?? settings.country} locale={settings.locale} />
@@ -163,6 +172,10 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
         )}
       </div>
       )}
+      {live.stale && !live.dismissed && (
+        <LiveBanner t={t} otherDevice={false} onDismiss={live.dismiss} onRefresh={() => { live.clear(); reloadAll(); }} />
+      )}
     </Shell>
+    </LiveContext.Provider>
   );
 }

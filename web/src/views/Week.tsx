@@ -13,6 +13,7 @@ import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "
 import { useWeekTags } from "../data/useWeekTags.ts";
 import { useLive } from "../data/useLive.ts";
 import { useWeek } from "../data/useWeek.ts";
+import { LiveContext } from "../data/liveContext.ts";
 import { LiveBanner } from "../components/LiveBanner.tsx";
 import { formatDate, formatWeek } from "../format.ts";
 import { closeGame, go, setSharing } from "../router.ts";
@@ -138,6 +139,7 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
 
   return (
     <MarksProvider value={marks}>
+    <LiveContext.Provider value={{ signal: live.signal, weekStart: shownWeek?.weekStart ?? null }}>
     <div className={sheetGame ? "week week-open" : "week"}>
       <div className="week-list" inert={sheetGame !== null && modal}>
       {/* Grand écran : les catégories forment une seconde barre, au-dessus du titre. */}
@@ -193,6 +195,7 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
       )}
       {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} api={props.deps.api} offline={offline} />}
     </div>
+    </LiveContext.Provider>
     </MarksProvider>
   );
 }
