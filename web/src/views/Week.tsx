@@ -19,6 +19,7 @@ import { formatDate, formatWeek } from "../format.ts";
 import { closeGame, go, setSharing } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 import type { ViewProps } from "./types.ts";
+import { HomeSkeleton, ListSkeleton } from "../components/Skeleton.tsx";
 import { Home } from "./week/Home.tsx";
 import { ListView } from "./week/ListView.tsx";
 
@@ -185,7 +186,7 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
       {savedAt && <p className="muted">{t("week.saved", { date: formatDate(savedAt, profile.locale) })}</p>}
       {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
-      {!error && (weeks === null || (weekStart && week === null)) && <p className="loading" role="status">{t("app.loading")}</p>}
+      {!error && (weeks === null || (weekStart && week === null)) && (page === null ? <HomeSkeleton t={t} /> : <ListSkeleton t={t} />)}
       {marks.error && <p className="notice notice-error" role="alert">{t(`error.${marks.error}`)}</p>}
       {marks.undo && (
         <p className="notice undo" role="status">

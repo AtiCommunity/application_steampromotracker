@@ -5,6 +5,7 @@ import { GameSheet } from "../components/GameSheet.tsx";
 import { RegionPicker } from "../components/RegionPicker.tsx";
 import { Link } from "../components/Link.tsx";
 import { Shell } from "../components/Shell.tsx";
+import { HomeSkeleton } from "../components/Skeleton.tsx";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
 import { usePublicHome } from "../data/usePublicHome.ts";
 import { useWeekTags } from "../data/useWeekTags.ts";
@@ -153,7 +154,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
             ) : (
               <p><button type="button" className="button button-quiet" onClick={reopen}>{t("visitor.reopen")}</button></p>
             )}
-            {home.kind === "loading" && <p className="loading" role="status">{t("app.loading")}</p>}
+            {home.kind === "loading" && <HomeSkeleton t={t} visitor />}
             {home.kind === "error" && (
               <div role="alert">
                 <p className="notice notice-error">{t(`error.${home.error}`)}</p>

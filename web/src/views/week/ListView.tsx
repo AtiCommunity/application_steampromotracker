@@ -9,6 +9,7 @@ import { GameDetails } from "../../components/GameDetails.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
 import { SHOWS, WISHLIST_EMPTY, type Show } from "../../data/categories.ts";
+import { ListSkeleton } from "../../components/Skeleton.tsx";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, PAGE_SIZE, type ListQuery, type ListState } from "../../data/useList.ts";
 import type { WeekTags } from "../../data/useWeekTags.ts";
 import { currencySymbol, formatDate } from "../../format.ts";
@@ -105,7 +106,7 @@ export function ListView({ past, list, category, show, onShow, week, query, loca
       {unavailable && <p className="notice">{t("list.offline")}</p>}
       {list.total !== null && <p className="muted">{t("all.count", { total: list.total.toLocaleString(locale) })}</p>}
       {list.error && <p className="notice notice-error" role="alert">{t(`error.${list.error}`)}</p>}
-      {list.loading && list.games.length === 0 && <p className="loading" role="status">{t("app.loading")}</p>}
+      {list.loading && list.games.length === 0 && <ListSkeleton t={t} />}
       {nothing && (
         <>
           <p>{t(query.search !== "" ? "all.empty"
