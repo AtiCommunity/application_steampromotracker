@@ -399,6 +399,25 @@ test("la 61e lecture d'une minute pour une même session rend 429 ; une autre se
   }
 });
 
+test("des cookies inventés ne contournent pas la limite : ils sont comptés par adresse, avant toute lecture de session", async () => {
+  const { app } = await testApp(db.pool);
+  const codes = new Set<number>();
+  let first429 = 0;
+  for (let i = 0; i < 620; i++) {
+    const res = await app.inject({ url: "/api/weeks", cookies: { "__Host-session": `faux-${i}` } });
+    codes.add(res.statusCode);
+    if (res.statusCode === 429 && !first429) first429 = i + 1;
+  }
+  expect([...codes].sort()).toEqual([401, 429]);
+  expect(first429).toBe(601);
+});
+
+test("un offset au-delà du plafond est refusé, le plafond lui-même est accepté", async () => {
+  const me = await user("1");
+  expect((await list("all", me.cookies, "&offset=20000")).status).toBe(200);
+  expect((await list("all", me.cookies, "&offset=20001")).status).toBe(400);
+});
+
 test("la limite ne touche ni /api/health ni les fichiers de l'application", async () => {
   const { app } = await testApp(db.pool);
   for (let i = 0; i < 70; i++) {

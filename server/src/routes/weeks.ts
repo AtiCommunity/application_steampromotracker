@@ -1,10 +1,9 @@
 import { loadTagNames } from "../catalog/tags.ts";
 import { recordTagFilter } from "../collect/desires-store.ts";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Deps } from "../app.ts";
 import { requireAccount } from "../security/guard.ts";
-import { SESSION_COOKIE } from "../security/sessions.ts";
 import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking-rules.ts";
 import { adultClause } from "../selection/adult.ts";
 import { plain } from "../selection/search-text.ts";
@@ -45,7 +44,7 @@ const withStoreUrl = <T extends { appid: number }>(game: T) =>
 
 const PAGE_SIZE = 50;
 const MAX_SEARCH = 100;
-const MAX_OFFSET = 10_000_000;
+const MAX_OFFSET = 20_000;
 const MAX_ID = 2_147_483_647;
 const MAX_TAGS = 3;
 
@@ -237,12 +236,22 @@ export async function weekTags(pool: pg.Pool, viewer: Viewer, day: string, minDi
 export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
   const signedIn = requireAccount(deps);
-  // Une lecture à la fois est peu coûteuse, un bouton spammé l'est moins : 60 par minute et par session.
+  // Une lecture à la fois est peu coûteuse, un bouton spammé l'est moins : 60 par minute et par compte.
+  // La clé est l'identifiant du compte, connu seulement une fois la session validée (hook « preHandler », après `signedIn`) :
+  // le cookie brut n'est jamais une clé, car n'importe qui peut en inventer à volonté (mémoire du limiteur et contournement).
+  // En amont, une limite par adresse, plus large (réseaux partagés), borne les requêtes sans session valide.
+  // `createRateLimit` (et non `rateLimit`) : le second limiteur de la route ne doit pas être ignoré comme déjà passé.
+  const addressLimit = app.createRateLimit({ max: 600, timeWindow: "1 minute", keyGenerator: (request: FastifyRequest) => request.ip });
+  const perAddress = async (request: FastifyRequest, reply: FastifyReply) => {
+    const state = await addressLimit(request);
+    if (!state.isAllowed && state.isExceeded) return reply.code(429).header("retry-after", state.ttlInSeconds).send({ error: "too_many_requests" });
+  };
   const reading = {
+    onRequest: perAddress,
     preHandler: signedIn,
     config: { rateLimit: {
-      max: 60, timeWindow: "1 minute",
-      keyGenerator: (request: FastifyRequest) => request.cookies[SESSION_COOKIE] ?? request.ip,
+      max: 60, timeWindow: "1 minute", hook: "preHandler" as const, cache: 10_000,
+      keyGenerator: (request: FastifyRequest) => request.account ? `account:${request.account.id}` : request.ip,
     } },
   };
 
