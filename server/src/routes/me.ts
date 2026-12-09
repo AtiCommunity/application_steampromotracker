@@ -3,6 +3,7 @@ import { deleteAccount } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
 import { COUNTRIES } from "../catalog/constants.ts";
 import { keyContext } from "../security/contexts.ts";
+import { announce } from "../events/announce.ts";
 import { requireAccount } from "../security/guard.ts";
 import { encryptSecret } from "../security/secrets.ts";
 import { COOKIE_OPTIONS, SESSION_COOKIE } from "../security/sessions.ts";
@@ -66,6 +67,7 @@ export function meRoutes(app: FastifyInstance, deps: Deps): void {
        notify_wishlist = COALESCE($6, notify_wishlist), notify_taste = COALESCE($7, notify_taste),
        notify_hour = COALESCE($8, notify_hour), hide_adult = COALESCE($9, hide_adult) WHERE id = $1`,
       [request.account!.id, country, minDiscount, locale, notifyFollow, notifyWishlist, notifyTaste, notifyHour, hideAdult]);
+    announce(deps.events, request, "profile");
     return profile(request.account!.id);
   });
 

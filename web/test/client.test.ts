@@ -13,13 +13,13 @@ const respond = (body: string, status = 200) => {
 test("sans corps, aucun en-tête de type (Fastify refuse un corps JSON vide)", async () => {
   const { api, seen } = respond('{"ok":true}');
   await api("POST", "/api/logout");
-  expect(seen[0]).toEqual(["/api/logout", { method: "POST", signal: expect.any(AbortSignal) }]);
+  expect(seen[0]).toEqual(["/api/logout", { method: "POST", headers: { "x-live-id": expect.any(String) }, signal: expect.any(AbortSignal) }]);
 });
 
 test("avec un corps, il part en JSON", async () => {
   const { api, seen } = respond('{"ok":true}');
   await api("POST", "/api/x", { name: "abc" });
-  expect(seen[0]![1]).toEqual({ method: "POST", headers: { "content-type": "application/json" }, body: '{"name":"abc"}',
+  expect(seen[0]![1]).toEqual({ method: "POST", headers: { "content-type": "application/json", "x-live-id": expect.any(String) }, body: '{"name":"abc"}',
     signal: expect.any(AbortSignal) });
 });
 

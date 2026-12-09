@@ -1,4 +1,6 @@
 import type { ApiErrorCode } from "../../../server/src/api.ts";
+import { observeServerDate } from "../data/clock.ts";
+import { LIVE_ID } from "../data/useLive.ts";
 
 export type ClientError = ApiErrorCode | "offline" | "unreachable";
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ClientError; status: number };
@@ -22,8 +24,13 @@ export function createApi(fetchFn: typeof fetch): Api {
       response = await fetchFn(url, {
         method,
         signal: abort.signal,
-        ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+        // Une écriture dit de quelle page elle vient : le serveur ne lui renvoie pas son propre changement.
+        ...(body === undefined && method === "GET" ? {} : {
+          headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), "x-live-id": LIVE_ID },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }),
       });
+      observeServerDate(response.headers?.get("date") ?? null);
       data = await response.json().catch(() => undefined);
     } catch {
       return { ok: false, error: "offline", status: 0 };

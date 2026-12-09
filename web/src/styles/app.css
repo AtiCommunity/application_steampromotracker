@@ -220,6 +220,8 @@ div.notice > :last-child { margin-bottom: 0; }
 /* Sur une carte : une languette pleine dans le coin haut gauche, au-dessus de l'image. */
 .tile { position: relative; }
 .badge-corner { position: absolute; top: 0; left: 0; z-index: 1; padding: 0.0625rem 0.4375rem; border: 0; border-radius: 0 0 6px 0; background: var(--accent); color: var(--sur-accent); line-height: 1.25; }
+/* Promo terminée : la carte reste à sa place, atténuée. */
+.tile-ended .art, .tile-ended .tile-body { filter: grayscale(0.85); opacity: 0.6; }
 .badge-corner.badge-ended { background: var(--surface-haute); color: var(--texte-doux); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .badge-corner.badge-soon { background: var(--ambre); color: var(--sur-etiquette); }
 .badge-corner.badge-last { background: var(--alerte); color: var(--sur-etiquette); }
@@ -656,6 +658,12 @@ div.notice > :last-child { margin-bottom: 0; }
 .price-free { background: linear-gradient(100deg, var(--fond), rgba(163, 230, 53, 0.22)); }
 .home .tile-row.tile-free .price, .home .tile-free .price { background: transparent; }
 
+/* Bandeau « Nouvelles promos » : flottant en bas, il ne décale jamais la page. */
+.live-banner { position: fixed; z-index: 15; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem; max-inline-size: calc(100vw - 2rem); padding: 0.5rem 0.75rem; border-radius: 10px; background: var(--surface-haute); color: var(--texte); box-shadow: 0 0 0 1px rgba(127, 208, 255, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5); animation: live-in 220ms ease-out; }
+.live-banner .live-close { padding-inline: 0.5rem; }
+@keyframes live-in { from { opacity: 0; transform: translate(-50%, 0.5rem); } }
+
+.sheet-changed { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }

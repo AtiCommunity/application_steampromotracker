@@ -8,7 +8,7 @@ export type PublicHome =
   | { kind: "ready"; data: PublicHomeResponse }
   | { kind: "error"; error: ClientError };
 
-export function usePublicHome(api: Api, country: Country, locale: Locale, week: string | null = null): { home: PublicHome; retry(): void } {
+export function usePublicHome(api: Api, country: Country, locale: Locale, week: string | null = null): { home: PublicHome; retry(): void; reload(): void } {
   const [home, setHome] = useState<PublicHome>({ kind: "loading" });
   const [round, setRound] = useState(0);
   useEffect(() => {
@@ -21,5 +21,7 @@ export function usePublicHome(api: Api, country: Country, locale: Locale, week: 
     return () => { current = false; };
   }, [api, country, locale, week, round]);
   const retry = useCallback(() => { setHome({ kind: "loading" }); setRound((n) => n + 1); }, []);
-  return { home, retry };
+  /** Relit en silence : l'ancien contenu reste à l'écran jusqu'à la réponse. */
+  const reload = useCallback(() => setRound((n) => n + 1), []);
+  return { home, retry, reload };
 }

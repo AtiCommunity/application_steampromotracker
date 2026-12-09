@@ -30,6 +30,8 @@ export interface SchedulerOptions {
   catalogs?(): Promise<void>;
   /** Envoie les résumés d'alertes dus ; appelée à chaque tour, juste après `catalogs`. */
   digests?(): Promise<void>;
+  /** Une collecte de compte vient de réussir (pas de signal après un échec constaté). */
+  onCollected?(accountId: number): void;
   now(): Date;
   log(line: string): void;
 }
@@ -92,7 +94,10 @@ export class Scheduler {
       try {
         // Revérifié au dernier moment : le compte a pu être collecté pendant l'attente.
         const due = await dueAccounts(this.#options.pool, this.#options.now(), { only: id, afterFailure });
-        if (due.length > 0) await this.#options.collect(id);
+        if (due.length > 0) {
+          const result = await this.#options.collect(id);
+          if ((result as { status?: unknown } | null | undefined)?.status !== "failed") this.#options.onCollected?.(id);
+        }
       } catch (error) {
         this.#report(`collecte du compte ${id} en échec`, error);
       }
