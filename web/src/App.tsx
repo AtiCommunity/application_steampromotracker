@@ -9,6 +9,7 @@ import type { ClientError } from "./api/client.ts";
 import type { Installer } from "./device/install.ts";
 import type { VisitorPrefs, VisitorSettings } from "./device/visitor.ts";
 import { translator } from "./i18n/index.ts";
+import { forgetMemory } from "./data/memory.ts";
 import { useRoute } from "./router.ts";
 import { expireSession, startSession, type SessionDeps, type SessionState, signOut } from "./session/session.ts";
 import { History } from "./views/History.tsx";
@@ -48,6 +49,7 @@ export function App({ deps }: { deps: AppDeps }) {
   }, []);
   const onSession = useCallback((next: SessionState) => {
     turn.current++;
+    if (next.kind !== "signedIn") forgetMemory();
     show(next);
   }, [show]);
 

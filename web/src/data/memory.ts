@@ -1,0 +1,47 @@
+/**
+ * Ce que le site vient de lire, gardé en mémoire d'une section à l'autre : revenir sur l'accueil ou ouvrir
+ * l'historique montre tout de suite la dernière lecture, au lieu d'un écran vide pendant deux appels au serveur.
+ * Rien n'est écrit sur l'appareil ici (c'est le rôle de `device/store.ts`) ; tout est perdu en fermant la page.
+ */
+import type { Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
+
+/** En deçà, la lecture est tenue pour à jour et le site ne redemande rien (même règle que le retour sur l'onglet). */
+export const FRESH_MS = 300_000;
+
+interface Read<T> { data: T; at: number }
+
+interface Memory {
+  owner: string;
+  weeks: Read<WeeksResponse> | null;
+  weekReads: Map<string, Read<WeekResponse>>;
+}
+
+let memory: Memory | null = null;
+
+/** Tout ce qui change ce que le serveur répond à un compte : un autre compte, pays, langue ou remise minimale. */
+export const ownerOf = (profile: Pick<Profile, "steamid" | "country" | "locale" | "minDiscount">): string =>
+  [profile.steamid, profile.country, profile.locale, profile.minDiscount].join("|");
+
+function current(owner: string): Memory {
+  if (!memory || memory.owner !== owner) memory = { owner, weeks: null, weekReads: new Map() };
+  return memory;
+}
+
+export const rememberedWeeks = (owner: string): Read<WeeksResponse> | null => current(owner).weeks;
+export const rememberedWeek = (owner: string, weekStart: string): Read<WeekResponse> | null =>
+  current(owner).weekReads.get(weekStart) ?? null;
+
+export function rememberWeeks(owner: string, data: WeeksResponse, now: number): void {
+  current(owner).weeks = { data, at: now };
+}
+
+export function rememberWeek(owner: string, data: WeekResponse, now: number): void {
+  current(owner).weekReads.set(data.weekStart, { data, at: now });
+}
+
+export const isFresh = (read: { at: number } | null, now: number): boolean => read !== null && now - read.at < FRESH_MS;
+
+/** Déconnexion, session expirée : rien ne doit rester pour le compte suivant. */
+export function forgetMemory(): void {
+  memory = null;
+}

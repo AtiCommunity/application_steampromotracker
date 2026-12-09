@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
 import type { ViewProps } from "../views/types.ts";
 import { loadWeek, loadWeeks, type Loaded } from "./load.ts";
+import { isFresh, ownerOf, rememberedWeek, rememberedWeeks, rememberWeek, rememberWeeks } from "./memory.ts";
 
 const POLL_MS = 5000;
 const POLL_LIMIT = 36; // trois minutes
@@ -15,16 +16,37 @@ export interface WeekState {
   week: Loaded<WeekResponse> | null;
 }
 
-export function useWeek(requested: string | null, { deps, onExpired, onProfile }: ViewProps) {
-  const [state, setState] = useState<WeekState>({ weeks: null, weekStart: requested, week: null });
+/** Ce que la mémoire du site a déjà : la liste des semaines et la semaine demandée (ou la plus récente). */
+function remembered(owner: string, requested: string | null): WeekState {
+  const weeks = rememberedWeeks(owner);
+  const weekStart = requested ?? weeks?.data.weeks[0]?.weekStart ?? null;
+  const week = weekStart ? rememberedWeek(owner, weekStart) : null;
+  return {
+    weeks: weeks ? { kind: "fresh", data: weeks.data } : null,
+    weekStart,
+    week: week ? { kind: "fresh", data: week.data } : null,
+  };
+}
+
+export function useWeek(requested: string | null, { deps, profile, onExpired, onProfile }: ViewProps) {
+  const owner = ownerOf(profile);
+  const [state, setState] = useState<WeekState>(() => remembered(owner, requested));
   const latest = useRef(0);
   const loadedAt = useRef(0);
   const polls = useRef(0);
   const [round, setRound] = useState(0);
 
-  const load = useCallback(async () => {
+  /** `force` : relire le serveur même si la mémoire est récente (actualisation, signal du serveur). */
+  const load = useCallback(async (force = true) => {
     // Une réponse arrivée après un changement de semaine est ignorée.
     const turn = ++latest.current;
+    const now = deps.now().getTime();
+    const memoryWeeks = rememberedWeeks(owner);
+    const memoryDay = requested ?? memoryWeeks?.data.weeks[0]?.weekStart ?? null;
+    const memoryWeek = memoryDay ? rememberedWeek(owner, memoryDay) : null;
+    // Tout est déjà là et récent : rien à demander (ni d'écran de chargement). Une première collecte en cours se relit toujours.
+    const waiting = memoryWeeks?.data.lastSuccessAt === null && memoryWeeks.data.lastFailure === null;
+    if (!force && !waiting && isFresh(memoryWeeks, now) && isFresh(memoryWeek, now)) return;
     const weeks = await loadWeeks(deps);
     if (turn !== latest.current) return;
     if (weeks.kind === "expired") return onExpired();
@@ -34,16 +56,19 @@ export function useWeek(requested: string | null, { deps, onExpired, onProfile }
     if (turn !== latest.current) return;
     if (week?.kind === "expired") return onExpired();
     loadedAt.current = deps.now().getTime();
+    if (weeks.kind === "fresh") rememberWeeks(owner, weeks.data, loadedAt.current);
+    if (week?.kind === "fresh") rememberWeek(owner, week.data, loadedAt.current);
     setState({ weeks, weekStart, week });
     setRound((n) => n + 1);
-  }, [deps, onExpired, requested]);
+  }, [deps, onExpired, owner, requested]);
 
   useEffect(() => {
+    // Une semaine déjà lue s'affiche tout de suite ; sinon l'écran attend la sienne.
     setState((previous) => (previous.weekStart === requested || requested === null
-      ? previous : { weeks: previous.weeks, weekStart: requested, week: null }));
-    void load();
+      ? previous : { weeks: previous.weeks, weekStart: requested, week: rememberedWeek(owner, requested) ? { kind: "fresh", data: rememberedWeek(owner, requested)!.data } : null }));
+    void load(false);
     return () => { latest.current++; };
-  }, [load, requested]);
+  }, [load, owner, requested]);
 
   const pending = state.weeks?.kind === "fresh" && state.weeks.data.lastSuccessAt === null
     && state.weeks.data.lastFailure === null;
@@ -65,8 +90,8 @@ export function useWeek(requested: string | null, { deps, onExpired, onProfile }
   }, [deps, load]);
 
   const refresh = useCallback(async () => {
-    const [profile] = await Promise.all([deps.api<Profile>("GET", "/api/me"), load()]);
-    if (profile.ok) onProfile(profile.data);
+    const [me] = await Promise.all([deps.api<Profile>("GET", "/api/me"), load()]);
+    if (me.ok) onProfile(me.data);
   }, [deps, load, onProfile]);
 
   /** Relit seulement la semaine affichée, sans toucher à ce qui est à l'écran tant que la réponse n'est pas là. */
@@ -77,8 +102,9 @@ export function useWeek(requested: string | null, { deps, onExpired, onProfile }
     const week = await loadWeek(deps, weekStart);
     if (turn !== latest.current) return;
     if (week.kind === "expired") return onExpired();
+    if (week.kind === "fresh") rememberWeek(owner, week.data, deps.now().getTime());
     if (week.kind === "fresh") setState((previous) => (previous.weekStart === weekStart ? { ...previous, week } : previous));
-  }, [deps, onExpired, state.weekStart]);
+  }, [deps, onExpired, owner, state.weekStart]);
 
   return { ...state, refresh, reload: load, reloadWeek };
 }
