@@ -45,7 +45,9 @@ export function GameDetails({ game: listed, locale, t, headingId, api, offline =
         {(fresh || gone) && (
           <p className="notice sheet-changed" role="status">
             {fresh
-              ? <span>{t("game.priceChanged", { price: fresh.formattedPrice, discount: fresh.discountPct })}</span>
+              ? <span>{fresh.finalCents !== game.finalCents || fresh.discountPct !== game.discountPct
+                ? t("game.priceChanged", { price: fresh.formattedPrice, discount: fresh.discountPct })
+                : t("game.dealChanged")}</span>
               : <span>{t("game.noLongerListed")}</span>}
             {fresh && <button type="button" className="button" onClick={apply}>{t("game.update")}</button>}
           </p>

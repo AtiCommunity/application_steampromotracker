@@ -115,7 +115,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
     ...(show && { show }), ...(routeSort && { sort: routeSort }), game: appid });
 
   return (
-    <LiveContext.Provider value={{ signal: live.signal, weekStart: null, visitor: { country: data?.country ?? settings.country, locale: settings.locale } }}>
+    <LiveContext.Provider value={{ signal: live.signal, weekStart: null, visitor: { country: data?.country ?? settings.country, locale: settings.locale, week: requested } }}>
     <Shell route={history ? { name: "history" } : { name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
       {history ? (
         <VisitorHistory deps={deps} t={t} country={data?.country ?? settings.country} locale={settings.locale} />

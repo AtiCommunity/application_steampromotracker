@@ -8,10 +8,28 @@ const HOUR = 3_600_000;
 const MAX_WAIT = 2_147_483_647;
 
 let offset = 0;
+/** Vrai quand l'écart vient de l'heure exacte du flux (plus fine que l'en-tête `Date`). */
+let exact = false;
+const listeners = new Set<() => void>();
+function change(ms: number) {
+  const next = Number.isFinite(ms) ? ms : 0;
+  if (next === offset) return;
+  offset = next;
+  listeners.forEach((listener) => listener());
+}
 /** Écart serveur − appareil, en millisecondes (un appareil en avance donne un écart négatif). */
 export function setServerOffset(ms: number): void {
-  offset = Number.isFinite(ms) ? ms : 0;
+  exact = true;
+  change(ms);
 }
+/** L'en-tête `Date` d'une réponse (à la seconde) : sert tant que le flux n'a pas donné l'heure exacte. */
+export function observeServerDate(header: string | null): void {
+  if (exact || !header) return;
+  const time = Date.parse(header);
+  if (!Number.isNaN(time)) change(Math.abs(time - Date.now()) < 5000 ? 0 : time - Date.now());
+}
+/** Pour les essais : retour à l'état de départ. */
+export function resetServerOffset(): void { exact = false; change(0); }
 export const nowMs = (): number => Date.now() + offset;
 
 type Dates = Pick<Game, "endsAt" | "endedAt">;
@@ -63,5 +81,13 @@ export function useGameClock(game: Dates): number {
   }, [game.endsAt, game.endedAt, now]);
   // Un jeu relu (nouvelle date) repart de l'heure courante.
   useEffect(() => { setNow(nowMs()); }, [game.endsAt, game.endedAt]);
+  // L'écart avec le serveur arrive après le premier rendu, et une veille ou un onglet en arrière-plan retarde les minuteurs.
+  useEffect(() => {
+    const refresh = () => setNow(nowMs());
+    const visible = () => { if (document.visibilityState === "visible") refresh(); };
+    listeners.add(refresh);
+    document.addEventListener("visibilitychange", visible);
+    return () => { listeners.delete(refresh); document.removeEventListener("visibilitychange", visible); };
+  }, []);
   return now;
 }

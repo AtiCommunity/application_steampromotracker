@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { StateBadge } from "../src/components/StateBadge.tsx";
 import { GameTile } from "../src/components/GameTile.tsx";
-import { countdownMinutes, isEnded, nextChange, nextNowDeadline, setServerOffset } from "../src/data/clock.ts";
+import { countdownMinutes, nowMs, isEnded, nextChange, nextNowDeadline, observeServerDate, resetServerOffset, setServerOffset } from "../src/data/clock.ts";
 import { translator } from "../src/i18n/index.ts";
 import { game } from "./helpers/data.ts";
 
@@ -10,8 +10,8 @@ const NOW = Date.parse("2026-12-05T12:00:00.000Z");
 const H = 3_600_000;
 const at = (ms: number) => new Date(ms).toISOString();
 
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); setServerOffset(0); });
-afterEach(() => { cleanup(); vi.useRealTimers(); setServerOffset(0); });
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); resetServerOffset(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); resetServerOffset(); });
 
 test("nextChange : aucun jeu à suivre sans date de fin, déjà terminé ou fin passée", () => {
   expect(nextChange({ endsAt: null, endedAt: null }, NOW)).toBeNull();
@@ -65,4 +65,29 @@ test("appareil en avance de 10 min : « Terminée » n'apparaît pas trop tôt (
   render(<StateBadge game={game({ endsAt: at(NOW + 5 * 60_000) })} t={t} />);
   expect(screen.queryByText("Terminée")).toBeNull();
   expect(screen.getByText("5 min")).toBeTruthy();
+});
+
+test("l'écart du serveur arrive après le premier rendu : l'étiquette se corrige d'elle-même", () => {
+  vi.setSystemTime(NOW + 600_000); // appareil en avance de 10 min
+  const t = translator("fr");
+  render(<StateBadge game={game({ endsAt: at(NOW + 5 * 60_000) })} t={t} />);
+  expect(screen.getByText("Terminée")).toBeTruthy();
+  act(() => { setServerOffset(-600_000); });
+  expect(screen.queryByText("Terminée")).toBeNull();
+  expect(screen.getByText("5 min")).toBeTruthy();
+});
+
+test("l'en-tête Date d'une réponse cale l'horloge tant que le flux n'a rien donné, sauf pour un petit écart", () => {
+  observeServerDate(new Date(Date.now() + 1000).toUTCString());
+  expect(nowMs() - Date.now()).toBeLessThan(10);
+  observeServerDate(new Date(Date.now() + 3_600_000).toUTCString());
+  expect(Math.abs(nowMs() - Date.now() - 3_600_000)).toBeLessThan(2000);
+});
+
+test("au retour au premier plan, l'heure est relue (minuteurs retardés par une veille)", () => {
+  const t = translator("fr");
+  render(<StateBadge game={game({ endsAt: at(NOW + 5 * 60_000) })} t={t} />);
+  vi.setSystemTime(NOW + 6 * 60_000); // pas de minuteur écoulé, l'heure a passé
+  act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  expect(screen.getByText("Terminée")).toBeTruthy();
 });

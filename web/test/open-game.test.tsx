@@ -72,3 +72,10 @@ test("un seul signal = une seule requête", async () => {
   await within(panel).findByText(/Le prix a changé/);
   expect(reads()).toBe(1);
 });
+
+test("même prix mais date de fin changée : « La promo a changé », pas « Le prix a changé »", async () => {
+  const { live, panel } = await open(ok(game({ appid: 10, finalCents: 499, formattedPrice: "4,99€", endsAt: "2027-01-01T00:00:00.000Z" })));
+  await live.send("collected");
+  expect(await within(panel).findByText("La promo a changé (date de fin)")).toBeTruthy();
+  expect(within(panel).queryByText(/Le prix a changé/)).toBeNull();
+});

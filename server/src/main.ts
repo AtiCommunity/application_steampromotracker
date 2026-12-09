@@ -46,6 +46,7 @@ async function main(config: Config): Promise<void> {
     onCollected: (id) => events.publish({ type: "collected" }, id),
     catalogs: async () => {
       if (demoCatalog) return demoCatalog.prepareAll();
+      let changed = false;
       for (const country of await activeCountries(pool)) {
         const started = Date.now();
         const before = await lastRun(pool, country);
@@ -53,12 +54,14 @@ async function main(config: Config): Promise<void> {
           const run = await collector.ensure(country);
           if (run.id !== before?.id) {
             log(`catalogue ${country} : ${((Date.now() - started) / 1000).toFixed(1)} s`);
-            events.publish({ type: "collected" });
+            changed = true;
           }
         } catch (error) {
           log(`catalogue ${country} en échec (${error instanceof Error ? error.name : "erreur inconnue"})`);
         }
       }
+      // Un seul signal par tour, quel que soit le nombre de pays relevés.
+      if (changed) events.publish({ type: "collected" });
     },
     digests: async () => {
       const result = await sendDigests({ pool, push, now, log });

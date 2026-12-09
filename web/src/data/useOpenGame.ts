@@ -23,7 +23,7 @@ export function useOpenGame(game: Game, api: Api | undefined, offline: boolean, 
   useEffect(() => {
     if (!api || offline || !info || signal === 0) return;
     const path = info.visitor
-      ? `/api/public/game/${game.appid}?country=${info.visitor.country}&locale=${info.visitor.locale}`
+      ? `/api/public/game/${game.appid}?country=${info.visitor.country}&locale=${info.visitor.locale}${info.visitor.week ? `&week=${info.visitor.week}` : ""}`
       : info.weekStart ? `/api/weeks/${info.weekStart}/game/${game.appid}` : null;
     if (!path) return;
     let current = true;

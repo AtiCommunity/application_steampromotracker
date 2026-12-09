@@ -1,12 +1,12 @@
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { nowMs, setServerOffset } from "../src/data/clock.ts";
+import { nowMs, resetServerOffset, setServerOffset } from "../src/data/clock.ts";
 import type { LiveSource } from "../src/data/useLive.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, profile, week, weeks } from "./helpers/data.ts";
 import { ok } from "./helpers/fake-api.ts";
 
-afterEach(() => { cleanup(); setServerOffset(0); });
+afterEach(() => { cleanup(); resetServerOffset(); });
 
 /** Un faux flux : le test envoie les messages à la main. */
 function fakeLive() {
@@ -80,12 +80,16 @@ test("retour sur l'onglet avec du nouveau : une seule relecture ; sans nouveau :
   expect(banner()).toHaveLength(0);
 });
 
-test("flux coupé puis rétabli : des signaux ont pu être manqués, le bandeau apparaît", async () => {
-  const { live } = await show();
+test("flux coupé puis rétabli : relecture silencieuse, sans bandeau, une seule fois par coupure", async () => {
+  const { live, reads } = await show();
+  const before = reads();
   await live.send("hello", { serverTime: new Date().toISOString() });
   await live.send("error");
   await live.send("hello", { serverTime: new Date().toISOString() });
-  expect(banner()).toHaveLength(1);
+  await waitFor(() => expect(reads()).toBe(before + 1));
+  expect(banner()).toHaveLength(0);
+  await live.send("hello", { serverTime: new Date().toISOString() });
+  expect(reads()).toBe(before + 1);
 });
 
 test("hello cale l'horloge du site sur celle du serveur", async () => {

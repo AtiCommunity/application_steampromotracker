@@ -6,7 +6,7 @@ export interface LiveInfo {
   /** Compte connecté : la semaine affichée. */
   weekStart: string | null;
   /** Visiteur : pays et langue choisis. */
-  visitor?: { country: string; locale: string };
+  visitor?: { country: string; locale: string; week: string | null };
 }
 export const LiveContext = createContext<LiveInfo | null>(null);
 export const useLiveInfo = (): LiveInfo | null => useContext(LiveContext);

@@ -78,8 +78,13 @@ export function useLive({ open, enabled, onStale, onAccount }: {
     source.addEventListener("hello", (event) => {
       const time = Date.parse(String(read(event)["serverTime"] ?? ""));
       if (!Number.isNaN(time)) setServerOffset(time - Date.now());
-      // Reconnexion après une coupure : des signaux ont pu être manqués.
-      if (!first && dropped.current) raise(false);
+      // Reconnexion après une coupure (réseau, redémarrage du serveur) : des signaux ont pu être manqués.
+      // Relecture silencieuse, sans bandeau : tout de suite si la page est visible, sinon à son retour.
+      if (!first && dropped.current) {
+        dropped.current = false;
+        if (document.visibilityState === "hidden") staleRef.current = true;
+        else callbacks.current.onStale();
+      }
       first = false;
     });
     source.addEventListener("collected", () => raise(false));

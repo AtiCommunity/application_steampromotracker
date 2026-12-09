@@ -34,6 +34,8 @@ export interface Deps {
   push: PushSender;
   /** Diffuse les signaux aux pages ouvertes (flux `/api/events`). */
   events: EventHub;
+  /** Intervalle du battement du flux d'événements (essais seulement). */
+  livePingMs?: number;
   collectSoon(accountId: number): void;
   now(): Date;
   webRoot?: string;

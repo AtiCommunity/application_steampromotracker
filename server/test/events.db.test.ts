@@ -77,9 +77,30 @@ test("la fermeture du client désabonne", async () => {
   await close();
 });
 
-test("le 6e flux d'un compte ferme le plus ancien", async () => {
-  const user = await seedUser(db.pool, "76561198000000001"); const { deps, stream, close } = await setup();
-  for (let i = 0; i < 6; i++) { const s = await stream(user); await s.until("event: hello"); }
-  expect(deps.events.size).toBe(5);
+test("sans session, la 11e ouverture depuis la même adresse est refusée (429) ; la fermeture libère une place", async () => {
+  const { stream, close } = await setup();
+  const open = [];
+  for (let i = 0; i < 10; i++) { const s = await stream(null); await s.until("event: hello"); open.push(s); }
+  expect((await stream(null)).res.status).toBe(429);
+  open[0]!.close();
+  let again = 429;
+  for (let i = 0; i < 40 && again === 429; i++) { await new Promise((r) => setTimeout(r, 50)); again = (await stream(null)).res.status; }
+  expect(again).toBe(200);
   await close();
+});
+
+test("une session supprimée ferme le flux du compte au battement suivant", async () => {
+  const user = await seedUser(db.pool, "76561198000000001");
+  const { app, deps } = await testApp(db.pool, { livePingMs: 50 });
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  const abort = new AbortController();
+  const res = await fetch(`${base}/api/events`, { headers: { cookie: cookieHeader(user) }, signal: abort.signal });
+  const reader = res.body!.getReader();
+  await reader.read();
+  expect(deps.events.size).toBe(1);
+  await db.pool.query("DELETE FROM sessions");
+  for (let i = 0; i < 40 && deps.events.size > 0; i++) await new Promise((r) => setTimeout(r, 50));
+  expect(deps.events.size).toBe(0);
+  abort.abort(); deps.events.closeAll(); app.server.closeAllConnections(); await app.close();
 });

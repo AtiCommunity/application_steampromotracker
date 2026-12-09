@@ -5,7 +5,8 @@ import type { LiveSource } from "../src/data/useLive.ts";
 import { LIVE_ID } from "../src/data/useLive.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, page, profile, week, weeks } from "./helpers/data.ts";
-import { ok } from "./helpers/fake-api.ts";
+import userEvent from "@testing-library/user-event";
+import { hold, ok } from "./helpers/fake-api.ts";
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -75,4 +76,18 @@ test("l'identifiant de la page n'est écrit ni dans le stockage ni dans l'adress
   const stored = JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage });
   expect(stored).not.toContain(LIVE_ID);
   expect(location.href).not.toContain(LIVE_ID);
+});
+
+test("une réponse du serveur n'écrase pas un ♥ local dont l'écriture est encore en route", async () => {
+  const { live, context } = await show();
+  context.api.routes["PUT /api/games/1/mark"] = ok({});
+  context.api.routes["GET /api/marks"] = ok({ follow: [], hide: [] });
+  const held = hold(context.deps.api, "PUT /api/games/1/mark");
+  context.deps.api = held.api;
+  const user = userEvent.setup();
+  await user.click(heart("Jeu 1"));
+  await live.send("account", { scope: "marks" });
+  await waitFor(() => expect(context.api.names()).toContain("GET /api/marks"));
+  expect(heart("Jeu 1").getAttribute("aria-pressed")).toBe("true");
+  held.release();
 });

@@ -1,4 +1,5 @@
 import type { ApiErrorCode } from "../../../server/src/api.ts";
+import { observeServerDate } from "../data/clock.ts";
 import { LIVE_ID } from "../data/useLive.ts";
 
 export type ClientError = ApiErrorCode | "offline" | "unreachable";
@@ -29,6 +30,7 @@ export function createApi(fetchFn: typeof fetch): Api {
           ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         }),
       });
+      observeServerDate(response.headers?.get("date") ?? null);
       data = await response.json().catch(() => undefined);
     } catch {
       return { ok: false, error: "offline", status: 0 };

@@ -130,6 +130,7 @@ export const fr = {
   "game.lastDay": "Dernier jour",
   "game.endsIn": "{n} min",
   "game.priceChanged": "Le prix a changé : {price} (−{discount} %)",
+  "game.dealChanged": "La promo a changé (date de fin)",
   "game.update": "Mettre à jour",
   "game.noLongerListed": "Cette promo n'est plus listée",
   "live.newDeals": "Nouvelles promos",

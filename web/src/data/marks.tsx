@@ -109,7 +109,11 @@ export function useMarksController(
     // Les jeux à l'écran absents des marques ne sont plus suivis ni masqués : ils redeviennent comme le serveur les donne.
     const next: Record<number, Override> = {};
     for (const appid of new Set([...known, ...kinds.keys()])) next[appid] = kinds.get(appid) ?? null;
-    setOverrides(next);
+    // Un changement local encore en route reste tel qu'il est : la réponse du serveur n'a pas encore son effet.
+    setOverrides((previous) => {
+      for (const appid of latest.current.pending) next[appid] = previous[appid] ?? null;
+      return next;
+    });
   }, [deps, onExpired]);
 
   const hidden = new Set(Object.entries(overrides).filter(([, v]) => v === "hide").map(([id]) => Number(id)));
