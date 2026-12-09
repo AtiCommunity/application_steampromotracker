@@ -130,6 +130,7 @@ export const en: Record<MessageKey, string> = {
   "game.free": "Free",
   "game.ended": "Ended",
   "game.lastDay": "Last day",
+  "game.endsIn": "{n} min",
   "game.endingSoon": "Ending soon",
   "action.close": "Close",
   "preview.label": "Game preview",

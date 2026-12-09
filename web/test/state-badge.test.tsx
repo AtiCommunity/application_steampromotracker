@@ -25,8 +25,8 @@ test("à 3 jours ou plus, ou sans date de fin, aucune étiquette d'échéance", 
   expect(state({ endsAt: null })).toBeNull();
 });
 
-test("une date de fin déjà passée n'affiche rien (la collecte seule décide de « Terminée »)", () => {
-  expect(state({ endsAt: inHours(-1) })).toBeNull();
+test("une date de fin déjà passée donne « Terminée » sans attendre la collecte", () => {
+  expect(state({ endsAt: inHours(-1) })).toBe("ended");
 });
 
 test("priorité : Terminée, puis Dernier jour, puis Se termine bientôt, puis Nouveau", () => {

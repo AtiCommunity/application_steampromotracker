@@ -128,6 +128,7 @@ export const fr = {
   "game.free": "Gratuit",
   "game.ended": "Terminée",
   "game.lastDay": "Dernier jour",
+  "game.endsIn": "{n} min",
   "game.endingSoon": "Se termine bientôt",
   "action.close": "Fermer",
   "preview.label": "Aperçu du jeu",

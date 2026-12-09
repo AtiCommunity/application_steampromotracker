@@ -1,5 +1,6 @@
 import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Api } from "../api/client.ts";
+import { isEnded, useGameClock } from "../data/clock.ts";
 import { useHistory } from "../data/useHistory.ts";
 import { useMedia } from "../data/useMedia.ts";
 import { formatDate } from "../format.ts";
@@ -22,6 +23,7 @@ export function GameDetails({ game, locale, t, headingId, api, offline = false, 
 }) {
   const history = useHistory(api, game.appid, offline, visitorCountry);
   const media = useMedia(api, game.appid, offline, visitorCountry !== undefined);
+  const ended = isEnded(game, useGameClock(game));
   return (
     <>
       {media
@@ -39,8 +41,8 @@ export function GameDetails({ game, locale, t, headingId, api, offline = false, 
         </p>
         <Tags tags={game.tags} t={t} expandable />
         <PriceBlock game={game} locale={locale} t={t} />
-        {game.endedAt
-          ? <p>{t("sheet.endedOn", { date: formatDate(game.endedAt, locale) })}</p>
+        {ended
+          ? <p>{t("sheet.endedOn", { date: formatDate(game.endedAt ?? game.endsAt!, locale) })}</p>
           : game.endsAt && <p>{t("sheet.endsAt", { date: formatDate(game.endsAt, locale) })}</p>}
         <p className="muted">{t("sheet.collectedAt", { date: formatDate(game.collectedAt, locale) })}</p>
         <a className="button sheet-store" href={game.storeUrl} target="_blank" rel="noopener noreferrer">{t("sheet.store")}</a>
