@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.14.0...v1.15.0) (2026-12-09)
+
+
+### Nouveautés
+
+* **web:** squelettes de chargement à la place de « Chargement… » ([#100](https://github.com/AtiCommunity/application_steampromotracker/issues/100)) ([4b2d74a](https://github.com/AtiCommunity/application_steampromotracker/commit/4b2d74abe6b6c8798536f857ffdb70dd478561df))
+
 ## [1.14.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.13.1...v1.14.0) (2026-12-09)
 
 
