@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.16.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.15.0...v1.16.0) (2026-12-09)
+
+
+### Nouveautés
+
+* **server:** recalculer « Pour vous » après un ♥, un masquage ou un changement d'envies ([#102](https://github.com/AtiCommunity/application_steampromotracker/issues/102)) ([c2dd9dc](https://github.com/AtiCommunity/application_steampromotracker/commit/c2dd9dc4757d553f267e5d1174921184e56a0bf0))
+
+
+### Corrections
+
+* **web:** un squelette propre à chaque page, y compris au rechargement ([#103](https://github.com/AtiCommunity/application_steampromotracker/issues/103)) ([46c800c](https://github.com/AtiCommunity/application_steampromotracker/commit/46c800c06a2933eb96f76ae0134e97c165da9fd7))
+
 ## [1.15.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.14.0...v1.15.0) (2026-12-09)
 
 
