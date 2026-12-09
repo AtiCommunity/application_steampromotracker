@@ -99,6 +99,14 @@ export interface PublicHomeResponse {
   leads: Record<"discounts" | "topRated" | "news", Game[]>;
 }
 
+/** L'arrivée d'un compte : tout ce qu'il faut pour afficher l'accueil, en un seul appel. */
+export interface HomeResponse {
+  profile: Profile;
+  weeks: WeeksResponse;
+  /** La semaine la plus récente de `weeks`, ou null si le compte n'a encore aucune liste. */
+  week: WeekResponse | null;
+}
+
 /** Une page d'une catégorie. */
 /** L'historique d'un visiteur : les semaines relevées au pays choisi. */
 export interface PublicWeeksResponse {
