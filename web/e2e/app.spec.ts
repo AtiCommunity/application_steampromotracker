@@ -398,6 +398,21 @@ test("1440 px : après défilement, l'aperçu commence sous la bande", async ({ 
   expect((await preview.boundingBox())!.y).toBeGreaterThanOrEqual(await stuckBottom(page, 1440));
 });
 
+test("1440 px : dans l'aperçu étroit de « Tout », la courbe passe sous le prix, pleine largeur", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signedIn(context, baseURL!);
+  await page.goto("/?categorie=tout");
+  const preview = page.getByRole("complementary", { name: "Aperçu du jeu" });
+  await expect(preview).toBeVisible();
+  const chart = preview.locator(".sheet-chart .chart");
+  await expect(chart).toBeVisible();
+  const info = (await preview.locator(".sheet-info").boundingBox())!;
+  const plot = (await chart.boundingBox())!;
+  const side = (await preview.boundingBox())!;
+  expect(plot.y).toBeGreaterThanOrEqual(info.y + info.height - 1);
+  expect(plot.width).toBeGreaterThan(side.width * 0.7);
+});
+
 test("sur téléphone, les catégories défilent avec la page", async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 600 });
   await signedIn(context, baseURL!);
