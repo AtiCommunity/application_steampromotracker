@@ -17,7 +17,7 @@ export async function createSession(pool: pg.Pool | pg.PoolClient, accountId: nu
 }
 
 /**
- * Une session expirée n'ouvre plus rien, mais sa ligne reste : les alertes de ce
+ * Une session expirée n'ouvre plus rien, mais sa ligne reste 30 jours (db/purge.ts) : les alertes de ce
  * navigateur y sont liées et ne cessent qu'à la déconnexion.
  */
 export async function readSession(

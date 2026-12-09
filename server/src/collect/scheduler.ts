@@ -30,6 +30,8 @@ export interface SchedulerOptions {
   catalogs?(): Promise<void>;
   /** Envoie les résumés d'alertes dus ; appelée à chaque tour, juste après `catalogs`. */
   digests?(): Promise<void>;
+  /** Nettoie les tables périmées ; appelée à chaque tour (elle limite elle-même sa fréquence). */
+  housekeeping?(): Promise<void>;
   /** Une collecte de compte vient de réussir (pas de signal après un échec constaté). */
   onCollected?(accountId: number): void;
   now(): Date;
@@ -62,6 +64,11 @@ export class Scheduler {
       await this.#options.digests?.();
     } catch (error) {
       this.#report("envoi des résumés en échec", error);
+    }
+    try {
+      await this.#options.housekeeping?.();
+    } catch (error) {
+      this.#report("nettoyage de la base en échec", error);
     }
     try {
       for (const id of await dueAccounts(this.#options.pool, this.#options.now())) {
