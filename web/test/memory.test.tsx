@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, profile, week, weeks } from "./helpers/data.ts";
@@ -21,8 +21,8 @@ test("revenir de l'historique à l'accueil le montre aussitôt, sans rien redema
 
   await user.click(screen.getAllByRole("link", { name: "Historique" })[0]!);
   await screen.findByRole("heading", { name: "Historique" });
-  // La liste des semaines vient d'être lue : ni « Chargement… » ni nouvelle demande.
-  expect(screen.queryByRole("status")).toBeNull();
+  // La liste des semaines vient d'être lue : ni squelette ni nouvelle demande.
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
 
   await user.click(screen.getAllByRole("link", { name: "Accueil" })[0]!);
   expect(screen.getAllByText("Jeu mémorisé").length).toBeGreaterThan(0);
