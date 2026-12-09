@@ -5,7 +5,6 @@ import { GameArt } from "./GameArt.tsx";
 import { MarkMenu } from "./MarkMenu.tsx";
 import { FreeRibbon, PriceBlock, isFree } from "./PriceBlock.tsx";
 import { LIST_TAGS, Tags } from "./Tags.tsx";
-import { Reason } from "./Reason.tsx";
 import { isEnded, useGameClock } from "../data/clock.ts";
 import { StateBadge } from "./StateBadge.tsx";
 import { useGameLink } from "./useGameLink.ts";
@@ -34,7 +33,6 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
             {variant === "rating" && game.reviewPercent !== null &&
               <span className="row-count">{t("game.reviewCount", { count: game.reviewCount.toLocaleString(locale) })}</span>}
           </p>
-          <Reason game={game} t={t} />
           <Tags tags={game.tags} t={t} limit={LIST_TAGS} />
         </div>
         <PriceBlock game={game} locale={locale} t={t} />
