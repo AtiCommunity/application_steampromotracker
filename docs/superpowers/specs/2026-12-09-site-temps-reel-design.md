@@ -17,10 +17,12 @@ Une fois la page chargée, rien ne bouge : un jeu au « Dernier jour » ne devie
 1. Badges à l'heure, sans serveur : Terminée, Dernier jour (< 24 h), Se termine bientôt (< 3 j), compte à rebours dans la dernière heure (ex. « 42 min »).
 2. Signal serveur → site à la fin d'une collecte (et du catalogue), qui fait apparaître le bandeau.
 3. Remise à jour automatique au retour au premier plan et à la reconnexion réseau.
+4. Synchronisation entre appareils : ♥ et jeux masqués, réglages du compte et envies du moment faits sur un appareil apparaissent sur les autres ouverts.
+5. Fiche ouverte : si le prix, la remise ou la fin de la promo change (collecte) ou si la promo n'est plus listée, une bande dans la fiche le dit, sans rien changer d'office.
 
-## Hors périmètre (idées gardées pour plus tard)
+## Hors périmètre
 
-Synchronisation ♥ / masqués / réglages entre appareils ; bandeau dans la fiche ouverte quand le prix change ; modification du rythme de collecte.
+Modification du rythme de collecte (reste 5 h). Antoine a demandé (2026-12-09) d'inclure la synchronisation entre appareils et la bande de la fiche dans cette version : ils ne sont plus « pour plus tard ».
 
 ## Anti-objectifs
 
@@ -39,6 +41,12 @@ Un seul contexte `NowProvider` donne `now` à toute l'application. Il ne se rév
 
 ### Signal serveur (`server/src/events/`)
 Un `EventHub` en mémoire (un seul serveur, un seul processus) : `subscribe(res)` / `publish(event)`. `Scheduler` appelle `publish({type:"collected"})` après une collecte de compte réussie et après le catalogue ; seul le compte concerné reçoit son signal (le catalogue touche tout le monde). Route `GET /api/events` : session facultative (visiteur : signaux de catalogue seulement), limitée par connexion et par IP, même garde d'origine que le reste ; `Content-Type: text/event-stream`, battement, fermeture propre à l'arrêt. `sw.js` n'intercepte pas `/api/`.
+
+### Synchronisation entre appareils (mes choix)
+Chaque page ouvre le flux avec un identifiant aléatoire (`/api/events?id=<aléatoire>`, jamais lié au compte ni gardé). Toute route d'écriture du compte (`PATCH /api/me`, `PUT`/`DELETE /api/games/:appid/mark`, envies du moment) publie `{type:"account", scope:"marks"|"profile"|"interests"}` aux autres flux **du même compte**, en excluant le flux d'origine (qui connaît déjà le changement : pas d'écho). L'appareil qui reçoit : ♥ et masqués se mettent à jour sur place (petit changement attendu), le profil (pays, langue, remise) est relu et appliqué ; les rubriques ne bougent pas, le bandeau dit alors « Modifié sur un autre appareil · Actualiser ». Un changement de pays ou de remise relit les listes **seulement** au clic.
+
+### Fiche ouverte : prix qui change (mes choix)
+Nouvelle route `GET /api/weeks/:semaine/game/:appid` (connecté) et `GET /api/public/game/:appid` (visiteur) : un seul `Game` avec les règles de lecture existantes, 404 si le jeu n'est plus listé. À un signal `collected`, si une fiche est ouverte, le site lit ce jeu (une requête) et le compare à celui affiché (prix, remise, `endsAt`, `endedAt`). Si ça diffère : bande dans la fiche « Le prix a changé : 9,99 € (−50 %) · Mettre à jour » ; si 404 : « Cette promo n'est plus listée ». Rien n'est remplacé sans clic.
 
 ### Côté site (`web/src/data/useLive.ts`)
 `EventSource` ouvert tant que la page est visible. Réception de `collected` → état `fresh=true` → bandeau « Nouvelles promos · Actualiser » (haut de page, fixe, discret, `role="status"`, fermable, pas de focus volé). Clic → `reload` de la semaine et des listes ouvertes (`useWeek.reload`, `useList`) en conservant défilement, filtres et page. Retour au premier plan, ou événement `online` : relecture silencieuse si un signal a été manqué (comparaison de `collectedAt`) ; sans changement, rien n'est modifié. Si `EventSource` est absent ou échoue : repli sur la relecture au retour sur l'onglet existante (détecter la capacité, pas le navigateur).

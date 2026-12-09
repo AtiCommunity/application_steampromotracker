@@ -2,7 +2,7 @@
 
 > **Pour l'exécutant :** utiliser `superpowers:executing-plans` (exécution directe, choix du projet). Les étapes se cochent. Tests d'abord.
 
-**But :** étiquettes de promo justes à l'heure près dans une page ouverte, bandeau « Nouvelles promos · Actualiser » après une collecte, remise à jour silencieuse au retour sur l'onglet.
+**But :** étiquettes de promo justes à l'heure près dans une page ouverte, bandeau « Nouvelles promos · Actualiser » après une collecte, remise à jour silencieuse au retour sur l'onglet, synchronisation ♥ / masqués / réglages entre appareils, bande « le prix a changé » dans la fiche ouverte.
 
 **Architecture :** une horloge unique dans le site (réveillée aux seules échéances utiles) ; un `EventHub` en mémoire côté serveur, exposé par un flux SSE `GET /api/events` ; le site relit les listes sur clic ou au retour au premier plan.
 
@@ -26,7 +26,8 @@
 2. Jeu qui passe « Terminée » pendant qu'on le regarde : il reste à sa place, grisé ; la fiche ouverte ne se ferme pas.
 3. Flux coupé (réseau, redémarrage du serveur) : reconnexion automatique sans doublon de bandeau ; plusieurs signaux de suite donnent un seul bandeau.
 4. Onglet en arrière-plan pendant des heures : à son retour, une seule relecture silencieuse, pas une rafale.
-5. Session expirée pendant que le flux est ouvert, et visiteur sans compte : le visiteur reçoit les signaux de catalogue seulement ; aucune fuite de signal d'un autre compte.
+5. Session expirée pendant que le flux est ouvert, et visiteur sans compte : le visiteur reçoit les signaux de catalogue seulement ; aucune fuite de signal d'un autre compte (tâches 2 et 5).
+6. Deux appareils qui modifient le même ♥ en même temps, et le flux d'origine qui ne doit pas recevoir son propre écho (tâches 5 et 6).
 
 ---
 
@@ -86,11 +87,45 @@
 - [ ] **Étape 4 :** `npm test`, `npm run typecheck`, `npm run build -w @soldes/web` (politique de contenu) : tout passe.
 - [ ] **Étape 5 :** commit `feat(web): bandeau « Nouvelles promos » et remise à jour au retour sur l'onglet`.
 
-### Tâche 5 : essai de bout en bout, docs et PR
+### Tâche 5 : synchronisation entre appareils (serveur)
+
+**Fichiers :** modifier `server/src/events/hub.ts` (`LiveEvent` devient `{type:"collected"} | {type:"account"; scope:"marks"|"profile"|"interests"}` ; `subscribe(listener, accountId, originId?: string)` ; `publish(event, accountId?, exceptOrigin?: string)`), `server/src/routes/events.ts` (lire `?id=` : 8 à 64 caractères `[A-Za-z0-9_-]`, sinon ignoré), `routes/me.ts` (`PATCH`), `routes/marks.ts` (`PUT`, `DELETE`), la route des envies du moment (la trouver : `grep -rn "account_tag_choices" server/src`) ; le client envoie l'identifiant dans l'en-tête `X-Live-Id` (même valeur) pour que le serveur sache quel flux exclure ; tests `server/test/events-sync.db.test.ts`.
+
+**Interfaces :** produit `request.headers["x-live-id"]` lu par chaque route d'écriture, qui appelle `deps.events.publish({type:"account", scope}, accountId, liveId)`. Un `account` n'atteint jamais un autre compte ni un visiteur.
+
+- [ ] **Étape 1 : tests** : `un ♥ sur un flux n'est pas renvoyé à ce flux mais arrive aux autres flux du compte` ; `un PATCH /api/me publie scope profile` ; `une marque d'un compte n'arrive pas à un autre compte ni à un visiteur` ; `X-Live-Id invalide est ignoré (le signal part à tous les flux du compte)`.
+- [ ] **Étape 2 :** lancer le fichier : échecs attendus.
+- [ ] **Étape 3 :** implémenter ; ne publier qu'après la réussite de l'écriture.
+- [ ] **Étape 4 :** relancer, `npm run typecheck` : tout passe.
+- [ ] **Étape 5 :** commit `feat(serveur): signaler aux autres appareils les changements du compte`.
+
+### Tâche 6 : synchronisation entre appareils (web)
+
+**Fichiers :** modifier `web/src/data/useLive.ts` (identifiant `crypto.randomUUID()` en mémoire, jamais gardé ; ajouter `account` : `{ onAccount(scope): void }`), `web/src/api/client.ts` (en-tête `X-Live-Id` sur les écritures), `web/src/data/marks.tsx` (`applyRemote()` : vider `overrides` et relire `GET /api/marks` sans toucher au défilement), `web/src/views/Week.tsx` et `App.tsx` (relire `GET /api/me` pour `profile`/`interests`, via `onProfile`), `web/src/i18n/fr.ts` / `en.ts` (`live.otherDevice` « Modifié sur un autre appareil » / « Changed on another device ») ; tests `web/test/live-sync.test.tsx`.
+
+- [ ] **Étape 1 : tests** : `scope marks met à jour ♥ et masqués sur place, sans bandeau de liste` ; `scope profile relit le profil et affiche le bandeau « Modifié sur un autre appareil »` ; `l'identifiant n'est écrit ni dans le stockage ni dans l'adresse de la page` ; `sans EventSource, aucune erreur`.
+- [ ] **Étape 2 :** lancer `live-sync` : échecs attendus.
+- [ ] **Étape 3 :** implémenter.
+- [ ] **Étape 4 :** `npm test`, `npm run typecheck`, `npm run build -w @soldes/web` : tout passe.
+- [ ] **Étape 5 :** commit `feat(web): ♥, masqués et réglages synchronisés entre appareils`.
+
+### Tâche 7 : bande « le prix a changé » dans la fiche
+
+**Fichiers :** modifier `server/src/routes/weeks.ts` (`GET /api/weeks/:weekStart/game/:appid` via `listCatalog` filtré sur l'`appid`, mêmes règles, 404 si absent), `server/src/routes/public.ts` (`GET /api/public/game/:appid`), `server/src/api.ts` (aucun nouveau type : réponse `Game`), `web/src/data/useOpenGame.ts` (créer), `web/src/components/GameDetails.tsx` (bande `role="status"`), `web/src/styles/app.css`, `i18n` (`game.priceChanged` « Le prix a changé : {price} ({discount}) » / « Price changed: … », `game.update` « Mettre à jour » / « Update », `game.noLongerListed` « Cette promo n'est plus listée » / « This deal is no longer listed ») ; tests `server/test/game-one.db.test.ts`, `web/test/open-game.test.tsx`.
+
+**Interfaces :** `useOpenGame(game: Game | null, signal: number, deps): { fresh: Game | null; gone: boolean; apply(): Game | null }` (`signal` = compteur de signaux `collected` ; à chaque incrément, une requête ; `fresh` n'est posé que si prix, remise, `endsAt` ou `endedAt` diffèrent). Un clic sur « Mettre à jour » remplace le jeu affiché ; sans clic, rien ne change.
+
+- [ ] **Étape 1 : tests** : serveur : `renvoie le jeu avec les règles de lecture du compte (adulte masqué compris)`, `404 quand le jeu n'est plus listé`, `visiteur : même chose sans compte` ; web : `un signal avec prix inchangé n'affiche rien`, `un prix différent affiche la bande avec le nouveau prix et la fiche reste ouverte et inchangée`, `Mettre à jour remplace le prix affiché`, `404 affiche « n'est plus listée »`, `un seul signal = une seule requête`.
+- [ ] **Étape 2 :** lancer ces fichiers : échecs attendus.
+- [ ] **Étape 3 :** implémenter.
+- [ ] **Étape 4 :** relancer, `npm run typecheck`, `npm test`, build : tout passe.
+- [ ] **Étape 5 :** commit `feat: bande « le prix a changé » dans la fiche ouverte`.
+
+### Tâche 8 : essai de bout en bout, docs et PR
 
 **Fichiers :** `web/e2e/fake-server.ts` (route `/api/events` pilotable), `web/e2e/app.spec.ts` (nouveau scénario), `deploy/Caddyfile` (`reverse_proxy server:3000` avec `flush_interval -1`), `docs/serveur.md` (flux, Caddy, essai sur le serveur de test, vérifications restantes), `CLAUDE.md` (ligne « État »), `docs/ci.md` si besoin, `server/test/deploy.test.ts` (le test du Caddyfile existant, vérifier `flush_interval`).
 
-- [ ] **Étape 1 : test e2e** : `un signal affiche le bandeau sans faire bouger la liste, Actualiser relit sans saut de défilement` et `un jeu dont la fin passe devient Terminée sans rechargement` (horloge simulée Playwright `page.clock`).
+- [ ] **Étape 1 : test e2e** : `un signal affiche le bandeau sans faire bouger la liste, Actualiser relit sans saut de défilement`, `un jeu dont la fin passe devient Terminée sans rechargement` (horloge simulée Playwright `page.clock`), `un ♥ fait dans une page apparaît dans une seconde page du même compte` et `la fiche ouverte montre la bande quand le prix change`.
 - [ ] **Étape 2 :** lancer `E2E_BROWSERS=chromium E2E_CHROMIUM_PATH=… npm run e2e -w @soldes/web` : échec, puis réussite après la fake-server ; balayage `responsive.spec.ts` toujours vert (le bandeau ne cause aucun débordement de 320 à 1920 px).
 - [ ] **Étape 3 :** mettre à jour le Caddyfile, `docs/serveur.md` et `CLAUDE.md` ; `npm run test:all`, `npm run typecheck`.
 - [ ] **Étape 4 :** commit `docs: flux d'événements, Caddy et essais restants`, pousser, passer la PR #81 de brouillon à « prête » (règle du projet : brouillon pendant les retouches), vérifier les contrôles. Ni fusion ni étiquette.
