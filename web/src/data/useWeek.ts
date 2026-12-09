@@ -44,9 +44,15 @@ export function useWeek(requested: string | null, { deps, profile, onExpired, on
     const memoryWeeks = rememberedWeeks(owner);
     const memoryDay = requested ?? memoryWeeks?.data.weeks[0]?.weekStart ?? null;
     const memoryWeek = memoryDay ? rememberedWeek(owner, memoryDay) : null;
-    // Tout est déjà là et récent : rien à demander (ni d'écran de chargement). Une première collecte en cours se relit toujours.
+    // Tout est déjà là et récent : rien à demander (ni d'écran de chargement). Une première collecte en cours se relit
+    // au rythme du sondage, pas à chaque affichage : la lecture de l'arrivée, vieille de moins de 5 s, suffit.
     const waiting = memoryWeeks?.data.lastSuccessAt === null && memoryWeeks.data.lastFailure === null;
-    if (!force && !waiting && isFresh(memoryWeeks, now) && isFresh(memoryWeek, now)) return;
+    const settled = !waiting || (memoryWeeks !== null && now - memoryWeeks.at < POLL_MS);
+    if (!force && settled && isFresh(memoryWeeks, now) && (memoryDay === null || isFresh(memoryWeek, now))) {
+      // Rien relu : l'âge de la lecture de l'arrivée compte pour le retour sur l'onglet.
+      loadedAt.current = memoryWeeks?.at ?? now;
+      return;
+    }
     const weeks = await loadWeeks(deps);
     if (turn !== latest.current) return;
     if (weeks.kind === "expired") return onExpired();

@@ -57,7 +57,7 @@ export function App({ deps }: { deps: AppDeps }) {
     const mine = ++turn.current;
     let next: SessionState | null = null;
     while (next === null) {
-      next = await startSession(deps, location.search);
+      next = await startSession(deps, location.search, deps.visitor.read(deps.language));
       if (mine !== turn.current) return;
     }
     // Les paramètres du retour de Steam ne servent qu'une fois.
