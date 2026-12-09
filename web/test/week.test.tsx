@@ -220,6 +220,18 @@ test("une semaine passée n'a que « Tout » : pas d'onglets, retour à l'Histor
     .toBe("/semaines/2026-11-23?categorie=tout&jeu=10&pays=FR&langue=fr");
 });
 
+test("revenir à l'Accueil depuis une semaine passée montre la semaine courante, pas la semaine passée", async () => {
+  const context = appDeps(routes({
+    "GET /api/weeks": ok(OLDER), ...withGames([game({ appid: 10, name: "Récent" })]), ...withGames([game({ appid: 11, name: "Ancien" })], "2026-11-23"),
+  }));
+  const { user } = renderApp(context, "/historique");
+  await user.click(await screen.findByRole("link", { name: /23 novembre/ }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Semaine du 23 novembre 2026" })).toBeTruthy();
+  await user.click(screen.getByRole("link", { name: "Accueil" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Semaine du 30 novembre 2026" })).toBeTruthy();
+  expect(location.pathname + location.search).toBe("/");
+});
+
 test("l'ancienne adresse d'une semaine passée mène à Tout ; celle de la semaine courante, à l'accueil", async () => {
   renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER), ...withGames([game({ appid: 10 })], "2026-11-23") })), "/semaines/2026-11-23");
   await screen.findByRole("heading", { name: "Jeu 10" });

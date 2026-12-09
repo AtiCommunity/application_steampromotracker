@@ -70,8 +70,16 @@ export function useWeek(requested: string | null, { deps, profile, onExpired, on
 
   useEffect(() => {
     // Une semaine déjà lue s'affiche tout de suite ; sinon l'écran attend la sienne.
-    setState((previous) => (previous.weekStart === requested || requested === null
-      ? previous : { weeks: previous.weeks, weekStart: requested, week: rememberedWeek(owner, requested) ? { kind: "fresh", data: rememberedWeek(owner, requested)!.data } : null }));
+    // L'accueil (`requested` nul) est toujours la semaine courante : revenir d'une semaine passée ne la garde pas.
+    setState((previous) => {
+      if (requested === null) {
+        const latest = (previous.weeks?.kind === "fresh" || previous.weeks?.kind === "saved" ? previous.weeks.data.weeks[0]?.weekStart : null) ?? null;
+        return previous.weekStart === latest ? previous : remembered(owner, null);
+      }
+      if (previous.weekStart === requested) return previous;
+      const known = rememberedWeek(owner, requested);
+      return { weeks: previous.weeks, weekStart: requested, week: known ? { kind: "fresh", data: known.data } : null };
+    });
     void load(false);
     return () => { latest.current++; };
   }, [load, owner, requested]);
