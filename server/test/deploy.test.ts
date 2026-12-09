@@ -74,7 +74,7 @@ test("chaque variable obligatoire est fournie au serveur et documentée", () => 
 });
 
 test("caddy sert le domaine et relaie vers le serveur", () => {
-  expect(read("deploy/Caddyfile")).toMatch(/^\{\$SITE_ADDRESS\} \{\n\treverse_proxy server:3000\n\}$/m);
+  expect(read("deploy/Caddyfile")).toMatch(/^\{\$SITE_ADDRESS\} \{\n(\t#.*\n)?\treverse_proxy server:3000 \{\n\t\tflush_interval -1\n\t\}\n\}$/m);
 });
 
 test("les bases attendent le réseau avant de se dire prêtes (pas la base provisoire)", () => {

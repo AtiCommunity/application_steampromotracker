@@ -265,11 +265,29 @@ async function file(response: ServerResponse, path: string) {
   response.end(content);
 }
 
+/** Les pages qui ont ouvert le flux d'événements ; `POST /__live?type=collected` leur envoie un signal (essais seulement). */
+const streams = new Set<ServerResponse>();
+function stream(request: IncomingMessage, response: ServerResponse) {
+  response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+  response.write(`event: hello\ndata: ${JSON.stringify({ serverTime: new Date().toISOString() })}\n\n`);
+  streams.add(response);
+  request.on("close", () => streams.delete(response));
+}
+function push(url: URL, response: ServerResponse) {
+  const type = url.searchParams.get("type") ?? "collected";
+  const scope = url.searchParams.get("scope");
+  for (const open of streams) open.write(`event: ${type}\ndata: ${JSON.stringify(scope ? { scope } : {})}\n\n`);
+  send(response, 200, { sent: streams.size });
+}
+
 export async function startFakeServer(port: number): Promise<{ url: string; stop(): Promise<void> }> {
   const server = createServer((request, response) => {
     response.setHeader("content-security-policy", CONTENT_POLICY);
     response.setHeader("x-content-type-options", "nosniff");
     const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+    const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    if (path === "/api/events") return stream(request, response);
+    if (path === "/__live" && request.method === "POST") return push(url, response);
     void (path.startsWith("/api/") ? api(request, response, path) : file(response, path));
   });
   await new Promise<void>((done) => server.listen(port, "127.0.0.1", done));

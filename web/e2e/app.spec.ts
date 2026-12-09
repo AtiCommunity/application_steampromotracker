@@ -819,3 +819,29 @@ test("la fiche garde le même cadre avant et après l'arrivée de la galerie (pa
   expect(Math.abs(after.height - before.height)).toBeLessThan(1);
   expect(Math.abs(after.y - before.y)).toBeLessThan(1);
 });
+
+test("après une collecte, un bandeau apparaît sans faire bouger la page ; Actualiser le fait disparaître", async ({ page, context, baseURL }) => {
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 300));
+  const before = await page.evaluate(() => window.scrollY);
+  // Le flux est ouvert : le serveur d'essai lui envoie un signal.
+  await expect.poll(async () => (await page.request.post(`${baseURL}/__live?type=collected`)).json().then((r) => r.sent)).toBeGreaterThan(0);
+  const banner = page.locator(".live-banner");
+  await expect(banner).toContainText("Nouvelles promos");
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await banner.getByRole("button", { name: "Actualiser" }).click();
+  await expect(banner).toHaveCount(0);
+});
+
+test("le bandeau ne déborde pas sur téléphone (320 px)", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signedIn(context, baseURL!);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
+  await expect.poll(async () => (await page.request.post(`${baseURL}/__live?type=collected`)).json().then((r) => r.sent)).toBeGreaterThan(0);
+  const box = await page.locator(".live-banner").boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+});
