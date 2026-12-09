@@ -45,6 +45,8 @@ export function HomeSkeleton({ t, visitor }: { t: Translate; visitor?: boolean }
 /** « Tout » : le panneau de filtres à gauche (grand écran) ou la barre de recherche, puis la liste. */
 export function ListSkeleton({ t }: { t: Translate }) {
   const side = !useMediaQuery("(max-width: 899.98px)");
+  // Grand écran : la fiche du premier jeu s'affiche à droite de la liste.
+  const preview = useMediaQuery("(min-width: 1100px)");
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">{t("app.loading")}</span>
@@ -58,7 +60,21 @@ export function ListSkeleton({ t }: { t: Translate }) {
         <div className="filters-main">
           {!side && <div className="skel skel-input" />}
           <div className="skel skel-alphabet" />
-          <Rows count={8} />
+          <div className={preview ? "split" : undefined}>
+            <div className="list-column">
+              <Rows count={8} />
+              <div className="skel skel-pagination" />
+            </div>
+            {preview && (
+              <aside className="preview skel-preview">
+                <div className="skel skel-gallery" />
+                <span className="skel skel-title" />
+                <div className="skel-chips">{[5, 4, 6].map((w) => <span key={w} className="skel" style={{ width: `${w}rem`, height: "1.75rem", borderRadius: "999px" }} />)}</div>
+                <div className="skel skel-price" />
+                <div className="skel skel-chart" />
+              </aside>
+            )}
+          </div>
         </div>
       </div>
     </div>
