@@ -1,7 +1,7 @@
 /** Diffuse de petits signaux aux pages ouvertes (un seul processus : tout est en mémoire). */
 export type LiveEvent =
   | { type: "collected" }
-  | { type: "account"; scope: "marks" | "profile" | "interests" };
+  | { type: "account"; scope: "marks" | "profile" | "interests" | "foryou" };
 
 export interface SubscribeOptions {
   /** Identifiant aléatoire de la page : sert à ne pas lui renvoyer ses propres changements. */

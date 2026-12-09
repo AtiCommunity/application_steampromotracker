@@ -71,6 +71,16 @@ test("un réglage changé ailleurs : bandeau « Modifié sur un autre appareil �
   expect(reads()).toBe(before);
 });
 
+test("« Pour vous » recalculé par le serveur : la liste se relit en silence, sans bandeau", async () => {
+  const { live, context } = await show();
+  const reads = () => context.api.names().filter((r) => r === LIST).length;
+  const before = reads();
+  await live.send("account", { scope: "foryou" });
+  await waitFor(() => expect(reads()).toBe(before + 1));
+  expect(screen.queryByText("Modifié sur un autre appareil")).toBeNull();
+  expect(screen.queryByText("Nouvelles promos")).toBeNull();
+});
+
 test("l'identifiant de la page n'est écrit ni dans le stockage ni dans l'adresse", async () => {
   await show();
   const stored = JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage });

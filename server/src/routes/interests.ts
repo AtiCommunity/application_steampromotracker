@@ -86,7 +86,7 @@ export function interestsRoutes(app: FastifyInstance, deps: Deps): void {
           `INSERT INTO account_tag_choices (account_id, tag_id, choice) VALUES ($1, $2, 'drop')
            ON CONFLICT (account_id, tag_id) DO UPDATE SET choice = 'drop'`, [id, tag]);
       }
-      deps.collectSoon(id);
+      deps.rescoreSoon(id);
       announce(deps.events, request, "interests");
       return read(id);
     });
@@ -96,7 +96,7 @@ export function interestsRoutes(app: FastifyInstance, deps: Deps): void {
     if (tag === null) return reply.code(400).send({ error: "invalid_request" });
     const id = request.account!.id;
     await pool.query("DELETE FROM account_tag_choices WHERE account_id = $1 AND tag_id = $2", [id, tag]);
-    deps.collectSoon(id);
+    deps.rescoreSoon(id);
     announce(deps.events, request, "interests");
     return read(id);
   });

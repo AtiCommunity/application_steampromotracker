@@ -1,7 +1,8 @@
 /** Démarrage du serveur : configuration, base, planificateur, puis écoute. */
 import { buildApp } from "./app.ts";
 import { activeCountries, CatalogCollector, type CatalogSource } from "./collect/catalog-collector.ts";
-import { classifyAccount } from "./collect/classify.ts";
+import { Rescorer } from "./collect/rescorer.ts";
+import { classifyAccount, rescoreAccount } from "./collect/classify.ts";
 import { EventHub } from "./events/hub.ts";
 import { Scheduler } from "./collect/scheduler.ts";
 import { lastRun } from "./catalog/store.ts";
@@ -77,11 +78,18 @@ async function main(config: Config): Promise<void> {
       return result;
     },
   });
+  // Un ♥, un masquage ou un changement d'envies : « Pour vous » est recalculé 3 s après le dernier geste, sans Steam.
+  const rescorer = new Rescorer({
+    run: (id) => rescoreAccount(classifyDeps, id),
+    delayMs: 3000, log,
+    onDone: (id) => events.publish({ type: "account", scope: "foryou" }, id),
+  });
   const app = await buildApp({
     config, pool, http, now,
     fetch: (url, init) => fetch(url, init),
     push, events,
     collectSoon: (id) => scheduler.collectSoon(id),
+    rescoreSoon: (id) => rescorer.request(id),
   });
   await app.listen({ host: "0.0.0.0", port: config.port });
   scheduler.start();
@@ -89,6 +97,7 @@ async function main(config: Config): Promise<void> {
   const shutdown = async () => {
     events.closeAll();
     await app.close();
+    await rescorer.stop();
     await scheduler.stop();
     await pool.end();
     process.exit(0);

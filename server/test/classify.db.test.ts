@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { deleteAccount, disableAccount } from "../src/accounts/accounts.ts";
 import { CatalogCollector } from "../src/collect/catalog-collector.ts";
-import { classifyAccount, type FailureReason } from "../src/collect/classify.ts";
+import { classifyAccount, rescoreAccount, type FailureReason } from "../src/collect/classify.ts";
 import { encryptSecret } from "../src/security/secrets.ts";
 import { SteamFormatError, SteamKeyRejected, type SteamError } from "../src/steam/errors.ts";
 import { DEALS_URL, ITEMS_URL, LIBRARY_URL, WISHLIST_URL } from "../src/steam/requests.ts";
@@ -34,7 +34,7 @@ function world(appids = Array.from({ length: 60 }, (_, i) => i + 1), extra: Reco
   const deps = { pool: db.pool, http: api, serverKey: "SERVEUR", encryptionKey, catalog, now, ...extra };
   const nextDay = () => { clock.now = new Date(clock.now.getTime() + DAY); };
   const reads = (url: string) => api.calls.filter((c) => c.url === url).length;
-  return { api, clock, nextDay, reads, run: (id: number) => classifyAccount(deps, id) };
+  return { api, clock, nextDay, reads, run: (id: number) => classifyAccount(deps, id), rescore: (id: number) => rescoreAccount(deps, id) };
 }
 
 /** Les scores « Pour vous » du compte, du meilleur au moins bon. */
@@ -386,4 +386,20 @@ test("la bibliothèque et la liste de souhaits sont demandées en même temps", 
   };
   const id = await account();
   expect((await run(id)).status).toBe("ok");
+});
+
+test("recalcul : sans Steam, il suit les données enregistrées ; avant tout classement il ne fait rien", async () => {
+  const { api, run, rescore } = world([1, 2, 3]);
+  const id = await account();
+  expect(await rescore(id)).toBe(false);
+  await run(id);
+  const before = await games(id);
+  const calls = api.calls.length;
+  await db.pool.query("UPDATE libraries SET games = $2 WHERE account_id = $1", [id, JSON.stringify([{ appid: 1, name: 'Jeu 1', playtime_forever: 60 }])]);
+  expect(await rescore(id)).toBe(true);
+  expect(api.calls.length).toBe(calls);
+  const after = await games(id);
+  expect(before.map((r) => r.appid)).toContain(1);
+  expect(after.map((r) => r.appid)).not.toContain(1);
+  expect((await db.pool.query("SELECT count(*)::int AS n FROM collections")).rows[0].n).toBe(1);
 });

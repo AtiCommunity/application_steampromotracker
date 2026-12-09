@@ -38,6 +38,8 @@ export interface Deps {
   /** Intervalle du battement du flux d'événements (essais seulement). */
   livePingMs?: number;
   collectSoon(accountId: number): void;
+  /** Un geste du compte qui change « Pour vous » (♥, masquage, envies) : recalcul différé, sans Steam. */
+  rescoreSoon(accountId: number): void;
   now(): Date;
   webRoot?: string;
   logStream?: { write(line: string): void };

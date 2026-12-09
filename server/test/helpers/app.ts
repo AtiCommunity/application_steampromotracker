@@ -25,6 +25,7 @@ export const testConfig = (): Config => ({
 export async function testApp(pool: pg.Pool, over: Partial<Deps> = {}) {
   const logs: string[] = [];
   const collected: number[] = [];
+  const rescored: number[] = [];
   const deps: Deps = {
     config: testConfig(),
     webRoot: webRoot.path,
@@ -34,9 +35,10 @@ export async function testApp(pool: pg.Pool, over: Partial<Deps> = {}) {
     push: { send: async () => "sent" },
     events: new EventHub(),
     collectSoon: (id) => { collected.push(id); },
+    rescoreSoon: (id) => { rescored.push(id); },
     now: () => new Date(),
     logStream: { write: (line) => { logs.push(line); } },
     ...over,
   };
-  return { app: await buildApp(deps), deps, logs, collected };
+  return { app: await buildApp(deps), deps, logs, collected, rescored };
 }
