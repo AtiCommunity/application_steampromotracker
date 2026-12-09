@@ -1,5 +1,5 @@
 import { type OpenLive } from "./data/useLive.ts";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Country, Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
 import { RegionPicker } from "./components/RegionPicker.tsx";
@@ -12,11 +12,14 @@ import { translator } from "./i18n/index.ts";
 import { forgetMemory } from "./data/memory.ts";
 import { useRoute } from "./router.ts";
 import { expireSession, startSession, type SessionDeps, type SessionState, signOut } from "./session/session.ts";
-import { History } from "./views/History.tsx";
-import { Settings } from "./views/Settings.tsx";
 import { Visitor } from "./views/Visitor.tsx";
 import type { ViewProps } from "./views/types.ts";
 import { Week } from "./views/Week.tsx";
+
+// Ces deux pages ne servent pas à chaque visite : leur code ne se charge qu'à l'ouverture.
+// Les morceaux restent dans la coquille du service worker (`build/shell.ts`), donc disponibles hors connexion.
+const History = lazy(() => import("./views/History.tsx").then((m) => ({ default: m.History })));
+const Settings = lazy(() => import("./views/Settings.tsx").then((m) => ({ default: m.Settings })));
 
 export interface AppDeps extends SessionDeps {
   installer: Installer | null;
@@ -158,8 +161,10 @@ export function App({ deps }: { deps: AppDeps }) {
       <Fragment key={`${state.profile.country}:${state.profile.locale}`}>
         {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game}
           show={route.show ?? null} sort={route.sort ?? null} dir={route.dir ?? null} />}
-        {route.name === "history" && <History {...view} />}
-        {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
+        <Suspense fallback={<div className="page"><p role="status">{t("app.loading")}</p></div>}>
+          {route.name === "history" && <History {...view} />}
+          {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
+        </Suspense>
       </Fragment>
     </Shell>
   );
