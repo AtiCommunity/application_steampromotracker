@@ -8,7 +8,8 @@ import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking
 import { adultClause } from "../selection/adult.ts";
 import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
-import type { Country, Game, ListCategory, Locale, ListDirection, ListSort, TagsResponse, WeekResponse } from "../api.ts";
+import type { Country, Game, HomeResponse, ListCategory, Locale, ListDirection, ListSort, TagsResponse, WeekResponse, WeeksResponse } from "../api.ts";
+import { readProfile } from "./me.ts";
 
 export function isMonday(day: string): boolean {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
@@ -267,8 +268,8 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     return account.min_discount;
   }
 
-  app.get("/api/weeks", reading, async (request) => {
-    const id = request.account!.id;
+  /** La liste des semaines du compte et l'état de sa collecte. */
+  async function readWeeks(id: number): Promise<WeeksResponse> {
     const minDiscount = await minDiscountOf(id);
     // Chaque jeu est compté une fois par semaine, à son état actuel du catalogue. Une semaine entièrement masquée reste.
     const weeks = await pool.query(
@@ -292,35 +293,49 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
       lastFailure: failure && (!latest || failure.at > latest.collected_at) ? failure : null,
       libraryWarning: latest?.library_stale ? { readAt: latest.library_read_at } : null,
     };
-  });
+  }
+
+  app.get("/api/weeks", reading, async (request) => readWeeks(request.account!.id));
 
   /** Une page d'une catégorie : le catalogue de la semaine au pays du compte, filtré et classé par le serveur. */
   const listGames = (id: number, day: string, minDiscount: number, category: ListCategory, options: ListOptions) =>
     listCatalog(pool, { kind: "account", id }, day, minDiscount, category, options);
+
+  /** L'accueil d'une semaine : ses compteurs et les premiers jeux de chaque catégorie. */
+  async function readWeek(id: number, day: string): Promise<WeekResponse> {
+    const minDiscount = await minDiscountOf(id);
+    const { rows: [last] } = await pool.query(
+      `SELECT taste, wishlist_state FROM collections WHERE account_id = $1 AND week_start = $2
+       ORDER BY collected_at DESC, id DESC LIMIT 1`, [id, day]);
+    // Les jeux que le filtre garde, et ceux qu'il masque ; les jeux du compte n'en font pas partie.
+    const { rows: [counts] } = await pool.query(
+      `SELECT count(*) FILTER (WHERE cg.discount_pct >= $3)::int AS total,
+              count(*) FILTER (WHERE cg.discount_pct < $3)::int AS hidden
+       FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
+       WHERE a.id = $1 AND NOT ${OWNED} AND NOT ${HIDDEN}
+         AND NOT EXISTS (SELECT 1 FROM game_infos i WHERE i.appid = cg.appid AND ${adultClause()})`, [id, day, minDiscount]);
+    const leads = Object.fromEntries(await Promise.all(Object.entries(LEADS).map(async ([category, limit]) =>
+      [category, (await listGames(id, day, minDiscount, category as ListCategory,
+        { limit, activeOnly: true, withTotal: false })).games]))) as WeekResponse["leads"];
+    return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true,
+      wishlistState: last?.wishlist_state ?? "none", leads } satisfies WeekResponse;
+  }
 
   app.get<{ Params: { weekStart: string } }>(
     "/api/weeks/:weekStart", reading,
     async (request, reply) => {
       const day = request.params.weekStart;
       if (!isMonday(day)) return reply.code(400).send({ error: "invalid_request" });
-      const id = request.account!.id;
-      const minDiscount = await minDiscountOf(id);
-      const { rows: [last] } = await pool.query(
-        `SELECT taste, wishlist_state FROM collections WHERE account_id = $1 AND week_start = $2
-         ORDER BY collected_at DESC, id DESC LIMIT 1`, [id, day]);
-      // Les jeux que le filtre garde, et ceux qu'il masque ; les jeux du compte n'en font pas partie.
-      const { rows: [counts] } = await pool.query(
-        `SELECT count(*) FILTER (WHERE cg.discount_pct >= $3)::int AS total,
-                count(*) FILTER (WHERE cg.discount_pct < $3)::int AS hidden
-         FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
-         WHERE a.id = $1 AND NOT ${OWNED} AND NOT ${HIDDEN}
-           AND NOT EXISTS (SELECT 1 FROM game_infos i WHERE i.appid = cg.appid AND ${adultClause()})`, [id, day, minDiscount]);
-      const leads = Object.fromEntries(await Promise.all(Object.entries(LEADS).map(async ([category, limit]) =>
-        [category, (await listGames(id, day, minDiscount, category as ListCategory,
-          { limit, activeOnly: true, withTotal: false })).games]))) as WeekResponse["leads"];
-      return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true,
-        wishlistState: last?.wishlist_state ?? "none", leads } satisfies WeekResponse;
+      return readWeek(request.account!.id, day);
     });
+
+  /** À l'arrivée : le profil, la liste des semaines et la plus récente, en un seul appel. */
+  app.get("/api/home", reading, async (request) => {
+    const id = request.account!.id;
+    const [profile, weeks] = await Promise.all([readProfile(pool, id), readWeeks(id)]);
+    const latest = weeks.weeks[0]?.weekStart;
+    return { profile, weeks, week: latest ? await readWeek(id, latest) : null } satisfies HomeResponse;
+  });
 
   app.get<{ Params: { weekStart: string }; Querystring: { category?: unknown; search?: unknown; letter?: unknown; sort?: unknown; dir?: unknown; offset?: unknown; tags?: unknown; maxPrice?: unknown } }>(
     "/api/weeks/:weekStart/games", reading,

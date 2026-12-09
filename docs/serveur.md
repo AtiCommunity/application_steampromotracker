@@ -402,6 +402,8 @@ Le catalogue et les classements sont conservés **sans limite** pour l'instant :
 
 Notez les chiffres avec la date : s'ils grossissent vite, il faudra décider d'une durée de conservation.
 
+Déjà nettoyés d'eux-mêmes : les scores « Pour vous » des semaines passées, les alertes envoyées, et, toutes les heures, les sessions expirées depuis plus de 30 jours (avec leurs abonnements d'alertes) et les nonces de connexion de plus d'un jour. Le reste (catalogue, historique des prix, fiches, médias, classements) reste sans limite : l'historique des prix est une fonction du site. Si la base devient trop grosse, la durée à proposer est de **104 semaines** pour `catalog_games` et `collections`, et de **90 jours** pour `game_media` (déjà renouvelés tous les 7 jours) : décision à prendre ensemble, rien n'est supprimé avant.
+
 ## Avant d'ouvrir à d'autres personnes
 
 Tester les bibliothèques publique et privée d'un autre compte, et publier une politique de confidentialité indiquant les données Steam conservées et le pays de stockage (conditions : https://steamcommunity.com/dev/apiterms).
@@ -533,3 +535,7 @@ Une page ouverte reste juste sans rechargement. Conception : `docs/superpowers/s
 - **Compression** : le serveur Node compresse ses réponses (`@fastify/compress`, zstd, brotli ou gzip selon l'`Accept-Encoding`, à partir de 1 Ko : page, scripts, styles, JSON ; c'est ce qui sert l'instance de test, sans Caddy). En production, Caddy ajoute `encode zstd gzip` (`deploy/Caddyfile`) sans recompresser ce que Node a déjà compressé. Le flux `/api/events` n'est jamais compressé (route à part dans Caddy, `reply.hijack()` côté Node). Après mise à jour : `docker compose up -d --build` (relance Caddy aussi). Vérifier : `curl -sI -H 'Accept-Encoding: gzip' https://VOTRE_DOMAINE/assets/<fichier>.js` doit montrer `content-encoding`, et `curl -N https://VOTRE_DOMAINE/api/events` ne doit pas en montrer.
 - **Caddy** : `flush_interval -1` dans `deploy/Caddyfile`, pour que le flux ne soit pas retenu. Après mise à jour : `docker compose up -d --build` recharge aussi Caddy ; vérifier avec `curl -N https://VOTRE_DOMAINE/api/events` que `event: hello` arrive tout de suite.
 - **À essayer** : deux appareils connectés au même compte ; mettre un ♥ sur l'un, il doit apparaître sur l'autre en quelques secondes. Sur le serveur de test (données fictives), le flux marche aussi ; une collecte réelle n'y a pas lieu, donc le bandeau « Nouvelles promos » se vérifie surtout en production après la collecte de 5 h. Pas encore vérifié : flux derrière Caddy et Tailscale, Firefox, WebKit, vrais appareils, Docker.
+
+## Arrivée en un seul appel
+
+`GET /api/home` (compte connecté, 401 sinon) rend `{ profile, weeks, week }` : exactement les réponses de `GET /api/me`, `GET /api/weeks` et `GET /api/weeks/:semaine` pour la semaine la plus récente (`week` vaut `null` sans aucune liste). Le site le lit une fois au démarrage (`session/session.ts`) et remplit sa mémoire (`data/memory.ts`) : l'accueil ne demande plus rien. Un appareil sans profil gardé lit en même temps `GET /api/public/home` (accueil du visiteur), repris une fois par la vue. Les trois routes d'origine restent (historique, réglages, relectures).

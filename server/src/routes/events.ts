@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
 import type { LiveEvent } from "../events/hub.ts";
 import { liveIdOf } from "../events/announce.ts";
+import { SessionWatch } from "../events/session-watch.ts";
 import { readSession, SESSION_COOKIE } from "../security/sessions.ts";
 
 const PING_MS = 25_000;
@@ -13,6 +14,8 @@ export const MAX_ANONYMOUS_PER_IP = 10;
 
 export function eventRoutes(app: FastifyInstance, deps: Deps): void {
   const anonymous = new Map<string, number>();
+  const pingMs = deps.livePingMs ?? PING_MS;
+  const watch = new SessionWatch({ pool: deps.pool, now: deps.now, ttlMs: pingMs / 2 });
   app.get<{ Querystring: { id?: unknown } }>(
     "/api/events",
     { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
@@ -62,9 +65,9 @@ export function eventRoutes(app: FastifyInstance, deps: Deps): void {
         raw.write(": ping\n\n");
         // Une session déconnectée, expirée ou supprimée ferme le flux du compte.
         if (accountId !== null && token) {
-          void readSession(deps.pool, token, deps.now()).then((alive) => { if (!alive) stop(); }).catch(() => undefined);
+          void watch.alive(token).then((alive) => { if (!alive) stop(); }).catch(() => undefined);
         }
-      }, deps.livePingMs ?? PING_MS);
+      }, pingMs);
       ping.unref();
       raw.on("close", stop);
     },

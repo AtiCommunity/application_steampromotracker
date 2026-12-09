@@ -4,9 +4,13 @@ import pg from "pg";
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
 
-export function createPool(url: string, schema?: string): pg.Pool {
+/** Au plus 20 connexions : assez pour les lectures du site, sans épuiser le serveur de base. */
+export const DEFAULT_POOL_SIZE = 20;
+
+export function createPool(url: string, schema?: string, max = DEFAULT_POOL_SIZE): pg.Pool {
   const pool = new pg.Pool({
     connectionString: url,
+    max,
     connectionTimeoutMillis: 5000,
     ...(schema ? { options: `-c search_path=${schema}` } : {}),
   });
