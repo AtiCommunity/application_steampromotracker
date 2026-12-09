@@ -1,3 +1,4 @@
+import { type OpenLive } from "./data/useLive.ts";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Country, Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
@@ -22,6 +23,8 @@ export interface AppDeps extends SessionDeps {
   visitor: VisitorPrefs;
   /** La langue du navigateur, d'où se déduisent les réglages d'un premier visiteur. */
   language: string;
+  /** Ouvre le flux d'événements du serveur ; absent ou `null` : pas de bandeau, seule la relecture au retour sur l'onglet agit. */
+  live?: OpenLive;
   now(): Date;
   assign(url: string): void;
 }

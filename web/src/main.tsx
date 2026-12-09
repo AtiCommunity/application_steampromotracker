@@ -2,6 +2,7 @@ import "@fontsource-variable/figtree";
 import { createRoot } from "react-dom/client";
 import { createApi } from "./api/client.ts";
 import { App, type AppDeps } from "./App.tsx";
+import { browserLive } from "./data/useLive.ts";
 import { createInstaller } from "./device/install.ts";
 import { browserPushEnv, createPushDevice } from "./device/push.ts";
 import { browserStorage, createStore } from "./device/store.ts";
@@ -17,6 +18,7 @@ const deps: AppDeps = {
     || (navigator as { standalone?: boolean }).standalone === true),
   visitor: createVisitorPrefs(browserStorage(), () => new Date()),
   language: navigator.language,
+  live: browserLive,
   now: () => new Date(),
   assign: (url) => location.assign(url),
 };

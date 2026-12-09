@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Game, ListDirection, ListSort, Profile, WeekResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
@@ -11,7 +11,9 @@ import { MarksProvider, useMarksController } from "../data/marks.tsx";
 import { weekNotices } from "../data/notices.ts";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
 import { useWeekTags } from "../data/useWeekTags.ts";
+import { useLive } from "../data/useLive.ts";
 import { useWeek } from "../data/useWeek.ts";
+import { LiveBanner } from "../components/LiveBanner.tsx";
 import { formatDate, formatWeek } from "../format.ts";
 import { closeGame, go, setSharing } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
@@ -49,6 +51,16 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
   const fetched = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
   // Les étiquettes ne sont lues qu'à la première ouverture de leur liste.
   const [tagsWanted, setTagsWanted] = useState(false);
+  // Le lien avec le serveur : un signal n'affiche qu'un bandeau ; la relecture se fait au clic, ou en silence au retour sur l'onglet.
+  const reloadAll = () => { void refresh(); fetched.refetch(); };
+  const reloadRef = useRef(reloadAll);
+  reloadRef.current = reloadAll;
+  const live = useLive({
+    open: deps.live, enabled: !offline, onStale: () => reloadRef.current(),
+    onAccount: (scope) => {
+      if (scope === "profile") void deps.api<Profile>("GET", "/api/me").then((result) => { if (result.ok) onProfile(result.data); });
+    },
+  });
   const weekTags = useWeekTags(category !== null && shownWeek ? shownWeek.weekStart : null, applied, tagsWanted, props);
   const everyone = [...(shownWeek ? Object.values(shownWeek.leads).flat() : []), ...fetched.games];
   // Suivre ou masquer : le jeu vient de l'accueil ou de la liste ouverte ; la fiche d'un jeu masqué se ferme.
@@ -174,6 +186,10 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
       )}
       </div>
       </div>
+      {live.stale && !live.dismissed && (
+        <LiveBanner t={t} otherDevice={live.fromOtherDevice} onDismiss={live.dismiss}
+          onRefresh={() => { live.clear(); reloadAll(); }} />
+      )}
       {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} api={props.deps.api} offline={offline} />}
     </div>
     </MarksProvider>

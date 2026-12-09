@@ -1,0 +1,109 @@
+/**
+ * Le lien ouvert avec le serveur : de petits signaux (« une collecte vient de finir », « un autre appareil a changé… »).
+ * Rien ne bouge d'office : le signal ne fait qu'afficher un bandeau, sauf au retour sur l'onglet ou à la reconnexion.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { setServerOffset } from "./clock.ts";
+
+/** Identifiant de cette page : le serveur ne lui renvoie pas ses propres changements. Jamais gardé ni lié au compte. */
+export const LIVE_ID: string = (() => {
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && "getRandomValues" in crypto) crypto.getRandomValues(bytes);
+  else bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256); });
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+})();
+
+export interface LiveSource {
+  addEventListener(type: string, listener: (event: { data?: string }) => void): void;
+  close(): void;
+}
+/** Ouvre le flux ; `null` si le navigateur ne sait pas (le site retombe sur la relecture au retour sur l'onglet). */
+export type OpenLive = (url: string) => LiveSource | null;
+
+export const browserLive: OpenLive = (url) => (typeof EventSource === "undefined" ? null : new EventSource(url));
+
+export type AccountScope = "marks" | "profile" | "interests";
+
+export interface Live {
+  /** Il y a du nouveau et rien n'a encore été relu. */
+  stale: boolean;
+  /** Ce nouveau vient d'un autre appareil (et non d'une collecte). */
+  fromOtherDevice: boolean;
+  dismissed: boolean;
+  dismiss(): void;
+  clear(): void;
+}
+
+export function useLive({ open, enabled, onStale, onAccount }: {
+  open: OpenLive | undefined;
+  enabled: boolean;
+  /** Relecture silencieuse (retour sur l'onglet, reconnexion) : sans clignotement. */
+  onStale(): void;
+  /** Un autre appareil du compte a changé ceci. */
+  onAccount?(scope: AccountScope): void;
+}): Live {
+  const [stale, setStale] = useState(false);
+  const [fromOtherDevice, setFromOther] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const staleRef = useRef(false);
+  const dropped = useRef(false);
+  const callbacks = useRef({ onStale, onAccount });
+  callbacks.current = { onStale, onAccount };
+
+  const raise = useCallback((other: boolean) => {
+    staleRef.current = true;
+    setStale(true);
+    setDismissed(false);
+    setFromOther((previous) => (staleRef.current && previous && !other ? previous : other));
+  }, []);
+  const clear = useCallback(() => {
+    staleRef.current = false;
+    dropped.current = false;
+    setStale(false);
+    setFromOther(false);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || !open) return;
+    const source = open(`/api/events?id=${LIVE_ID}`);
+    if (!source) return;
+    let first = true;
+    const read = (event: { data?: string }): Record<string, unknown> => {
+      try { return JSON.parse(event.data ?? "{}") as Record<string, unknown>; } catch { return {}; }
+    };
+    source.addEventListener("hello", (event) => {
+      const time = Date.parse(String(read(event)["serverTime"] ?? ""));
+      if (!Number.isNaN(time)) setServerOffset(time - Date.now());
+      // Reconnexion après une coupure : des signaux ont pu être manqués.
+      if (!first && dropped.current) raise(false);
+      first = false;
+    });
+    source.addEventListener("collected", () => raise(false));
+    source.addEventListener("account", (event) => {
+      const scope = read(event)["scope"];
+      if (scope !== "marks" && scope !== "profile" && scope !== "interests") return;
+      callbacks.current.onAccount?.(scope);
+      if (scope !== "marks") raise(true);
+    });
+    source.addEventListener("error", () => { dropped.current = true; });
+    return () => source.close();
+  }, [enabled, open, raise]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const back = () => {
+      if (document.visibilityState === "hidden") return;
+      if (!staleRef.current && !dropped.current) return;
+      clear();
+      callbacks.current.onStale();
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("online", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("online", back);
+    };
+  }, [enabled, clear]);
+
+  return { stale, fromOtherDevice, dismissed, dismiss: () => setDismissed(true), clear };
+}
