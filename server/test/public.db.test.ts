@@ -26,7 +26,7 @@ test("renvoie Grosses remises, Mieux notés et Nouveautés de la dernière semai
   expect(status).toBe(200);
   expect(body.weekStart).toBe(WEEK);
   expect(body.country).toBe("FR");
-  expect(Object.keys(body.leads).sort()).toEqual(["discounts", "news", "topRated"]);
+  expect(Object.keys(body.leads).sort()).toEqual(["discounts", "ending", "news", "topRated"]);
   expect(ids(body.leads.discounts)).toEqual([3, 2, 1]);
 });
 
@@ -52,7 +52,7 @@ test("un pays sans catalogue retombe sur FR, puis sur US ; countries ne liste qu
 test("sans aucun catalogue : semaine nulle et rubriques vides", async () => {
   const { status, body } = await home();
   expect(status).toBe(200);
-  expect(body).toMatchObject({ weekStart: null, countries: [], leads: { discounts: [], topRated: [], news: [] } });
+  expect(body).toMatchObject({ weekStart: null, countries: [], leads: { discounts: [], topRated: [], news: [], ending: [] } });
 });
 
 test("refuse un pays ou une langue inconnus", async () => {

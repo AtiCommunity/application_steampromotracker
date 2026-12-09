@@ -50,9 +50,9 @@ const MAX_ID = 2_147_483_647;
 const MAX_TAGS = 3;
 
 const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
-const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"];
+const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "ending", "gifts", "all", "followed", "wishlist"];
 /** Jeux de chaque catégorie montrés sur l'accueil de la semaine. */
-const LEADS = { forYou: 31, topRated: 30, discounts: 30, news: 20, gifts: 30, wishlist: 30, followed: 30 } as const;
+const LEADS = { forYou: 31, topRated: 30, discounts: 30, news: 20, ending: 30, gifts: 30, wishlist: 30, followed: 30 } as const;
 
 /** Un jeu de la bibliothèque la plus récente du compte. */
 const OWNED = `EXISTS (SELECT 1 FROM libraries lib CROSS JOIN LATERAL jsonb_array_elements(lib.games) AS owned(game)
@@ -75,6 +75,11 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
     // (le badge « Nouveau » `isNew`, lui, garde son sens strict : apparu au tout dernier relevé).
     where: "cg.ended_at IS NULL",
     order: "cg.first_run_id DESC, cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
+  },
+  // Les promos qui se terminent dans moins de 3 jours (comme le badge « Se termine bientôt »), la plus proche d'abord.
+  ending: {
+    where: "cg.ended_at IS NULL AND cg.ends_at > now() AND cg.ends_at <= now() + interval '3 days'",
+    order: "cg.ends_at, cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
   // « Tout » classé par les goûts du compte quand il en a (sans score, les jeux suivent, par remise).

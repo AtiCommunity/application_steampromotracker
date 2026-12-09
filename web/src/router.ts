@@ -12,7 +12,7 @@ export type Route =
   | { name: "settings" };
 
 const SLUGS: Record<Category, string> = {
-  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes",
+  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", ending: "derniers-moments",
   gifts: "a-offrir", all: "tout", followed: "suivis", wishlist: "mes-envies",
 };
 

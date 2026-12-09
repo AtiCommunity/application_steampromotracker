@@ -10,9 +10,10 @@ import type { MessageKey, Translate } from "../../i18n/index.ts";
 /** Les sections de l'accueil ; le serveur en donne les premiers jeux, les réductions pour petits écrans sont dans la feuille de style. */
 const SECTIONS: { category: keyof WeekResponse["leads"]; title: MessageKey }[] = [
   { category: "forYou", title: "category.forYou" },
+  { category: "news", title: "category.news" },
   { category: "topRated", title: "category.topRated" },
   { category: "discounts", title: "category.discounts.title" },
-  { category: "news", title: "category.news" },
+  { category: "ending", title: "category.ending" },
   { category: "gifts", title: "category.gifts" },
   { category: "wishlist", title: "category.wishlist" },
   { category: "followed", title: "category.followed" },
@@ -20,7 +21,7 @@ const SECTIONS: { category: keyof WeekResponse["leads"]; title: MessageKey }[] =
 /** Les rubriques du compte : sans jeu, la section reste, réduite à son explication. */
 const PERSONAL = ["gifts", "wishlist", "followed"] as const;
 /** Les rubriques ouvertes à un visiteur sans compte. */
-const VISITOR_SECTIONS: readonly (keyof WeekResponse["leads"])[] = ["topRated", "discounts", "news"];
+const VISITOR_SECTIONS: readonly (keyof WeekResponse["leads"])[] = ["news", "topRated", "discounts", "ending"];
 const isPersonal = (category: keyof WeekResponse["leads"]) => (PERSONAL as readonly string[]).includes(category);
 
 /**
@@ -235,7 +236,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
           const message = category === "gifts" ? "category.noGifts" : category === "followed" ? "category.noFollowed"
             : WISHLIST_EMPTY[week.wishlistState];
           list = <p className="muted">{t(message)}</p>;
-        } else if (category === "news") {
+        } else if (category === "news" || category === "ending") {
           list = <NewsStrip t={t}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
         } else {
           const row = (i: number) => (

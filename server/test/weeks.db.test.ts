@@ -84,7 +84,7 @@ test("la semaine rend l'accueil : un extrait de chaque catégorie, le total et l
   await scores(me.id, WEEK, [[1, 0.2], [2, 0.9], [3, 0.5]]);
   const { body } = await get(`/api/weeks/${WEEK}`, me.cookies);
   expect(body).toMatchObject({ weekStart: WEEK, minDiscount: 1, total: 3, hidden: 0, taste: true });
-  expect(Object.keys(body.leads).sort()).toEqual(["discounts", "followed", "forYou", "gifts", "news", "topRated", "wishlist"]);
+  expect(Object.keys(body.leads).sort()).toEqual(["discounts", "ending", "followed", "forYou", "gifts", "news", "topRated", "wishlist"]);
   expect(order(body.leads.forYou)).toEqual([2, 3, 1]);
   expect(body.leads.forYou[0]).toEqual({
     appid: 2, name: "Jeu 2", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
@@ -229,6 +229,16 @@ test("« Dernières nouveautés » : les jeux ajoutés le plus récemment d'abor
   const later = await list("news", me.cookies);
   expect(order(later.body.games)[0]).toBe(3);
   expect(later.body.games.some((g: { isNew: boolean }) => g.isNew)).toBe(false);
+});
+
+test("« Derniers moments » : seulement les promos qui finissent dans moins de 3 jours, la plus proche d'abord", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", [1, 2, 3, 4]);
+  await db.pool.query(`UPDATE catalog_games SET ends_at = now() + interval '2 days' WHERE appid = 1`);
+  await db.pool.query(`UPDATE catalog_games SET ends_at = now() + interval '5 hours' WHERE appid = 2`);
+  await db.pool.query(`UPDATE catalog_games SET ends_at = now() + interval '6 days' WHERE appid = 3`);
+  await db.pool.query(`UPDATE catalog_games SET ends_at = now() - interval '1 hour' WHERE appid = 4`);
+  expect(order((await list("ending", me.cookies)).body.games)).toEqual([2, 1]);
 });
 
 const library = (account: number, appids: number[]) => seedLibrary(db.pool, account, appids);

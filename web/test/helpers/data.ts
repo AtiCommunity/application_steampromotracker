@@ -26,7 +26,7 @@ export const week = (
   weekStart = "2026-11-30", games: Game[] = [game({ appid: 10 }), game({ appid: 20 })], over: Partial<WeekResponse> = {},
 ): WeekResponse => ({
   weekStart, minDiscount: 50, total: games.length, hidden: 0, taste: true, wishlistState: "ok",
-  leads: { forYou: games, topRated: [], discounts: [], news: [], gifts: [], wishlist: [], followed: [] }, ...over,
+  leads: { forYou: games, topRated: [], discounts: [], news: [], ending: [], gifts: [], wishlist: [], followed: [] }, ...over,
 });
 
 /** Une page d'une catégorie. */
@@ -35,7 +35,7 @@ export const page = (games: Game[], total = games.length): ListResponse => ({ to
 /** L'aperçu d'un visiteur : trois rubriques, `over` règle le reste. */
 export const publicHome = (over: Partial<PublicHomeResponse> = {}): PublicHomeResponse => ({
   weekStart: "2026-11-30", country: "FR", locale: "fr", countries: ["FR", "US"],
-  leads: { discounts: [game({ appid: 1 }), game({ appid: 2 })], topRated: [game({ appid: 3 })], news: [game({ appid: 4, isNew: true })] },
+  leads: { discounts: [game({ appid: 1 }), game({ appid: 2 })], topRated: [game({ appid: 3 })], news: [game({ appid: 4, isNew: true })], ending: [] },
   ...over,
 });
 

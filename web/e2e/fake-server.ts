@@ -71,8 +71,8 @@ const SORTS: Record<string, (a: Game, b: Game) => number> = {
   reviews: (a, b) => (b.reviewPercent ?? -1) - (a.reviewPercent ?? -1), name: (a, b) => plain(a.name).localeCompare(plain(b.name)),
 };
 
-const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all", "followed", "wishlist"];
-const LEADS = { forYou: 31, topRated: 30, discounts: 30, news: 20, gifts: 30, wishlist: 30, followed: 30 } as const;
+const CATEGORIES = ["forYou", "topRated", "discounts", "news", "ending", "gifts", "all", "followed", "wishlist"];
+const LEADS = { forYou: 31, topRated: 30, discounts: 30, news: 20, ending: 30, gifts: 30, wishlist: 30, followed: 30 } as const;
 
 /** La première lettre du nom : « A » à « Z » sans casse ni accent, « 0-9 » ou « # » pour le reste. */
 function startsWith(name: string, letter: string): boolean {
@@ -159,7 +159,7 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     const lists = LISTS[week];
     if (!lists) return refuse(response, 404, "not_found");
     return send(response, 200, { weekStart: week, country: "FR", locale: "fr", countries: ["FR", "US"], leads: {
-      discounts: lists.discounts.slice(0, 30), topRated: lists.topRated.slice(0, 30), news: lists.news.slice(0, 20) } });
+      discounts: lists.discounts.slice(0, 30), topRated: lists.topRated.slice(0, 30), news: lists.news.slice(0, 20), ending: [] } });
   }
   if (route === "GET /api/public/weeks") return send(response, 200, { country: "FR", locale: "fr", countries: ["FR", "US"], weeks: WEEKS.weeks });
   const publicHistory = request.method === "GET" ? /^\/api\/public\/games\/(\d+)\/history$/.exec(path) : null;
@@ -171,7 +171,7 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   if (route === "GET /api/public/games") {
     // « Tout » pour le visiteur : le catalogue de la dernière semaine, sans « Recommandé » ni sous-ensemble du compte.
     const query = new URL(request.url ?? "/", "http://127.0.0.1").searchParams;
-    if (query.get("sort") === "recommended" || !["all", "news", "discounts", "topRated"].includes(query.get("category") ?? "all")) {
+    if (query.get("sort") === "recommended" || !["all", "news", "ending", "discounts", "topRated"].includes(query.get("category") ?? "all")) {
       return refuse(response, 400, "invalid_request");
     }
     const found = listPage(request, new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("week") ?? "2026-11-30");

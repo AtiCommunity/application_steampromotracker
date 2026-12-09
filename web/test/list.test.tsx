@@ -11,7 +11,7 @@ import { expired, fail, offline, ok, type Answer } from "./helpers/fake-api.ts";
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const SLUGS: Record<Category, string> = {
-  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", gifts: "a-offrir", all: "tout", followed: "suivis", wishlist: "mes-envies",
+  forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", ending: "derniers-moments", gifts: "a-offrir", all: "tout", followed: "suivis", wishlist: "mes-envies",
 };
 const ADDRESS = "/api/weeks/2026-11-30/games";
 const url = (offset = 0, { category = "all", search = "", letter = "", sort = "recommended", dir = "", tags = "", maxPrice = 0 } = {}) =>
