@@ -434,7 +434,7 @@ div.notice > :last-child { margin-bottom: 0; }
 }
 @media (min-width: 1100px) {
   .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1.25rem; }
-  .home-section-forYou, .home-section-news, .home-section-followed { grid-column: 1 / -1; }
+  .home-section-forYou, .home-section-news, .home-section-ending, .home-section-followed { grid-column: 1 / -1; }
 }
 
 /* Colonne voisine étroite : sans les vignettes, le prix reste à côté du nom et la colonne
