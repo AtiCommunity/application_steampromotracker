@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.11.1...v1.12.0) (2026-12-09)
+
+
+### Nouveautés
+
+* **serveur:** rendre « Pour vous » plus précis ([#82](https://github.com/AtiCommunity/application_steampromotracker/issues/82)) ([4bf0ef1](https://github.com/AtiCommunity/application_steampromotracker/commit/4bf0ef1cb6f01dd3d7c74705621a4c3b8a2e5fb2))
+* **web:** garder le site à jour sans le recharger ([#81](https://github.com/AtiCommunity/application_steampromotracker/issues/81)) ([da76139](https://github.com/AtiCommunity/application_steampromotracker/commit/da76139098bc4dcec08b38cceed985c7cdb4d226))
+
 ## [1.11.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.11.0...v1.11.1) (2026-12-09)
 
 
