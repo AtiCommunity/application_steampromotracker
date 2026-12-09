@@ -73,7 +73,13 @@ const DRIFT_WAIT = 2500;
  */
 function useDrift(row: React.RefObject<HTMLUListElement | null>) {
   const [drifting, setDrifting] = useState(false);
+  /** Le défilement automatique existe sur cet appareil (ni mouvement réduit, ni navigateur sans observateur). */
+  const [available, setAvailable] = useState(false);
+  /** Pause demandée avec le bouton : dure jusqu'à la reprise, contrairement à l'arrêt après un geste. */
+  const [held, setHeld] = useState(false);
+  const heldRef = useRef(false);
   const halt = useRef(() => {});
+  const go = useRef(() => {});
   useEffect(() => {
     const el = row.current;
     if (!el || reducedMotion() || typeof IntersectionObserver === "undefined") return;
@@ -84,8 +90,8 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
       const dt = Math.min(now - last, 100);
       last = now;
       if (now < resumeAt) { carry = 0; return; }
-      if (!active) { active = true; setDrifting(true); }
-      if (paused || !visible || over || document.hidden) { carry = 0; return; }
+      if (!active && !heldRef.current) { active = true; setDrifting(true); }
+      if (heldRef.current || paused || !visible || over || document.hidden) { carry = 0; return; }
       if (now < waitUntil) return;
       const max = el.scrollWidth - el.clientWidth;
       if (max <= 0) return;
@@ -96,6 +102,7 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
     };
     const stop = () => { resumeAt = performance.now() + DRIFT_IDLE; active = false; setDrifting(false); };
     halt.current = stop;
+    go.current = () => { resumeAt = 0; active = true; setDrifting(true); };
     const hold = () => { paused = true; };
     const release = () => { paused = false; };
     const observer = new IntersectionObserver((entries) => { visible = entries.some((e) => e.isIntersecting); });
@@ -109,17 +116,30 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
     el.addEventListener("touchend", release, { passive: true });
     el.addEventListener("focusin", hold);
     el.addEventListener("focusout", release);
-    for (const type of ["wheel", "touchmove", "keydown", "pointerdown"]) el.addEventListener(type, stop, { passive: true });
-    setDrifting(true);
+    const gestures = ["wheel", "touchmove", "keydown", "pointerdown"];
+    for (const type of gestures) el.addEventListener(type, stop, { passive: true });
+    setAvailable(true);
+    setDrifting(!heldRef.current);
     frame = requestAnimationFrame((now) => { last = now; frame = requestAnimationFrame(tick); });
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       parent.removeEventListener("mouseenter", enter);
       parent.removeEventListener("mouseleave", leave);
+      el.removeEventListener("touchstart", hold);
+      el.removeEventListener("touchend", release);
+      el.removeEventListener("focusin", hold);
+      el.removeEventListener("focusout", release);
+      for (const type of gestures) el.removeEventListener(type, stop);
     };
   }, [row]);
-  return { drifting, halt: () => halt.current() };
+  const toggle = () => {
+    heldRef.current = !heldRef.current;
+    setHeld(heldRef.current);
+    if (heldRef.current) setDrifting(false);
+    else go.current();
+  };
+  return { drifting, available, held, toggle, halt: () => halt.current() };
 }
 
 /**
@@ -142,7 +162,7 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   });
-  const { drifting, halt } = useDrift(row);
+  const { drifting, available, held, toggle, halt } = useDrift(row);
   const move = (direction: 1 | -1) => {
     halt();
     const el = row.current;
@@ -152,6 +172,14 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
   };
   return (
     <div className="home-strip">
+      {available && (
+        <button type="button" className="strip-pause button button-quiet" onClick={toggle}>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+            {held ? <path d="M7 5l12 7-12 7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}
+          </svg>
+          {t(held ? "home.resumeDrift" : "home.pauseDrift")}
+        </button>
+      )}
       <ul className={`home-cards${drifting ? " is-drifting" : ""}${edges.start ? " fade-start" : ""}${edges.end ? " fade-end" : ""}`} ref={row} onScroll={measure}>{children}</ul>
       <button type="button" className="strip-arrow strip-prev" aria-label={t("home.scrollPrev")} onClick={() => move(-1)}><Chevron points="15 6 9 12 15 18" /></button>
       <button type="button" className="strip-arrow strip-next" aria-label={t("home.scrollNext")} onClick={() => move(1)}><Chevron points="9 6 15 12 9 18" /></button>

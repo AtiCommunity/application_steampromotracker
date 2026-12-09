@@ -67,6 +67,8 @@ export const fr = {
   "home.seeAll": "Tout voir",
   "home.scrollPrev": "Nouveautés précédentes",
   "home.scrollNext": "Nouveautés suivantes",
+  "home.pauseDrift": "Mettre en pause le défilement automatique",
+  "home.resumeDrift": "Reprendre le défilement automatique",
   "home.seeAllOf": "Tout voir : {category}",
   "home.allEnded": "Toutes les promos de cette semaine sont terminées.",
   "home.seeForYou": "Voir « Pour vous »",

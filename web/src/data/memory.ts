@@ -8,6 +8,9 @@ import type { Profile, PublicHomeResponse, WeekResponse, WeeksResponse } from ".
 /** En deçà, la lecture est tenue pour à jour et le site ne redemande rien (même règle que le retour sur l'onglet). */
 export const FRESH_MS = 300_000;
 
+/** Semaines gardées en mémoire : au-delà, les plus anciennes lectures sont oubliées (une longue visite ne fait pas grossir la page). */
+const MAX_WEEKS = 12;
+
 interface Read<T> { data: T; at: number }
 
 interface Memory {
@@ -36,7 +39,10 @@ export function rememberWeeks(owner: string, data: WeeksResponse, now: number): 
 }
 
 export function rememberWeek(owner: string, data: WeekResponse, now: number): void {
-  current(owner).weekReads.set(data.weekStart, { data, at: now });
+  const reads = current(owner).weekReads;
+  reads.delete(data.weekStart); // la relue redevient la plus récente
+  reads.set(data.weekStart, { data, at: now });
+  while (reads.size > MAX_WEEKS) reads.delete(reads.keys().next().value as string);
 }
 
 export const isFresh = (read: { at: number } | null, now: number): boolean => read !== null && now - read.at < FRESH_MS;

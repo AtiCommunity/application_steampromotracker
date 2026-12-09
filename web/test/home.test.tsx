@@ -1,5 +1,5 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Game, WeekResponse } from "../../server/src/api.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { game, page, profile, week, weeks } from "./helpers/data.ts";
@@ -133,4 +133,26 @@ test("les nouveautés : vingt jeux dans une rangée qui défile, avec des flèch
   const news = within(section("Dernières nouveautés"));
   expect(news.getByRole("button", { name: "Nouveautés précédentes" })).toBeTruthy();
   expect(news.getByRole("button", { name: "Nouveautés suivantes" })).toBeTruthy();
+});
+
+test("les nouveautés qui défilent seules ont un bouton Pause, qui arrête puis reprend le défilement", async () => {
+  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} unobserve() {} });
+  try {
+    const { user } = await show({ news: ids(1, 20) });
+    const news = within(section("Dernières nouveautés"));
+    const cards = () => section("Dernières nouveautés").querySelector(".home-cards")!;
+    await waitFor(() => expect(cards().classList.contains("is-drifting")).toBe(true));
+    const pause = news.getByRole("button", { name: "Mettre en pause le défilement automatique" });
+    await user.click(pause);
+    expect(cards().classList.contains("is-drifting")).toBe(false);
+    const resume = news.getByRole("button", { name: "Reprendre le défilement automatique" });
+    await user.click(resume);
+    await waitFor(() => expect(cards().classList.contains("is-drifting")).toBe(true));
+    expect(news.getByRole("button", { name: "Mettre en pause le défilement automatique" })).toBeTruthy();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test("sans défilement automatique (pas d'observateur), pas de bouton Pause", async () => {
+  await show({ news: ids(1, 20) });
+  expect(within(section("Dernières nouveautés")).queryByRole("button", { name: /défilement automatique/ })).toBeNull();
 });

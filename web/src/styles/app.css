@@ -388,13 +388,17 @@ div.notice > :last-child { margin-bottom: 0; }
 .strip-arrow:active { transform: scale(0.94); box-shadow: none; }
 .strip-arrow:focus-visible { outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .strip-arrow, .strip-arrow svg { transition: none; } .strip-arrow:hover, .strip-arrow:active { transform: none; } .strip-prev:hover svg, .strip-next:hover svg { transform: none; } }
+/* Bouton Pause du défilement automatique des nouveautés : discret, sous le titre, à droite ; toujours atteignable (tactile compris). */
+.strip-pause { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; padding: 0.25rem 0.75rem; font-size: 0.85rem; margin: 0 0 0.5rem auto; }
+.home-strip { display: flex; flex-direction: column; }
 /* Les flèches sont dans les marges de la rangée, à gauche et à droite : jamais sur les cartes. */
 @media (min-width: 700px) and (hover: hover) {
   .home-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.75rem; }
   .strip-arrow { display: grid; place-items: center; }
-  .strip-prev { grid-column: 1; grid-row: 1; }
-  .home-strip > .home-cards { grid-column: 2; grid-row: 1; }
-  .strip-next { grid-column: 3; grid-row: 1; }
+  .strip-pause { grid-column: 2; grid-row: 1; justify-self: end; margin: 0 0 0.5rem; }
+  .strip-prev { grid-column: 1; grid-row: 2; }
+  .home-strip > .home-cards { grid-column: 2; grid-row: 2; }
+  .strip-next { grid-column: 3; grid-row: 2; }
 }
 @media (max-width: 699.98px) {
   .home .row-count { display: none; }

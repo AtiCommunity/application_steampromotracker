@@ -68,3 +68,15 @@ test("le lecteur de flux vidéo (hls.js) reste hors de la coquille gardée hors 
     expect(names.some((n) => LAZY.test(`/assets/${n}`))).toBe(true);
   }
 });
+
+test("Réglages et Historique sont des morceaux à part, pourtant gardés dans la coquille hors connexion", () => {
+  const built = "dist/assets";
+  if (!existsSync(built)) return;
+  const sw = readFileSync("dist/sw.js", "utf8");
+  const files = readdirSync(built).filter((n) => n.endsWith(".js"));
+  for (const name of ["History", "Settings"]) {
+    const chunk = files.find((n) => n.startsWith(`${name}-`));
+    expect(chunk, `${name} doit être un morceau séparé`).toBeDefined();
+    expect(sw).toContain(`/assets/${chunk}`);
+  }
+});

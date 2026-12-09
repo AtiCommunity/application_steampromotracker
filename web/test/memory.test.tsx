@@ -30,3 +30,14 @@ test("revenir de l'historique à l'accueil le montre aussitôt, sans rien redema
   expect(reads(context, "GET /api/weeks")).toBe(1);
   expect(reads(context, "GET /api/weeks/2026-11-30")).toBe(1);
 });
+
+test("la mémoire ne garde que les 12 dernières semaines lues", async () => {
+  const { rememberWeek, rememberedWeek, forgetMemory } = await import("../src/data/memory.ts");
+  forgetMemory();
+  const starts = Array.from({ length: 14 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}-01`);
+  for (const start of starts) rememberWeek("moi", week(start, []), 0);
+  expect(rememberedWeek("moi", starts[0]!)).toBeNull();
+  expect(rememberedWeek("moi", starts[1]!)).toBeNull();
+  expect(rememberedWeek("moi", starts[2]!)).not.toBeNull();
+  expect(rememberedWeek("moi", starts[13]!)).not.toBeNull();
+});
