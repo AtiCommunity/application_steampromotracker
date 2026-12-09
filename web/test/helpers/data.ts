@@ -1,4 +1,4 @@
-import type { Game, ListResponse, PublicHomeResponse, Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
+import type { Game, HomeResponse, ListResponse, PublicHomeResponse, Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
 
 export const profile = (over: Partial<Profile> = {}): Profile => ({
   steamid: "76561190000000001", personaName: "Joueuse A", country: "FR", minDiscount: 50, locale: "fr",
@@ -38,3 +38,6 @@ export const publicHome = (over: Partial<PublicHomeResponse> = {}): PublicHomeRe
   leads: { discounts: [game({ appid: 1 }), game({ appid: 2 })], topRated: [game({ appid: 3 })], news: [game({ appid: 4, isNew: true })] },
   ...over,
 });
+
+/** Ce que `/api/home` rend à l'arrivée d'un compte : son profil, ses semaines et la plus récente. */
+export const home = (over: Partial<Profile> = {}): HomeResponse => ({ profile: profile(over), weeks: weeks(), week: week() });

@@ -115,12 +115,13 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
   // Le lien d'une fiche porte le pays et la langue du compte (aperçu Discord) ; une adresse ouverte sans eux les reçoit.
   useEffect(() => {
     setSharing({ country: profile.country, locale: profile.locale });
-    if (game === null) return;
+    // Un jeu absent de la semaine perd son paramètre (ci-dessus) : inutile de lui en ajouter d'autres, ils le rendraient.
+    if (game === null || unknown) return;
     const query = new URLSearchParams(location.search);
     if (query.get("pays") !== profile.country || query.get("langue") !== profile.locale) {
       go({ name: "week", weekStart: requested, category: page, show, sort, dir, game }, { replace: true });
     }
-  }, [game, profile.country, profile.locale]);
+  }, [game, unknown, profile.country, profile.locale]);
   // Dans une catégorie, un grand écran montre le jeu à côté de la liste : pas de fiche par-dessus.
   const preview = useMediaQuery("(min-width: 1100px)") && category !== null;
   const sheetGame = preview ? null : selected;

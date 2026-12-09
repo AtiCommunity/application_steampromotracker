@@ -187,6 +187,11 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
   if (scenario(request) !== "connecte") return refuse(response, 401, "not_signed_in");
 
   if (route === "GET /api/me") return send(response, 200, profileOf(request));
+  if (route === "GET /api/home") {
+    const weeks = { ...WEEKS, minDiscount: minDiscountOf(request) };
+    const latest = weeks.weeks[0]?.weekStart;
+    return send(response, 200, { profile: profileOf(request), weeks, week: latest ? weekOf(request, latest) : null });
+  }
   if (route === "PATCH /api/me") {
     const change = (await body(request)) as Partial<Profile>;
     if (change.notifyHour !== undefined && !(Number.isInteger(change.notifyHour) && change.notifyHour >= 0 && change.notifyHour <= 23)) {

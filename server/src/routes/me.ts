@@ -1,4 +1,6 @@
 import type { FastifyInstance } from "fastify";
+import type pg from "pg";
+import type { Profile } from "../api.ts";
 import { deleteAccount } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
 import { COUNTRIES } from "../catalog/constants.ts";
@@ -42,19 +44,22 @@ interface Patch {
   hideAdult?: boolean;
 }
 
+/** Le profil d'un compte, tel que `/api/me` et `/api/home` le rendent. */
+export async function readProfile(pool: pg.Pool, id: number): Promise<Profile> {
+  const { rows } = await pool.query(
+    `SELECT steamid, persona_name AS "personaName", country, min_discount AS "minDiscount", locale,
+            notify_follow AS "notifyFollow", notify_wishlist AS "notifyWishlist", notify_taste AS "notifyTaste",
+            notify_hour AS "notifyHour", hide_adult AS "hideAdult",
+            personal_key IS NOT NULL AS "hasPersonalKey", personal_key_invalid AS "personalKeyInvalid"
+     FROM accounts WHERE id = $1`, [id]);
+  return rows[0];
+}
+
 export function meRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool, config } = deps;
   const signedIn = requireAccount(deps);
 
-  async function profile(id: number) {
-    const { rows } = await pool.query(
-      `SELECT steamid, persona_name AS "personaName", country, min_discount AS "minDiscount", locale,
-              notify_follow AS "notifyFollow", notify_wishlist AS "notifyWishlist", notify_taste AS "notifyTaste",
-              notify_hour AS "notifyHour", hide_adult AS "hideAdult",
-              personal_key IS NOT NULL AS "hasPersonalKey", personal_key_invalid AS "personalKeyInvalid"
-       FROM accounts WHERE id = $1`, [id]);
-    return rows[0];
-  }
+  const profile = (id: number) => readProfile(pool, id);
 
   app.get("/api/me", { preHandler: signedIn }, async (request) => profile(request.account!.id));
 

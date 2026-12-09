@@ -1,8 +1,11 @@
 /** Qui est connecté sur cet appareil, et ce qu'il doit en rester quand ce n'est plus le cas. */
-import type { Profile } from "../../../server/src/api.ts";
+import type { HomeResponse, Profile, PublicHomeResponse } from "../../../server/src/api.ts";
 import type { Api, ClientError } from "../api/client.ts";
+import { publicHomePath } from "../data/usePublicHome.ts";
+import { ownerOf, publicHomeKey, rememberArrivalHome, rememberWeek, rememberWeeks } from "../data/memory.ts";
 import type { PushDevice } from "../device/push.ts";
 import { sameOwner, type DeviceStore } from "../device/store.ts";
+import type { VisitorSettings } from "../device/visitor.ts";
 
 export type SignedOutNotice = "steam_failed" | "account_disabled" | "expired" | "logout_pending" | "account_deleted";
 
@@ -15,6 +18,7 @@ export interface SessionDeps {
   api: Api;
   store: DeviceStore;
   push: PushDevice;
+  now?(): Date;
 }
 
 const signedOut = (notice: SignedOutNotice | null = null): SessionState => ({ kind: "signedOut", notice });
@@ -30,21 +34,33 @@ export async function flushPendingLogout(deps: SessionDeps): Promise<boolean> {
 }
 
 /** Rend `null` si une déconnexion ou un autre compte est survenu entre-temps : il faut alors recommencer. */
-export async function startSession(deps: SessionDeps, search: string): Promise<SessionState | null> {
+export async function startSession(deps: SessionDeps, search: string, visitor?: VisitorSettings): Promise<SessionState | null> {
   // Pris avant toute attente : une déconnexion peut survenir dès la première.
   const unchanged = sameOwner(deps.store);
   if (!(await flushPendingLogout(deps))) return signedOut("logout_pending");
-  const result = await deps.api<Profile>("GET", "/api/me");
+  // Un appareil qui n'a jamais gardé de compte est sans doute celui d'un visiteur : son accueil se lit en même temps.
+  const guest = visitor && !deps.store.profile()
+    ? deps.api<PublicHomeResponse>("GET", publicHomePath(visitor.country, visitor.locale)) : null;
+  const result = await deps.api<HomeResponse>("GET", "/api/home");
   if (!unchanged()) return null;
   if (result.ok) {
-    deps.store.saveProfile(result.data);
+    const { profile, weeks, week } = result.data;
+    deps.store.saveProfile(profile);
     const stillThere = sameOwner(deps.store);
+    // Ce que le site affiche d'abord : gardé sur l'appareil et en mémoire, sans autre appel.
+    const now = deps.now?.() ?? new Date();
+    deps.store.saveWeeks(weeks, now.toISOString());
+    if (week) deps.store.saveWeek(week, now.toISOString());
+    rememberWeeks(ownerOf(profile), weeks, now.getTime());
+    if (week) rememberWeek(ownerOf(profile), week, now.getTime());
     await deps.push.sync(deps.api);
     if (!stillThere()) return null;
-    return { kind: "signedIn", profile: result.data, offline: false };
+    return { kind: "signedIn", profile, offline: false };
   }
   if (result.error === "not_signed_in") {
     deps.store.wipe();
+    const home = guest && visitor ? await guest : null;
+    if (home?.ok) rememberArrivalHome(publicHomeKey(visitor!.country, visitor!.locale), home.data);
     return signedOut(ERRORS[new URLSearchParams(search).get("erreur") ?? ""] ?? null);
   }
   const saved = deps.store.profile();

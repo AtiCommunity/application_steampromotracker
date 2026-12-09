@@ -3,7 +3,7 @@
  * l'historique montre tout de suite la dernière lecture, au lieu d'un écran vide pendant deux appels au serveur.
  * Rien n'est écrit sur l'appareil ici (c'est le rôle de `device/store.ts`) ; tout est perdu en fermant la page.
  */
-import type { Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
+import type { Profile, PublicHomeResponse, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
 
 /** En deçà, la lecture est tenue pour à jour et le site ne redemande rien (même règle que le retour sur l'onglet). */
 export const FRESH_MS = 300_000;
@@ -44,4 +44,20 @@ export const isFresh = (read: { at: number } | null, now: number): boolean => re
 /** Déconnexion, session expirée : rien ne doit rester pour le compte suivant. */
 export function forgetMemory(): void {
   memory = null;
+  arrival = null;
+}
+
+/**
+ * L'accueil d'un visiteur lu dès l'arrivée, en même temps que la vérification de la session : la vue qui s'affiche
+ * ensuite le reprend une fois (elle ne le garde pas, il vaut pour ce premier écran seulement).
+ */
+let arrival: { key: string; data: PublicHomeResponse } | null = null;
+export const publicHomeKey = (country: string, locale: string): string => `${country}:${locale}`;
+export function rememberArrivalHome(key: string, data: PublicHomeResponse): void {
+  arrival = { key, data };
+}
+export function takeArrivalHome(key: string): PublicHomeResponse | null {
+  const kept = arrival?.key === key ? arrival.data : null;
+  arrival = null;
+  return kept;
 }

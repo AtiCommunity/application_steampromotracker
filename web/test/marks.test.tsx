@@ -89,7 +89,7 @@ test("un échec du serveur annule l'appui et le dit", async () => {
 test("masquer retire la ligne tout de suite, puis « Jeu masqué. Annuler » reste 8 s", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const context = appDeps(routes({ "PUT /api/games/1/mark": ok({}) }));
-  const slow = hold(context.api.api, "PUT /api/games/1/mark");
+  const slow = hold(context.deps.api, "PUT /api/games/1/mark");
   context.deps.api = slow.api;
   await show(context);
   fireEvent.click(menu("Jeu 1"));

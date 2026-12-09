@@ -123,7 +123,8 @@ test("aucune promo : le message dit de revenir, sans plantage", async () => {
 });
 
 test("hors connexion : message et nouvel essai", async () => {
-  const context = visitor({ "GET /api/public/home?country=FR&locale=fr": [offline, ok(publicHome())] });
+  // La première lecture est celle de l'arrivée (sans réponse, la vue relit) ; la troisième est le nouvel essai.
+  const context = visitor({ "GET /api/public/home?country=FR&locale=fr": [offline, offline, ok(publicHome())] });
   const { user } = renderApp(context);
   expect((await screen.findByRole("alert")).textContent).toContain("Pas de connexion");
   await user.click(screen.getByRole("button", { name: "Réessayer" }));
@@ -180,4 +181,11 @@ test("une semaine inconnue : l'erreur est dite, l'historique reste à portée", 
   renderApp(context, "/semaines/2026-01-05");
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Historique" })).toBeTruthy();
+});
+
+test("l'accueil public n'est lu qu'une fois à l'arrivée : la lecture de l'arrivée est reprise par la vue", async () => {
+  const context = visitor();
+  renderApp(context);
+  await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
+  expect(context.api.names().filter((name) => name.startsWith("GET /api/public/home"))).toEqual(["GET /api/public/home?country=FR&locale=fr"]);
 });
