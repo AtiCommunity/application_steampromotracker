@@ -179,12 +179,18 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
      ${GAME_JOINS} ${rule.join ?? ""}
      WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
        AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
-  const [page, count] = await Promise.all([
-    pool.query(`SELECT ${GAME_COLUMNS(category)} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
-      [first, day, minDiscount, pattern, offset]),
-    withTotal ? pool.query(`SELECT count(*)::int AS total ${from}`, [first, day, minDiscount, pattern]) : null,
-  ]);
-  return { total: count ? count.rows[0].total as number : null, games: await named(pool, viewer, page.rows) as Game[] };
+  // Le total vient de la même lecture que la page (fenêtre `count(*) OVER ()`) : la recherche n'est faite qu'une fois.
+  // Une page au-delà de la fin ne rend aucune ligne, donc pas de total : lui seul relit alors le catalogue.
+  const page = await pool.query(
+    `SELECT ${GAME_COLUMNS(category)}${withTotal ? ", count(*) OVER ()::int AS \"__total\"" : ""} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
+    [first, day, minDiscount, pattern, offset]);
+  let total: number | null = null;
+  if (withTotal) {
+    total = page.rows.length ? page.rows[0].__total as number
+      : (await pool.query(`SELECT count(*)::int AS total ${from}`, [first, day, minDiscount, pattern])).rows[0].total as number;
+  }
+  const rows = page.rows.map(({ __total, ...row }) => row);
+  return { total, games: await named(pool, viewer, rows) as Game[] };
 }
 
 /** Les paramètres d'une page de liste, vérifiés ; `null` si l'un d'eux est mal formé. */

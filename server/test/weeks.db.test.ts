@@ -418,6 +418,27 @@ test("un offset au-delà du plafond est refusé, le plafond lui-même est accept
   expect((await list("all", me.cookies, "&offset=20001")).status).toBe(400);
 });
 
+test("la recherche par nom a un index de trigrammes, que le planificateur peut utiliser", async () => {
+  const client = await db.pool.connect();
+  try {
+    // Sur une table vide le planificateur préfère l'autre index : on l'écarte le temps du plan, puis on annule.
+    await client.query("BEGIN");
+    await client.query("DROP INDEX catalog_games_country_week_start_search_name_idx");
+    await client.query("SET LOCAL enable_seqscan = off");
+    const { rows } = await client.query("EXPLAIN SELECT 1 FROM catalog_games WHERE search_name LIKE '%zelda%' ESCAPE '\\'");
+    await client.query("ROLLBACK");
+    expect(rows.map((r) => r["QUERY PLAN"]).join("\n")).toContain("catalog_games_search_name_trgm");
+  } finally { client.release(); }
+});
+
+test("le total est le même, page pleine, dernière page, page au-delà de la fin et recherche sans résultat", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-12-01T04:00:00Z", Array.from({ length: 120 }, (_, i) => i + 1));
+  const totals = await Promise.all([0, 100, 150].map(async (o) => (await list("all", me.cookies, `&offset=${o}`)).body.total));
+  expect(totals).toEqual([120, 120, 120]);
+  expect((await list("all", me.cookies, "&search=zzzzzzzz")).body).toEqual({ total: 0, games: [] });
+});
+
 test("la limite ne touche ni /api/health ni les fichiers de l'application", async () => {
   const { app } = await testApp(db.pool);
   for (let i = 0; i < 70; i++) {
