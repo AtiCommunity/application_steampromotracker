@@ -46,3 +46,26 @@ export function ListSkeleton({ t }: { t: Translate }) {
     </div>
   );
 }
+
+/** Réglages : un titre et quelques panneaux. */
+export function PanelsSkeleton({ t }: { t: Translate }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{t("app.loading")}</span>
+      <div aria-hidden="true" className="skel-panels">
+        <span className="skel skel-title" />
+        {[0, 1, 2].map((i) => <div key={i} className="skel skel-panel" />)}
+      </div>
+    </div>
+  );
+}
+
+/** Liste d'étiquettes en cours de lecture. */
+export function ChipsSkeleton({ t }: { t: Translate }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{t("app.loading")}</span>
+      <ul aria-hidden="true" className="skel-chips">{Array.from({ length: 10 }, (_, i) => <li key={i} className="skel" style={{ width: `${4 + (i * 7) % 5}rem` }} />)}</ul>
+    </div>
+  );
+}
