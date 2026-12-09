@@ -33,8 +33,8 @@ export function VisitorHistory({ deps, t, country, locale }: { deps: AppDeps; t:
       <ul className="history">
         {answered?.weeks?.map((week) => (
           <li key={week.weekStart}>
-            <Link to={{ name: "week", weekStart: week.weekStart, category: null, game: null }}>
-              <span>{formatWeek(week.weekStart, locale)}</span>
+            <Link to={{ name: "week", weekStart: week.weekStart, category: "all", game: null }}>
+              <span>{formatWeek(week.weekStart, locale)}{week.weekStart === answered.weeks![0]!.weekStart && <> ({t("history.current")})</>}</span>
               <span className="muted">{t("history.games", { count: week.count })}</span>
             </Link>
           </li>

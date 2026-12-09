@@ -3,6 +3,7 @@ import type { Country, WeekResponse } from "../../../server/src/api.ts";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
 import { GameSheet } from "../components/GameSheet.tsx";
 import { RegionPicker } from "../components/RegionPicker.tsx";
+import { Link } from "../components/Link.tsx";
 import { Shell } from "../components/Shell.tsx";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
 import { usePublicHome } from "../data/usePublicHome.ts";
@@ -52,10 +53,13 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
 
   // Le visiteur a l'accueil, « Tout » et l'historique : les réglages et le reste le ramènent à l'accueil (un jeu ouvert reste ouvert).
   const history = route.name === "history";
+  // Une semaine passée n'a pas d'accueil : sans catégorie, c'est « Tout ».
+  const pastHome = route.name === "week" && route.weekStart !== null && route.category === null;
   const stray = route.name === "settings" || (route.name === "week" && route.category !== null && route.category !== "all");
   useEffect(() => {
-    if (stray) go({ name: "week", weekStart: null, category: null, game: route.name === "week" ? route.game : null }, { replace: true });
-  }, [stray, route]);
+    if (pastHome) go({ name: "week", weekStart: requested, category: "all", game: route.name === "week" ? route.game : null }, { replace: true });
+    else if (stray) go({ name: "week", weekStart: null, category: null, game: route.name === "week" ? route.game : null }, { replace: true });
+  }, [stray, pastHome, route]);
 
   const data = home.kind === "ready" ? home.data : null;
   const week: WeekResponse | null = data && {
@@ -64,7 +68,8 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
   };
   const everyone = data ? Object.values(data.leads).flat() : [];
   const game = route.name === "week" ? route.game : null;
-  const inAll = route.name === "week" && route.category === "all";
+  const past = requested !== null;
+  const inAll = route.name === "week" && (route.category === "all" || pastHome);
   // Seuls les réglages sans compte comptent : « Recommandé » et les sous-ensembles du compte retombent sur Tout, par remise.
   const show = inAll && (route.show === "news" || route.show === "discounts") ? route.show : null;
   const routeSort = inAll && route.sort && route.sort !== "recommended" ? route.sort : null;
@@ -110,22 +115,25 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
       {login("button visitor-login topbar-login")}
     </>
   );
-  const tabs = <CategoryTabs weekStart={requested} current={inAll ? "all" : null} t={t} />;
+  const tabs = past ? null : <CategoryTabs weekStart={requested} current={inAll ? "all" : null} t={t} />;
   const openGame = (appid: number) => go({ name: "week", weekStart: requested, category: inAll ? "all" : null,
     ...(show && { show }), ...(routeSort && { sort: routeSort }), game: appid });
 
   return (
     <LiveContext.Provider value={{ signal: live.signal, weekStart: null, visitor: { country: data?.country ?? settings.country, locale: settings.locale, week: requested } }}>
-    <Shell route={history ? { name: "history" } : { name: "week", weekStart: null, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
+    <Shell route={history ? { name: "history" } : { name: "week", weekStart: requested, category: null, game: null }} t={t} offline={false} actions={actions} visitor>
       {history ? (
         <VisitorHistory deps={deps} t={t} country={data?.country ?? settings.country} locale={settings.locale} />
       ) : (
       <div className={selected ? "week week-open" : "week"}>
         <div className="week-list" inert={selected !== null && modal}>
-          {wide && <div className="tabs-bar">{tabs}</div>}
+          {wide && tabs && <div className="tabs-bar">{tabs}</div>}
           <div className="page">
             <header className="view-header">
-              <div><h1>{data?.weekStart ? formatWeek(data.weekStart, settings.locale) : t("nav.week")}</h1></div>
+              <div>
+                {past && <Link to={{ name: "history" }} className="back-link">{t("history.back")}</Link>}
+                <h1>{data?.weekStart ? formatWeek(data.weekStart, settings.locale) : t("nav.week")}</h1>
+              </div>
             </header>
             {!wide && tabs}
             {state.notice && <p className="notice" role="status">{t(`notice.${state.notice}`)}</p>}

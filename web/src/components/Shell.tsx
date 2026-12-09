@@ -7,17 +7,19 @@ import { Link } from "./Link.tsx";
 
 const HOME: Route = { name: "week", weekStart: null, category: null, game: null };
 const ITEMS: { to: Route; label: MessageKey }[] = [
-  { to: HOME, label: "nav.week" },
+  { to: HOME, label: "nav.home" },
   { to: { name: "history" }, label: "nav.history" },
   { to: { name: "settings" }, label: "nav.settings" },
 ];
 
 /**
  * `route` à null : la barre ne porte que la marque (sans lien ni navigation).
- * `actions` : à droite de la barre (pays, langue, connexion). `visitor` : sans compte, la barre ne garde que « Semaine » et « Historique ».
+ * `actions` : à droite de la barre (pays, langue, connexion). `visitor` : sans compte, la barre ne garde que « Accueil » et « Historique ».
  */
 export function Shell({ route, t, offline, actions, visitor, children }:
   { route: Route | null; t: Translate; offline: boolean; actions?: ReactNode; visitor?: boolean; children: ReactNode }) {
+  // Une semaine passée (adresse `/semaines/…`) relève de l'Historique ; l'Accueil est toujours la semaine courante.
+  const section = route?.name === "week" ? (route.weekStart ? "history" : "week") : route?.name;
   const items = visitor ? ITEMS.slice(0, 2) : ITEMS;
   // Téléphone : la navigation, les sélecteurs et la connexion sont dans un panneau latéral ouvert par ☰.
   const [open, setOpen] = useState(false);
@@ -61,7 +63,7 @@ export function Shell({ route, t, offline, actions, visitor, children }:
                 {/* Sur téléphone, la connexion passe en tête du panneau (ordre visuel), la navigation puis les sélecteurs suivent. */}
                 <nav className="nav" aria-label={t("nav.label")}>
                   {items.map((item) => (
-                    <Link key={item.label} to={item.to} aria-current={route.name === item.to.name ? "page" : undefined}>
+                    <Link key={item.label} to={item.to} aria-current={section === item.to.name ? "page" : undefined}>
                       <span>{t(item.label)}</span>
                     </Link>
                   ))}

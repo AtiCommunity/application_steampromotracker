@@ -12,7 +12,7 @@ test("une ligne par semaine, avec son nombre de jeux et son lien", async () => {
     weeks: [{ weekStart: "2026-11-30", count: 50 }, { weekStart: "2026-11-23", count: 1 }],
   })) }), "/historique");
   const link = await screen.findByRole("link", { name: /Semaine du 30 novembre 2026/ });
-  expect(link.getAttribute("href")).toBe("/semaines/2026-11-30");
+  expect(link.getAttribute("href")).toBe("/semaines/2026-11-30?categorie=tout");
   expect(link.textContent).toContain("Jeux : 50");
   expect(screen.getByRole("link", { name: /23 novembre/ }).textContent).toContain("Jeux : 1");
 });

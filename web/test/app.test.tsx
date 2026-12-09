@@ -43,7 +43,7 @@ test("injoignable : message et nouvel essai", async () => {
 
 test("connecté : trois liens, la page active signalée, la langue du profil appliquée", async () => {
   const { user } = renderApp(appDeps({ "GET /api/me": ok(profile({ locale: "en" })), ...DATA }));
-  const week_ = await screen.findByRole("link", { name: "Week" });
+  const week_ = await screen.findByRole("link", { name: "Home" });
   expect(week_.getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("navigation", MAIN).querySelectorAll("a")).toHaveLength(3);
   expect(document.documentElement.lang).toBe("en");
@@ -99,12 +99,12 @@ test("une vérification de session en vol ne reconnecte pas après la déconnexi
   expect(context.deps.store.profile()).toBeNull();
 });
 
-test.each(["/", "/historique", "/parametres"])("%s : la barre n'a que Semaine, Historique, Paramètres", async (url) => {
+test.each(["/", "/historique", "/parametres"])("%s : la barre n'a que Accueil, Historique, Paramètres", async (url) => {
   const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
   renderApp(context, url);
   const nav = await screen.findByRole("navigation", MAIN);
   expect(within(nav).queryAllByRole("button")).toEqual([]);
-  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine", "Historique", "Paramètres"]);
+  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Historique", "Paramètres"]);
 });
 
 test("la déconnexion quitte l'écran sans attendre le serveur", async () => {
@@ -146,10 +146,10 @@ test("déconnexion dans un autre onglet : celui-ci revient à la connexion", asy
 test("autre compte dans un autre onglet : celui-ci repart sur le nouveau compte", async () => {
   const context = appDeps({ "GET /api/me": [ok(profile()), ok(profile({ steamid: "autre", locale: "en" }))], ...DATA });
   renderApp(context);
-  await screen.findByRole("link", { name: "Semaine" });
+  await screen.findByRole("link", { name: "Accueil" });
   context.deps.store.saveProfile(profile({ steamid: "autre", locale: "en" }));
   await otherTab();
-  expect(await screen.findByRole("link", { name: "Week" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Home" })).toBeTruthy();
 });
 
 test("un événement de stockage sans changement de compte ne touche à rien", async () => {
@@ -189,7 +189,7 @@ test("barre en haut : la marque mène à la semaine en cours, la page courante e
 test("la mention de non-affiliation est une seule fois en pied de chaque écran", async () => {
   const { user } = renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }));
   await screen.findByRole("navigation", MAIN);
-  for (const name of ["Semaine", "Historique", "Paramètres"]) {
+  for (const name of ["Accueil", "Historique", "Paramètres"]) {
     await user.click(screen.getByRole("link", { name }));
     expect(screen.getAllByText(NOTICE)).toHaveLength(1);
     expect(screen.getByText(NOTICE).closest("footer")).toBeTruthy();
@@ -201,7 +201,7 @@ test("le visiteur voit la marque, « Semaine » et « Historique », l'aperçu e
   await signInLink();
   const banner = screen.getAllByRole("banner")[0]!;
   expect(banner.textContent).toContain("Steam Promo Tracker");
-  expect(within(within(banner).getByRole("navigation", MAIN)).getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine", "Historique"]);
+  expect(within(within(banner).getByRole("navigation", MAIN)).getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Historique"]);
   expect(await screen.findByRole("heading", { level: 2, name: "Voici un aperçu des promos de la semaine" })).toBeTruthy();
   expect(within(screen.getByRole("contentinfo")).getByText("Site indépendant, non affilié à Valve.")).toBeTruthy();
 });

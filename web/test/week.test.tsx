@@ -184,17 +184,17 @@ test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre Tout réglé comme
   const context = appDeps(routes());
   const { user } = renderApp(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
-  expect(tabs().getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Tout"]);
-  expect(tab("Accueil").getAttribute("aria-current")).toBe("page");
+  expect(tabs().getAllByRole("link").map((l) => l.textContent)).toEqual(["Rubriques", "Tout"]);
+  expect(tab("Rubriques").getAttribute("aria-current")).toBe("page");
   await user.click(screen.getByRole("link", { name: "Tout voir : Pour vous" }));
   expect(location.pathname + location.search).toBe("/?categorie=tout&tri=recommended");
   expect(screen.queryByRole("heading", { level: 2, name: "Pour vous" })).toBeNull();
-  expect(tab("Accueil").hasAttribute("aria-current")).toBe(false);
+  expect(tab("Rubriques").hasAttribute("aria-current")).toBe(false);
   expect(tab("Tout").getAttribute("aria-current")).toBe("page");
   expect(context.api.names().filter((n) => n === "GET /api/weeks/2026-11-30")).toHaveLength(1);
-  await user.click(tab("Accueil"));
+  await user.click(tab("Rubriques"));
   expect(location.search).toBe("");
-  await waitFor(() => expect(tab("Accueil").getAttribute("aria-current")).toBe("page"));
+  await waitFor(() => expect(tab("Rubriques").getAttribute("aria-current")).toBe("page"));
   await user.click(tab("Tout"));
   expect(tab("Tout").getAttribute("aria-current")).toBe("page");
   expect(screen.queryByRole("link", { name: "← Accueil" })).toBeNull();
@@ -208,14 +208,25 @@ test("dans Tout, « Afficher » change de sous-ensemble sans quitter Tout", asyn
   expect(tab("Tout").getAttribute("aria-current")).toBe("page");
 });
 
-test("sur une semaine passée, les onglets et les jeux gardent la semaine", async () => {
+test("une semaine passée n'a que « Tout » : pas d'onglets, retour à l'Historique, les jeux gardent la semaine", async () => {
   renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER), ...withGames([game({ appid: 10 })], "2026-11-23") })),
-    "/semaines/2026-11-23?categorie=remises");
+    "/semaines/2026-11-23?categorie=tout");
   await screen.findByRole("heading", { name: "Jeu 10" });
-  expect(tab("Accueil").getAttribute("href")).toBe("/semaines/2026-11-23");
-  expect(tab("Tout").getAttribute("href")).toBe("/semaines/2026-11-23?categorie=tout");
+  expect(screen.queryByRole("navigation", { name: "Catégories" })).toBeNull();
+  expect(screen.getByRole("link", { name: "← Historique" }).getAttribute("href")).toBe("/historique");
+  expect(screen.getByRole("link", { name: "Historique" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Accueil" }).hasAttribute("aria-current")).toBe(false);
   expect(document.querySelector("a[data-appid='10']")!.getAttribute("href"))
-    .toBe("/semaines/2026-11-23?categorie=remises&jeu=10&pays=FR&langue=fr");
+    .toBe("/semaines/2026-11-23?categorie=tout&jeu=10&pays=FR&langue=fr");
+});
+
+test("l'ancienne adresse d'une semaine passée mène à Tout ; celle de la semaine courante, à l'accueil", async () => {
+  renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER), ...withGames([game({ appid: 10 })], "2026-11-23") })), "/semaines/2026-11-23");
+  await screen.findByRole("heading", { name: "Jeu 10" });
+  await waitFor(() => expect(location.pathname + location.search).toBe("/semaines/2026-11-23?categorie=tout"));
+  cleanup();
+  renderApp(appDeps(routes()), "/semaines/2026-11-30");
+  await waitFor(() => expect(location.pathname + location.search).toBe("/"));
 });
 
 test("un jeu inconnu dans l'adresse de l'accueil est retiré", async () => {

@@ -53,7 +53,7 @@ test("le panneau du visiteur : connexion, navigation, pays et langue ; celui d'u
   await burger();
   const menu = within(document.getElementById("menu")!);
   expect(menu.getByRole("link", { name: "Se connecter avec Steam" })).toBeTruthy();
-  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine", "Historique", "Se connecter avec Steam"]);
+  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Historique", "Se connecter avec Steam"]);
   expect(menu.getByRole("combobox", { name: "Pays et devise" })).toBeTruthy();
   expect(menu.getByRole("combobox", { name: "Langue" })).toBeTruthy();
   unmount();
@@ -61,6 +61,6 @@ test("le panneau du visiteur : connexion, navigation, pays et langue ; celui d'u
   renderApp(appDeps({ "GET /api/me": ok(profile()), "GET /api/marks": ok({ follow: [], hide: [] }) } as never), "/parametres");
   await burger();
   const own = within(document.getElementById("menu")!);
-  expect(own.getAllByRole("link").map((l) => l.textContent)).toEqual(["Semaine", "Historique", "Paramètres"]);
+  expect(own.getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Historique", "Paramètres"]);
   expect(own.queryByRole("link", { name: "Se connecter avec Steam" })).toBeNull();
 });
