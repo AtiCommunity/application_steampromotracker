@@ -10,6 +10,9 @@ const DATA = { "GET /api/marks": ok({ follow: [], hide: [] }), "GET /api/weeks":
 const MAIN = { name: /^(Navigation principale|Main navigation)$/ };
 const NOTICE = "Site indépendant, non affilié à Valve.";
 
+/** Le premier chargement montre déjà la coquille (barre, squelettes) : on attend la vraie page. */
+const loaded = () => waitFor(() => expect(document.querySelector(".skel")).toBeNull());
+
 test("déconnecté : connexion avec Steam et mention de non-affiliation", async () => {
   renderApp(appDeps({ "GET /api/me": expired }));
   const link = await signInLink();
@@ -136,6 +139,7 @@ test("une préférence enregistrée après la déconnexion n'écrit rien", async
 test("déconnexion dans un autre onglet : celui-ci revient à la connexion", async () => {
   const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
   renderApp(context);
+  await loaded();
   await screen.findByRole("navigation", MAIN);
   context.deps.store.wipe();
   await otherTab();
@@ -146,6 +150,7 @@ test("déconnexion dans un autre onglet : celui-ci revient à la connexion", asy
 test("autre compte dans un autre onglet : celui-ci repart sur le nouveau compte", async () => {
   const context = appDeps({ "GET /api/me": [ok(profile()), ok(profile({ steamid: "autre", locale: "en" }))], ...DATA });
   renderApp(context);
+  await loaded();
   await screen.findByRole("link", { name: "Accueil" });
   context.deps.store.saveProfile(profile({ steamid: "autre", locale: "en" }));
   await otherTab();
@@ -155,6 +160,7 @@ test("autre compte dans un autre onglet : celui-ci repart sur le nouveau compte"
 test("un événement de stockage sans changement de compte ne touche à rien", async () => {
   const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
   renderApp(context);
+  await loaded();
   await screen.findByRole("navigation", MAIN);
   await otherTab();
   expect(screen.getByRole("navigation", MAIN)).toBeTruthy();
@@ -188,6 +194,7 @@ test("barre en haut : la marque mène à la semaine en cours, la page courante e
 
 test("la mention de non-affiliation est une seule fois en pied de chaque écran", async () => {
   const { user } = renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }));
+  await loaded();
   await screen.findByRole("navigation", MAIN);
   for (const name of ["Accueil", "Historique", "Paramètres"]) {
     await user.click(screen.getByRole("link", { name }));
