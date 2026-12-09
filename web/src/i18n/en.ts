@@ -141,7 +141,7 @@ export const en: Record<MessageKey, string> = {
   "game.free": "Free",
   "game.ended": "Ended",
   "game.lastDay": "Last day",
-  "game.endsIn": "{n} min",
+  "game.endsIn": "{n} min left",
   "game.priceChanged": "Price changed: {price} (−{discount}%)",
   "game.dealChanged": "The deal changed (end date)",
   "game.update": "Update",

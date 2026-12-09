@@ -220,7 +220,7 @@ div.notice > :last-child { margin-bottom: 0; }
 .badge-last { border-color: var(--alerte); color: var(--alerte); }
 /* Sur une carte : une languette pleine dans le coin haut gauche, au-dessus de l'image. */
 .tile { position: relative; }
-.badge-corner { position: absolute; top: 0; left: 0; z-index: 1; padding: 0.0625rem 0.4375rem; border: 0; border-radius: 0 0 6px 0; background: var(--accent); color: var(--sur-accent); line-height: 1.25; }
+.badge-corner { position: absolute; top: 0; left: 0; z-index: 1; padding: 0.0625rem 0.4375rem; border: 0; border-radius: 0 0 6px 0; background: var(--accent); color: var(--sur-accent); line-height: 1.25; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 /* Promo terminée : la carte reste à sa place, atténuée. */
 .tile-ended .art, .tile-ended .tile-body { filter: grayscale(0.85); opacity: 0.6; }
 .badge-corner.badge-ended { background: var(--surface-haute); color: var(--texte-doux); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }

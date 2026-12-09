@@ -139,7 +139,7 @@ export const fr = {
   "game.free": "Gratuit",
   "game.ended": "Terminée",
   "game.lastDay": "Dernier jour",
-  "game.endsIn": "{n} min",
+  "game.endsIn": "{n} min restantes",
   "game.priceChanged": "Le prix a changé : {price} (−{discount} %)",
   "game.dealChanged": "La promo a changé (date de fin)",
   "game.update": "Mettre à jour",

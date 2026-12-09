@@ -55,7 +55,7 @@ test("une carte passe de « Dernier jour » à « Terminée » à l'instant de f
 test("dans la dernière heure, le badge montre le temps restant", () => {
   const t = translator("fr");
   render(<StateBadge game={game({ endsAt: at(NOW + 42 * 60_000 - 1000) })} t={t} />);
-  expect(screen.getByText("42 min")).toBeTruthy();
+  expect(screen.getByText("42 min restantes")).toBeTruthy();
 });
 
 test("appareil en avance de 10 min : « Terminée » n'apparaît pas trop tôt (écart du serveur appliqué)", () => {
@@ -64,7 +64,7 @@ test("appareil en avance de 10 min : « Terminée » n'apparaît pas trop tôt (
   const t = translator("fr");
   render(<StateBadge game={game({ endsAt: at(NOW + 5 * 60_000) })} t={t} />);
   expect(screen.queryByText("Terminée")).toBeNull();
-  expect(screen.getByText("5 min")).toBeTruthy();
+  expect(screen.getByText("5 min restantes")).toBeTruthy();
 });
 
 test("l'écart du serveur arrive après le premier rendu : l'étiquette se corrige d'elle-même", () => {
@@ -74,7 +74,7 @@ test("l'écart du serveur arrive après le premier rendu : l'étiquette se corri
   expect(screen.getByText("Terminée")).toBeTruthy();
   act(() => { setServerOffset(-600_000); });
   expect(screen.queryByText("Terminée")).toBeNull();
-  expect(screen.getByText("5 min")).toBeTruthy();
+  expect(screen.getByText("5 min restantes")).toBeTruthy();
 });
 
 test("l'en-tête Date d'une réponse cale l'horloge tant que le flux n'a rien donné, sauf pour un petit écart", () => {
