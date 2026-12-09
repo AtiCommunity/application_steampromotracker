@@ -293,7 +293,7 @@ test("sur téléphone, « Tout voir » ouvre la rubrique à son début, et le re
   await signedIn(context, baseURL!);
   const tabs = page.getByRole("navigation", { name: "Catégories" });
   await page.goto("/");
-  await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "Rubriques" })).toHaveAttribute("aria-current", "page");
   await noSideScroll(page);
   await page.getByRole("link", { name: "Tout voir : Grosses remises" }).click();
   await expect(tabs.getByRole("link", { name: "Tout" })).toHaveAttribute("aria-current", "page");
@@ -624,7 +624,7 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("Escape");
     await heart.click();
     await expect(heart).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Accueil" }).click();
+    await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Rubriques" }).click();
     await page.getByRole("link", { name: "Tout voir : Suivis" }).click();
     await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
     await expect(page.locator("a.tile-row")).toHaveCount(1);

@@ -158,6 +158,9 @@ test("Historique : les semaines relevées au pays du visiteur, et l'ouverture d'
     "GET /api/public/weeks?country=FR&locale=fr": ok({ country: "FR", locale: "fr", countries: ["FR", "US"],
       weeks: [{ weekStart: "2026-11-30", count: 120 }, { weekStart: "2026-11-23", count: 80 }] }),
     "GET /api/public/home?country=FR&locale=fr&week=2026-11-23": ok(past),
+    "GET /api/public/games?category=all&search=&sort=discount&dir=desc&offset=0&country=FR&locale=fr&week=2026-11-23":
+      ok({ total: 1, games: [game({ appid: 21, name: "Ancien jeu" })] }),
+    "GET /api/public/tags?country=FR&locale=fr&week=2026-11-23": ok({ tags: [] }),
   });
   const { user } = renderApp(context);
   await user.click(await screen.findByRole("link", { name: "Historique" }));
@@ -166,7 +169,8 @@ test("Historique : les semaines relevées au pays du visiteur, et l'ouverture d'
   expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining("120"), expect.stringContaining("80")]);
   await user.click(within(rows[1]!).getByRole("link"));
   expect((await screen.findAllByText("Ancien jeu"))[0]).toBeTruthy();
-  expect(location.pathname).toBe("/semaines/2026-11-23");
+  expect(location.pathname + location.search).toBe("/semaines/2026-11-23?categorie=tout");
+  expect(screen.queryByRole("navigation", { name: "Catégories" })).toBeNull();
   // Aucune route du compte n'est lue.
   expect(context.api.names().some((n) => n.startsWith("GET /api/weeks"))).toBe(false);
 });

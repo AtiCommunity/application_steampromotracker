@@ -22,9 +22,12 @@ import type { ViewProps } from "./types.ts";
 import { Home } from "./week/Home.tsx";
 import { ListView } from "./week/ListView.tsx";
 
-export function Week({ weekStart: requested, category: page, game, show, sort, dir, ...props }:
+export function Week({ weekStart: requested, category: asked, game, show, sort, dir, ...props }:
   ViewProps & { weekStart: string | null; category: Category | null; game: number | null;
     show: Show | null; sort: ListSort | null; dir: ListDirection | null }) {
+  // Une semaine passée n'a pas d'accueil : sans catégorie, c'est « Tout » (l'adresse est corrigée plus bas).
+  const past = requested !== null;
+  const page: Category | null = past && asked === null ? "all" : asked;
   // Dans « Tout », le filtre « Afficher » lit la liste d'une catégorie ; la page reste « Tout ».
   const category: Category | null = page === "all" && show ? show : page;
   const { profile, t, deps, offline, onProfile, onExpired } = props;
@@ -37,6 +40,15 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
   const hidden = shownWeek?.hidden ?? 0;
   const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
   const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !shownWeek ? weeks.error : null;
+
+  // L'accueil n'existe que pour la semaine courante : `/semaines/<date>` sans catégorie mène à « Tout », ou à l'accueil si c'est la semaine courante.
+  const latest = data?.weeks[0]?.weekStart ?? null;
+  useEffect(() => {
+    if (!past || asked !== null || latest === null) return;
+    go(requested === latest
+      ? { name: "week", weekStart: null, category: null, game }
+      : { name: "week", weekStart: requested, category: "all", game }, { replace: true });
+  }, [past, asked, latest, requested, game]);
 
   const wide = useMediaQuery("(min-width: 700px)");
   // La fiche est toujours un volet à part, par-dessus la liste : celle-ci ne bouge pas.
@@ -135,7 +147,7 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
     setRefreshing(false);
   }
 
-  const tabs = <CategoryTabs weekStart={requested} current={page} t={t} />;
+  const tabs = past ? null : <CategoryTabs weekStart={requested} current={page} t={t} />;
 
   return (
     <MarksProvider value={marks}>
@@ -143,11 +155,12 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
     <div className={sheetGame ? "week week-open" : "week"}>
       <div className="week-list" inert={sheetGame !== null && modal}>
       {/* Grand écran : les catégories forment une seconde barre, au-dessus du titre. */}
-      {wide && <div className="tabs-bar">{tabs}</div>}
+      {wide && tabs && <div className="tabs-bar">{tabs}</div>}
       <div className="page">
       <header className="view-header">
         <div>
-          {page !== null && page !== "all" && (
+          {past && <Link to={{ name: "history" }} className="back-link">{t("history.back")}</Link>}
+          {!past && page !== null && page !== "all" && (
             <Link to={{ name: "week", weekStart: requested, category: null, game: null }} className="back-link">{t("home.back")}</Link>
           )}
           <h1>{weekStart ? formatWeek(weekStart, profile.locale) : t("nav.week")}</h1>

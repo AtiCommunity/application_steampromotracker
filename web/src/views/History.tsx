@@ -32,8 +32,8 @@ export function History({ deps, profile, t, onExpired }: ViewProps) {
       <ul className="history">
         {list?.map((week) => (
           <li key={week.weekStart}>
-            <Link to={{ name: "week", weekStart: week.weekStart, category: null, game: null }}>
-              <span>{formatWeek(week.weekStart, profile.locale)}</span>
+            <Link to={{ name: "week", weekStart: week.weekStart, category: "all", game: null }}>
+              <span>{formatWeek(week.weekStart, profile.locale)}{week.weekStart === list[0]!.weekStart && <> ({t("history.current")})</>}</span>
               <span className="muted">{t("history.games", { count: week.count })}</span>
             </Link>
           </li>

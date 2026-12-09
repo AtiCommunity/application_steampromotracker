@@ -132,7 +132,7 @@ test("l'onglet « Suivis » liste les jeux suivis", async () => {
   const followed = [game({ appid: 7, followed: true })];
   const context = appDeps(routes({ [LIST("followed")]: ok(page(followed)) }));
   const { user } = await show(context);
-  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Accueil" }));
+  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Rubriques" }));
   await user.click(await screen.findByRole("link", { name: "Tout voir : Suivis" }));
   expect(await screen.findByRole("heading", { level: 3, name: "Jeu 7" })).toBeTruthy();
   expect(location.search).toBe("?categorie=tout&afficher=suivis");
@@ -149,7 +149,7 @@ test("suivre puis ouvrir « Suivis » : la rubrique est relue et montre le nouve
   await user.click(heart("Jeu 1"));
   await waitFor(() => expect(isFollowed("Jeu 1")).toBe(true));
   await waitFor(() => expect(calls(context).filter((n) => n === "GET /api/weeks/2026-11-30").length).toBe(2));
-  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Accueil" }));
+  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Rubriques" }));
   const section = (await screen.findByRole("link", { name: "Tout voir : Suivis" })).closest("section")!;
   expect(within(section).getByRole("heading", { level: 3, name: "Jeu 1" })).toBeTruthy();
 });
@@ -158,7 +158,7 @@ test("suivre : la rubrique Suivis de l'accueil change tout de suite, avant la re
   const context = appDeps(routes({ "PUT /api/games/1/mark": ok({}) }));
   const { user } = await show(context);
   await user.click(heart("Jeu 1"));
-  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Accueil" }));
+  await user.click(within(screen.getByRole("navigation", { name: "Catégories" })).getByRole("link", { name: "Rubriques" }));
   const section = (await screen.findByRole("link", { name: "Tout voir : Suivis" })).closest("section")!;
   expect(within(section).getByRole("heading", { level: 3, name: "Jeu 1" })).toBeTruthy();
   // La liste des semaines n'est pas relue : seule la semaine l'est.
