@@ -33,6 +33,10 @@ export interface ClassifyDeps {
   /** Mode démo : bibliothèque et liste de souhaits fictives, sans lecture chez Steam. */
   accounts?: AccountSource;
   now(): Date;
+  /** Journal des durées de chaque étape (jamais de clé ni d'identifiant Steam) ; absent : rien n'est écrit. */
+  log?: (line: string) => void;
+  /** Horloge monotone en millisecondes, pour mesurer les étapes. */
+  monotonic?: () => number;
 }
 
 /** Ce que Steam dirait d'un compte, fourni sans Steam par le mode démo (`demo/account.ts`). */
@@ -91,6 +95,7 @@ async function readLibrary(deps: ClassifyDeps, account: Account) {
 }
 
 type WishlistState = "ok" | "stale" | "private";
+type Wishlist = { appids: number[] | null; state: WishlistState };
 
 /**
  * La liste de souhaits : jamais fatale. Une réponse « inaccessible » de Steam (privée ou vide) efface la liste
@@ -109,36 +114,79 @@ async function readWishlist(deps: ClassifyDeps, account: Account): Promise<{ app
 }
 
 /** Les étiquettes des jeux possédés : celles déjà stockées, et seulement les absentes demandées à Steam. */
-async function ownedInfosOf(deps: ClassifyDeps, account: Account, owned: readonly OwnedGame[]): Promise<GameInfo[]> {
+async function ownedInfosOf(
+  deps: ClassifyDeps, account: Account, owned: readonly OwnedGame[], timer: StepTimer,
+): Promise<GameInfo[]> {
   const appids = owned.map((g) => g.appid);
   const missing = await missingInfos(deps.pool, appids);
   if (missing.length > 0) {
-    const fetched = await fetchGameInfo(deps.http, deps.serverKey, missing,
-      { country: account.country, language: COUNTRIES[account.country] });
+    let lapStart = timer.now();
+    const fetched = await fetchGameInfo(deps.http, deps.serverKey, missing, {
+      country: account.country, language: COUNTRIES[account.country],
+      onBatch: (batch, batches, size) => {
+        const end = timer.now();
+        timer.say(`étiquettes lot ${batch}/${batches} (${size} jeux)`, end - lapStart);
+        lapStart = end;
+      } });
+    const saveStart = timer.now();
     await saveInfos(deps.pool, fetched.values(), deps.now());
+    timer.say(`étiquettes enregistrées (${fetched.size} jeux)`, timer.now() - saveStart);
+  } else {
+    timer.say("étiquettes déjà connues, aucune lecture", 0);
   }
   return [...(await loadInfos(deps.pool, appids)).values()];
+}
+
+/** Mesure et écrit la durée des étapes d'un classement : « classement du compte 3 : bibliothèque (812 jeux) 1.4 s ». */
+class StepTimer {
+  readonly now: () => number;
+  readonly #deps: ClassifyDeps;
+  readonly #accountId: number;
+  constructor(deps: ClassifyDeps, accountId: number) {
+    this.#deps = deps;
+    this.#accountId = accountId;
+    this.now = deps.monotonic ?? (() => performance.now());
+  }
+  say(what: string, ms: number) {
+    this.#deps.log?.(`classement du compte ${this.#accountId} : ${what} ${(ms / 1000).toFixed(1)} s`);
+  }
+  async step<T>(name: string, run: () => Promise<T> | T, detail?: (value: T) => string): Promise<T> {
+    const start = this.now();
+    const value = await run();
+    this.say(detail ? `${name} (${detail(value)})` : name, this.now() - start);
+    return value;
+  }
 }
 
 /** Une ligne par jeu : « Pour vous » dans son ordre, puis les venus des seuls classements. */
 async function classify(deps: ClassifyDeps, account: Account): Promise<{ result: CollectResult; weekStart: string }> {
   const { country } = account;
-  const run = await deps.catalog.ensure(country);
-  const catalog = await loadOnSale(deps.pool, country, run.weekStart);
+  const timer = new StepTimer(deps, account.id);
+  const total = timer.now();
+  const { run, catalog } = await timer.step("catalogue", async () => {
+    const run = await deps.catalog.ensure(country);
+    return { run, catalog: await loadOnSale(deps.pool, country, run.weekStart) };
+  }, (v) => `${v.catalog.length} promos`);
   if (catalog.length === 0) throw new SteamFormatError("aucune promo reçue");
-  const library = deps.accounts
-    ? { games: deps.accounts.library(account.steamid), readAt: deps.now(), stale: false }
-    : await readLibrary(deps, account);
-  const wishlist: { appids: number[] | null; state: WishlistState } = deps.accounts
-    ? { appids: deps.accounts.wishlist(account.steamid), state: "ok" }
-    : await readWishlist(deps, account);
-  const ownedInfos = await ownedInfosOf(deps, account, library.games);
-  const { desires, drops, follows, wishlist: namedWishlist, hidden, knownInfos } = await loadDesires(deps.pool, {
-    accountId: account.id, now: deps.now(), catalog, owned: library.games, ownedInfos, wishlist: wishlist.appids });
-  const { scores, byTaste, reasons } = scoreGames({
+  // Deux lectures indépendantes chez Steam, lancées ensemble : la liste de souhaits ne lève jamais d'erreur,
+  // donc un échec de la bibliothèque ne laisse aucune lecture orpheline.
+  const [library, wishlist] = await Promise.all([
+    timer.step("bibliothèque", () => deps.accounts
+      ? { games: deps.accounts.library(account.steamid), readAt: deps.now(), stale: false }
+      : readLibrary(deps, account), (v) => `${v.games.length} jeux${v.stale ? ", ancienne" : ""}`),
+    timer.step("liste de souhaits", (): Wishlist | Promise<Wishlist> => deps.accounts
+      ? { appids: deps.accounts.wishlist(account.steamid), state: "ok" }
+      : readWishlist(deps, account), (v) => v.appids ? `${v.appids.length} jeux` : v.state),
+  ]);
+  const ownedInfos = await ownedInfosOf(deps, account, library.games, timer);
+  const { desires, drops, follows, wishlist: namedWishlist, hidden, knownInfos } = await timer.step("envies", () =>
+    loadDesires(deps.pool, {
+      accountId: account.id, now: deps.now(), catalog, owned: library.games, ownedInfos, wishlist: wishlist.appids }));
+  const { scores, byTaste, reasons } = await timer.step("calcul « Pour vous »", () => scoreGames({
     catalog, owned: library.games, ownedInfos, desires, drops, follows, wishlist: namedWishlist, hidden, knownInfos,
-    now: deps.now() });
+    now: deps.now() }), (v) => `${v.scores.size} jeux`);
 
+  const saveStart = timer.now();
   const result = await transaction<CollectResult>(deps.pool, async (client) => {
     // Verrou : le compte a pu être désactivé ou supprimé pendant les appels à Steam.
     const alive = await client.query(
@@ -178,6 +226,8 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
     }
     return { status: "ok", collectionId: created.id };
   });
+  timer.say("enregistrement", timer.now() - saveStart);
+  timer.say("total", timer.now() - total);
   return { result, weekStart: run.weekStart };
 }
 
