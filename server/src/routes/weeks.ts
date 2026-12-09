@@ -18,19 +18,27 @@ export function isMonday(day: string): boolean {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day) && weekStart(day) === day;
 }
 
+/** Seules ces catégories sont classées par les goûts du compte : seules elles disent pourquoi un jeu est proposé. */
+const REASON_CATEGORIES: readonly ListCategory[] = ["forYou", "all"];
+
 /** Colonnes d'un jeu : son état au catalogue (`cg`), ses avis (`i`) et son dernier relevé (`lr`). */
-const GAME_COLUMNS = `cg.appid, cg.name, cg.discount_pct AS "discountPct", cg.final_cents AS "finalCents",
+const GAME_COLUMNS = (category: ListCategory) => `cg.appid, cg.name, cg.discount_pct AS "discountPct", cg.final_cents AS "finalCents",
   cg.original_cents AS "originalCents", cg.formatted_price AS "formattedPrice", cg.country,
   i.image_url AS "imageUrl", i.tag_ids AS "tagIds", i.review_percent AS "reviewPercent", i.review_count AS "reviewCount",
   (cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id) AS "isNew",
   cg.ended_at AS "endedAt", cg.ends_at AS "endsAt", lr.collected_at AS "collectedAt",
-  EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow') AS "followed"`;
+  EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow') AS "followed",
+  ${REASON_CATEGORIES.includes(category)
+    ? `(SELECT json_build_object('kind', sr.reason_kind, 'appid', sr.reason_appid, 'name', sr.reason_name) FROM account_scores sr
+       WHERE sr.account_id = a.id AND sr.week_start = cg.week_start AND sr.appid = cg.appid
+         AND sr.reason_name IS NOT NULL AND sr.reason_kind <> 'taste')`
+    : "NULL::json"} AS "reason"`;
 const GAME_JOINS = `JOIN game_infos i ON i.appid = cg.appid
   JOIN catalog_runs lr ON lr.id = cg.last_run_id
   CROSS JOIN LATERAL (SELECT min(id) AS first_id, max(id) AS last_id FROM catalog_runs
     WHERE country = cg.country AND week_start = cg.week_start) AS runs`;
 
-type WithTagIds = { appid: number; tagIds: number[] };
+type WithTagIds = { appid: number; tagIds: number[]; reason?: Game["reason"] | null };
 
 const withStoreUrl = <T extends { appid: number }>(game: T) =>
   ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` });
@@ -149,8 +157,8 @@ async function named<T extends WithTagIds>(pool: pg.Pool, viewer: Viewer, games:
     locale = rows[0]?.locale === "en" ? "en" : "fr";
   }
   const names = await loadTagNames(pool, locale, [...new Set(games.flatMap((g) => g.tagIds))]);
-  return games.map(({ tagIds, ...game }) => withStoreUrl({
-    ...game, tags: tagIds.flatMap((tag) => names.get(tag) ?? []) }));
+  return games.map(({ tagIds, reason, ...game }) => withStoreUrl({
+    ...game, tags: tagIds.flatMap((tag) => names.get(tag) ?? []), ...(reason ? { reason } : {}) }));
 }
 
 /**
@@ -171,7 +179,7 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
      WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
        AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
   const [page, count] = await Promise.all([
-    pool.query(`SELECT ${GAME_COLUMNS} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
+    pool.query(`SELECT ${GAME_COLUMNS(category)} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
       [first, day, minDiscount, pattern, offset]),
     withTotal ? pool.query(`SELECT count(*)::int AS total ${from}`, [first, day, minDiscount, pattern]) : null,
   ]);

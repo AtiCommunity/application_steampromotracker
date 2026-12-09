@@ -59,6 +59,11 @@ export interface Game {
   endsAt: string | null;
   collectedAt: string;
   storeUrl: string;
+  /**
+   * Pourquoi « Pour vous » (et « Tout » classé par goûts) propose ce jeu : le jeu de référence le plus proche.
+   * Absent ailleurs, pour un visiteur, et sans nom à afficher.
+   */
+  reason?: { kind: "played" | "liked" | "wishlist"; appid: number; name: string };
 }
 
 /** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
