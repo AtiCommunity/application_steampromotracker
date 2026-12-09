@@ -58,6 +58,7 @@ const TAGS = "GET /api/public/tags?country=FR&locale=fr&week=2026-11-30";
 test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommandé » ni choix du compte", async () => {
   const context = visitor({ [ALL]: ok({ total: 2, games: [game({ appid: 7, name: "Septième" }), game({ appid: 8, name: "Huitième" })] }) });
   const { user } = renderApp(context);
+  await waitFor(() => expect(document.querySelector(".skel")).toBeNull());
   await user.click(await screen.findByRole("link", { name: "Tout" }));
   expect(await screen.findByText("Septième")).toBeTruthy();
   expect(location.search).toBe("?categorie=tout");
