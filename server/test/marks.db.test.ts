@@ -14,14 +14,14 @@ const WEEK = "2026-11-30";
 type User = Awaited<ReturnType<typeof seedUser>>;
 
 async function setup() {
-  const { app } = await testApp(db.pool);
+  const { app, rescored } = await testApp(db.pool);
   const call = (who: User | null, method: "GET" | "PUT" | "DELETE", url: string, payload?: unknown) =>
     app.inject({ method, url, headers: { origin: BASE }, cookies: who?.cookies ?? {},
       ...(payload === undefined ? {} : { payload: payload as object }) });
   const games = async (who: User, query = "category=all&sort=name") =>
     (await call(who, "GET", `/api/weeks/${WEEK}/games?${query}`)).json() as
       { total: number; games: { appid: number; followed: boolean }[] };
-  return { call, games };
+  return { call, games, rescored };
 }
 const ids = (body: { games: { appid: number }[] }) => body.games.map((g) => g.appid);
 
@@ -136,4 +136,15 @@ test("un compte ne lit jamais les marques d'un autre ; supprimer le compte suppr
   expect((await call(me, "GET", "/api/marks")).json().follow).toHaveLength(1);
   await db.pool.query("DELETE FROM accounts WHERE id = $1", [me.id]);
   expect((await db.pool.query("SELECT 1 FROM game_marks")).rowCount).toBe(0);
+});
+
+test("un ♥, un masquage et leur retrait relancent le recalcul de « Pour vous » du compte", async () => {
+  const { call, rescored } = await setup();
+  const me = await seedUser(db.pool, "1");
+  await seedCatalogRun(db.pool, WEEK, "2026-11-30T10:00:00Z", [1, 2]);
+  await call(me, "PUT", "/api/games/1/mark", { mark: "follow" });
+  await call(me, "PUT", "/api/games/2/mark", { mark: "hide" });
+  await call(me, "DELETE", "/api/games/2/mark");
+  expect(rescored).toHaveLength(3);
+  expect(new Set(rescored).size).toBe(1);
 });

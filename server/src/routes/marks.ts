@@ -71,6 +71,7 @@ export function marksRoutes(app: FastifyInstance, deps: Deps): void {
         client.release();
       }
       announce(deps.events, request, "marks");
+      deps.rescoreSoon(request.account!.id);
       return reply.code(204).send();
     });
 
@@ -81,6 +82,7 @@ export function marksRoutes(app: FastifyInstance, deps: Deps): void {
       if (appid === null) return reply.code(400).send({ error: "invalid_request" });
       await pool.query("DELETE FROM game_marks WHERE account_id = $1 AND appid = $2", [request.account!.id, appid]);
       announce(deps.events, request, "marks");
+      deps.rescoreSoon(request.account!.id);
       return reply.code(204).send();
     });
 }

@@ -15,11 +15,11 @@ const WEEK = "2026-11-30";
 type User = Awaited<ReturnType<typeof seedUser>>;
 
 async function setup() {
-  const { app, collected } = await testApp(db.pool);
+  const { app, rescored } = await testApp(db.pool);
   const call = (who: User | null, method: "GET" | "PUT" | "DELETE", url: string, payload?: unknown) =>
     app.inject({ method, url, headers: { origin: BASE }, cookies: who?.cookies ?? {},
       ...(payload === undefined ? {} : { payload: payload as object }) });
-  return { call, collected };
+  return { call, rescored };
 }
 
 async function seedTags() {
@@ -33,8 +33,8 @@ test("sans session, 401", async () => {
   expect((await call(null, "PUT", "/api/me/interests/1", { choice: "pin" })).statusCode).toBe(401);
 });
 
-test("épingler, retirer et rendre à la détection ; chaque choix relance le classement", async () => {
-  const { call, collected } = await setup();
+test("épingler, retirer et rendre à la détection ; chaque choix relance le recalcul de « Pour vous »", async () => {
+  const { call, rescored } = await setup();
   const me = await seedUser(db.pool, "1");
   await seedTags();
   const pinned = await call(me, "PUT", "/api/me/interests/2", { choice: "pin" });
@@ -46,7 +46,7 @@ test("épingler, retirer et rendre à la détection ; chaque choix relance le cl
   expect((await call(me, "PUT", "/api/me/interests/2", { choice: "drop" })).json().pinned).toEqual([]);
   const cleared = await call(me, "DELETE", "/api/me/interests/2");
   expect(cleared.json().dropped.map((t: { tagId: number }) => t.tagId)).toEqual([3]);
-  expect(collected.length).toBe(4);
+  expect(rescored.length).toBe(4);
 });
 
 test("étiquette inconnue : 404 ; identifiant invalide : 400 ; dix épinglées au plus", async () => {

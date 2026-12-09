@@ -28,7 +28,7 @@ export const browserLive: OpenLive = (url) => (typeof EventSource === "undefined
 const RETRY_FIRST = 2000;
 const RETRY_MAX = 30000;
 
-export type AccountScope = "marks" | "profile" | "interests";
+export type AccountScope = "marks" | "profile" | "interests" | "foryou";
 
 export interface Live {
   /** Il y a du nouveau et rien n'a encore été relu. */
@@ -106,7 +106,9 @@ export function useLive({ open, enabled, onStale, onAccount }: {
     source.addEventListener("collected", () => raise(false));
     source.addEventListener("account", (event) => {
       const scope = read(event)["scope"];
-      if (scope !== "marks" && scope !== "profile" && scope !== "interests") return;
+      if (scope !== "marks" && scope !== "profile" && scope !== "interests" && scope !== "foryou") return;
+      // « Pour vous » vient d'être recalculé : relecture silencieuse, sans bandeau ni clignotement.
+      if (scope === "foryou") { callbacks.current.onStale(); return; }
       callbacks.current.onAccount?.(scope);
       if (scope !== "marks") raise(true);
     });

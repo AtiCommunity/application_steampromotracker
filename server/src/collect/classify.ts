@@ -5,7 +5,7 @@ import { transaction } from "../db/pool.ts";
 import { keyContext } from "../security/contexts.ts";
 import { decryptSecret } from "../security/secrets.ts";
 import { scoreGames } from "../selection/rank.ts";
-import { loadInfos, loadOnSale, missingInfos, saveInfos } from "../catalog/store.ts";
+import { lastRun, loadInfos, loadOnSale, missingInfos, saveInfos } from "../catalog/store.ts";
 import { fetchGameInfo } from "../steam/details.ts";
 import { SteamError, SteamFormatError, SteamKeyRejected } from "../steam/errors.ts";
 import type { JsonGetter } from "../steam/http.ts";
@@ -259,4 +259,52 @@ export async function classifyAccount(deps: ClassifyDeps, accountId: number): Pr
     }
   }
   return outcome.result;
+}
+
+/**
+ * Recalcule « Pour vous » d'un compte à partir de ce que le serveur a déjà : dernière bibliothèque et liste de souhaits lues,
+ * catalogue de la semaine, ♥, masquages et envies du moment. Aucun appel à Steam, aucune nouvelle collecte.
+ * Faux si le compte n'a pas encore été classé (rien à recalculer : la collecte s'en charge).
+ */
+export async function rescoreAccount(deps: Pick<ClassifyDeps, "pool" | "now" | "log">, accountId: number): Promise<boolean> {
+  const { pool } = deps;
+  const { rows: [account] } = await pool.query(
+    "SELECT a.id, a.country, l.games, w.appids FROM accounts a JOIN libraries l ON l.account_id = a.id LEFT JOIN wishlists w ON w.account_id = a.id WHERE a.id = $1 AND a.disabled_at IS NULL",
+    [accountId]);
+  if (!account) return false;
+  const country = account.country as Country;
+  const run = await lastRun(pool, country);
+  if (!run) return false;
+  const { rows: [latest] } = await pool.query(
+    "SELECT id FROM collections WHERE account_id = $1 AND week_start = $2 ORDER BY id DESC LIMIT 1", [accountId, run.weekStart]);
+  // Pas encore classé cette semaine : la collecte du compte écrira le classement entier.
+  if (!latest) return false;
+  const start = performance.now();
+  const catalog = await loadOnSale(pool, country, run.weekStart);
+  if (catalog.length === 0) return false;
+  const owned = account.games as OwnedGame[];
+  const ownedInfos = [...(await loadInfos(pool, owned.map((g) => g.appid))).values()];
+  const { desires, drops, follows, wishlist, hidden, knownInfos } = await loadDesires(pool, {
+    accountId, now: deps.now(), catalog, owned, ownedInfos, wishlist: (account.appids as number[] | null) ?? null });
+  const { scores, byTaste, reasons } = scoreGames({
+    catalog, owned, ownedInfos, desires, drops, follows, wishlist, hidden, knownInfos, now: deps.now() });
+  const saved = await transaction<boolean>(pool, async (client) => {
+    const alive = await client.query("SELECT 1 FROM accounts WHERE id = $1 AND disabled_at IS NULL FOR UPDATE", [accountId]);
+    if (alive.rowCount === 0) return false;
+    await client.query("DELETE FROM account_scores WHERE account_id = $1 AND week_start <= $2", [accountId, run.weekStart]);
+    const appids = [...scores.keys()];
+    if (appids.length > 0) {
+      await client.query(
+        `INSERT INTO account_scores (account_id, week_start, appid, score, reason_kind, reason_appid, reason_name)
+         SELECT $1, $2, x.appid, x.score, x.kind, x.reason_appid, x.name
+         FROM unnest($3::int[], $4::float4[], $5::text[], $6::int[], $7::text[]) AS x(appid, score, kind, reason_appid, name)`,
+        [accountId, run.weekStart, appids, appids.map((appid) => scores.get(appid)),
+          appids.map((appid) => reasons.get(appid)?.kind ?? null), appids.map((appid) => reasons.get(appid)?.appid ?? null),
+          appids.map((appid) => reasons.get(appid)?.name ?? null)]);
+    }
+    await client.query("UPDATE collections SET taste = $2 WHERE id = $1", [latest.id, byTaste]);
+    return true;
+  });
+  if (saved) deps.log?.(`recalcul « Pour vous » du compte ${accountId} : ${scores.size} jeux en ${((performance.now() - start) / 1000).toFixed(1)} s`);
+  return saved;
 }
