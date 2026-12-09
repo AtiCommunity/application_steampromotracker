@@ -499,6 +499,8 @@ test("à 1920 px, le contenu et l'intérieur des barres tiennent en 1200 px, cen
   }
   for (const path of ["/historique", "/parametres"]) {
     await page.goto(path);
+    await expect(page.locator(".skel")).toHaveCount(0);
+    await expect(page.locator("main .page h1")).toBeVisible();
     const box = (await page.locator("main .page").first().boundingBox())!;
     expect(box.width).toBeLessThanOrEqual(1200);
     expect(Math.abs(box.x - (1920 - box.x - box.width))).toBeLessThanOrEqual(1);

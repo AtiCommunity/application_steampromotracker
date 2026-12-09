@@ -18,6 +18,11 @@ export function formatWeek(weekStart: string, locale: Locale): string {
   return translator(locale)("week.title", { date });
 }
 
+/** « décembre 2026 » : le mois qui regroupe une semaine dans l'historique. */
+export function formatMonth(weekStart: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(TAGS[locale], { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${weekStart}T00:00:00Z`));
+}
+
 export function formatDate(iso: string, locale: Locale): string {
   return written(new Intl.DateTimeFormat(TAGS[locale], { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
     new Date(iso), locale);

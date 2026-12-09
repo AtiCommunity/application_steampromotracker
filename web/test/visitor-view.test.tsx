@@ -164,6 +164,7 @@ test("Historique : les semaines relevées au pays du visiteur, et l'ouverture d'
     "GET /api/public/tags?country=FR&locale=fr&week=2026-11-23": ok({ tags: [] }),
   });
   const { user } = renderApp(context);
+  await waitFor(() => expect(document.querySelector(".skel")).toBeNull());
   await user.click(await screen.findByRole("link", { name: "Historique" }));
   expect(await screen.findByRole("heading", { level: 1, name: "Historique" })).toBeTruthy();
   const rows = await screen.findAllByRole("listitem");

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChipsSkeleton } from "./Skeleton.tsx";
 import type { TagsResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import type { Translate } from "../i18n/index.ts";
@@ -39,7 +40,7 @@ export function TagPicker({ tags, selected, disabled, loading = false, error = n
         </ul>
       )}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
-      {loading && <p className="loading" role="status">{t("app.loading")}</p>}
+      {loading && <ChipsSkeleton t={t} />}
       {!loading && !error && tags.length === 0 && <p className="muted">{t("filters.tags.none")}</p>}
       {full && <p className="muted">{t("filters.tags.max", { max: MAX_TAGS })}</p>}
       <ul className="tag-options">

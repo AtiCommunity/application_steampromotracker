@@ -3,6 +3,8 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import type { Country, Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
 import { RegionPicker } from "./components/RegionPicker.tsx";
+import { TimelineSkeleton } from "./components/WeekTimeline.tsx";
+import { HomeSkeleton, SettingsSkeleton } from "./components/Skeleton.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { CURRENCIES } from "./format.ts";
 import type { ClientError } from "./api/client.ts";
@@ -127,7 +129,10 @@ export function App({ deps }: { deps: AppDeps }) {
     setRegionBusy(false);
   }
 
-  if (state === null) return <p className="loading" role="status">{t("app.loading")}</p>;
+  // Premier chargement : la coquille (barre, pied de page) s'affiche tout de suite, avec des squelettes.
+  if (state === null) {
+    return <Shell route={route} t={t} offline={false}><div className="page"><HomeSkeleton t={t} /></div></Shell>;
+  }
   if (state.kind === "unreachable") {
     return (
       <main className="welcome">
@@ -161,7 +166,7 @@ export function App({ deps }: { deps: AppDeps }) {
       <Fragment key={`${state.profile.country}:${state.profile.locale}`}>
         {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game}
           show={route.show ?? null} sort={route.sort ?? null} dir={route.dir ?? null} />}
-        <Suspense fallback={<div className="page"><p role="status">{t("app.loading")}</p></div>}>
+        <Suspense fallback={<div className="page">{route.name === "history" ? <TimelineSkeleton t={t} /> : <SettingsSkeleton t={t} />}</div>}>
           {route.name === "history" && <History {...view} />}
           {route.name === "settings" && <Settings {...view} onSignOut={() => void signOut(deps, onSession).then(onSession)} />}
         </Suspense>
