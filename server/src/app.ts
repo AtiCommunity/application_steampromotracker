@@ -1,3 +1,4 @@
+import compress from "@fastify/compress";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import staticFiles from "@fastify/static";
@@ -80,6 +81,9 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   // Le gestionnaire par défaut journalise l'adresse entière.
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "not_found" }));
 
+  // Réponses compressées (le client choisit par Accept-Encoding) : page, scripts, styles et JSON de l'API.
+  // Le flux /api/events échappe à ce crochet (reply.hijack) et n'est jamais retardé. Aucun corps de requête compressé.
+  await app.register(compress, { global: true, globalDecompression: false, encodings: ["zstd", "br", "gzip"], threshold: 1024 });
   await app.register(cookie);
   // Limite posée route par route (config.rateLimit).
   await app.register(rateLimit, { global: false });

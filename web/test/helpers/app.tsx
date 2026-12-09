@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App, type AppDeps } from "../../src/App.tsx";
+import { forgetMemory } from "../../src/data/memory.ts";
 import type { PushDevice } from "../../src/device/push.ts";
 import { createStore } from "../../src/device/store.ts";
 import { createVisitorPrefs } from "../../src/device/visitor.ts";
@@ -34,6 +35,8 @@ export function appDeps(routes: Record<string, Answer>, over: { push?: PushDevic
 }
 
 export function renderApp(context: ReturnType<typeof appDeps>, url = "/") {
+  // La mémoire du site vit autant que la page : chaque essai repart d'une page neuve.
+  forgetMemory();
   history.replaceState(null, "", url);
   return { user: userEvent.setup(), ...render(<App deps={context.deps} />) };
 }

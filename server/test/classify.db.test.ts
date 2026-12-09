@@ -26,12 +26,12 @@ async function account(steamid = STEAMID) {
   return rows[0].id as number;
 }
 
-function world(appids = Array.from({ length: 60 }, (_, i) => i + 1)) {
+function world(appids = Array.from({ length: 60 }, (_, i) => i + 1), extra: Record<string, unknown> = {}) {
   const api = new FakeSteamApi(appids);
   const clock = { now: new Date("2026-12-01T10:00:00Z") };
   const now = () => clock.now;
   const catalog = new CatalogCollector({ pool: db.pool, http: api, serverKey: "SERVEUR", now });
-  const deps = { pool: db.pool, http: api, serverKey: "SERVEUR", encryptionKey, catalog, now };
+  const deps = { pool: db.pool, http: api, serverKey: "SERVEUR", encryptionKey, catalog, now, ...extra };
   const nextDay = () => { clock.now = new Date(clock.now.getTime() + DAY); };
   const reads = (url: string) => api.calls.filter((c) => c.url === url).length;
   return { api, clock, nextDay, reads, run: (id: number) => classifyAccount(deps, id) };
@@ -355,4 +355,35 @@ test("raison : le jeu le plus proche du jeu le plus joué la porte ; un jeu masq
   expect(byId.get(2)).toMatchObject({ reason_kind: "played", reason_appid: 900, reason_name: "Mon jeu" });
   // Le jeu 4 est masqué lui-même : son voisin 3 (même étiquette) ne passe pas devant un jeu neutre.
   expect(byId.get(3)!.score).toBeLessThanOrEqual(byId.get(1)!.score);
+});
+
+test("journal : chaque étape du classement est écrite avec sa durée, sans clé ni identifiant", async () => {
+  const lines: string[] = [];
+  let tick = 0;
+  const { api, run } = world(undefined, { log: (line: string) => lines.push(line), monotonic: () => (tick += 1000) });
+  api.owned = Array.from({ length: 250 }, (_, i) => ({ appid: 1000 + i, name: `Possédé ${i}`, playtime_forever: 10 }));
+  api.wishlist = [1, 2];
+  const id = await account();
+  await db.pool.query("UPDATE accounts SET personal_key = $2 WHERE id = $1", [id, encryptSecret(PERSONAL, encryptionKey, `steam-key:${id}`)]);
+  expect((await run(id)).status).toBe("ok");
+  const text = lines.join("\n");
+  for (const step of ["catalogue", "bibliothèque", "liste de souhaits", "étiquettes", "envies", "calcul", "enregistrement", "total"]) {
+    expect(text, step).toContain(`classement du compte ${id} : ${step}`);
+  }
+  expect(text).toMatch(/étiquettes[^\n]*lot 1\/3[^\n]*1\.0 s/);
+  expect(text).toMatch(/étiquettes[^\n]*lot 3\/3/);
+  expect(text).not.toMatch(new RegExp(`${STEAMID}|SERVEUR|${PERSONAL}`));
+});
+
+test("la bibliothèque et la liste de souhaits sont demandées en même temps", async () => {
+  const { api, run } = world();
+  let wishlistAsked: () => void = () => {};
+  const asked = new Promise<void>((resolve) => { wishlistAsked = resolve; });
+  api.onCall = async (url) => {
+    if (url === WISHLIST_URL) wishlistAsked();
+    // Sans parallélisme, la liste n'est demandée qu'après la bibliothèque : cette attente ne finirait jamais.
+    if (url === LIBRARY_URL) await asked;
+  };
+  const id = await account();
+  expect((await run(id)).status).toBe("ok");
 });

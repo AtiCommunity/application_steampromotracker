@@ -1,7 +1,20 @@
 # HTTPS automatique pour le nom de domaine de SITE_ADDRESS.
 {$SITE_ADDRESS} {
-	# flush_interval -1 : le flux d'événements (/api/events) part tout de suite, sans mise en mémoire tampon.
-	reverse_proxy server:3000 {
-		flush_interval -1
+	# Flux d'événements (/api/events) : jamais compressé, et sans mise en mémoire tampon
+	# (flush_interval -1) pour que chaque signal parte tout de suite.
+	@flux path /api/events
+	handle @flux {
+		reverse_proxy server:3000 {
+			flush_interval -1
+		}
+	}
+
+	# Tout le reste : compression zstd (préférée) ou gzip, selon l'Accept-Encoding du navigateur.
+	# Une réponse déjà compressée par le serveur Node n'est pas recompressée.
+	handle {
+		encode zstd gzip
+		reverse_proxy server:3000 {
+			flush_interval -1
+		}
 	}
 }

@@ -41,13 +41,16 @@ export async function fetchGameInfo(
   http: JsonGetter,
   key: string,
   appids: readonly number[],
-  options: { country?: string; language?: string; batchSize?: number } = {},
+  options: { country?: string; language?: string; batchSize?: number;
+    /** Appelée après chaque lot lu (numéro du lot, nombre de lots, jeux du lot), pour mesurer la lecture. */
+    onBatch?: (batch: number, batches: number, size: number) => void } = {},
 ): Promise<Map<number, GameInfo>> {
-  const { country = "FR", language = "french", batchSize = 100 } = options;
+  const { country = "FR", language = "french", batchSize = 100, onBatch } = options;
   const wanted = [...new Set(appids)];
   const infos = new Map<number, GameInfo>();
   for (let i = 0; i < wanted.length; i += batchSize) {
-    const params = itemsParams(key, wanted.slice(i, i + batchSize), { country, language });
+    const slice = wanted.slice(i, i + batchSize);
+    const params = itemsParams(key, slice, { country, language });
     const response = asObject((await http.getJson(ITEMS_URL, params))["response"]);
     const items = response?.["store_items"];
     if (!Array.isArray(items)) throw new SteamFormatError("réponse de détails au format inconnu");
@@ -55,6 +58,7 @@ export async function fetchGameInfo(
       const info = parseGameInfo(item);
       if (info) infos.set(info.appid, info);
     }
+    onBatch?.(i / batchSize + 1, Math.ceil(wanted.length / batchSize), slice.length);
   }
   return infos;
 }
