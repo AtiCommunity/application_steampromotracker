@@ -1,10 +1,9 @@
 import { loadTagNames } from "../catalog/tags.ts";
 import { recordTagFilter } from "../collect/desires-store.ts";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Deps } from "../app.ts";
 import { requireAccount } from "../security/guard.ts";
-import { SESSION_COOKIE } from "../security/sessions.ts";
 import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking-rules.ts";
 import { adultClause } from "../selection/adult.ts";
 import { plain } from "../selection/search-text.ts";
@@ -46,7 +45,7 @@ const withStoreUrl = <T extends { appid: number }>(game: T) =>
 
 const PAGE_SIZE = 50;
 const MAX_SEARCH = 100;
-const MAX_OFFSET = 10_000_000;
+const MAX_OFFSET = 20_000;
 const MAX_ID = 2_147_483_647;
 const MAX_TAGS = 3;
 
@@ -181,12 +180,18 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
      ${GAME_JOINS} ${rule.join ?? ""}
      WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
        AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
-  const [page, count] = await Promise.all([
-    pool.query(`SELECT ${GAME_COLUMNS(category)} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
-      [first, day, minDiscount, pattern, offset]),
-    withTotal ? pool.query(`SELECT count(*)::int AS total ${from}`, [first, day, minDiscount, pattern]) : null,
-  ]);
-  return { total: count ? count.rows[0].total as number : null, games: await named(pool, viewer, page.rows) as Game[] };
+  // Le total vient de la même lecture que la page (fenêtre `count(*) OVER ()`) : la recherche n'est faite qu'une fois.
+  // Une page au-delà de la fin ne rend aucune ligne, donc pas de total : lui seul relit alors le catalogue.
+  const page = await pool.query(
+    `SELECT ${GAME_COLUMNS(category)}${withTotal ? ", count(*) OVER ()::int AS \"__total\"" : ""} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
+    [first, day, minDiscount, pattern, offset]);
+  let total: number | null = null;
+  if (withTotal) {
+    total = page.rows.length ? page.rows[0].__total as number
+      : (await pool.query(`SELECT count(*)::int AS total ${from}`, [first, day, minDiscount, pattern])).rows[0].total as number;
+  }
+  const rows = page.rows.map(({ __total, ...row }) => row);
+  return { total, games: await named(pool, viewer, rows) as Game[] };
 }
 
 /** Les paramètres d'une page de liste, vérifiés ; `null` si l'un d'eux est mal formé. */
@@ -238,12 +243,22 @@ export async function weekTags(pool: pg.Pool, viewer: Viewer, day: string, minDi
 export function weekRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
   const signedIn = requireAccount(deps);
-  // Une lecture à la fois est peu coûteuse, un bouton spammé l'est moins : 60 par minute et par session.
+  // Une lecture à la fois est peu coûteuse, un bouton spammé l'est moins : 60 par minute et par compte.
+  // La clé est l'identifiant du compte, connu seulement une fois la session validée (hook « preHandler », après `signedIn`) :
+  // le cookie brut n'est jamais une clé, car n'importe qui peut en inventer à volonté (mémoire du limiteur et contournement).
+  // En amont, une limite par adresse, plus large (réseaux partagés), borne les requêtes sans session valide.
+  // `createRateLimit` (et non `rateLimit`) : le second limiteur de la route ne doit pas être ignoré comme déjà passé.
+  const addressLimit = app.createRateLimit({ max: 600, timeWindow: "1 minute", keyGenerator: (request: FastifyRequest) => request.ip });
+  const perAddress = async (request: FastifyRequest, reply: FastifyReply) => {
+    const state = await addressLimit(request);
+    if (!state.isAllowed && state.isExceeded) return reply.code(429).header("retry-after", state.ttlInSeconds).send({ error: "too_many_requests" });
+  };
   const reading = {
+    onRequest: perAddress,
     preHandler: signedIn,
     config: { rateLimit: {
-      max: 60, timeWindow: "1 minute",
-      keyGenerator: (request: FastifyRequest) => request.cookies[SESSION_COOKIE] ?? request.ip,
+      max: 60, timeWindow: "1 minute", hook: "preHandler" as const, cache: 10_000,
+      keyGenerator: (request: FastifyRequest) => request.account ? `account:${request.account.id}` : request.ip,
     } },
   };
 

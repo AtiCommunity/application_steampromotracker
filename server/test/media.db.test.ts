@@ -83,3 +83,25 @@ test("Steam en panne : 502 sans copie, copie périmée sinon", async () => {
   expect(late.statusCode).toBe(200);
   expect(late.json().screenshots).toHaveLength(1);
 });
+
+test("après un échec, Steam n'est pas rappelé pour ce jeu pendant 60 s, puis il l'est de nouveau", async () => {
+  const me = await seedUser(db.pool, "1");
+  const { http, state } = steam();
+  state.down = true;
+  let clock = Date.now();
+  const { app } = await testApp(db.pool, { http, now: () => new Date(clock) });
+  const read = () => app.inject({ method: "GET", url: "/api/games/1/media", headers: { origin: BASE }, cookies: me.cookies });
+  expect((await read()).statusCode).toBe(502);
+  expect(state.calls).toBe(1);
+  // Même quand Steam est revenu, le délai tient : 502 sans appel.
+  state.down = false;
+  clock += 30_000;
+  expect((await read()).statusCode).toBe(502);
+  expect((await read()).statusCode).toBe(502);
+  expect(state.calls).toBe(1);
+  // Un autre jeu n'est pas concerné.
+  expect((await app.inject({ method: "GET", url: "/api/games/2/media", headers: { origin: BASE }, cookies: me.cookies })).statusCode).toBe(404);
+  clock += 31_000;
+  expect((await read()).statusCode).toBe(200);
+  expect(state.calls).toBe(2);
+});

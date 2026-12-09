@@ -89,7 +89,7 @@ test.each([
   ["search de 101 signes", `?search=${"a".repeat(101)}`],
   ["offset négatif", "?offset=-1"],
   ["offset décimal", "?offset=1.5"],
-  ["offset trop grand", "?offset=10000001"],
+  ["offset trop grand", "?offset=20001"],
   ["tri inconnu", "?sort=prix"],
   ["search répété", "?search=a&search=b"],
 ])("%s : 400", async (_name, query) => {
