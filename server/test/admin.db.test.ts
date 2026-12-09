@@ -88,6 +88,36 @@ test("diagnose:foryou : possédés, joués, taille de « Pour vous », goûts, r
 });
 
 test("diagnose:foryou : un argument donne l'aide et rend 2", async () => {
-  const result = await run("diagnose:foryou", "1");
+  const result = await run("diagnose:foryou", "abc");
   expect([result.code, result.text.includes("Usage")]).toEqual([2, true]);
+});
+
+test("diagnose:foryou <id> : les composantes et la raison des premiers jeux, sans nom ni appel à Steam", async () => {
+  await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE");
+  const id = (await db.pool.query("INSERT INTO accounts (steamid) VALUES ('7771') RETURNING id")).rows[0].id as number;
+  const run1 = (await db.pool.query(
+    "INSERT INTO catalog_runs (country, week_start, collected_at) VALUES ('FR', '2026-11-30', now()) RETURNING id")).rows[0].id;
+  for (let appid = 1; appid <= 12; appid++) {
+    await db.pool.query(
+      "INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, quality, is_game, read_at) VALUES ($1, $2, 90, 500, 0.8, true, now())",
+      [appid, appid === 1 || appid === 2 ? [5] : [appid + 100]]);
+    await db.pool.query(
+      `INSERT INTO catalog_games (country, week_start, appid, name, search_name, discount_pct, best_discount_pct, final_cents,
+         original_cents, formatted_price, first_run_id, last_run_id, first_seen_at)
+       VALUES ('FR', '2026-11-30', $1, $2, $2, 50, 50, 500, 1000, '5 €', $3, $3, now())`, [appid, `Secret ${appid}`, run1]);
+  }
+  await db.pool.query(
+    "INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, quality, is_game, read_at) VALUES (900, ARRAY[5], 90, 500, 0.8, true, now())");
+  await db.pool.query("INSERT INTO libraries (account_id, games, read_at) VALUES ($1, $2, now())",
+    [id, JSON.stringify([{ appid: 900, name: "Mon Secret", playtimeMinutes: 6000 }])]);
+  await db.pool.query(
+    `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
+     VALUES ($1, now(), '2026-11-30', 'FR', now(), false, true)`, [id]);
+  const { code, lines, text } = await run("diagnose:foryou", String(id));
+  expect(code).toBe(0);
+  expect(lines[0]).toBe(`compte ${id} : semaine 2026-11-30, 12 jeux en promo, 1 possédés, goûts : oui`);
+  expect(lines).toHaveLength(1 + 12);
+  expect(lines[1]).toMatch(/^1\. jeu [12] score \d\.\d{3} voisinage \d\.\d{3} envies \d\.\d{3} négatif \d\.\d{3} réputation \d\.\d{3} remise \d\.\d{3} raison played 900$/);
+  expect(text).not.toMatch(/Secret|7771/);
+  expect((await run("diagnose:foryou", "999999")).code).toBe(1);
 });

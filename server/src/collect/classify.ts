@@ -133,9 +133,11 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
     ? { appids: deps.accounts.wishlist(account.steamid), state: "ok" }
     : await readWishlist(deps, account);
   const ownedInfos = await ownedInfosOf(deps, account, library.games);
-  const { desires, drops } = await loadDesires(deps.pool, {
+  const { desires, drops, follows, wishlist: namedWishlist, hidden, knownInfos } = await loadDesires(deps.pool, {
     accountId: account.id, now: deps.now(), catalog, owned: library.games, ownedInfos, wishlist: wishlist.appids });
-  const { scores, byTaste } = scoreGames({ catalog, owned: library.games, ownedInfos, desires, drops });
+  const { scores, byTaste, reasons } = scoreGames({
+    catalog, owned: library.games, ownedInfos, desires, drops, follows, wishlist: namedWishlist, hidden, knownInfos,
+    now: deps.now() });
 
   const result = await transaction<CollectResult>(deps.pool, async (client) => {
     // Verrou : le compte a pu être désactivé ou supprimé pendant les appels à Steam.
@@ -151,9 +153,12 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
     const appids = [...scores.keys()];
     if (appids.length > 0) {
       await client.query(
-        `INSERT INTO account_scores (account_id, week_start, appid, score)
-         SELECT $1, $2, x.appid, x.score FROM unnest($3::int[], $4::float4[]) AS x(appid, score)`,
-        [account.id, run.weekStart, appids, appids.map((appid) => scores.get(appid))]);
+        `INSERT INTO account_scores (account_id, week_start, appid, score, reason_kind, reason_appid, reason_name)
+         SELECT $1, $2, x.appid, x.score, x.kind, x.reason_appid, x.name
+         FROM unnest($3::int[], $4::float4[], $5::text[], $6::int[], $7::text[]) AS x(appid, score, kind, reason_appid, name)`,
+        [account.id, run.weekStart, appids, appids.map((appid) => scores.get(appid)),
+          appids.map((appid) => reasons.get(appid)?.kind ?? null), appids.map((appid) => reasons.get(appid)?.appid ?? null),
+          appids.map((appid) => reasons.get(appid)?.name ?? null)]);
     }
     await deps.accounts?.backfill(client, {
       account, currentWeek: run.weekStart, owned: library.games, ownedInfos, readAt: library.readAt });

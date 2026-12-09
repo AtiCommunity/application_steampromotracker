@@ -82,7 +82,7 @@ export class FakeSteamApi implements JsonGetter {
       const details = ids.some((id) => this.owned.some((g) => g.appid === id));
       this.#check(details ? "details" : "check");
       return { response: { store_items: ids.map((id) => {
-        if (details) return item(id, undefined);
+        if (details) return this.#profiled(item(id, undefined));
         const state = this.offers.get(id);
         return state ? item(id, state === "ended" ? undefined : 40) : { appid: id, success: 15 };
       }) } };

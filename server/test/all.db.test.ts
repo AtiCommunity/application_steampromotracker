@@ -159,3 +159,27 @@ test("« Tout » en ordre recommandé suit les goûts du compte ; sans score, pa
   // Un tri choisi par le compte ne dépend pas des goûts.
   expect(ids((await all("?sort=name", me.cookies)).body)).toEqual([1, 2, 3, 4]);
 });
+
+test("raison : rendue pour « Tout » et « Pour vous », absente ailleurs, sans nom ou d'un visiteur", async () => {
+  const me = await seedUser(db.pool, "1");
+  await seed([1, 2, 3, 4]);
+  const score = (appid: number, kind: string | null, name: string | null) => db.pool.query(
+    `INSERT INTO account_scores (account_id, week_start, appid, score, reason_kind, reason_appid, reason_name)
+     VALUES ($1, $2, $3, 0.5, $4, $5, $6)`, [me.id, WEEK, appid, kind, name ? 900 : null, name]);
+  await score(1, "played", "Mon jeu");
+  await score(2, "taste", null);
+  await score(3, "wishlist", null);
+  const { app } = await testApp(db.pool);
+  const list = async (category: string, cookies: Record<string, string> = me.cookies) =>
+    (await app.inject({ url: `/api/weeks/${WEEK}/games?category=${category}&sort=name`, cookies })).json().games as
+      { appid: number; reason?: unknown }[];
+  for (const category of ["forYou", "all"]) {
+    const games = await list(category);
+    expect(games.find((g) => g.appid === 1)?.reason).toEqual({ kind: "played", appid: 900, name: "Mon jeu" });
+    // Rien d'affichable : pas de clé du tout, pas d'objet à demi rempli.
+    for (const appid of [2, 3]) expect(games.find((g) => g.appid === appid)).not.toHaveProperty("reason");
+  }
+  expect((await list("topRated")).find((g) => g.appid === 1)).not.toHaveProperty("reason");
+  const visitor = await app.inject({ url: `/api/public/games?category=all&country=FR` });
+  for (const g of visitor.json().games) expect(g).not.toHaveProperty("reason");
+});

@@ -324,3 +324,20 @@ test("la liste de souhaits d'un compte n'est pas celle d'un autre", async () => 
   await run(b);
   expect([await wishlistOf(a), await wishlistOf(b)]).toEqual([[[5]], [[6]]]);
 });
+
+test("raison : le jeu le plus proche du jeu le plus joué la porte ; un jeu masqué pèse sur son voisin", async () => {
+  const { api, run } = world([1, 2, 3, 4, 5, 6, 7, 8]);
+  api.profiles.set(900, { tag: 5, percent: 80, reviews: 100 });
+  api.profiles.set(2, { tag: 5, percent: 80, reviews: 100 });
+  api.profiles.set(3, { tag: 6, percent: 80, reviews: 100 });
+  api.profiles.set(4, { tag: 6, percent: 80, reviews: 100 });
+  api.owned = [{ appid: 900, name: "Mon jeu", playtime_forever: 6000 }];
+  const id = await account();
+  await db.pool.query(
+    "INSERT INTO game_marks (account_id, appid, mark, name, created_at) VALUES ($1, 4, 'hide', 'Quatre', now())", [id]);
+  await run(id);
+  const byId = new Map((await games(id)).map((r) => [r.appid as number, r]));
+  expect(byId.get(2)).toMatchObject({ reason_kind: "played", reason_appid: 900, reason_name: "Mon jeu" });
+  // Le jeu 4 est masqué lui-même : son voisin 3 (même étiquette) ne passe pas devant un jeu neutre.
+  expect(byId.get(3)!.score).toBeLessThanOrEqual(byId.get(1)!.score);
+});

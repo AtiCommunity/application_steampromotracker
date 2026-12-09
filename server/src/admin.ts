@@ -9,12 +9,18 @@ import { createPool } from "./db/pool.ts";
 import { describeError } from "./describe-error.ts";
 import { testMessage } from "./push/message.ts";
 import { webPushSender, type PushSender } from "./push/send.ts";
+import { loadInfos, loadOnSale } from "./catalog/store.ts";
+import { loadDesires } from "./collect/desires-store.ts";
+import { scoreGames } from "./selection/rank.ts";
+import type { Country } from "./api.ts";
+import type { OwnedGame } from "./steam/models.ts";
 import { resetEncryptionKey } from "./security/key-check.ts";
 import { randomToken } from "./security/secrets.ts";
 
 const USAGE = `Usage : node src/admin.ts <commande>
   account:list   account:disable <id>   account:enable <id>
   diagnose:foryou   (les 50 premiers jeux de « Pour vous » : taille et recouvrement entre comptes, sans appel à Steam)
+  diagnose:foryou <id du compte>   (les 20 premiers jeux recalculés, avec chaque composante du score et la raison, sans appel à Steam)
   push:test <id du compte>   (notification de test à tous ses appareils)
   key:reset --confirm   (ENCRYPTION_KEY perdue : efface les clés personnelles)
   secrets      (lignes à ajouter à .env : ne les affichez pas, redirigez-les)`;
@@ -82,6 +88,42 @@ async function diagnoseForYou(pool: pg.Pool, log: (line: string) => void) {
   }
 }
 
+const DETAIL_SIZE = 20;
+const fixed = (n: number) => n.toFixed(3);
+
+/**
+ * Recalcule « Pour vous » d'un compte à partir de ce que la base garde (bibliothèque, marques, catalogue de la
+ * dernière semaine classée) et montre chaque composante du score : de quoi régler les poids. Sans appel à Steam ;
+ * les jeux ne sont désignés que par leur identifiant.
+ */
+async function diagnoseAccount(pool: pg.Pool, id: number, log: (line: string) => void, now: Date): Promise<number> {
+  const { rows: [account] } = await pool.query("SELECT country FROM accounts WHERE id = $1", [id]);
+  const { rows: [library] } = await pool.query("SELECT games FROM libraries WHERE account_id = $1", [id]);
+  const { rows: [last] } = await pool.query(
+    "SELECT to_char(week_start, 'YYYY-MM-DD') AS week FROM collections WHERE account_id = $1 ORDER BY collected_at DESC, id DESC LIMIT 1", [id]);
+  if (!account || !library || !last) {
+    log("Compte inconnu, ou sans bibliothèque ni liste déjà classée.");
+    return 1;
+  }
+  const owned = library.games as OwnedGame[];
+  const catalog = await loadOnSale(pool, account.country as Country, last.week);
+  const ownedInfos = [...(await loadInfos(pool, owned.map((g) => g.appid))).values()];
+  const desired = await loadDesires(pool, { accountId: id, now, catalog, owned, ownedInfos, wishlist: null });
+  const { scores, byTaste, reasons, parts } = scoreGames({
+    catalog, owned, ownedInfos, desires: desired.desires, drops: desired.drops, follows: desired.follows,
+    wishlist: desired.wishlist, hidden: desired.hidden, knownInfos: desired.knownInfos, now });
+  log(`compte ${id} : semaine ${last.week}, ${catalog.length} jeux en promo, ${owned.length} possédés, goûts : ${byTaste ? "oui" : "non"}`);
+  const top = [...scores].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, DETAIL_SIZE);
+  for (const [rank, [appid, score]] of top.entries()) {
+    const p = parts.get(appid);
+    const reason = reasons.get(appid);
+    log(`${rank + 1}. jeu ${appid} score ${fixed(score)}` + (p
+      ? ` voisinage ${fixed(p.neighbours)} envies ${fixed(p.desires)} négatif ${fixed(p.negative)} réputation ${fixed(p.reputation)} remise ${fixed(p.discount)}`
+      : "") + (reason ? ` raison ${reason.kind}${reason.appid === null ? "" : ` ${reason.appid}`}` : " sans raison"));
+  }
+  return 0;
+}
+
 export async function runAdmin(options: {
   argv: string[];
   pool: pg.Pool | null;
@@ -109,6 +151,10 @@ export async function runAdmin(options: {
   if (command === "diagnose:foryou" && rest.length === 0) {
     await diagnoseForYou(pool, log);
     return 0;
+  }
+
+  if (command === "diagnose:foryou" && rest.length === 1 && ID.test(rest[0]!)) {
+    return diagnoseAccount(pool, Number(rest[0]), log, now());
   }
 
   if (command === "push:test" && rest.length === 1 && ID.test(rest[0]!) && options.push) {
