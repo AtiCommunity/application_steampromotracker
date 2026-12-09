@@ -8,6 +8,9 @@ import { fetchGameMedia } from "../steam/media.ts";
 
 const MAX_ID = 2_147_483_647;
 const KEEP_MS = 7 * 24 * 3600_000;
+/** Après un échec de Steam, le jeu n'est pas relu avant ce délai : une panne ne déclenche pas un appel par visite. */
+const RETRY_MS = 60_000;
+const MAX_FAILURES = 5_000;
 const RATE = { rateLimit: { max: 60, timeWindow: "1 minute" } };
 
 /**
@@ -17,6 +20,15 @@ const RATE = { rateLimit: { max: 60, timeWindow: "1 minute" } };
 export function mediaRoutes(app: FastifyInstance, deps: Deps): void {
   const { pool } = deps;
   const inflight = new Map<number, Promise<GameMedia | null>>();
+  /** Jeu → instant avant lequel Steam n'est plus appelé pour lui. Borné : les entrées échues sont retirées, les plus anciennes écartées. */
+  const failedUntil = new Map<number, number>();
+
+  function remember(appid: number): void {
+    const now = deps.now().getTime();
+    for (const [id, until] of failedUntil) if (until <= now) failedUntil.delete(id);
+    while (failedUntil.size >= MAX_FAILURES) failedUntil.delete(failedUntil.keys().next().value!);
+    failedUntil.set(appid, now + RETRY_MS);
+  }
 
   async function read(appid: number, hidden: (info: string) => string, join: string, args: unknown[]) {
     const { rows: [game] } = await pool.query(
@@ -45,9 +57,13 @@ export function mediaRoutes(app: FastifyInstance, deps: Deps): void {
   async function serve(appid: number, game: Awaited<ReturnType<typeof read>>, reply: import("fastify").FastifyReply) {
     if (!game?.shown) return reply.code(404).send({ error: "not_found" });
     if (game.media && game.fetchedAt && deps.now().getTime() - game.fetchedAt.getTime() < KEEP_MS) return game.media;
+    // Steam vient d'échouer pour ce jeu : on ne le rappelle pas avant ~60 s.
+    const retryAt = failedUntil.get(appid);
+    if (retryAt !== undefined && retryAt > deps.now().getTime()) return game.media ?? reply.code(502).send({ error: "unavailable" });
     try {
       return await refresh(appid);
     } catch {
+      remember(appid);
       // Steam injoignable : la copie périmée vaut mieux que rien ; la fiche se lit sans galerie sinon.
       return game.media ?? reply.code(502).send({ error: "unavailable" });
     }
