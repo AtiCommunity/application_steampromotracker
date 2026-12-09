@@ -267,7 +267,7 @@ test("en anglais, les prix et les dates suivent la langue", async ({ page, conte
   await page.goto("/parametres");
   await page.getByRole("combobox", { name: "Langue" }).selectOption("en");
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
-  await page.getByRole("navigation", MAIN).getByRole("link", { name: "Week" }).click();
+  await page.getByRole("navigation", MAIN).getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /November 30, 2026/ })).toBeVisible();
   await expect(page.locator("a.tile").first()).toContainText("€19.96");
 });

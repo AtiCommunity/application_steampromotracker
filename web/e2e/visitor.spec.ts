@@ -80,11 +80,10 @@ for (const size of SIZES) {
       await expect(weeks.first()).toBeVisible();
       await noSideScroll(page);
       await weeks.last().click();
-      await expect(page).toHaveURL(/\/semaines\/2026-11-23/);
+      // Une semaine passée s'ouvre directement sur « Tout » : ni accueil ni onglets ; la fiche d'un jeu montre sa courbe de prix.
+      await expect(page).toHaveURL(/\/semaines\/2026-11-23\?categorie=tout/);
       await expect(page.getByRole("heading", { level: 2, name: "Pour vous" })).toHaveCount(0);
-      // La semaine passée se lit aussi dans « Tout » ; la fiche d'un jeu montre sa courbe de prix.
-      await page.getByRole("navigation", { name: "Catégories" }).getByRole("link", { name: "Tout" }).click();
-      await expect(page).toHaveURL(/categorie=tout/);
+      await expect(page.getByRole("navigation", { name: "Catégories" })).toHaveCount(0);
       await page.locator("a[data-appid]").first().click();
       await expect(page.getByRole("link", { name: "Voir sur Steam" })).toBeVisible();
       await expect(page.locator(".chart-svg")).toBeVisible();
