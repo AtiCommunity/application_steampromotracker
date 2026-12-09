@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.13.0...v1.13.1) (2026-12-09)
+
+
+### Corrections
+
+* **web:** l'accueil montre toujours la semaine courante ([#95](https://github.com/AtiCommunity/application_steampromotracker/issues/95)) ([c5f6da4](https://github.com/AtiCommunity/application_steampromotracker/commit/c5f6da4b58681f938c9b30867bd0917ea2ba7b42))
+
 ## [1.13.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.12.0...v1.13.0) (2026-12-09)
 
 
