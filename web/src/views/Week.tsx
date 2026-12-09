@@ -51,16 +51,6 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
   const fetched = useList(category !== null && shownWeek ? shownWeek.weekStart : null, category, listQuery, props, applied);
   // Les étiquettes ne sont lues qu'à la première ouverture de leur liste.
   const [tagsWanted, setTagsWanted] = useState(false);
-  // Le lien avec le serveur : un signal n'affiche qu'un bandeau ; la relecture se fait au clic, ou en silence au retour sur l'onglet.
-  const reloadAll = () => { void refresh(); fetched.refetch(); };
-  const reloadRef = useRef(reloadAll);
-  reloadRef.current = reloadAll;
-  const live = useLive({
-    open: deps.live, enabled: !offline, onStale: () => reloadRef.current(),
-    onAccount: (scope) => {
-      if (scope === "profile") void deps.api<Profile>("GET", "/api/me").then((result) => { if (result.ok) onProfile(result.data); });
-    },
-  });
   const weekTags = useWeekTags(category !== null && shownWeek ? shownWeek.weekStart : null, applied, tagsWanted, props);
   const everyone = [...(shownWeek ? Object.values(shownWeek.leads).flat() : []), ...fetched.games];
   // Suivre ou masquer : le jeu vient de l'accueil ou de la liste ouverte ; la fiche d'un jeu masqué se ferme.
@@ -68,6 +58,17 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
     (appid) => { if (game === appid) closeGame(); },
     // Suivre ou ne plus suivre : l'écran a déjà changé ; la semaine (et la liste « Suivis » ouverte) se resynchronisent en silence.
     () => { void reloadWeek(); if (category === "followed") fetched.refetch(); });
+  // Le lien avec le serveur : un signal n'affiche qu'un bandeau ; la relecture se fait au clic, ou en silence au retour sur l'onglet.
+  const reloadAll = () => { void refresh(); fetched.refetch(); };
+  const reloadRef = useRef(reloadAll);
+  reloadRef.current = reloadAll;
+  const live = useLive({
+    open: deps.live, enabled: !offline, onStale: () => reloadRef.current(),
+    onAccount: (scope) => {
+      if (scope === "marks") void marks.applyRemote(everyone.map((item) => item.appid));
+      if (scope === "profile") void deps.api<Profile>("GET", "/api/me").then((result) => { if (result.ok) onProfile(result.data); });
+    },
+  });
   // Un jeu masqué disparaît de l'accueil et de la liste sans attendre une relecture.
   const visible = (games: Game[]) => games.filter((item) => !marks.hidden.has(item.appid));
   // Suivis, sans attendre le serveur : un jeu qu'on ne suit plus part, un jeu suivi (déjà vu à l'écran) arrive.

@@ -1,6 +1,6 @@
 /** Suivre ou masquer un jeu : l'écran change tout de suite, le serveur confirme ensuite (sinon l'écran revient en arrière). */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { Game, MarkKind } from "../../../server/src/api.ts";
+import type { Game, MarkKind, MarksResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import type { ViewProps } from "../views/types.ts";
 
@@ -25,6 +25,8 @@ export interface MarksApi {
   undo: { appid: number } | null;
   undoHide(): Promise<void>;
   error: ClientError | null;
+  /** Un autre appareil a changé des marques : relit celles du compte et met à jour ♥ et masqués sur place. */
+  applyRemote(known: readonly number[]): Promise<void>;
 }
 
 const MarksContext = createContext<MarksApi | null>(null);
@@ -95,11 +97,26 @@ export function useMarksController(
     return () => clearTimeout(timer);
   }, [undo]);
 
+  const applyRemote = useCallback(async (known: readonly number[]) => {
+    const result = await deps.api<MarksResponse>("GET", "/api/marks");
+    if (!result.ok) {
+      if (result.error === "not_signed_in") onExpired();
+      return;
+    }
+    const kinds = new Map<number, Override>();
+    for (const item of result.data.follow) kinds.set(item.appid, "follow");
+    for (const item of result.data.hide) kinds.set(item.appid, "hide");
+    // Les jeux à l'écran absents des marques ne sont plus suivis ni masqués : ils redeviennent comme le serveur les donne.
+    const next: Record<number, Override> = {};
+    for (const appid of new Set([...known, ...kinds.keys()])) next[appid] = kinds.get(appid) ?? null;
+    setOverrides(next);
+  }, [deps, onExpired]);
+
   const hidden = new Set(Object.entries(overrides).filter(([, v]) => v === "hide").map(([id]) => Number(id)));
   return {
     followed: (game) => (overrides[game.appid] !== undefined ? overrides[game.appid] === "follow" : game.followed),
     changed: (appid) => overrides[appid] === "follow" || overrides[appid] === null,
-    hidden, busy: (appid) => pending.has(appid), offline, mark, unmark, undo: undo && { appid: undo.appid }, undoHide, error,
+    hidden, busy: (appid) => pending.has(appid), offline, mark, unmark, undo: undo && { appid: undo.appid }, undoHide, error, applyRemote,
   };
 }
 
