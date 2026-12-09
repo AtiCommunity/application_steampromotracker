@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.13.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.12.0...v1.13.0) (2026-12-09)
+
+
+### Nouveautés
+
+* **web:** séparer l'accueil de l'historique des semaines ([#84](https://github.com/AtiCommunity/application_steampromotracker/issues/84)) ([4487ae2](https://github.com/AtiCommunity/application_steampromotracker/commit/4487ae2835176e7d99fefa6b6250040438545b26))
+
+
+### Corrections
+
+* **serveur:** purger les tables périmées, indexer l'historique des jeux, borner le pool ([#93](https://github.com/AtiCommunity/application_steampromotracker/issues/93)) ([ced1eaf](https://github.com/AtiCommunity/application_steampromotracker/commit/ced1eafd42333c776939c31bebb859be4cfc5125))
+* **serveur:** renforcer la limite de débit, les médias et la recherche ([#92](https://github.com/AtiCommunity/application_steampromotracker/issues/92)) ([c5e73e8](https://github.com/AtiCommunity/application_steampromotracker/commit/c5e73e883fbd22081428ab8889d059b13b619895))
+* **web:** fiabiliser le temps réel et alléger le site ([#91](https://github.com/AtiCommunity/application_steampromotracker/issues/91)) ([6996c59](https://github.com/AtiCommunity/application_steampromotracker/commit/6996c59693bfa221a32244c79478bfde27909823))
+
+
+### Performances
+
+* **serveur:** compresser les réponses du site ([#87](https://github.com/AtiCommunity/application_steampromotracker/issues/87)) ([78c7269](https://github.com/AtiCommunity/application_steampromotracker/commit/78c7269735cf3d66aa22a542fde9be37ea2f3a06))
+* **serveur:** journaliser la durée de chaque étape du classement et lire bibliothèque et souhaits ensemble ([#88](https://github.com/AtiCommunity/application_steampromotracker/issues/88)) ([2f81de8](https://github.com/AtiCommunity/application_steampromotracker/commit/2f81de89571a601e6f410d94f1c7936aee4bb7c4))
+* **serveur:** purger les scores « Pour vous » des semaines passées ([#89](https://github.com/AtiCommunity/application_steampromotracker/issues/89)) ([ca88c04](https://github.com/AtiCommunity/application_steampromotracker/commit/ca88c04397317de5630044a967717dfcadbdb31f))
+* **web:** charger l'accueil en un seul appel ([#90](https://github.com/AtiCommunity/application_steampromotracker/issues/90)) ([d351934](https://github.com/AtiCommunity/application_steampromotracker/commit/d35193412ce58a1d0a229e82757d27dd86964e81))
+* **web:** garder en mémoire la semaine et l'historique d'une section à l'autre ([#85](https://github.com/AtiCommunity/application_steampromotracker/issues/85)) ([8bc8bc9](https://github.com/AtiCommunity/application_steampromotracker/commit/8bc8bc92ef0e70b2d9778200b5a1fa4c5a9e94cc))
+
+
+### Documentation
+
+* réécrire CLAUDE.md en version courte pour économiser les tokens ([#94](https://github.com/AtiCommunity/application_steampromotracker/issues/94)) ([1d01845](https://github.com/AtiCommunity/application_steampromotracker/commit/1d01845014dd6e100f9561cc599822bf26bbf184))
+
 ## [1.12.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.11.1...v1.12.0) (2026-12-09)
 
 
