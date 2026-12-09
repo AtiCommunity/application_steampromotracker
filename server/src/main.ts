@@ -12,6 +12,7 @@ import { checkDemoMarker } from "./demo/guard.ts";
 import { NoSteam } from "./demo/no-steam.ts";
 import { migrate } from "./db/migrate.ts";
 import { describeError } from "./describe-error.ts";
+import { createPurger } from "./db/purge.ts";
 import { createPool } from "./db/pool.ts";
 import { sendDigests } from "./push/digest.ts";
 import { webPushSender } from "./push/send.ts";
@@ -43,6 +44,7 @@ async function main(config: Config): Promise<void> {
   const events = new EventHub();
   const scheduler = new Scheduler({
     pool, now, log,
+    housekeeping: createPurger({ pool, now, log }),
     onCollected: (id) => events.publish({ type: "collected" }, id),
     catalogs: async () => {
       if (demoCatalog) return demoCatalog.prepareAll();

@@ -402,6 +402,8 @@ Le catalogue et les classements sont conservés **sans limite** pour l'instant :
 
 Notez les chiffres avec la date : s'ils grossissent vite, il faudra décider d'une durée de conservation.
 
+Déjà nettoyés d'eux-mêmes : les scores « Pour vous » des semaines passées, les alertes envoyées, et, toutes les heures, les sessions expirées depuis plus de 30 jours (avec leurs abonnements d'alertes) et les nonces de connexion de plus d'un jour. Le reste (catalogue, historique des prix, fiches, médias, classements) reste sans limite : l'historique des prix est une fonction du site. Si la base devient trop grosse, la durée à proposer est de **104 semaines** pour `catalog_games` et `collections`, et de **90 jours** pour `game_media` (déjà renouvelés tous les 7 jours) : décision à prendre ensemble, rien n'est supprimé avant.
+
 ## Avant d'ouvrir à d'autres personnes
 
 Tester les bibliothèques publique et privée d'un autre compte, et publier une politique de confidentialité indiquant les données Steam conservées et le pays de stockage (conditions : https://steamcommunity.com/dev/apiterms).
