@@ -65,6 +65,8 @@ test("un compte est classé sans le moindre appel à Steam", async () => {
   expect((await pool.query(`SELECT wishlist_state, taste FROM collections WHERE account_id = ${id}`)).rows[0])
     .toEqual({ wishlist_state: "ok", taste: true });
   expect(await count(`SELECT cardinality(appids) n FROM wishlists WHERE account_id = ${id}`)).toBe(8);
+  // « Pour vous » donne sa raison (jeu de la bibliothèque fictive), la semaine en cours comme l'historique.
+  expect(await count(`SELECT count(*) n FROM account_scores WHERE account_id = ${id} AND reason_name IS NOT NULL`)).toBeGreaterThan(10);
   // Son historique : une semaine par semaine du catalogue, avec ses scores, relancer ne double rien.
   const weeks = () => count(`SELECT count(DISTINCT week_start) n FROM collections WHERE account_id = ${id}`);
   const catalogWeeks = await count("SELECT count(DISTINCT week_start) n FROM catalog_runs WHERE country = 'FR' AND week_start <= '2026-11-30'");

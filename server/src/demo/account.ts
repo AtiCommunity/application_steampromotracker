@@ -48,7 +48,7 @@ export class DemoAccountSource implements AccountSource {
        ORDER BY 1`, [account.country, currentWeek, account.id]);
     for (const { week } of weeks as { week: string }[]) {
       const catalog = await loadOnSale(client, account.country, week);
-      const { scores, byTaste } = scoreGames({ catalog, owned, ownedInfos });
+      const { scores, byTaste, reasons } = scoreGames({ catalog, owned, ownedInfos });
       const collectedAt = new Date(Date.parse(`${week}T00:00:00Z`) + 6 * 86_400_000 + 18 * 3_600_000);
       await client.query(
         `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste, wishlist_state)
@@ -56,9 +56,12 @@ export class DemoAccountSource implements AccountSource {
       const appids = [...scores.keys()];
       if (appids.length > 0) {
         await client.query(
-          `INSERT INTO account_scores (account_id, week_start, appid, score)
-           SELECT $1, $2, x.appid, x.score FROM unnest($3::int[], $4::float4[]) AS x(appid, score)
-           ON CONFLICT DO NOTHING`, [account.id, week, appids, appids.map((a) => scores.get(a))]);
+          `INSERT INTO account_scores (account_id, week_start, appid, score, reason_kind, reason_appid, reason_name)
+           SELECT $1, $2, x.appid, x.score, x.kind, x.reason_appid, x.name
+           FROM unnest($3::int[], $4::float4[], $5::text[], $6::int[], $7::text[]) AS x(appid, score, kind, reason_appid, name)
+           ON CONFLICT DO NOTHING`, [account.id, week, appids, appids.map((a) => scores.get(a)),
+            appids.map((a) => reasons.get(a)?.kind ?? null), appids.map((a) => reasons.get(a)?.appid ?? null),
+            appids.map((a) => reasons.get(a)?.name ?? null)]);
       }
     }
   }

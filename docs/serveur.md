@@ -89,7 +89,7 @@ Ouvrez le site et touchez **Se connecter avec Steam** : la première connexion c
 
     docker compose logs -f server
 
-Autres commandes (`docker compose exec server node src/admin.ts …`) : `account:list`, `account:disable <id>`, `account:enable <id>`, `push:test <id du compte>`, `diagnose:foryou`.
+Autres commandes (`docker compose exec server node src/admin.ts …`) : `account:list`, `account:disable <id>`, `account:enable <id>`, `push:test <id du compte>`, `diagnose:foryou [id du compte]`.
 
 ## 6. Essais à faire
 
@@ -370,6 +370,12 @@ Pour juger si la liste suit bien les goûts de chacun, faites collecter deux com
     docker compose exec server node src/admin.ts diagnose:foryou
 
 La commande lit seulement la base : aucun appel à Steam, aucun nom ni SteamID affiché. Pour chaque compte actif, elle indique le nombre de jeux possédés, ceux avec du temps de jeu, la taille de « Pour vous » (les 50 premiers jeux du classement) et si les goûts ont servi (`goûts : oui`) ou si la liste suit les avis (`goûts : non`). Pour chaque paire de comptes, elle donne les jeux communs : deux joueurs aux bibliothèques très différentes doivent partager peu de jeux (`k` bas par rapport au plus petit des deux listes). Un compte sans collecte affiche `aucune liste`.
+
+Pour régler les poids de « Pour vous » (voisinage, envies, signaux négatifs, réputation, remise : `server/src/selection/rank.ts`), donnez l'identifiant d'un compte :
+
+    docker compose exec server node src/admin.ts diagnose:foryou <id du compte>
+
+La commande recalcule le classement à partir de la bibliothèque, des marques et du catalogue gardés (sans appel à Steam) et affiche les 20 premiers jeux : identifiant du jeu, score, chaque composante (`voisinage`, `envies`, `négatif`, `réputation`, `remise`) et la raison (`played`, `liked`, `wishlist`, `taste` avec l'identifiant du jeu de référence, ou `sans raison`). Aucun nom n'est affiché. Les valeurs de départ (voisinage 50 % / envies 50 %, malus négatif 0,5, remise 0,1, diversité λ = 0,75) sont à ajuster d'après ce que vous y lisez : un jeu qui monte sans raison claire, ou un jeu attendu qui n'apparaît pas.
 
 ## Arrêter, sauvegarder
 
