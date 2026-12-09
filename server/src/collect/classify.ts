@@ -148,8 +148,9 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
       `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste, wishlist_state)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
       [account.id, deps.now(), run.weekStart, country, library.readAt, library.stale, byTaste, wishlist.state]);
-    // Seul le dernier classement de la semaine est gardé : les précédents n'ont plus d'usage.
-    await client.query("DELETE FROM account_scores WHERE account_id = $1 AND week_start = $2", [account.id, run.weekStart]);
+    // Seul le dernier classement de la semaine en cours est gardé : ceux des semaines passées ne sont jamais relus
+    // (~1,3 Mo par compte et par semaine).
+    await client.query("DELETE FROM account_scores WHERE account_id = $1 AND week_start <= $2", [account.id, run.weekStart]);
     const appids = [...scores.keys()];
     if (appids.length > 0) {
       await client.query(

@@ -25,7 +25,9 @@ const VISITOR_SHOWS = ["news", "discounts"] as const;
 const EMPTY = { news: "category.noNews", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
-export function ListView({ list, category, show, onShow, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, visitor, onQuery, onOpen }: {
+export function ListView({ past, list, category, show, onShow, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, visitor, onQuery, onOpen }: {
+  /** Semaine passée : pas de tri par goûts (le classement n'est gardé que pour la semaine en cours). */
+  past?: boolean;
   /** Dans « Tout » : le sous-ensemble choisi (« all » pour tous les jeux) ; nul ailleurs. */
   show: Show | "all" | null;
   onShow(show: Show | "all"): void;
@@ -53,7 +55,7 @@ export function ListView({ list, category, show, onShow, week, query, locale, co
   const looked: Game | undefined = preview ? list.games.find((g) => g.appid === selected) ?? list.games[0] : undefined;
   const current = preview ? looked?.appid : selected;
   // La copie gardée est celle de la liste sans recherche, dans l'ordre de la catégorie.
-  const shown = list.savedAt !== null || offline ? DEFAULT_LIST_QUERY : query;
+  const shown = list.savedAt !== null || offline ? (past ? { ...DEFAULT_LIST_QUERY, sort: "discount" as const } : DEFAULT_LIST_QUERY) : query;
   const frozen = offline || list.savedAt !== null;
   const ranked = shown.sort === "recommended" && shown.search === "";
   const nothing = list.total === 0 && !list.error && !list.loading;
@@ -76,7 +78,7 @@ export function ListView({ list, category, show, onShow, week, query, locale, co
       disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
   );
   const panel = (
-    <FilterPanel query={shown} show={show} shows={["all", ...(visitor ? VISITOR_SHOWS : SHOWS)]} sorts={visitor ? VISITOR_SORTS : SORTS} discount={discount}
+    <FilterPanel query={shown} show={show} shows={["all", ...(visitor ? VISITOR_SHOWS : SHOWS)]} sorts={visitor || past ? VISITOR_SORTS : SORTS} discount={discount}
       currency={currencySymbol(country, locale)} tags={weekTags} disabled={frozen} t={t} onQuery={onQuery} onShow={onShow} onTagsWanted={onTagsWanted} />
   );
 
