@@ -1,4 +1,7 @@
 # HTTPS automatique pour le nom de domaine de SITE_ADDRESS.
 {$SITE_ADDRESS} {
-	reverse_proxy server:3000
+	# flush_interval -1 : le flux d'événements (/api/events) part tout de suite, sans mise en mémoire tampon.
+	reverse_proxy server:3000 {
+		flush_interval -1
+	}
 }

@@ -147,6 +147,8 @@ export type Viewer = { kind: "account"; id: number } | { kind: "visitor"; countr
 export interface ListOptions {
   search?: string; letter?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number;
   activeOnly?: boolean; withTotal?: boolean; tagIds?: number[]; maxPrice?: number;
+  /** Un seul jeu (la fiche ouverte) : entier déjà vérifié. */
+  appid?: number;
 }
 
 /** Remplace les numéros d'étiquettes par leurs noms dans la langue du lecteur, dans l'ordre de Steam. */
@@ -167,7 +169,7 @@ async function named<T extends WithTagIds>(pool: pg.Pool, viewer: Viewer, games:
  */
 export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, minDiscount: number,
   category: ListCategory, options: ListOptions): Promise<{ total: number | null; games: Game[] }> {
-  const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true, tagIds = [], maxPrice } = options;
+  const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true, tagIds = [], maxPrice, appid } = options;
   const rule = RULES[category];
   const pattern = `%${likeEscaped(plain(search.trim()))}%`;
   const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
@@ -177,7 +179,7 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
   const from = `FROM ${source} JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
      ${GAME_JOINS} ${rule.join ?? ""}
      WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
   const [page, count] = await Promise.all([
     pool.query(`SELECT ${GAME_COLUMNS(category)} ${from} ORDER BY ${order} LIMIT ${limit} OFFSET $5`,
       [first, day, minDiscount, pattern, offset]),
@@ -317,6 +319,18 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
         await recordTagFilter(pool, id, query.options.tagIds, deps.now()).catch(() => undefined);
       }
       return listGames(id, day, await minDiscountOf(id), query.category, query.options);
+    });
+
+  /** Un seul jeu, tel que le compte le voit dans ses listes (la fiche ouverte vérifie son prix) ; 404 s'il n'est plus listé. */
+  app.get<{ Params: { weekStart: string; appid: string } }>(
+    "/api/weeks/:weekStart/game/:appid", reading,
+    async (request, reply) => {
+      const day = request.params.weekStart;
+      const appid = /^\d{1,10}$/.test(request.params.appid) ? Number(request.params.appid) : 0;
+      if (!isMonday(day) || appid < 1 || appid > 2_147_483_647) return reply.code(400).send({ error: "invalid_request" });
+      const id = request.account!.id;
+      const { games } = await listGames(id, day, await minDiscountOf(id), "all", { appid, limit: 1, withTotal: false });
+      return games[0] ?? reply.code(404).send({ error: "not_found" });
     });
 
   /** Toutes les étiquettes présentes parmi les jeux de la semaine que le compte peut voir (remise minimale comprise). */

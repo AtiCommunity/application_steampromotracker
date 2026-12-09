@@ -160,3 +160,21 @@ test("une panne du catalogue est journalisée et n'empêche pas les comptes dus 
   expect(logs.join("\n")).toContain("catalogue");
   expect(logs.join("\n")).toContain("TypeError");
 });
+
+test("onCollected reçoit l'id après une collecte réussie et pas après un échec constaté", async () => {
+  const id = await account("1"); const other = await account("2");
+  const got: number[] = [];
+  const scheduler = new Scheduler({
+    pool: db.pool, now: () => at("2026-12-01T10:00:00Z"), log: () => {},
+    onCollected: (n) => got.push(n),
+    collect: async (n) => { await success(n, at("2026-12-01T10:00:00Z")); return n === other ? { status: "failed" } : { status: "ok" }; },
+  });
+  scheduler.collectSoon(id); await scheduler.stop({ drain: true });
+  const again = new Scheduler({
+    pool: db.pool, now: () => at("2026-12-01T10:00:00Z"), log: () => {},
+    onCollected: (n) => got.push(n),
+    collect: async (n) => { await success(n, at("2026-12-01T10:00:00Z")); return { status: "failed" }; },
+  });
+  again.collectSoon(other); await again.stop({ drain: true });
+  expect(got).toEqual([id]);
+});

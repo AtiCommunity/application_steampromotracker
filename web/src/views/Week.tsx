@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Game, ListDirection, ListSort, Profile, WeekResponse } from "../../../server/src/api.ts";
 import type { ClientError } from "../api/client.ts";
 import { DiscountFilter, type Discount } from "../components/DiscountFilter.tsx";
@@ -11,7 +11,10 @@ import { MarksProvider, useMarksController } from "../data/marks.tsx";
 import { weekNotices } from "../data/notices.ts";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
 import { useWeekTags } from "../data/useWeekTags.ts";
+import { useLive } from "../data/useLive.ts";
 import { useWeek } from "../data/useWeek.ts";
+import { LiveContext } from "../data/liveContext.ts";
+import { LiveBanner } from "../components/LiveBanner.tsx";
 import { formatDate, formatWeek } from "../format.ts";
 import { closeGame, go, setSharing } from "../router.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
@@ -56,6 +59,17 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
     (appid) => { if (game === appid) closeGame(); },
     // Suivre ou ne plus suivre : l'écran a déjà changé ; la semaine (et la liste « Suivis » ouverte) se resynchronisent en silence.
     () => { void reloadWeek(); if (category === "followed") fetched.refetch(); });
+  // Le lien avec le serveur : un signal n'affiche qu'un bandeau ; la relecture se fait au clic, ou en silence au retour sur l'onglet.
+  const reloadAll = () => { void refresh(); fetched.refetch(); };
+  const reloadRef = useRef(reloadAll);
+  reloadRef.current = reloadAll;
+  const live = useLive({
+    open: deps.live, enabled: !offline, onStale: () => reloadRef.current(),
+    onAccount: (scope) => {
+      if (scope === "marks") void marks.applyRemote(everyone.map((item) => item.appid));
+      if (scope === "profile") void deps.api<Profile>("GET", "/api/me").then((result) => { if (result.ok) onProfile(result.data); });
+    },
+  });
   // Un jeu masqué disparaît de l'accueil et de la liste sans attendre une relecture.
   const visible = (games: Game[]) => games.filter((item) => !marks.hidden.has(item.appid));
   // Suivis, sans attendre le serveur : un jeu qu'on ne suit plus part, un jeu suivi (déjà vu à l'écran) arrive.
@@ -125,6 +139,7 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
 
   return (
     <MarksProvider value={marks}>
+    <LiveContext.Provider value={{ signal: live.signal, weekStart: shownWeek?.weekStart ?? null }}>
     <div className={sheetGame ? "week week-open" : "week"}>
       <div className="week-list" inert={sheetGame !== null && modal}>
       {/* Grand écran : les catégories forment une seconde barre, au-dessus du titre. */}
@@ -174,8 +189,13 @@ export function Week({ weekStart: requested, category: page, game, show, sort, d
       )}
       </div>
       </div>
+      {live.stale && !live.dismissed && (
+        <LiveBanner t={t} otherDevice={live.fromOtherDevice} onDismiss={live.dismiss}
+          onRefresh={() => { live.clear(); reloadAll(); }} />
+      )}
       {sheetGame && <GameSheet game={sheetGame} locale={profile.locale} t={t} modal={modal} onClose={close} api={props.deps.api} offline={offline} />}
     </div>
+    </LiveContext.Provider>
     </MarksProvider>
   );
 }

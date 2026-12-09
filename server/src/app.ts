@@ -8,8 +8,10 @@ import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, ty
 import type pg from "pg";
 import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
+import type { EventHub } from "./events/hub.ts";
 import type { PushSender } from "./push/send.ts";
 import { demoRoutes } from "./demo/routes.ts";
+import { eventRoutes } from "./routes/events.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { mediaRoutes } from "./routes/media.ts";
 import { interestsRoutes } from "./routes/interests.ts";
@@ -30,6 +32,10 @@ export interface Deps {
   http: JsonGetter;
   fetch: FetchLike;
   push: PushSender;
+  /** Diffuse les signaux aux pages ouvertes (flux `/api/events`). */
+  events: EventHub;
+  /** Intervalle du battement du flux d'événements (essais seulement). */
+  livePingMs?: number;
   collectSoon(accountId: number): void;
   now(): Date;
   webRoot?: string;
@@ -124,6 +130,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   mediaRoutes(app, deps);
   pushRoutes(app, deps);
   sessionRoutes(app, deps);
+  eventRoutes(app, deps);
   if (deps.config.demo) demoRoutes(app);
 
   return app;

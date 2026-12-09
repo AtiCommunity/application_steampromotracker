@@ -6,6 +6,7 @@ import { MarkMenu } from "./MarkMenu.tsx";
 import { FreeRibbon, PriceBlock, isFree } from "./PriceBlock.tsx";
 import { LIST_TAGS, Tags } from "./Tags.tsx";
 import { Reason } from "./Reason.tsx";
+import { isEnded, useGameClock } from "../data/clock.ts";
 import { StateBadge } from "./StateBadge.tsx";
 import { useGameLink } from "./useGameLink.ts";
 
@@ -18,9 +19,10 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
 }) {
   const link = useGameLink(game.appid, onOpen);
   const nameId = useId();
+  const ended = isEnded(game, useGameClock(game));
   return (
     <li>
-      <a className={`${isFree(game) ? "tile-free " : ""}tile tile-row tile-row-${variant}${position !== undefined ? " tile-row-numbered" : ""}`} {...link} aria-current={selected ? "true" : undefined}>
+      <a className={`${isFree(game) ? "tile-free " : ""}${ended ? "tile-ended " : ""}tile tile-row tile-row-${variant}${position !== undefined ? " tile-row-numbered" : ""}`} {...link} aria-current={selected ? "true" : undefined}>
         {position !== undefined && <span className="row-position">{position}</span>}
         <GameArt src={game.imageUrl} name={game.name} />
         <StateBadge game={game} t={t} />

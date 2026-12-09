@@ -4,6 +4,7 @@ import { loadTagNames } from "../catalog/tags.ts";
 import { loadOnSale, loadInfos } from "../catalog/store.ts";
 import { COUNTRIES } from "../catalog/constants.ts";
 import { loadDesires } from "../collect/desires-store.ts";
+import { announce } from "../events/announce.ts";
 import { requireAccount } from "../security/guard.ts";
 import type { InterestsResponse, InterestTag } from "../api.ts";
 import type { OwnedGame } from "../steam/models.ts";
@@ -86,6 +87,7 @@ export function interestsRoutes(app: FastifyInstance, deps: Deps): void {
            ON CONFLICT (account_id, tag_id) DO UPDATE SET choice = 'drop'`, [id, tag]);
       }
       deps.collectSoon(id);
+      announce(deps.events, request, "interests");
       return read(id);
     });
 
@@ -95,6 +97,7 @@ export function interestsRoutes(app: FastifyInstance, deps: Deps): void {
     const id = request.account!.id;
     await pool.query("DELETE FROM account_tag_choices WHERE account_id = $1 AND tag_id = $2", [id, tag]);
     deps.collectSoon(id);
+    announce(deps.events, request, "interests");
     return read(id);
   });
 }
