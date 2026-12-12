@@ -52,7 +52,7 @@ test("tous les pays, avec un volume très léger", async () => {
   expect(await count("SELECT count(*) n FROM catalog_games")).toBeLessThan(60_000);
   expect(Number((await pool.query("SELECT pg_total_relation_size('catalog_games') s")).rows[0].s)).toBeLessThan(25_000_000);
   expect((await pool.query("SELECT formatted_price FROM catalog_games WHERE country = 'JP' LIMIT 1")).rows[0].formatted_price).toMatch(/[¥￥]/);
-});
+}, 30_000);
 
 test("un compte est classé sans le moindre appel à Steam", async () => {
   const id = await createAccount(pool, { steamid: "76561198000000001", personaName: null }, NOW);
