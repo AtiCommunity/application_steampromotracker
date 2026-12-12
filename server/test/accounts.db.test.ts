@@ -14,7 +14,7 @@ const count = async (table: string) => (await db.pool.query(`SELECT count(*)::in
 
 test("createAccount : crée le compte et renvoie son identifiant", async () => {
   const id = await createAccount(db.pool, { steamid: "1", personaName: "Nom" }, NOW);
-  expect(await findAccount(db.pool, "1")).toEqual({ id, disabled: false });
+  expect(await findAccount(db.pool, "1")).toEqual({ id, disabled: false, detected: false });
   expect((await db.pool.query("SELECT persona_name FROM accounts")).rows).toEqual([{ persona_name: "Nom" }]);
 });
 
