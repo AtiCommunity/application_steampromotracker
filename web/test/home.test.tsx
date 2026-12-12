@@ -71,7 +71,7 @@ test.each([
 
 test("une rubrique de la semaine vide n'est pas affichée ; sur l'accueil, ni recherche ni tri, seulement la remise", async () => {
   await show({ forYou: [game({ appid: 1 })] });
-  expect(titles()).toEqual(["Pour vous", "À offrir", "Ma liste de souhaits Steam en promo", "Suivis"]);
+  expect(titles()).toEqual(["Pour vous", "À offrir", "Suivis"]);
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.getAllByRole("combobox").filter((c) => !c.closest("header.topbar")).map((c) => c.closest("label")?.textContent?.startsWith("Remise"))).toEqual([true]);
 });
@@ -80,7 +80,9 @@ test("une rubrique du compte sans jeu reste, réduite à son explication", async
   await show({ forYou: [game({ appid: 1 })] }, { wishlistState: "private" });
   expect(within(section("À offrir")).getByText("Aucun de vos jeux n'est en promo cette semaine.")).toBeTruthy();
   expect(within(section("Suivis")).getByText("Vous ne suivez aucun jeu en promo cette semaine.")).toBeTruthy();
-  expect(within(section("Ma liste de souhaits Steam en promo")).getByText(/privée ou vide/)).toBeTruthy();
+  // Liste de souhaits sans jeu en promo : cachée, « À offrir » prend toute la largeur.
+  expect(screen.queryByRole("heading", { name: "Ma liste de souhaits Steam en promo" })).toBeNull();
+  expect(section("À offrir").className).toContain("home-section-wide");
   expect(within(section("Suivis")).queryAllByRole("heading", { level: 3 })).toEqual([]);
 });
 
