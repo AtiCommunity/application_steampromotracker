@@ -114,3 +114,12 @@ test("avec ADMIN_HOST, la racine du sous-domaine sert la page des statistiques (
   expect((await get("soldes.exemple.test", "/")).body).not.toContain('name="spt-admin"');
   await app.close();
 });
+
+test("un second lien utilisé depuis un navigateur déjà autorisé renouvelle son appareil au lieu d'en créer un", async () => {
+  const now = new Date();
+  const first = await redeemAdminLink(db.pool, await createAdminLink(db.pool, now), null, now);
+  const again = await redeemAdminLink(db.pool, await createAdminLink(db.pool, now), null, now, first!);
+  expect(again).toBe(first);
+  const other = await redeemAdminLink(db.pool, await createAdminLink(db.pool, now), null, now, "inconnu");
+  expect(other).not.toBe(first);
+});

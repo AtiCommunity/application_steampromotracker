@@ -18,11 +18,18 @@ export async function createAdminLink(pool: pg.Pool, now: Date): Promise<string>
 }
 
 /** Consomme le lien (une seule fois) et autorise un appareil ; null si le lien est inconnu, utilisé ou périmé. */
-export async function redeemAdminLink(pool: pg.Pool, token: string, label: string | null, now: Date): Promise<string | null> {
+export async function redeemAdminLink(pool: pg.Pool, token: string, label: string | null, now: Date, current?: string): Promise<string | null> {
   const used = await pool.query(
     "UPDATE admin_links SET used_at = $2 WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2",
     [hashToken(token), now]);
   if (used.rowCount !== 1) return null;
+  // Le navigateur est déjà autorisé : même appareil, validité renouvelée (pas de seconde ligne).
+  if (current) {
+    const renewed = await pool.query(
+      "UPDATE admin_devices SET expires_at = $2, last_seen_at = $3 WHERE token_hash = $1 AND expires_at > $3",
+      [hashToken(current), new Date(now.getTime() + DEVICE_DAYS * DAY), now]);
+    if (renewed.rowCount === 1) return current;
+  }
   const device = randomToken();
   await pool.query("INSERT INTO admin_devices (token_hash, created_at, expires_at, last_seen_at, label) VALUES ($1, $2, $3, $2, $4)",
     [hashToken(device), now, new Date(now.getTime() + DEVICE_DAYS * DAY), label]);
