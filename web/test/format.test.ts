@@ -28,11 +28,17 @@ test("chaque pays a une devise, un libellé français et un libellé anglais, et
   const { fr } = await import("../src/i18n/fr.ts");
   const { en } = await import("../src/i18n/en.ts");
   const { COUNTRIES } = await import("../../server/src/catalog/constants.ts");
+  const { STORES: serverStores } = await import("../../server/src/catalog/stores.ts");
   expect(Object.keys(CURRENCIES)).toEqual(Object.keys(COUNTRIES));
+  // Le web et le serveur gardent la même liste de magasins, avec les mêmes devises.
+  expect(CURRENCIES).toEqual(Object.fromEntries(Object.entries(serverStores).map(([c, s]) => [c, s.currency])));
   for (const country of Object.keys(CURRENCIES) as (keyof typeof CURRENCIES)[]) {
+    expect(currencySymbol(country, "en")).toBeTruthy();
+  }
+  // Les premiers magasins ont un libellé écrit à la main ; les autres, un libellé tiré de la langue du navigateur.
+  for (const country of ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP", "DE"]) {
     expect(fr).toHaveProperty(`settings.country.${country}`);
     expect(en).toHaveProperty(`settings.country.${country}`);
-    expect(currencySymbol(country, "en")).toBeTruthy();
   }
 });
 

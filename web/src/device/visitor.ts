@@ -4,6 +4,7 @@
  * Aucune fonction ne lève.
  */
 import type { Country, Locale } from "../../../server/src/api.ts";
+import { STORE_LIST } from "../stores.ts";
 
 export interface VisitorSettings {
   country: Country;
@@ -25,7 +26,7 @@ const SETTINGS = "visiteur:reglages";
 const BANNER = "visiteur:bandeau";
 /** Le bandeau fermé revient au bout de ce délai si le visiteur ne s'est pas connecté. */
 export const BANNER_RETURN_MS = 7 * 86_400_000;
-const COUNTRIES: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
+const COUNTRIES = STORE_LIST;
 
 export function createVisitorPrefs(storage: Storage | null, now: () => Date): VisitorPrefs {
   // Si l'écriture échoue, la fermeture reste connue tant que la page est ouverte.

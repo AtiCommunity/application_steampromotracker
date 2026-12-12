@@ -1,6 +1,9 @@
 /** Catalogue fictif : même contrat que `CatalogCollector`, sans Steam. Les données sont régénérées chaque journée de collecte. */
 import type pg from "pg";
 import { COUNTRIES, type Country } from "../catalog/constants.ts";
+
+/** Le démo ne remplit que ces magasins : la base fictive reste légère (les autres retombent sur FR puis US). */
+const DEMO_COUNTRIES: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
 import { lastRun, saveCatalogRun, saveInfos, type CatalogRun } from "../catalog/store.ts";
 import type { CatalogSource } from "../collect/catalog-collector.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
@@ -39,7 +42,7 @@ export class DemoCatalog implements CatalogSource {
 
   /** Tous les pays d'avance : un visiteur sans compte voit déjà une liste. */
   async prepareAll(): Promise<void> {
-    for (const country of Object.keys(COUNTRIES) as Country[]) await this.ensure(country);
+    for (const country of DEMO_COUNTRIES) await this.ensure(country);
   }
 
   async #ensure(country: Country): Promise<CatalogRun> {

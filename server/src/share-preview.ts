@@ -1,11 +1,10 @@
 /** Aperçu des liens partagés : les robots (Discord…) lisent des balises dans le HTML brut, sans exécuter le JavaScript. */
 import type pg from "pg";
 import type { Country, Locale } from "./api.ts";
+import { STORES } from "./catalog/stores.ts";
 
-const COUNTRIES: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
-const CURRENCIES: Record<Country, string> = {
-  FR: "EUR", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD", CH: "CHF", PL: "PLN", BR: "BRL", JP: "JPY",
-};
+const COUNTRIES = Object.keys(STORES) as Country[];
+const CURRENCIES = (country: Country) => STORES[country].currency;
 const TAGS: Record<Locale, string> = { fr: "fr-FR", en: "en-US" };
 const THEME = "#18212d";
 const SITE = "Steam Promo Tracker";
@@ -42,7 +41,7 @@ export function previewTitle(game: SharedGame, locale: Locale): string {
 
 function describe(game: SharedGame, locale: Locale, country: Country): string {
   if (game.ended) return locale === "fr" ? "Promotion terminée" : "Sale ended";
-  const money = new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES[country] });
+  const money = new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES(country) });
   const price = locale === "fr"
     ? `${money.format(game.finalCents / 100)} au lieu de ${money.format(game.originalCents / 100)}`
     : `${money.format(game.finalCents / 100)} instead of ${money.format(game.originalCents / 100)}`;

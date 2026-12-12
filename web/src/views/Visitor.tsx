@@ -1,3 +1,4 @@
+import { STORE_LIST } from "../stores.ts";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { Country, WeekResponse } from "../../../server/src/api.ts";
 import { CategoryTabs } from "../components/CategoryTabs.tsx";
@@ -24,7 +25,7 @@ import { Home } from "./week/Home.tsx";
 import { ListView } from "./week/ListView.tsx";
 
 const STEAM_START = "/api/auth/steam/start";
-const COUNTRIES: Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
+const COUNTRIES: readonly Country[] = STORE_LIST;
 const PERKS = ["forYou", "wishlist", "gifts", "follow"] as const;
 
 /** Le bouton de connexion : une déconnexion restée en attente est d'abord terminée, sinon la nouvelle session serait fermée. */

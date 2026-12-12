@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { STORES } from "../src/catalog/stores.ts";
 import { ALL_COUNTRIES, collectedCountries, collectOffsetMs, managedCountry } from "../src/catalog/constants.ts";
 import { NO_GEO, openGeo } from "../src/geo/lookup.ts";
 
@@ -11,7 +12,10 @@ test("pays collectés : tous par défaut, ou la liste de COLLECT_COUNTRIES (code
 
 test("pays géré d'un code ISO", () => {
   expect(managedCountry("gb")).toBe("GB");
-  expect(managedCountry("DE")).toBeNull();
+  expect(managedCountry("AT")).toBe("DE"); // zone euro : le magasin représentant
+  expect(managedCountry("de")).toBe("DE");
+  expect(managedCountry("fr")).toBe("FR");
+  expect(managedCountry("AR")).toBeNull(); // pas de grille propre : repli FR/US
   expect(managedCountry(null)).toBeNull();
 });
 
@@ -30,4 +34,11 @@ test("géolocalisation : sans fichier ou avec un fichier illisible, aucun pays e
   expect(geo.country("8.8.8.8")).toBeNull();
   expect(lines).toHaveLength(1);
   expect((await openGeo(null)).country("8.8.8.8")).toBeNull();
+});
+
+test("39 magasins, une devise chacun ; l'euro a deux magasins (FR en français, DE en anglais)", () => {
+  expect(Object.keys(STORES)).toHaveLength(39);
+  expect(Object.entries(STORES).filter(([, s]) => s.currency === "EUR").map(([c]) => c)).toEqual(["FR", "DE"]);
+  expect(Object.entries(STORES).filter(([, s]) => s.language === "french").map(([c]) => c)).toEqual(["FR"]);
+  expect(Object.values(STORES).every((s) => /^[A-Z]{3}$/.test(s.currency))).toBe(true);
 });

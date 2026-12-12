@@ -272,6 +272,7 @@ export const fr = {
   "settings.country.PL": "Złoty (Pologne)",
   "settings.country.BR": "Réal (Brésil)",
   "settings.country.JP": "Yen (Japon)",
+  "settings.country.DE": "Euro (autres pays de la zone euro)",
   "settings.interests": "Mes envies du moment",
   "settings.interestsIntro": "« Pour vous » tient compte de ce que vous jouez en ce moment, de vos ♥, de votre liste de souhaits et des étiquettes que vous filtrez dans « Tout ». Épinglez une étiquette pour la mettre en avant, retirez-en une pour qu'elle ne compte plus.",
   "settings.interestsNone": "Rien détecté pour l'instant : jouez, suivez des jeux avec ♥ ou filtrez par étiquette dans « Tout ».",

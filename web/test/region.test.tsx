@@ -83,10 +83,22 @@ test("sur téléphone : le drapeau de la langue et le signe de la devise, sans c
   try {
     renderApp(appDeps({ "GET /api/me": ok(profile()), ...DATA }));
     const country = await screen.findByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
-    expect([...country.options].map((o) => o.textContent)).toEqual(["€", "$", "£", "C$", "A$", "CHF", "zł", "R$", "¥"]);
+    expect([...country.options].map((o) => o.textContent).slice(0, 9)).toEqual(["€", "$", "£", "C$", "A$", "CHF", "zł", "R$", "¥"]);
+    expect(country.options.length).toBe(39);
     const language = screen.getByRole("combobox", { name: "Langue" }) as HTMLSelectElement;
     expect([...language.options].map((o) => o.textContent)).toEqual(["🇫🇷", "🇬🇧"]);
   } finally {
     window.matchMedia = real;
   }
+});
+
+test("un magasin sans libellé écrit à la main prend la devise et le pays dans la langue de l'interface", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile()), ...DATA });
+  renderApp(context);
+  const country = await screen.findByRole("combobox", { name: "Pays et devise" }) as HTMLSelectElement;
+  const labels = [...country.options].map((o) => o.textContent ?? "");
+  expect(labels).toHaveLength(39);
+  expect(labels.find((l) => /norv/i.test(l))).toMatch(/\(Norv/);
+  expect(labels[0]).toBe("Euro (France)");
+  expect(labels).toContain("Euro (autres pays de la zone euro)");
 });
