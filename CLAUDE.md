@@ -10,7 +10,7 @@ Monorepo npm (`server/` = `@soldes/server`, `web/` = `@soldes/web`), Node ≥ 26
 - **Types de l'API** : `server/src/api.ts`, sans import ; le web les réutilise.
 - **Collecte** : le serveur collecte seul le catalogue (toutes les promos dès 1 %), par pays/devise (9 devises), planifiée à 5 h (heure de Paris) par `Scheduler` ; le classement des comptes vient ensuite.
 - **Temps réel** : `GET /api/events` (SSE, `events/hub.ts`, en-tête `X-Live-Id`) annonce `collected` et `account` ; côté web `data/useLive.ts` + `LiveBanner`.
-- **Web** (`web/src/`) : React + Vite. `views/` (écrans), `components/`, `data/` (lecture API, `useList.ts`, `clock.ts`), `device/` (stockage local), `i18n/` (FR/EN), `session/`. `web/public/sw.js` = service worker. Hors connexion : coquille + listes gardées sur l'appareil.
+- **Web** (`web/src/`) : React + Vite. `views/` (écrans), `components/`, `data/` (lecture API, `useList.ts`, `clock.ts`), `device/` (stockage local), `i18n/` (FR/EN + `langs/`), `session/`. `web/public/sw.js` = service worker. Hors connexion : coquille + listes gardées sur l'appareil.
 - **Mode démo** : `DEMO_DATA=1` (seulement dans `compose.test.yaml`) remplace Steam par `server/src/demo/` (catalogue fictif, 52 semaines). Marqueur `settings.demo-data` contre tout mélange avec de vraies données.
 - **Déploiement** : Docker Compose (`compose.yaml` prod avec Caddy, `compose.test.yaml` test privé via Tailscale, dossier `deploy/`). Rien ne s'installe sur le VPS hors Docker.
 
@@ -31,7 +31,7 @@ Monorepo npm (`server/` = `@soldes/server`, `web/` = `@soldes/web`), Node ≥ 26
 - Développement piloté par les tests. **Les tests n'appellent jamais Steam** ; les commandes qui appellent Steam (serveur réel, relevé du catalogue, `docs/essai-steam.md`) sont lancées par Antoine seul, avec ses clés.
 - Aucune clé d'API, mot de passe ou identifiant dans un fichier, une fixture, un journal ou la conversation. SteamDB n'est jamais utilisé.
 - Compatibilité : navigateurs courants à jour ; détecter les capacités, pas le nom du navigateur. Style inspiré de Steam sans copier (ni logo, ni police, ni images de Valve) ; mention « non affilié à Valve » visible.
-- Langues : français et anglais seulement ; tout texte visible vient de `web/src/i18n/`.
+- Langues : les 30 langues du magasin Steam (`server/src/locales.ts`, sans import, partagé avec le web) ; FR et EN sont la référence (`web/src/i18n/fr.ts`, `en.ts`), les autres sont un fichier par langue dans `web/src/i18n/langs/<code>.ts` (chargé à la demande, texte manquant = anglais, `admin.*` non traduit). Tout texte visible vient de `web/src/i18n/` ; une nouvelle phrase s'écrit en FR et EN. La langue par défaut suit le navigateur, sinon EN.
 - Notifications : abonnement par appareil, sur action de l'utilisateur seulement (jamais d'invite automatique ni de réabonnement silencieux).
 
 ## Pièges connus
