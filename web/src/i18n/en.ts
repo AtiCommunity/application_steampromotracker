@@ -30,7 +30,7 @@ export const en: Record<MessageKey, string> = {
 
   "action.refresh": "Refresh",
   "week.saved": "Data saved on this device on {date}.",
-  "week.pending": "First collection in progress, please wait: the list usually arrives within two minutes.",
+  "week.pending": "First collection in progress, please wait…",
   "week.failedWithList": "The latest update failed. {reason} This is the last list, received on {date}.",
   "week.failedWithoutList": "The first collection failed. {reason} It will be tried again automatically.",
   "week.libraryHelp": "In Steam, make “Game details” public (profile, then privacy settings), or",

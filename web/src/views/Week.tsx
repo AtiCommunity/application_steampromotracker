@@ -41,6 +41,8 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
   const hidden = shownWeek?.hidden ?? 0;
   const savedAt = week?.kind === "saved" ? week.savedAt : weeks?.kind === "saved" ? weeks.savedAt : null;
   const error = week?.kind === "missing" ? week.error : weeks?.kind === "missing" && !shownWeek ? weeks.error : null;
+  // Première collecte pas encore faite (compte ou catalogue du pays) et rien à montrer : squelette et message d'attente.
+  const firstCollect = data !== null && isFirstCollectPending(data) && (total ?? 0) === 0 && !error;
 
   // L'accueil n'existe que pour la semaine courante : `/semaines/<date>` sans catégorie mène à « Tout », ou à l'accueil si c'est la semaine courante.
   const latest = data?.weeks[0]?.weekStart ?? null;
@@ -184,9 +186,16 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
       </header>
       {!wide && tabs}
       {savedAt && <p className="muted">{t("week.saved", { date: formatDate(savedAt, profile.locale) })}</p>}
-      {data && <Notices notices={weekNotices(data, profile)} locale={profile.locale} t={t} />}
+      {data && <Notices notices={weekNotices(data, profile).filter((n) => !(firstCollect && n.kind === "pending"))} locale={profile.locale} t={t} />}
       {error && <p className="notice notice-error" role="alert">{t(`error.${error}`)}</p>}
-      {!error && (weeks === null || (weekStart && week === null)) && (page === null ? <HomeSkeleton t={t} /> : <ListSkeleton t={t} />)}
+      {firstCollect && (
+        <>
+          <p className="notice first-collect" role="status"><span className="spinner" aria-hidden="true" />
+            <span>{t("week.pending")}</span></p>
+          {page === null ? <HomeSkeleton t={t} /> : <ListSkeleton t={t} />}
+        </>
+      )}
+      {!error && !firstCollect && (weeks === null || (weekStart && week === null)) && (page === null ? <HomeSkeleton t={t} /> : <ListSkeleton t={t} />)}
       {marks.error && <p className="notice notice-error" role="alert">{t(`error.${marks.error}`)}</p>}
       {marks.undo && (
         <p className="notice undo" role="status">
@@ -195,9 +204,9 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
         </p>
       )}
       {choiceError && <p className="notice notice-error" role="alert">{t(`error.${choiceError}`)}</p>}
-      {shownWeek && category === null && total === 0 && (
+      {shownWeek && !firstCollect && category === null && total === 0 && (
         hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p>
-          : weeks?.kind === "fresh" && isFirstCollectPending(weeks.data) ? null : <p>{t("week.empty")}</p>
+          : firstCollect ? null : <p>{t("week.empty")}</p>
       )}
       {shownWeek && category !== null && (
         <ListView key={category} past={archived} list={list} category={category} show={page === "all" ? (show ?? "all") : null}
