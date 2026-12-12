@@ -23,6 +23,8 @@ import { publicRoutes } from "./routes/public.ts";
 import { pushRoutes } from "./routes/push.ts";
 import { sessionRoutes } from "./routes/sessions.ts";
 import { weekRoutes } from "./routes/weeks.ts";
+import { adminRoutes } from "./routes/admin.ts";
+import { usageHook } from "./stats/usage.ts";
 import { findSharedGame, injectPreview, parseShare, previewTags, previewTitle } from "./share-preview.ts";
 import { sameOriginGuard } from "./security/guard.ts";
 import type { FetchLike, JsonGetter } from "./steam/http.ts";
@@ -42,6 +44,8 @@ export interface Deps {
   rescoreSoon(accountId: number): void;
   now(): Date;
   webRoot?: string;
+  /** Essais : la réponse attend l'écriture des compteurs, pour qu'aucune écriture ne reste en vol entre deux essais. */
+  usageSync?: boolean;
   logStream?: { write(line: string): void };
 }
 
@@ -54,7 +58,7 @@ const frames = (error: Error) => (error.stack ?? "").split("\n").filter((l) => l
 // L'application construite, à côté du serveur (dans l'image comme dans le dépôt).
 const WEB_ROOT = fileURLToPath(new URL("../../web/dist/", import.meta.url));
 // Les adresses de l'application, une à une : toute autre adresse reste introuvable.
-const WEB_PAGES = ["/historique", "/parametres", "/semaines/:week"];
+const WEB_PAGES = ["/historique", "/parametres", "/semaines/:week", "/admin"];
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const app = Fastify({
@@ -89,7 +93,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   await app.register(cookie);
   // Limite posée route par route (config.rateLimit).
   await app.register(rateLimit, { global: false });
-  app.addHook("onRequest", sameOriginGuard(deps.config.baseUrl.origin));
+  app.addHook("onRequest", sameOriginGuard(deps.config.baseUrl.origin, deps.config.adminOrigin));
   app.addHook("onSend", async (request, reply) => {
     reply.header("content-security-policy", CONTENT_POLICY);
     reply.header("x-content-type-options", "nosniff");
@@ -137,6 +141,8 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   pushRoutes(app, deps);
   sessionRoutes(app, deps);
   eventRoutes(app, deps);
+  adminRoutes(app, deps);
+  usageHook(app, deps);
   if (deps.config.demo) demoRoutes(app);
 
   return app;

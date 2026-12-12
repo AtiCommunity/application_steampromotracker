@@ -16,8 +16,10 @@ import type { Country } from "./api.ts";
 import type { OwnedGame } from "./steam/models.ts";
 import { resetEncryptionKey } from "./security/key-check.ts";
 import { randomToken } from "./security/secrets.ts";
+import { createAdminLink, LINK_DAYS } from "./stats/access.ts";
 
 const USAGE = `Usage : node src/admin.ts <commande>
+  admin:link   (lien d'accès aux statistiques, à usage unique, valable 10 jours)
   account:list   account:disable <id>   account:enable <id>
   diagnose:foryou   (les 50 premiers jeux de « Pour vous » : taille et recouvrement entre comptes, sans appel à Steam)
   diagnose:foryou <id du compte>   (les 20 premiers jeux recalculés, avec chaque composante du score et la raison, sans appel à Steam)
@@ -126,6 +128,8 @@ async function diagnoseAccount(pool: pg.Pool, id: number, log: (line: string) =>
 
 export async function runAdmin(options: {
   argv: string[];
+  /** Adresse (sans « / » final) sur laquelle s'ouvre le lien d'accès aux statistiques. */
+  linkBase?: string;
   pool: pg.Pool | null;
   log: (line: string) => void;
   now: () => Date;
@@ -161,6 +165,13 @@ export async function runAdmin(options: {
     return sendTestToAccount(pool, options.push, Number(rest[0]), log);
   }
 
+  if (command === "admin:link" && rest.length === 0) {
+    const token = await createAdminLink(pool, now());
+    log(`${options.linkBase ?? "https://<votre site>"}/admin#${token}`);
+    log(`Valable ${LINK_DAYS} jours, une seule fois : ouvrez-le sur l'appareil à autoriser.`);
+    return 0;
+  }
+
   if (command === "key:reset" && rest.length === 1 && rest[0] === "--confirm") {
     const erased = await resetEncryptionKey(pool);
     log(`Clés personnelles effacées, à ressaisir : ${erased}. Redémarrez le serveur.`);
@@ -178,6 +189,12 @@ export async function runAdmin(options: {
   return done ? 0 : 1;
 }
 
+export function linkBase(env: Record<string, string | undefined>): string | undefined {
+  const host = (env["ADMIN_HOST"] ?? "").trim();
+  const base = (env["BASE_URL"] ?? "").trim().replace(/\/$/, "");
+  return host !== "" ? `https://${host}` : base || undefined;
+}
+
 if (import.meta.main) {
   const argv = process.argv.slice(2);
   const url = argv[0] === "secrets" ? undefined : process.env["DATABASE_URL"];
@@ -186,7 +203,7 @@ if (import.meta.main) {
     if (pool) await migrate(pool);
     // La configuration complète n'est exigée que pour la commande qui envoie.
     const push = argv[0] === "push:test" ? webPushSender(loadConfig(process.env).vapid) : undefined;
-    process.exitCode = await runAdmin({ argv, pool, log: (line) => console.log(line), now: () => new Date(), push });
+    process.exitCode = await runAdmin({ argv, pool, log: (line) => console.log(line), now: () => new Date(), push, linkBase: linkBase(process.env) });
   } catch (error) {
     console.error(`Échec : ${describeError(error)}`);
     process.exitCode = 1;

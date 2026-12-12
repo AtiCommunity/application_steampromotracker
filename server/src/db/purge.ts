@@ -1,5 +1,6 @@
 /** Nettoyage des tables qui ne servent plus : sessions expirées depuis longtemps, nonces OpenID périmés. */
 import type pg from "pg";
+import { purgeUsage } from "../stats/usage.ts";
 
 const DAY = 86_400_000;
 /** Une session expirée garde sa ligne un mois : les abonnements d'alertes qui y sont liés cessent d'être « vivants » dès l'expiration. */
@@ -13,6 +14,9 @@ export async function purgeStale(pool: pg.Pool, now: Date): Promise<{ sessions: 
   const sessions = await pool.query("DELETE FROM sessions WHERE expires_at < $1",
     [new Date(now.getTime() - EXPIRED_SESSION_DAYS * DAY)]);
   const nonces = await pool.query("DELETE FROM openid_nonces WHERE seen_at < $1", [new Date(now.getTime() - NONCE_MAX_AGE_MS)]);
+  await purgeUsage(pool, now);
+  await pool.query("DELETE FROM admin_links WHERE expires_at < $1", [now]);
+  await pool.query("DELETE FROM admin_devices WHERE expires_at < $1", [now]);
   return { sessions: sessions.rowCount ?? 0, nonces: nonces.rowCount ?? 0 };
 }
 

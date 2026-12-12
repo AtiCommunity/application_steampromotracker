@@ -210,3 +210,26 @@ export interface GameMedia {
   trailers: GameTrailer[];
   screenshots: { thumb: string; full: string }[];
 }
+
+// --- Statistiques d'administration (/api/admin/*) ---
+export interface AdminOverview {
+  totals: { accounts: number; newAccounts7: number; active1: number; active7: number; active30: number;
+    visitors30: number; pushDevices: number; pushAccounts: number };
+  daily: Array<{ day: string; accounts: number; visitors: number }>;
+  countries: Array<{ key: string; hits: number }>;
+  locales: Array<{ key: string; hits: number }>;
+  devices: Array<{ key: string; hits: number }>;
+  views: Array<{ key: string; hits: number }>;
+  status: Array<{ day: string; key: string; hits: number }>;
+}
+export interface AdminAccountRow {
+  id: number; steamid: string; personaName: string | null; createdAt: string; disabled: boolean;
+  country: string; locale: string; lastSeen: string | null; devices: number;
+}
+export interface AdminAccountDetail extends AdminAccountRow {
+  visits: Array<{ day: string; hits: number }>;
+  views: Array<{ key: string; hits: number }>;
+  sessions: Array<{ name: string | null; createdAt: string; lastSeenAt: string | null; notifications: "none" | "on" | "off" }>;
+  notify: { follow: boolean; wishlist: boolean; taste: boolean; hour: number };
+}
+export interface AdminDevice { id: number; label: string | null; createdAt: string; lastSeenAt: string | null; current: boolean }

@@ -1,5 +1,6 @@
 # HTTPS automatique pour le nom de domaine de SITE_ADDRESS.
-{$SITE_ADDRESS} {
+# ADMIN_HOST : sous-domaine des statistiques (même serveur, accès par lien à usage unique).
+{$SITE_ADDRESS}, {$ADMIN_HOST:admin.localhost} {
 	# Flux d'événements (/api/events) : jamais compressé, et sans mise en mémoire tampon
 	# (flush_interval -1) pour que chaque signal parte tout de suite.
 	@flux path /api/events

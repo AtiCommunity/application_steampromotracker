@@ -24,9 +24,10 @@ export function requireAccount(deps: Pick<Deps, "pool" | "now">) {
 }
 
 /** Toute requête qui modifie doit venir des pages du site (en plus du cookie SameSite). */
-export function sameOriginGuard(origin: string) {
+export function sameOriginGuard(...origins: Array<string | null>) {
+  const allowed = origins.filter((o): o is string => o !== null);
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (request.method !== "GET" && request.method !== "HEAD" && request.headers.origin !== origin) {
+    if (request.method !== "GET" && request.method !== "HEAD" && !allowed.includes(request.headers.origin ?? "")) {
       return reply.code(403).send({ error: "bad_origin" });
     }
   };
