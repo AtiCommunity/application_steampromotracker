@@ -114,16 +114,14 @@ test("magasin différent du pays détecté : bandeau, « Revenir » change le pa
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
 });
 
-test("« Garder » mémorise le couple : le bandeau ne revient pas", async () => {
+test("« Fermer » masque le bandeau pour cette ouverture seulement, sur toutes les pages", async () => {
   const context = appDeps({ "GET /api/me": ok(profile({ country: "US", detectedCountry: "FR" })), ...DATA });
-  const { user } = renderApp(context);
-  await user.click(await screen.findByRole("button", { name: "Garder" }));
+  const { user } = renderApp(context, "/historique");
+  await user.click(await screen.findByRole("button", { name: "Fermer" }));
   expect(screen.queryByText(/ton compte semble être/)).toBeNull();
-  expect(context.deps.store.keptRegion()).toBe("US:FR");
   cleanup();
   renderApp(context);
-  await screen.findByRole("heading", { level: 1, name: /30 novembre 2026/ });
-  expect(screen.queryByText(/ton compte semble être/)).toBeNull();
+  expect(await screen.findByText(/ton compte semble être/)).toBeTruthy();
 });
 
 test("pas de bandeau sans pays détecté ou quand il correspond", async () => {

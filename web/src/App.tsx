@@ -135,7 +135,8 @@ export function App({ deps }: { deps: AppDeps }) {
     setState((previous) => (previous?.kind === "signedIn" ? { ...previous, profile } : previous));
   }, [deps, owner]);
 
-  const [keptRegion, setKeptRegion] = useState<string | null>(() => deps.store.keptRegion());
+  // Le bandeau de pays ne se ferme que pour cette ouverture de l'appli : il revient à la visite suivante.
+  const [noticeClosed, setNoticeClosed] = useState(false);
   const [regionBusy, setRegionBusy] = useState(false);
   const [regionError, setRegionError] = useState<ClientError | null>(null);
   async function changeRegion(change: Partial<Pick<Profile, "country" | "locale">>) {
@@ -180,14 +181,13 @@ export function App({ deps }: { deps: AppDeps }) {
     </div>
   );
   const { country, detectedCountry } = state.profile;
-  const pair = `${country}:${detectedCountry}`;
-  const mismatch = route.name === "week" && !view.offline && detectedCountry !== null && detectedCountry !== country && keptRegion !== pair;
+  const mismatch = !view.offline && !noticeClosed && detectedCountry !== null && detectedCountry !== country;
   return (
     <Shell route={route} t={t} offline={view.offline} actions={region}>
       {mismatch && (
         <RegionNotice country={country} detected={detectedCountry} locale={state.profile.locale} disabled={regionBusy} t={t}
           onBack={() => void changeRegion({ country: detectedCountry })}
-          onKeep={() => { deps.store.keepRegion(pair); setKeptRegion(pair); }} />
+          onClose={() => setNoticeClosed(true)} />
       )}
       {regionError && <div className="page page-banner"><p className="notice notice-error" role="alert">{t(`error.${regionError}`)}</p></div>}
       <Fragment key={`${state.profile.country}:${state.profile.locale}`}>
