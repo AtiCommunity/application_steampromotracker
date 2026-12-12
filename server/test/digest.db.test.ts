@@ -36,6 +36,10 @@ async function catalog(appid: number) {
        original_cents, formatted_price, first_run_id, last_run_id, first_seen_at)
      VALUES ('FR', '2026-11-30', $1, $2, $2, 50, 50, 400, 800, '4,00€', $3, $3, $4) ON CONFLICT DO NOTHING`,
     [appid, `Jeu ${appid}`, run.id, NOON]);
+  // Les rubriques du site lisent aussi les infos du jeu.
+  await db.pool.query(
+    "INSERT INTO game_infos (appid, tag_ids, review_percent, review_count, quality, is_game, read_at) VALUES ($1, '{}', 90, 500, 0.8, true, $2) ON CONFLICT DO NOTHING",
+    [appid, NOON]);
 }
 async function alert(id: number, appid: number, kind = "follow", name = `Jeu ${appid}`, created = NOON) {
   await catalog(appid);
@@ -185,13 +189,13 @@ describe("alertes périmées entre le classement et l'envoi", () => {
   test("plus suivi", () => stale((id) => db.pool.query("DELETE FROM game_marks WHERE account_id = $1 AND appid = 1", [id])));
   test("promo finie", () => stale(() => db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 1")));
   test("contenu adulte, filtre actif : alerte périmée", () => stale(async () => {
-    await db.pool.query("INSERT INTO game_infos (appid, tag_ids, review_count, quality, is_game, read_at) VALUES (1, '{12095}', 0, 0, true, now())");
+    await db.pool.query("INSERT INTO game_infos (appid, tag_ids, review_count, quality, is_game, read_at) VALUES (1, '{12095}', 0, 0, true, now()) ON CONFLICT (appid) DO UPDATE SET tag_ids = '{12095}'");
   }));
   test("contenu adulte, filtre coupé : alerte envoyée", async () => {
     const id = await account("1");
     await subscribe(id, A);
     await alert(id, 1, "follow", "Adulte");
-    await db.pool.query("INSERT INTO game_infos (appid, tag_ids, review_count, quality, is_game, read_at) VALUES (1, '{12095}', 0, 0, true, now())");
+    await db.pool.query("INSERT INTO game_infos (appid, tag_ids, review_count, quality, is_game, read_at) VALUES (1, '{12095}', 0, 0, true, now()) ON CONFLICT (appid) DO UPDATE SET tag_ids = '{12095}'");
     await db.pool.query("UPDATE accounts SET hide_adult = false WHERE id = $1", [id]);
     expect(await run(fake().push)).toEqual({ accounts: 1, sent: 1 });
   });
@@ -201,6 +205,45 @@ describe("alertes périmées entre le classement et l'envoi", () => {
   test("retiré de la liste de souhaits : rien à envoyer", () => alone("wishlist", (id) => db.pool.query("DELETE FROM wishlists WHERE account_id = $1", [id])));
   test("seule alerte masquée : rien à envoyer", () => alone("taste", (id) => db.pool.query(
     "INSERT INTO game_marks (account_id, appid, mark, name, created_at) VALUES ($1, 1, 'hide', 'x', now())", [id])));
+});
+
+describe("rubriques du site", () => {
+  test("désactivées par défaut : sans alerte, rien n'est envoyé", async () => {
+    const id = await account("1");
+    await subscribe(id, A);
+    for (const appid of [1, 2, 3]) await catalog(appid);
+    const { push, calls } = fake();
+    expect(await run(push)).toEqual({ accounts: 0, sent: 0 });
+    expect(calls).toHaveLength(0);
+  });
+
+  test("activées : un message avec les rubriques, sans alerte", async () => {
+    const id = await account("1");
+    await subscribe(id, A);
+    for (const appid of [1, 2, 3, 4]) await catalog(appid);
+    await db.pool.query("UPDATE accounts SET notify_site = true WHERE id = $1", [id]);
+    const { push, calls } = fake();
+    expect(await run(push)).toEqual({ accounts: 1, sent: 1 });
+    const body = calls[0]![1].body;
+    expect(body).toMatch(/^🆕 Nouveautés : Jeu \d −50 %, Jeu \d −50 %, \+2$/m);
+    expect(calls[0]![1].url).toBe("/?categorie=nouveautes");
+    // Un seul message par jour.
+    expect(await run(push, new Date(NOON.getTime() + 3_600_000))).toEqual({ accounts: 0, sent: 0 });
+  });
+
+  test("un jeu déjà dans une rubrique personnelle n'est pas répété", async () => {
+    const id = await account("1");
+    await subscribe(id, A);
+    await alert(id, 1, "follow");
+    await catalog(2);
+    await db.pool.query("UPDATE accounts SET notify_site = true WHERE id = $1", [id]);
+    const { push, calls } = fake();
+    await run(push);
+    const lines = calls[0]![1].body.split("\n");
+    expect(lines[0]).toBe("⭐ Suivis : Jeu 1 −50 %");
+    expect(lines.filter((l) => l.includes("Jeu 1 "))).toHaveLength(1);
+    expect(lines.some((l) => l.startsWith("🆕 Nouveautés : Jeu 2 −50 %"))).toBe(true);
+  });
 });
 
 test("alertes envoyées : seules celles d'avant la semaine précédente sont purgées", async () => {

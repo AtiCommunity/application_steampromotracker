@@ -47,7 +47,7 @@ const alertsOf = (request: IncomingMessage): Partial<Profile> => {
     return raw ? JSON.parse(decodeURIComponent(raw)) as Partial<Profile> : {};
   } catch { return {}; }
 };
-const ALERT_KEYS = ["notifyFollow", "notifyWishlist", "notifyTaste", "notifyHour"] as const;
+const ALERT_KEYS = ["notifyFollow", "notifyWishlist", "notifyTaste", "notifySite", "notifyHour"] as const;
 
 /** La remise du filtre, gardée dans un cookie comme la langue : chaque navigateur d'essai reste indépendant. */
 const minDiscountOf = (request: IncomingMessage) => Number(/(?:^|; )remise=(\d+)/.exec(request.headers.cookie ?? "")?.[1] ?? 50);
