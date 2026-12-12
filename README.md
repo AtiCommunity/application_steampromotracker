@@ -2,9 +2,8 @@
 
 Les promotions Steam de la semaine, classées pour vous, avec leur historique : une application web installable sur téléphone et sur PC, **open source et auto-hébergeable** : votre serveur, vos données, votre clé Steam.
 
-[![Version](https://img.shields.io/github/v/release/AtiCommunity/application_steampromotracker?label=version)](https://github.com/AtiCommunity/application_steampromotracker/releases/latest)
+[![Release](https://img.shields.io/github/v/release/AtiCommunity/application_steampromotracker?label=release)](https://github.com/AtiCommunity/application_steampromotracker/releases/latest)
 [![Licence](https://img.shields.io/github/license/AtiCommunity/application_steampromotracker)](LICENSE)
-[![Release](https://github.com/AtiCommunity/application_steampromotracker/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/AtiCommunity/application_steampromotracker/actions/workflows/release.yml)
 [![CI](https://img.shields.io/github/check-runs/AtiCommunity/application_steampromotracker/main?label=CI)](https://github.com/AtiCommunity/application_steampromotracker/commits/main)
 
 > Application indépendante, **non affiliée à Valve**. Steam est une marque de Valve Corporation.
