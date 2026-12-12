@@ -119,7 +119,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     }
     if (onAdminHost) {
       const html = await readFile(join(webRoot, "index.html"), "utf8");
-      return reply.type("text/html; charset=utf-8").send(html.replace("</head>", '  <meta name="spt-admin" content="1">\n</head>'));
+      return reply.type("text/html; charset=utf-8").send(html.replace("</head>", `  <meta name="spt-admin" content="${deps.config.baseUrl.origin}">\n</head>`));
     }
     const share = parseShare(request.query as Record<string, unknown>);
     const week = request.params.week && /^\d{4}-\d\d-\d\d$/.test(request.params.week) ? request.params.week : null;

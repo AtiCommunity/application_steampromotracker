@@ -233,7 +233,8 @@ function Access({ api, t, locale }: { api: Api; t: Translate; locale: Locale }) 
   useEffect(load, [load]);
   const remove = async (device: AdminDevice) => {
     await api("DELETE", `/api/admin/devices/${device.id}`);
-    if (device.current) location.replace("/");
+    // Sur le sous-domaine des statistiques, on retourne au site principal (adresse donnée par la balise), jamais à ce sous-domaine.
+    if (device.current) location.replace(document.querySelector<HTMLMetaElement>("meta[name=spt-admin]")?.content || "/");
     else load();
   };
   return (
