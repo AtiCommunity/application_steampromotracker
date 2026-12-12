@@ -7,6 +7,8 @@ export class ConfigError extends Error {
 
 export interface Config {
   baseUrl: URL;
+  /** Sous-domaine réservé aux statistiques (ADMIN_HOST) ; null : elles passent par l'adresse du site. */
+  adminOrigin: string | null;
   databaseUrl: string;
   steamServerKey: string;
   /** Données fictives, sans aucun appel à Steam : réservé à l'instance de test (compose.test.yaml). */
@@ -66,8 +68,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (!isPair(publicKey, privateKey)) throw invalid("VAPID_PRIVATE_KEY", "elle ne va pas avec VAPID_PUBLIC_KEY");
   const port = Number((env["PORT"] ?? "").trim() || "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw invalid("PORT", "attendu : un numéro de port");
+  const adminHost = (env["ADMIN_HOST"] ?? "").trim().toLowerCase();
+  if (adminHost !== "" && !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(adminHost)) {
+    throw invalid("ADMIN_HOST", "attendu : un nom de domaine, sans https://");
+  }
+  const adminOrigin = adminHost === "" ? null : `https://${adminHost}`;
   return {
-    baseUrl, databaseUrl, steamServerKey, demo, encryptionKey, port,
+    baseUrl, adminOrigin, databaseUrl, steamServerKey, demo, encryptionKey, port,
     vapid: { publicKey, privateKey, subject: baseUrl.origin },
   };
 }

@@ -13,6 +13,7 @@ process.once("exit", webRoot.remove);
 
 export const testConfig = (): Config => ({
   baseUrl: new URL(BASE),
+  adminOrigin: null,
   databaseUrl: "postgres://inutilisee",
   steamServerKey: "FAKESERVERKEY",
   demo: false,

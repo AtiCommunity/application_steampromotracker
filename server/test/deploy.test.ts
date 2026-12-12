@@ -75,7 +75,7 @@ test("chaque variable obligatoire est fournie au serveur et documentée", () => 
 
 test("caddy sert le domaine, compresse tout sauf le flux d'événements, et relaie vers le serveur", () => {
   const caddy = read("deploy/Caddyfile");
-  expect(caddy).toMatch(/^\{\$SITE_ADDRESS\} \{$/m);
+  expect(caddy).toMatch(/^\{\$SITE_ADDRESS\}, \{\$ADMIN_HOST:admin\.localhost\} \{$/m);
   // Le flux (SSE) : relayé sans compression ni mise en mémoire tampon.
   expect(caddy).toMatch(/@flux path \/api\/events\n\thandle @flux \{\n\t\treverse_proxy server:3000 \{\n\t\t\tflush_interval -1\n\t\t\}\n\t\}/);
   // Le reste : zstd puis gzip.
