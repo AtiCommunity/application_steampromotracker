@@ -87,7 +87,20 @@ test.each([
   });
   const { state } = await startLogin(app);
   await callback(app, state);
-  expect((await db.pool.query("SELECT country FROM accounts")).rows).toEqual([{ country: expected }]);
+  expect((await db.pool.query("SELECT country, detected_country FROM accounts")).rows).toEqual([{ country: expected, detected_country: profile || ip !== "ZZ" ? expected : null }]);
+});
+
+test("compte existant sans pays déduit : il est enregistré à la connexion, une seule fois", async () => {
+  const players = [{ personaname: "Joueur", loccountrycode: "gb" }];
+  const { app } = await testApp(db.pool, {
+    fetch: fakeSteam().fetch, http: { getJson: async () => ({ response: { players } }) }, geo: { country: () => "US" },
+  });
+  await addAccount();
+  await signIn(app);
+  expect((await db.pool.query("SELECT detected_country FROM accounts")).rows).toEqual([{ detected_country: "GB" }]);
+  players[0]!.loccountrycode = "jp";
+  await signIn(app);
+  expect((await db.pool.query("SELECT detected_country FROM accounts")).rows).toEqual([{ detected_country: "GB" }]);
 });
 
 test("il n'y a plus d'inscription par code : /api/signup n'existe pas", async () => {

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { managedCountry } from "../catalog/constants.ts";
-import { createAccount, findAccount } from "../accounts/accounts.ts";
+import { createAccount, findAccount, setDetectedCountry } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
 import { loginUrl, verifyCallback } from "../auth/openid.ts";
 import { transaction } from "../db/pool.ts";
@@ -66,22 +66,30 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
     });
     if (!result.ok) return reply.redirect("/?erreur=connexion");
 
-    const account = await findAccount(pool, result.steamid);
-    if (account?.disabled) return reply.redirect("/?erreur=compte");
-    if (account) {
-      await openSession(request, reply, account.id);
-      return reply.redirect("/");
-    }
-
-    // Inconnu : la connexion Steam réussie crée le compte. Le nom est facultatif :
-    // même une clé du serveur refusée n'arrête pas la création.
-    const info = await fetchPlayerInfo(deps.http, config.steamServerKey, result.steamid)
+    // Le nom est facultatif : même une clé du serveur refusée n'arrête pas la connexion.
+    const readInfo = () => fetchPlayerInfo(deps.http, config.steamServerKey, result.steamid)
       .catch((error: unknown) => {
         request.log.error({ errorName: (error as Error)?.name }, "nom du compte illisible");
         return { personaName: null, countryCode: null };
       });
-    // Pays par défaut : celui du profil Steam s'il est public et géré, sinon celui de l'IP (modifiable ensuite).
-    const country = managedCountry(info.countryCode) ?? managedCountry(deps.geo?.country(request.ip));
+    // Pays déduit : celui du profil Steam s'il est public et géré, sinon celui de l'IP (modifiable ensuite).
+    const detect = (info: { countryCode: string | null }) => managedCountry(info.countryCode) ?? managedCountry(deps.geo?.country(request.ip));
+
+    const account = await findAccount(pool, result.steamid);
+    if (account?.disabled) return reply.redirect("/?erreur=compte");
+    if (account) {
+      // Compte d'avant le bandeau de pays : on enregistre le pays déduit à cette connexion.
+      if (!account.detected) {
+        const country = detect(await readInfo());
+        if (country) await setDetectedCountry(pool, account.id, country);
+      }
+      await openSession(request, reply, account.id);
+      return reply.redirect("/");
+    }
+
+    // Inconnu : la connexion Steam réussie crée le compte.
+    const info = await readInfo();
+    const country = detect(info);
     const id = await createAccount(pool, { steamid: result.steamid, personaName: info.personaName, country }, deps.now());
     await openSession(request, reply, id);
     deps.collectSoon(id);
