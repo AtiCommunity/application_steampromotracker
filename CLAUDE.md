@@ -20,7 +20,7 @@ Monorepo npm (`server/` = `@soldes/server`, `web/` = `@soldes/web`), Node ≥ 26
 - Un seul fichier : `npx vitest run chemin/fichier.test.ts` dans `server/` ; dans `web/` ajouter `--configLoader runner` (obligatoire dans l'image).
 - `npm run build -w @soldes/web` (construit et vérifie la politique de contenu).
 - e2e : `E2E_BROWSERS=chromium [E2E_CHROMIUM_PATH=…] npm run e2e -w @soldes/web` (Chromium seulement ; faux serveur dans `web/e2e/fake-server.ts`). Passer `--trace off` sauf besoin.
-- Administration (dans le conteneur) : `node src/admin.ts account:list | account:disable <id> | push:test <id> | diagnose:foryou [id]` (`diagnose:foryou <id>` détaille le score de « Pour vous »).
+- Administration (dans le conteneur) : `node src/admin.ts account:list | account:disable <id> | push:test <id> | diagnose:foryou [id]` (`diagnose:foryou <id>` détaille le score de « Pour vous »). Sur le VPS, `spt aide` liste les mêmes commandes sous un nom court (`spt lien` = lien d'accès à la page `/admin` des statistiques ; voir `docs/serveur.md`).
 - Sur le VPS : `docker compose up -d --build` ; tests avec base : `docker compose run --rm tests`. Détails : `docs/serveur.md`.
 
 ## Conventions
