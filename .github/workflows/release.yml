@@ -11,4 +11,4 @@ permissions:
 jobs:
   release-please:
     # Workflow réutilisable de l'organisation (épinglé par empreinte de commit).
-    uses: AtiCommunity/shared-workflows/.github/workflows/release-please.yml@a4ff637d2c14834af2fe65ffedf1789369a7d624
+    uses: AtiCommunity/shared-workflows/.github/workflows/release-please.yml@c95b3fe1e65af5583accad7ba3b22c1227420679
