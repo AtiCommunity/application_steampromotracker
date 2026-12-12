@@ -3,6 +3,7 @@
  * Les noms, prix, avis et dates sont inventés ; les numéros d'étiquettes de contenu adulte sont ceux de `selection/adult.ts`.
  */
 import type { Country } from "../api.ts";
+import { STORES } from "../catalog/stores.ts";
 
 export const DEMO_FIRST_APPID = 9_000_001;
 export const DEMO_GAME_COUNT = 120;
@@ -133,21 +134,27 @@ export function weekState(game: DemoGame, w: number): WeekState {
   }
 }
 
-interface Currency { code: string; rate: number; locale: string }
-export const CURRENCIES: Record<Country, Currency> = {
-  FR: { code: "EUR", rate: 1, locale: "fr-FR" }, US: { code: "USD", rate: 1.1, locale: "en-US" },
-  GB: { code: "GBP", rate: 0.85, locale: "en-GB" }, CA: { code: "CAD", rate: 1.5, locale: "en-CA" },
-  AU: { code: "AUD", rate: 1.7, locale: "en-AU" }, CH: { code: "CHF", rate: 0.95, locale: "fr-CH" },
-  PL: { code: "PLN", rate: 4.3, locale: "pl-PL" }, BR: { code: "BRL", rate: 6, locale: "pt-BR" },
-  JP: { code: "JPY", rate: 165, locale: "ja-JP" },
+/** Devise de chaque magasin fictif, avec un taux approximatif depuis l'euro (inventé, pour des prix plausibles). */
+const RATES: Record<Country, number> = {
+  FR: 1, US: 1.1, GB: 0.85, CA: 1.5, AU: 1.7, CH: 0.95, PL: 4.3, BR: 6, JP: 165, DE: 1, NO: 11.5, ID: 17500, MY: 5, PH: 63,
+  SG: 1.45, TH: 38, VN: 28000, KR: 1500, TR: 36, UA: 45, MX: 21, NZ: 1.85, CN: 7.8, IN: 92, CL: 1050, PE: 4.1, CO: 4700,
+  ZA: 20, HK: 8.6, TW: 35, SA: 4.1, AE: 4, IL: 4, KZ: 540, KW: 0.34, QA: 4, CR: 560, UY: 44, RU: 100,
 };
+const LOCALES: Partial<Record<Country, string>> = {
+  FR: "fr-FR", GB: "en-GB", CA: "en-CA", AU: "en-AU", CH: "fr-CH", PL: "pl-PL", BR: "pt-BR", JP: "ja-JP", DE: "de-DE",
+};
+/** Monnaies dont le prix se compte en unités entières, sans centièmes. */
+const WHOLE_UNITS = new Set(["JPY", "KRW", "VND", "IDR", "CLP", "COP", "KZT", "CRC", "HUF"]);
+export const CURRENCIES = Object.fromEntries((Object.keys(STORES) as Country[]).map((country) => [country, {
+  code: STORES[country].currency, rate: RATES[country], locale: LOCALES[country] ?? "en-US",
+}])) as Record<Country, { code: string; rate: number; locale: string }>;
 
 export interface Price { originalCents: number; finalCents: number; formattedPrice: string }
 
 /** Les prix sont en centièmes de la devise, y compris le yen (comme `formatPrice` du web : centimes ÷ 100). */
 export function priceOf(country: Country, baseEurCents: number, discountPct: number): Price {
   const { code, rate, locale } = CURRENCIES[country];
-  const whole = country === "JP" ? 100 : 1;
+  const whole = WHOLE_UNITS.has(code) ? 100 : 1;
   const round = (cents: number) => Math.round(cents / whole) * whole;
   const originalCents = round((baseEurCents * rate));
   const finalCents = round((originalCents * (100 - discountPct)) / 100);

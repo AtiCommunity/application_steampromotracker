@@ -1,14 +1,13 @@
 import type { Country } from "../api.ts";
+import { STORES, storeOfCountry, type StoreLanguage } from "./stores.ts";
 
 /**
- * Pays proposés, avec la langue des textes demandés à Steam : le français pour la France, l'anglais ailleurs.
- * Chaque pays a sa devise et son relevé du catalogue, collecté chaque jour que le pays ait un compte ou non
+ * Magasins proposés, avec la langue des textes demandés à Steam (voir `stores.ts`) : le français pour la France,
+ * l'anglais ailleurs. Le catalogue de chacun est collecté chaque jour, qu'un compte l'utilise ou non
  * (le visiteur peut choisir n'importe lequel).
  */
-export const COUNTRIES = {
-  FR: "french", US: "english", GB: "english", CA: "english", AU: "english", CH: "english", PL: "english",
-  BR: "english", JP: "english",
-} as const satisfies Record<Country, string>;
+export const COUNTRIES: Record<Country, StoreLanguage> = Object.fromEntries(
+  Object.entries(STORES).map(([country, store]) => [country, store.language])) as Record<Country, StoreLanguage>;
 export type { Country };
 
 /**
@@ -19,10 +18,9 @@ export const COLLECT_MIN_DISCOUNT = 1;
 
 export const ALL_COUNTRIES = Object.keys(COUNTRIES) as Country[];
 
-/** Le pays géré qui correspond à un code ISO (celui d'une IP ou d'un profil Steam), ou `null`. */
+/** Le magasin géré qui correspond à un code pays ISO (celui d'une IP ou d'un profil Steam), ou `null`. */
 export function managedCountry(iso: string | null | undefined): Country | null {
-  const code = (iso ?? "").trim().toUpperCase();
-  return (ALL_COUNTRIES as string[]).includes(code) ? (code as Country) : null;
+  return storeOfCountry(iso);
 }
 
 /**
@@ -30,7 +28,7 @@ export function managedCountry(iso: string | null | undefined): Country | null {
  * sans toucher au code si Steam limite trop ; un code inconnu est ignoré.
  */
 export function collectedCountries(raw: string | undefined): Country[] {
-  const wanted = (raw ?? "").split(",").map((c) => managedCountry(c)).filter((c): c is Country => c !== null);
+  const wanted = (raw ?? "").split(",").map((c) => (ALL_COUNTRIES as string[]).includes(c.trim().toUpperCase()) ? (c.trim().toUpperCase() as Country) : null).filter((c): c is Country => c !== null);
   return wanted.length > 0 ? ALL_COUNTRIES.filter((c) => wanted.includes(c)) : ALL_COUNTRIES;
 }
 
