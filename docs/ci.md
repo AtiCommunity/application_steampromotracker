@@ -12,7 +12,13 @@ La CI n'appelle jamais Steam ni de vrai service de notification, et n'utilise au
 
 En local : `npm run typecheck`, `npm test` (sans base), `npm run test:all` (avec `TEST_DATABASE_URL`).
 
+## Migration vers la CI commune (en cours)
+
+Objectif : la CI de l'organisation (`AtiCommunity/shared-workflows`, `commune.yml`) reprend exactement ces vérifications (PostgreSQL de test via le script `test:all`, e2e Chromium, MegaLinter avec le `.mega-linter.yml` du dépôt) et ajoute gitleaks, revue des dépendances et Trivy. Les scripts racine `build` et `e2e` existent pour elle. Tant que le ruleset d'organisation n'est pas actif et n'a pas tourné sur une PR du dépôt, `ci.yml` reste ; il sera ensuite supprimé.
+
 ## Versions et notes (`.github/workflows/release.yml`, release-please)
+
+`release.yml` appelle le workflow réutilisable `release-please.yml` de `shared-workflows`, épinglé par empreinte de commit (à mettre à jour après fusion de ce dépôt). La configuration reste ici (`release-please-config.json`).
 
 À chaque fusion dans `main`, release-please met à jour une Pull Request « release » : prochaine version, notes ajoutées à `CHANGELOG.md`, versions de `package.json` (racine, `server`, `web`). **L'étiquette `vX.Y.Z` et la Release GitHub n'existent qu'une fois cette Pull Request fusionnée, par vous.**
 
