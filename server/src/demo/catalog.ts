@@ -1,6 +1,7 @@
 /** Catalogue fictif : même contrat que `CatalogCollector`, sans Steam. Les données sont régénérées chaque journée de collecte. */
 import type pg from "pg";
 import { COUNTRIES, type Country } from "../catalog/constants.ts";
+import { LOCALES } from "../locales.ts";
 import { lastRun, saveCatalogRun, saveInfos, type CatalogRun } from "../catalog/store.ts";
 import type { CatalogSource } from "../collect/catalog-collector.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
@@ -98,7 +99,7 @@ export class DemoCatalog implements CatalogSource {
   }
 
   async #saveTags(now: Date): Promise<void> {
-    const languages = [...new Set(Object.values(COUNTRIES))];
+    const languages = [...new Set([...Object.values(COUNTRIES), ...LOCALES.map((l) => l.steam)])];
     for (const language of languages) {
       const names = DEMO_TAGS.map((t) => (language === "french" ? t.fr : t.en));
       await this.#pool.query(
