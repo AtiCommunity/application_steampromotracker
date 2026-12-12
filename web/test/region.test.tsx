@@ -103,3 +103,34 @@ test("un magasin sans libellé écrit à la main prend la devise et le pays dans
   expect(labels[0]).toBe("Euro (France)");
   expect(labels).toContain("Euro (autres pays de la zone euro)");
 });
+
+test("magasin différent du pays détecté : bandeau, « Revenir » change le pays", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile({ country: "US", detectedCountry: "FR" })), ...DATA, "PATCH /api/me": ok(profile({ country: "FR", detectedCountry: "FR" })) });
+  const { user } = renderApp(context);
+  const notice = (await screen.findByText(/ton compte semble être/)).closest("div")!;
+  expect(notice.textContent).toContain("ton compte semble être Euro (France)");
+  await user.click(within(notice).getByRole("button", { name: "Revenir à Euro (France)" }));
+  expect(calls(context, "PATCH /api/me")).toEqual([{ country: "FR" }]);
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+});
+
+test("« Garder » mémorise le couple : le bandeau ne revient pas", async () => {
+  const context = appDeps({ "GET /api/me": ok(profile({ country: "US", detectedCountry: "FR" })), ...DATA });
+  const { user } = renderApp(context);
+  await user.click(await screen.findByRole("button", { name: "Garder" }));
+  expect(screen.queryByText(/ton compte semble être/)).toBeNull();
+  expect(context.deps.store.keptRegion()).toBe("US:FR");
+  cleanup();
+  renderApp(context);
+  await screen.findByRole("heading", { level: 1, name: /30 novembre 2026/ });
+  expect(screen.queryByText(/ton compte semble être/)).toBeNull();
+});
+
+test("pas de bandeau sans pays détecté ou quand il correspond", async () => {
+  for (const over of [{ country: "US" as const, detectedCountry: null }, { country: "FR" as const, detectedCountry: "FR" as const }]) {
+    renderApp(appDeps({ "GET /api/me": ok(profile(over)), ...DATA }));
+    await screen.findByRole("heading", { level: 1, name: /30 novembre 2026/ });
+    expect(screen.queryByText(/ton compte semble être/)).toBeNull();
+    cleanup();
+  }
+});

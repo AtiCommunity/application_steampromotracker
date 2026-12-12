@@ -9,7 +9,7 @@ export async function createAccount(
 ): Promise<number> {
   // Pays par défaut du compte (modifiable ensuite dans la barre du haut) ; sans pays déduit, la valeur par défaut de la base.
   const { rows } = await pool.query(
-    `INSERT INTO accounts (steamid, persona_name, created_at, country) VALUES ($1, $2, $3, COALESCE($4, 'FR'))
+    `INSERT INTO accounts (steamid, persona_name, created_at, country, detected_country) VALUES ($1, $2, $3, COALESCE($4, 'FR'), $4)
      ON CONFLICT (steamid) DO UPDATE SET steamid = EXCLUDED.steamid RETURNING id`, [steamid, personaName, now, country]);
   return rows[0].id;
 }

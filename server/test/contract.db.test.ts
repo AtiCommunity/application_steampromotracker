@@ -6,7 +6,7 @@ import { testDb } from "./helpers/db.ts";
 
 // La vérification de types refuse une clé oubliée ou en trop dans ces listes.
 const PROFILE: Record<keyof Profile, true> = {
-  steamid: true, personaName: true, country: true, minDiscount: true, locale: true,
+  steamid: true, personaName: true, country: true, detectedCountry: true, minDiscount: true, locale: true,
   notifyFollow: true, notifyWishlist: true, notifyTaste: true, notifySite: true, notifyHour: true, hideAdult: true, hasPersonalKey: true, personalKeyInvalid: true,
 };
 const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, minDiscount: true, lastSuccessAt: true, catalogReady: true, lastFailure: true, libraryWarning: true };

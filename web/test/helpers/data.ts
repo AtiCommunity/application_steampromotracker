@@ -1,7 +1,7 @@
 import type { Game, HomeResponse, ListResponse, PublicHomeResponse, Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
 
 export const profile = (over: Partial<Profile> = {}): Profile => ({
-  steamid: "76561190000000001", personaName: "Joueuse A", country: "FR", minDiscount: 50, locale: "fr",
+  steamid: "76561190000000001", personaName: "Joueuse A", country: "FR", detectedCountry: null, minDiscount: 50, locale: "fr",
   notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifySite: false, notifyHour: 18, hideAdult: true,
   hasPersonalKey: false, personalKeyInvalid: false, ...over,
 });

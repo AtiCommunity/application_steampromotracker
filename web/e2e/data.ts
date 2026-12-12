@@ -5,7 +5,7 @@ import type { Game, ListCategory, Profile, WeeksResponse } from "../../server/sr
 export const TAG_IDS: Record<string, number> = { Action: 19, Roguelike: 1719, Puzzle: 1664 };
 
 export const PROFILE: Profile = {
-  steamid: "76561190000000001", personaName: "Compte d'essai", country: "FR", minDiscount: 50, locale: "fr",
+  steamid: "76561190000000001", personaName: "Compte d'essai", country: "FR", detectedCountry: null, minDiscount: 50, locale: "fr",
   notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifySite: false, notifyHour: 18, hideAdult: true,
   hasPersonalKey: false, personalKeyInvalid: false,
 };
