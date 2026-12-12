@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { ApiErrorCode, FailureReason } from "../../server/src/api.ts";
+import type { ApiErrorCode, FailureReason, Locale } from "../../server/src/api.ts";
 import { LOCALE_CODES } from "../../server/src/locales.ts";
 import { en } from "../src/i18n/en.ts";
 import { fr, type MessageKey } from "../src/i18n/fr.ts";
@@ -70,6 +70,7 @@ test("une langue ajoutée se charge à la demande ; une langue sans fichier reto
   await loadDictionary("de");
   expect(translator("de")("nav.home")).toBe("Start");
   expect(translator("de")("admin.title")).toBe(en["admin.title"]);
-  await loadDictionary("th");
-  expect(translator("th")("nav.home")).toBe(en["nav.home"]);
+  const sansFichier = "xx" as Locale; // aucune langue réelle : le test ne dépend pas des langues déjà traduites
+  await loadDictionary(sansFichier);
+  expect(translator(sansFichier)("nav.home")).toBe(en["nav.home"]);
 });
