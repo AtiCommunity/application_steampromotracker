@@ -111,6 +111,16 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   await app.register(staticFiles, { root: webRoot, cacheControl: false, index: false });
   // Un lien de jeu reçoit des balises d'aperçu pour les robots (Discord…) : catalogue seul, aucun compte lu.
   const page = async (request: FastifyRequest<{ Params: { week?: string } }>, reply: FastifyReply) => {
+    // Sur le sous-domaine des statistiques, la page est servie à la racine : la page se reconnaît à cette balise.
+    const onAdminHost = !!deps.config.adminOrigin && request.headers.host === new URL(deps.config.adminOrigin).host;
+    // Avec ADMIN_HOST, /admin n'existe nulle part : la page est uniquement à la racine de ce sous-domaine, qui ne sert rien d'autre.
+    if (deps.config.adminOrigin && (request.routeOptions.url === "/admin" || (onAdminHost && request.routeOptions.url !== "/"))) {
+      return reply.code(404).send({ error: "not_found" });
+    }
+    if (onAdminHost) {
+      const html = await readFile(join(webRoot, "index.html"), "utf8");
+      return reply.type("text/html; charset=utf-8").send(html.replace("</head>", '  <meta name="spt-admin" content="1">\n</head>'));
+    }
     const share = parseShare(request.query as Record<string, unknown>);
     const week = request.params.week && /^\d{4}-\d\d-\d\d$/.test(request.params.week) ? request.params.week : null;
     const game = share ? await findSharedGame(deps.pool, share, week, deps.now()).catch(() => null) : null;

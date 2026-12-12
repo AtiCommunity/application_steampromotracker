@@ -167,7 +167,7 @@ export async function runAdmin(options: {
 
   if (command === "admin:link" && rest.length === 0) {
     const token = await createAdminLink(pool, now());
-    log(`${options.linkBase ?? "https://<votre site>"}/admin#${token}`);
+    log(`${options.linkBase ?? "https://<votre site>/admin"}#${token}`);
     log(`Valable ${LINK_DAYS} jours, une seule fois : ouvrez-le sur l'appareil à autoriser.`);
     return 0;
   }
@@ -192,7 +192,7 @@ export async function runAdmin(options: {
 export function linkBase(env: Record<string, string | undefined>): string | undefined {
   const host = (env["ADMIN_HOST"] ?? "").trim();
   const base = (env["BASE_URL"] ?? "").trim().replace(/\/$/, "");
-  return host !== "" ? `https://${host}` : base || undefined;
+  return host !== "" ? `https://${host}/` : base ? `${base}/admin` : undefined;
 }
 
 if (import.meta.main) {

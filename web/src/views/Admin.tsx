@@ -13,20 +13,24 @@ export function Admin({ api, language }: { api: Api; language: string }) {
   const locale: Locale = language.toLowerCase().startsWith("en") ? "en" : "fr";
   const t = useMemo(() => translator(locale), [locale]);
   const [ready, setReady] = useState(false);
+  const [denied, setDenied] = useState(false);
   // Le lien porte son jeton dans le fragment (jamais envoyé au serveur ni journalisé) : on l'échange puis on l'efface.
   useEffect(() => {
     (async () => {
       const token = location.hash.slice(1);
       if (token) {
-        history.replaceState(null, "", "/admin");
+        history.replaceState(null, "", location.pathname);
         await api("POST", "/api/admin/enter", { token, label: navigator.userAgent.slice(0, 60) });
       }
       const me = await api("GET", "/api/admin/me");
       // Pas d'accès : la page n'existe pas, on revient au site.
       if (me.ok) setReady(true);
-      else location.replace("/");
+      // Sur le sous-domaine des statistiques, « / » est la page elle-même : on ne boucle pas.
+      else if (location.pathname === "/admin") location.replace("/");
+      else setDenied(true);
     })();
   }, [api]);
+  if (denied) return <main className="page admin"><p className="muted">404</p></main>;
   if (!ready) return <main className="page admin"><p className="muted">{t("admin.loading")}</p></main>;
   return <Dashboard api={api} t={t} locale={locale} />;
 }

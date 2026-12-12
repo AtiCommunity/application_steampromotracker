@@ -384,8 +384,8 @@ La commande recalcule le classement à partir de la bibliothèque, des marques e
 La page `/admin` montre combien de comptes et de visiteurs viennent, d'où, avec quel appareil, quelles rubriques ils lisent, et permet de désactiver un compte. Elle n'est liée à aucun compte Steam : on y entre avec un lien à usage unique, et chaque appareil autorisé est listé (onglet « Accès ») et retirable. Les autres reçoivent une 404.
 
 1. **Une seule fois**, installer la commande `spt` : `sudo ln -s ~/docker/steampromotracker/deploy/spt.sh /usr/local/bin/spt` (adapter le dossier). `spt aide` liste les commandes (`lien`, `comptes`, `desactiver <id>`, `reactiver <id>`, `test-push <id>`, `diagnostic [id]`).
-2. **Sous-domaine (production)** : créer chez OVH un enregistrement DNS `stats` vers le même VPS, puis dans `.env` : `ADMIN_HOST=stats.exemple.fr`, et `docker compose up -d`. Caddy obtient le certificat tout seul. Sans `ADMIN_HOST` (instance de test Tailscale), la page est sur `<BASE_URL>/admin`.
-3. **Autoriser un appareil** : `spt lien` affiche une adresse (`…/admin#…`) valable 10 jours et utilisable une fois ; l'ouvrir sur l'appareil l'autorise 90 jours.
+2. **Sous-domaine (production)** : créer chez OVH un enregistrement DNS `stats` vers le même VPS, puis dans `.env` : `ADMIN_HOST=stats.exemple.fr`, et `docker compose up -d`. Caddy obtient le certificat tout seul. Avec `ADMIN_HOST`, la page est servie à la racine (`/admin` n'existe alors nulle part). Sans `ADMIN_HOST` (instance de test Tailscale), la page est sur `<BASE_URL>/admin`.
+3. **Autoriser un appareil** : `spt lien` affiche une adresse (`https://stats.…/#…` (ou `…/admin#…` sans `ADMIN_HOST`)) valable 10 jours et utilisable une fois ; l'ouvrir sur l'appareil l'autorise 90 jours.
 
 Données : aucune adresse IP n'est stockée. Un visiteur du jour est une empreinte (IP + navigateur + sel du jour, effacé le lendemain), donc non recoupable d'un jour à l'autre. Les compteurs sont agrégés par jour et gardés 90 jours.
 
