@@ -72,7 +72,10 @@ const DRIFT_WAIT = 2500;
  * Les nouveautés avancent doucement toutes seules. Elles s'arrêtent au survol, au toucher, au focus,
  * quand la rangée ou l'onglet n'est pas visible, et après chaque geste de la personne (reprise après un temps d'inactivité).
  */
-function useDrift(row: React.RefObject<HTMLUListElement | null>) {
+function useDrift(row: React.RefObject<HTMLUListElement | null>, blocked: boolean) {
+  /** Fiche d'un jeu ouverte : la rangée reste immobile, puis repart d'où elle était à la fermeture. */
+  const blockedRef = useRef(blocked);
+  blockedRef.current = blocked;
   const [drifting, setDrifting] = useState(false);
   /** Le défilement automatique existe sur cet appareil (ni mouvement réduit, ni navigateur sans observateur). */
   const [available, setAvailable] = useState(false);
@@ -92,7 +95,7 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
       last = now;
       if (now < resumeAt) { carry = 0; return; }
       if (!active && !heldRef.current) { active = true; setDrifting(true); }
-      if (heldRef.current || paused || !visible || over || document.hidden) { carry = 0; return; }
+      if (heldRef.current || blockedRef.current || paused || !visible || over || document.hidden) { carry = 0; return; }
       if (now < waitUntil) return;
       const max = el.scrollWidth - el.clientWidth;
       if (max <= 0) return;
@@ -147,7 +150,7 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
  * Les nouveautés : une rangée qui défile (au doigt, à la molette, ou avec les flèches sur grand écran).
  * Les flèches sont masquées par la feuille de style sur téléphone ; le clavier atteint les cartes elles-mêmes.
  */
-function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
+function NewsStrip({ t, blocked, children }: { t: Translate; blocked: boolean; children: ReactNode }) {
   const row = useRef<HTMLUListElement>(null);
   // Un fondu sur chaque bord où des cartes sont coupées : on voit qu'il y en a d'autres de ce côté.
   const [edges, setEdges] = useState({ start: false, end: false });
@@ -163,7 +166,7 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   });
-  const { drifting, available, held, toggle, halt } = useDrift(row);
+  const { drifting, available, held, toggle, halt } = useDrift(row, blocked);
   const move = (direction: 1 | -1) => {
     halt();
     const el = row.current;
@@ -237,7 +240,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
             : WISHLIST_EMPTY[week.wishlistState];
           list = <p className="muted">{t(message)}</p>;
         } else if (category === "news" || category === "ending") {
-          list = <NewsStrip t={t}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
+          list = <NewsStrip t={t} blocked={selected !== null}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
         } else {
           const row = (i: number) => (
             <GameRow key={games[i]!.appid} {...tile(i)}
