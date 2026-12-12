@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { testApp } from "./helpers/app.ts";
 
 const row = { name: "Hades", discount_pct: 70, final_cents: 749, original_cents: 2499, formatted_price: "7,49€",
-  ends_at: new Date("2026-12-11T18:00:00Z"), ended_at: null, image_url: "https://shared.akamai.steamstatic.com/a/h.jpg" };
+  ends_at: new Date(Date.now() + 7 * 86_400_000), ended_at: null, image_url: "https://shared.akamai.steamstatic.com/a/h.jpg" };
 
 function poolReturning(rows: unknown[], calls: unknown[][] = []) {
   return { query: async (_sql: string, params: unknown[]) => { calls.push(params); return { rows }; } } as never;
