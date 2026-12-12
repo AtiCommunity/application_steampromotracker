@@ -380,7 +380,13 @@ div.notice > :last-child { margin-bottom: 0; }
 .home-scroll { padding: 1rem 0.75rem 0 0.75rem; margin: -1rem -0.5rem 0 -0.75rem; }
 .home-scroll-box { position: relative; min-width: 0; }
 .home-scroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
-@media (min-width: 700px) { .home-scroll { max-height: 30.4rem; } }
+@media (min-width: 700px) { .home-scroll { max-height: 30.4rem; } .home-more { display: none; } }
+/* Téléphone : pas de zone qui défile ; liste repliée (6 lignes, fondu) ou dépliée dans la page. */
+@media (max-width: 699.98px) {
+  .home-scroll { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .home-scroll.is-folded { max-height: 52rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 7rem), transparent); mask-image: linear-gradient(#000 calc(100% - 7rem), transparent); }
+  .home-more { width: 100%; justify-content: center; min-height: 2.75rem; margin-top: 0.5rem; }
+}
 .feature h3 { font-size: 1.25rem; font-weight: 800; }
 /* Le grand jeu s'étire sur les lignes voisines : le prix suit son texte, le vide reste en bas. */
 .feature .price { margin-top: 0.5rem; }
