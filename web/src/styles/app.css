@@ -347,9 +347,9 @@ div.notice > :last-child { margin-bottom: 0; }
 .row-body h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
 /* Téléphone : colonne de gauche plus étroite, ancien prix au-dessus du nouveau. */
 @media (max-width: 699.98px) {
-  .tile-row { grid-template-columns: 7.5rem minmax(0, 1fr); }
-  .tile-row-numbered { grid-template-columns: 1.5rem 7.5rem minmax(0, 1fr); }
-  .tile-row .art { width: 7.5rem; height: 3.25rem; }
+  .tile-row { grid-template-columns: 8rem minmax(0, 1fr); }
+  .tile-row-numbered { grid-template-columns: 1.5rem 8rem minmax(0, 1fr); }
+  .tile-row .art { width: 8rem; height: 3.5rem; }
   .tile-row .price strong { min-width: 0; padding: 0 0.3125rem; font-size: 0.875rem; }
   .tile-row .price-values { flex-direction: column; align-items: center; gap: 0; padding: 0; }
   .tile-row .price s { font-size: 0.6875rem; line-height: 1.1; }
