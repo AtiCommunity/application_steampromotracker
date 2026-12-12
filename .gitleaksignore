@@ -1,0 +1,3 @@
+# Faux positifs : clé factice (32 caractères) d'un essai de validation de format, server/test/me.db.test.ts
+59596cf5f002a60b92ea9ecc8fa0bb5a8f717a76:server/test/me.db.test.ts:generic-api-key:12
+1d58d10287083445d52e3c58abf44f86262714d8:server/test/me.db.test.ts:generic-api-key:12

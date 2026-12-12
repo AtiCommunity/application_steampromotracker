@@ -17,7 +17,7 @@ En local : `npm run typecheck`, `npm test` (sans base), `npm run test:all` (avec
 
 ## Versions et notes (`.github/workflows/release.yml`, release-please)
 
-`release.yml` appelle le workflow réutilisable `release-please.yml` de `shared-workflows`, épinglé par empreinte de commit (à mettre à jour après fusion de ce dépôt). La configuration reste ici (`release-please-config.json`).
+`release.yml` appelle le workflow réutilisable `release-please.yml` de `shared-workflows`, épinglé par empreinte de commit (commit de `main`). La configuration reste ici (`release-please-config.json`).
 
 À chaque fusion dans `main`, release-please met à jour une Pull Request « release » : prochaine version, notes ajoutées à `CHANGELOG.md`, versions de `package.json` (racine, `server`, `web`). **L'étiquette `vX.Y.Z` et la Release GitHub n'existent qu'une fois cette Pull Request fusionnée, par vous.**
 
