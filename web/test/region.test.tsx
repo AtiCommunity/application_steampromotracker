@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { LOCALES } from "../../server/src/locales.ts";
 import { appDeps, renderApp } from "./helpers/app.tsx";
 import { profile, week, weeks } from "./helpers/data.ts";
 import { expired, fail, offline, ok } from "./helpers/fake-api.ts";
@@ -86,7 +87,7 @@ test("sur téléphone : le drapeau de la langue et le signe de la devise, sans c
     expect([...country.options].map((o) => o.textContent).slice(0, 9)).toEqual(["€", "$", "£", "C$", "A$", "CHF", "zł", "R$", "¥"]);
     expect(country.options.length).toBe(39);
     const language = screen.getByRole("combobox", { name: "Langue" }) as HTMLSelectElement;
-    expect([...language.options].map((o) => o.textContent)).toEqual(["🇫🇷", "🇬🇧"]);
+    expect([...language.options].map((o) => o.textContent)).toEqual(LOCALES.map((l) => l.flag));
   } finally {
     window.matchMedia = real;
   }

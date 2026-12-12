@@ -9,10 +9,11 @@ const game = (over: Partial<SharedGame> = {}): SharedGame => ({
   imageUrl: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/header.jpg", ...over,
 });
 
-test("parseShare : jeu, pays et langue valides, sinon France et français", () => {
+test("parseShare : jeu, pays et langue valides, sinon France et français (langue inconnue)", () => {
   expect(parseShare({ jeu: "620", pays: "US", langue: "en" })).toEqual({ appid: 620, country: "US", locale: "en" });
   expect(parseShare({ jeu: "620" })).toEqual({ appid: 620, country: "FR", locale: "fr" });
-  expect(parseShare({ jeu: "620", pays: "XX", langue: "de" })).toEqual({ appid: 620, country: "FR", locale: "fr" });
+  expect(parseShare({ jeu: "620", pays: "XX", langue: "de" })).toEqual({ appid: 620, country: "FR", locale: "de" });
+  expect(parseShare({ jeu: "620", langue: "xx" })).toEqual({ appid: 620, country: "FR", locale: "fr" });
   for (const jeu of [undefined, "0", "-3", "abc", "1.5", "99999999999", ["1", "2"]]) expect(parseShare({ jeu })).toBeNull();
 });
 

@@ -1,3 +1,5 @@
+import { directionOf } from "../../server/src/locales.ts";
+import { useDictionary } from "./i18n/useDictionary.ts";
 import { type OpenLive } from "./data/useLive.ts";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Country, GeoResponse, Profile } from "../../server/src/api.ts";
@@ -39,7 +41,8 @@ export function App({ deps }: { deps: AppDeps }) {
   const { route } = useRoute();
   const [visitorSettings, setVisitorSettings] = useState<VisitorSettings>(() => deps.visitor.read(deps.language));
   const locale = state?.kind === "signedIn" ? state.profile.locale : state?.kind === "signedOut" ? visitorSettings.locale : "fr";
-  const t = useMemo(() => translator(locale), [locale]);
+  const dictionary = useDictionary(locale);
+  const t = useMemo(() => translator(locale), [locale, dictionary]);
 
   // Chaque changement de session périme les vérifications encore en route.
   const turn = useRef(0);
@@ -84,7 +87,10 @@ export function App({ deps }: { deps: AppDeps }) {
   }, [deps, show]);
 
   useEffect(() => { void start(); }, [start]);
-  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = directionOf(locale);
+  }, [locale]);
 
   // Le serveur garde le nom de chaque appareil connecté, pour la liste des Paramètres.
   const online = state?.kind === "signedIn" && !state.offline;

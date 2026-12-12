@@ -3,12 +3,11 @@ import type pg from "pg";
 import type { Locale } from "../api.ts";
 import type { JsonGetter } from "../steam/http.ts";
 import { fetchTagNames } from "../steam/tags.ts";
-import { COUNTRIES } from "./constants.ts";
+import { LOCALES, steamLanguage } from "../locales.ts";
 
 const MAX_AGE_MS = 24 * 3_600_000;
-const LANGUAGES = [...new Set(Object.values(COUNTRIES))];
-/** La langue de Steam qui correspond à la langue de l'application. */
-const STEAM_LANGUAGE: Record<Locale, string> = { fr: "french", en: "english" };
+/** Une lecture par langue d'interface (et par jour), pas par pays. */
+const LANGUAGES = LOCALES.map((l) => l.steam);
 
 /** Une panne de Steam laisse les noms déjà gardés : elle ne doit jamais arrêter un relevé du catalogue. */
 export async function refreshTagNames(pool: pg.Pool, http: JsonGetter, key: string, now: Date): Promise<void> {
@@ -34,6 +33,6 @@ export async function refreshTagNames(pool: pg.Pool, http: JsonGetter, key: stri
 export async function loadTagNames(pool: pg.Pool, locale: Locale, ids: readonly number[]): Promise<Map<number, string>> {
   if (ids.length === 0) return new Map();
   const { rows } = await pool.query("SELECT id, name FROM tags WHERE language = $1 AND id = ANY($2::int[])",
-    [STEAM_LANGUAGE[locale], ids]);
+    [steamLanguage(locale), ids]);
   return new Map(rows.map((r) => [r.id as number, r.name as string]));
 }

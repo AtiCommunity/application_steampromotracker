@@ -3,6 +3,7 @@
  * Sous le préfixe `visiteur:`, pas `soldes:` : l'appareil est vidé de `soldes:*` à chaque démarrage sans session.
  * Aucune fonction ne lève.
  */
+import { isLocale, pickLocale } from "../../../server/src/locales.ts";
 import type { Country, Locale } from "../../../server/src/api.ts";
 import { STORE_LIST } from "../stores.ts";
 
@@ -38,14 +39,15 @@ export function createVisitorPrefs(storage: Storage | null, now: () => Date): Vi
   return {
     read(navigatorLanguage) {
       const kept = attempt((s) => JSON.parse(s.getItem(SETTINGS) ?? "null") as Partial<VisitorSettings> | null);
-      if (kept && COUNTRIES.includes(kept.country as Country) && (kept.locale === "fr" || kept.locale === "en")) {
+      if (kept && COUNTRIES.includes(kept.country as Country) && isLocale(kept.locale)) {
         return { country: kept.country as Country, locale: kept.locale };
       }
-      return /^fr\b/i.test(navigatorLanguage) ? { country: "FR", locale: "fr" } : { country: "US", locale: "en" };
+      const locale = pickLocale(navigatorLanguage.split(","));
+      return { country: locale === "fr" ? "FR" : "US", locale };
     },
     hasSaved() {
       const kept = attempt((s) => JSON.parse(s.getItem(SETTINGS) ?? "null") as Partial<VisitorSettings> | null);
-      return !!kept && COUNTRIES.includes(kept.country as Country) && (kept.locale === "fr" || kept.locale === "en");
+      return !!kept && COUNTRIES.includes(kept.country as Country) && isLocale(kept.locale);
     },
     save(settings) { attempt((s) => { s.setItem(SETTINGS, JSON.stringify(settings)); }); },
     bannerClosed() {

@@ -13,7 +13,7 @@ FROM base AS web-build
 RUN npm ci
 COPY web web
 # Les types partagés de l'API.
-COPY server/src/api.ts server/src/
+COPY server/src/api.ts server/src/locales.ts server/src/
 RUN npm run build -w @soldes/web
 
 # Base de géolocalisation par IP (db-ip Lite), téléchargée à la construction ; son absence n'arrête rien.
@@ -42,7 +42,7 @@ COPY server/package.json server/
 COPY web/package.json web/
 RUN npm ci
 COPY web web
-COPY server/src/api.ts server/src/content-policy.ts server/src/
+COPY server/src/api.ts server/src/locales.ts server/src/content-policy.ts server/src/
 # La construction et les rapports s'écrivent dans « web ».
 RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web && chown -R pwuser /app/web
 USER pwuser

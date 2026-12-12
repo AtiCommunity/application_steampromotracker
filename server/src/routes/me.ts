@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type pg from "pg";
 import type { Profile } from "../api.ts";
+import { LOCALE_CODES } from "../locales.ts";
 import { deleteAccount } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
 import { COUNTRIES } from "../catalog/constants.ts";
@@ -17,7 +18,7 @@ const patchBody = {
   properties: {
     country: { type: "string", enum: Object.keys(COUNTRIES) },
     minDiscount: { type: "integer", minimum: 1, maximum: 100 },
-    locale: { type: "string", enum: ["fr", "en"] },
+    locale: { type: "string", enum: [...LOCALE_CODES] },
     notifyFollow: { type: "boolean" },
     notifyWishlist: { type: "boolean" },
     notifyTaste: { type: "boolean" },

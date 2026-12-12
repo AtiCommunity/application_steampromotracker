@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import type { ApiErrorCode, FailureReason } from "../../server/src/api.ts";
+import { LOCALE_CODES } from "../../server/src/locales.ts";
 import { en } from "../src/i18n/en.ts";
 import { fr, type MessageKey } from "../src/i18n/fr.ts";
-import { translator } from "../src/i18n/index.ts";
+import { loadDictionary, translator } from "../src/i18n/index.ts";
 
 const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
@@ -49,4 +50,26 @@ test("la suppression dit que Steam n'est pas touché", () => {
   expect(fr["settings.deleteWarning"]).toContain("Steam n'est pas touché");
   expect(en["settings.deleteIntro"]).toContain("Steam account is not affected");
   expect(en["settings.deleteWarning"]).toContain("Steam account is not affected");
+});
+
+const LANGS = import.meta.glob<{ default: Record<string, string> }>("../src/i18n/langs/*.ts", { eager: true });
+
+test("chaque langue ajoutée a un code connu, des clés connues, des textes non vides et les mêmes paramètres que le français", () => {
+  for (const [path, module] of Object.entries(LANGS)) {
+    const code = path.split("/").pop()!.replace(/\.ts$/, "");
+    expect(LOCALE_CODES, code).toContain(code);
+    for (const [key, text] of Object.entries(module.default)) {
+      expect(fr, `${code} : ${key}`).toHaveProperty([key]);
+      expect(text.trim(), `${code} : ${key}`).not.toBe("");
+      expect(holes(text), `${code} : ${key}`).toEqual(holes(fr[key as MessageKey]));
+    }
+  }
+});
+
+test("une langue ajoutée se charge à la demande ; une langue sans fichier retombe sur l'anglais", async () => {
+  await loadDictionary("de");
+  expect(translator("de")("nav.home")).toBe("Start");
+  expect(translator("de")("admin.title")).toBe(en["admin.title"]);
+  await loadDictionary("th");
+  expect(translator("th")("nav.home")).toBe(en["nav.home"]);
 });

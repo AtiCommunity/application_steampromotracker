@@ -1,10 +1,10 @@
+import { LOCALES } from "../../../server/src/locales.ts";
 import type { Country, Locale } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 import { STORES } from "../stores.ts";
 import { useMediaQuery } from "../useMediaQuery.ts";
 
 /** Entre téléphone et grand écran : le drapeau de la langue et le signe de la devise, pour une barre qui prend très peu de place. */
-const FLAGS: Record<Locale, string> = { fr: "🇫🇷", en: "🇬🇧" };
 
 /** Pays (devise) et langue d'affichage : dans la barre du haut, pour le visiteur comme pour un compte. */
 export function RegionPicker({ country, locale, countries, disabled = false, t, onCountry, onLocale }: {
@@ -23,8 +23,7 @@ export function RegionPicker({ country, locale, countries, disabled = false, t, 
       <label className="toolbar-sort">
         <span className="region-label">{t("settings.locale")}</span>
         <select value={locale} disabled={disabled} onChange={(event) => onLocale(event.target.value as Locale)}>
-          <option value="fr" lang="fr">{compact ? FLAGS.fr : "Français"}</option>
-          <option value="en" lang="en">{compact ? FLAGS.en : "English"}</option>
+          {LOCALES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{compact ? l.flag : l.native}</option>)}
         </select>
       </label>
     </>

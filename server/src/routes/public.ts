@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
 import { COUNTRIES, managedCountry } from "../catalog/constants.ts";
+import { isLocale } from "../locales.ts";
 import type { Country, GeoResponse, Game, ListCategory, ListResponse, Locale, PriceHistory, PublicHomeResponse, PublicWeeksResponse, TagsResponse } from "../api.ts";
 import { adultClause } from "../selection/adult.ts";
 import { isMonday, listCatalog, parseListQuery, weekTags } from "./weeks.ts";
@@ -42,10 +43,10 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
   app.get<{ Querystring: { country?: string; locale?: string; week?: string } }>("/api/public/home", {
     config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
     schema: { querystring: { type: "object", additionalProperties: false,
-      properties: { country: { type: "string", maxLength: 2 }, locale: { type: "string", maxLength: 2 }, week: { type: "string", maxLength: 10 } } } },
+      properties: { country: { type: "string", maxLength: 2 }, locale: { type: "string", maxLength: 6 }, week: { type: "string", maxLength: 10 } } } },
   }, async (request, reply) => {
     const { country = "FR", locale = "fr", week } = request.query;
-    if (!isCountry(country) || (locale !== "fr" && locale !== "en") || (week !== undefined && !isMonday(week))) {
+    if (!isCountry(country) || !isLocale(locale) || (week !== undefined && !isMonday(week))) {
       return reply.code(400).send({ error: "invalid_request" });
     }
     const now = deps.now().getTime();
@@ -78,7 +79,7 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
   app.get<{ Querystring: Record<string, unknown> }>("/api/public/games", reading(), async (request, reply) => {
     const { country = "FR", locale = "fr", week, ...rest } = request.query;
     const query = parseListQuery(rest, "discount");
-    if (typeof country !== "string" || !isCountry(country) || (locale !== "fr" && locale !== "en")
+    if (typeof country !== "string" || !isCountry(country) || !isLocale(locale)
       || (week !== undefined && (typeof week !== "string" || !isMonday(week)))
       || !query || query.options.sort === "recommended" || !PUBLIC_CATEGORIES.includes(query.category)) {
       return reply.code(400).send({ error: "invalid_request" });
@@ -93,7 +94,7 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
   app.get<{ Params: { appid: string }; Querystring: { country?: string; locale?: string; week?: string } }>("/api/public/game/:appid", reading(), async (request, reply) => {
     const { country = "FR", locale = "fr", week } = request.query;
     const appid = /^\d{1,10}$/.test(request.params.appid) ? Number(request.params.appid) : 0;
-    if (!isCountry(country) || (locale !== "fr" && locale !== "en") || (week !== undefined && !isMonday(week))
+    if (!isCountry(country) || !isLocale(locale) || (week !== undefined && !isMonday(week))
       || appid < 1 || appid > 2_147_483_647) return reply.code(400).send({ error: "invalid_request" });
     const { chosen, weekStart, unknown } = await resolve(country, week);
     if (unknown || !weekStart) return reply.code(404).send({ error: "not_found" });
@@ -104,7 +105,7 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
 
   app.get<{ Querystring: { country?: string; locale?: string; week?: string } }>("/api/public/tags", reading(), async (request, reply) => {
     const { country = "FR", locale = "fr", week } = request.query;
-    if (!isCountry(country) || (locale !== "fr" && locale !== "en") || (week !== undefined && !isMonday(week))) {
+    if (!isCountry(country) || !isLocale(locale) || (week !== undefined && !isMonday(week))) {
       return reply.code(400).send({ error: "invalid_request" });
     }
     const { chosen, weekStart, unknown } = await resolve(country, week);
@@ -116,7 +117,7 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
   /** L'historique du visiteur : les semaines relevées au pays choisi, avec le nombre de jeux visibles (contenu adulte masqué). */
   app.get<{ Querystring: { country?: string; locale?: string } }>("/api/public/weeks", reading(), async (request, reply) => {
     const { country = "FR", locale = "fr" } = request.query;
-    if (!isCountry(country) || (locale !== "fr" && locale !== "en")) return reply.code(400).send({ error: "invalid_request" });
+    if (!isCountry(country) || !isLocale(locale)) return reply.code(400).send({ error: "invalid_request" });
     const { countries, chosen } = await resolve(country);
     const { rows } = await pool.query(
       `SELECT to_char(w.week_start, 'YYYY-MM-DD') AS "weekStart", count(cg.appid)::int AS count

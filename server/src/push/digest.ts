@@ -1,7 +1,7 @@
 /** Un résumé par jour et par compte : tous les jeux en promo d'un coup, à l'heure choisie (heure de Paris). */
 import type pg from "pg";
 import { adultClause } from "../selection/adult.ts";
-import type { Locale } from "../api.ts";
+import { toLocale } from "../locales.ts";
 import { listCatalog } from "../routes/weeks.ts";
 import { DIGEST_ORDER, SITE_ORDER, digestMessage, type DigestGroups } from "./message.ts";
 import type { PushSender } from "./send.ts";
@@ -124,7 +124,7 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
       return 0;
     }
     if (site) groups.site = site;
-    const payload = digestMessage(account.locale === "en" ? "en" as Locale : "fr", groups);
+    const payload = digestMessage(toLocale(account.locale), groups);
     // Tous les appareils en même temps : un appareil lent ne retarde pas les autres.
     const results = await Promise.all(subs.map((sub) =>
       push.send({ endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth }, payload)));

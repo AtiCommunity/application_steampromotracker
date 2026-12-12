@@ -4,6 +4,7 @@ import { COUNTRIES, type Country } from "../catalog/constants.ts";
 
 /** Le démo ne remplit que ces magasins : la base fictive reste légère (les autres retombent sur FR puis US). */
 const DEMO_COUNTRIES: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
+import { LOCALES } from "../locales.ts";
 import { lastRun, saveCatalogRun, saveInfos, type CatalogRun } from "../catalog/store.ts";
 import type { CatalogSource } from "../collect/catalog-collector.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
@@ -101,7 +102,7 @@ export class DemoCatalog implements CatalogSource {
   }
 
   async #saveTags(now: Date): Promise<void> {
-    const languages = [...new Set(Object.values(COUNTRIES))];
+    const languages = [...new Set([...Object.values(COUNTRIES), ...LOCALES.map((l) => l.steam)])];
     for (const language of languages) {
       const names = DEMO_TAGS.map((t) => (language === "french" ? t.fr : t.en));
       await this.#pool.query(
