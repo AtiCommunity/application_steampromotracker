@@ -169,6 +169,8 @@ export const fr = {
   "media.shot": "Capture d'écran {n}",
   "media.videoError": "Cette vidéo ne peut pas être lue ici.",
   "media.cover": "Image du jeu",
+  "sheet.offer": "Offre",
+  "sheet.about": "À propos",
   "sheet.store": "Voir sur Steam",
   "chart.title": "Prix relevés",
   "chart.summary": "Prix de {first} à {last} sur {count} semaines",
