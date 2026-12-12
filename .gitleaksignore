@@ -1,0 +1,3 @@
+# Fausse clé de test (server/test/me.db.test.ts) : pas un secret.
+08be25468de4e2651a072e0bf85051d061bc7ffb:server/test/me.db.test.ts:generic-api-key:12
+4cf0f6c2f786c79e94435d6e659de338d1de2c30:server/test/me.db.test.ts:generic-api-key:12
