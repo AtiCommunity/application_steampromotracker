@@ -34,7 +34,7 @@ test("les réponses de l'API ont exactement la forme des types partagés", async
   await db.pool.query(
     `INSERT INTO catalog_games (country, week_start, appid, name, search_name, discount_pct, best_discount_pct,
        final_cents, original_cents, formatted_price, ends_at, first_run_id, last_run_id, first_seen_at)
-     SELECT 'FR', '2026-11-30', a, 'Jeu', 'jeu', 60, 60, 400, 1000, '4,00€', '2026-12-07T18:00:00Z', $1, $1, now()
+     SELECT 'FR', '2026-11-30', a, 'Jeu', 'jeu', 60, 60, 400, 1000, '4,00€', '2030-12-07T18:00:00Z', $1, $1, now()
      FROM unnest(ARRAY[7, 8]) AS a`, [run]);
   await db.pool.query(
     `INSERT INTO collections (account_id, collected_at, week_start, country, library_read_at, library_stale, taste)
