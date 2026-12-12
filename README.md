@@ -2,8 +2,7 @@
 
 Les promotions Steam de la semaine, classées pour vous, avec leur historique : une application web installable sur téléphone et sur PC, hébergée par vos soins.
 
-![Version](https://img.shields.io/github/v/release/AtiCommunity/application_steampromotracker?label=version)
-![CI](https://img.shields.io/github/actions/workflow/status/AtiCommunity/application_steampromotracker/ci.yml?branch=main&label=CI)
+[![Release](https://github.com/AtiCommunity/application_steampromotracker/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/AtiCommunity/application_steampromotracker/actions/workflows/release.yml)
 ![PWA](https://img.shields.io/badge/PWA-installable-5a4fcf)
 ![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-blue)
 
