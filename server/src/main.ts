@@ -10,6 +10,7 @@ import { ConfigError, loadConfig, type Config } from "./config.ts";
 import { DemoAccountSource } from "./demo/account.ts";
 import { DemoCatalog } from "./demo/catalog.ts";
 import { checkDemoMarker } from "./demo/guard.ts";
+import { seedDemoStats } from "./demo/stats.ts";
 import { NoSteam } from "./demo/no-steam.ts";
 import { migrate } from "./db/migrate.ts";
 import { describeError } from "./describe-error.ts";
@@ -39,6 +40,7 @@ async function main(config: Config): Promise<void> {
   };
   if (demoCatalog) {
     await demoCatalog.prepareAll();
+    await seedDemoStats(pool, now());
     log("mode démo : données fictives, aucun appel à Steam");
   }
   const push = webPushSender(config.vapid);
@@ -48,7 +50,7 @@ async function main(config: Config): Promise<void> {
     housekeeping: createPurger({ pool, now, log }),
     onCollected: (id) => events.publish({ type: "collected" }, id),
     catalogs: async () => {
-      if (demoCatalog) return demoCatalog.prepareAll();
+      if (demoCatalog) { await seedDemoStats(pool, now()); return demoCatalog.prepareAll(); }
       let changed = false;
       for (const country of await activeCountries(pool)) {
         const started = Date.now();
