@@ -1,6 +1,7 @@
 export const fr = {
   "app.name": "Steam Promo Tracker",
   "app.loading": "Chargement…",
+  "app.geoBy": "Pays déduit de l'IP par DB-IP.com.",
   "app.unaffiliated": "Site indépendant, non affilié à Valve.",
   "app.dataOrigin": "Prix, images et noms de jeux : © Valve et leurs éditeurs.",
   "app.version": "Version {version}",

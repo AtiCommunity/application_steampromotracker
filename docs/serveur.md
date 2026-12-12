@@ -355,6 +355,13 @@ Sans session, le site ne montre plus de page de connexion : il ouvre un aperçu 
 - Pays, langue et fermeture du bandeau sont gardés sur l'appareil (clés `visiteur:*`) ; le bandeau revient après 7 jours.
 - À essayer : ouvrir le site en navigation privée (aperçu, croix, « Tout » à cadenas, changement de pays et de langue), puis se connecter avec Steam.
 
+## Pays par défaut, collecte étalée et budget d'appels Steam
+
+- **Pays par défaut** : un visiteur sans réglage voit le magasin du pays de son IP (un des pays gérés), sinon FR si son navigateur est en français, sinon US. Un compte Steam reçoit à sa première connexion le pays de son profil Steam s'il est public (`loccountrycode`), sinon celui de l'IP, sinon FR. Dans tous les cas, le pays reste modifiable à tout moment dans la barre du haut ; la langue aussi. L'API publique de Steam ne donne ni le pays du magasin ni le moyen de paiement : le pays déduit n'est qu'une valeur de départ.
+- **Géolocalisation** : base locale db-ip « Country Lite » (licence CC BY 4.0, [db-ip.com](https://db-ip.com)), téléchargée à la construction de l'image (`deploy/geoip.mjs`), aucun appel réseau à l'exécution, aucune IP gardée. Si le téléchargement échoue, le site garde le pays de la langue (voir le journal de construction). Pour la mettre à jour, reconstruire l'image sans cache, une fois par mois : `docker compose build --no-cache server`.
+- **Collecte étalée** : le catalogue de chaque pays géré est collecté chaque jour, à 5 h pour le premier pays puis décalé (24 h réparties entre les pays), un pays à la fois. Les comptes sont classés au créneau de leur pays. `COLLECT_COUNTRIES` (ex. `FR,US`) réduit la liste sans toucher au code.
+- **Budget d'appels Steam** : tous les appels du serveur sont comptés par jour (UTC) et par usage (`catalogue`, `comptes`, `fiches`). Plafond par défaut 30 000 par jour (Steam tolère environ 100 000), changeable avec `STEAM_DAILY_CALLS`. Les usages secondaires s'arrêtent à la moitié du plafond ; au plafond, les appels sont suspendus jusqu'au lendemain (traité comme une panne de Steam). Le journal annonce 50 %, 80 % et l'arrêt. Voir l'usage : `spt` → `node src/admin.ts steam:calls`.
+
 ## Mettre à jour
 
 Les versions publiées sont sur `main`. Tant que la 1.0 n'est pas fusionnée, `main` ne contient pas encore l'application : suivez plutôt « Passer à la version 1.0 ».

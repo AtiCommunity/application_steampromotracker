@@ -19,6 +19,7 @@ test("le pied de page porte le nom, la mention Valve, l'origine des données et 
   expect(text).toContain("non affilié à Valve");
   expect(text).toContain("© Valve et leurs éditeurs");
   expect(text).toContain(`Version ${version}`);
+  expect(text).toContain("DB-IP.com");
   expect(foot.querySelector("img")?.getAttribute("alt")).toBe("");
   expect(within(foot).queryAllByRole("link")).toEqual([]);
 });

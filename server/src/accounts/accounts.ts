@@ -4,12 +4,13 @@ import { transaction } from "../db/pool.ts";
 /** Crée le compte d'un SteamID inconnu ; s'il existe déjà (deux connexions en même temps), renvoie le sien. */
 export async function createAccount(
   pool: pg.Pool,
-  { steamid, personaName }: { steamid: string; personaName: string | null },
+  { steamid, personaName, country = null }: { steamid: string; personaName: string | null; country?: string | null },
   now: Date,
 ): Promise<number> {
+  // Pays par défaut du compte (modifiable ensuite dans la barre du haut) ; sans pays déduit, la valeur par défaut de la base.
   const { rows } = await pool.query(
-    `INSERT INTO accounts (steamid, persona_name, created_at) VALUES ($1, $2, $3)
-     ON CONFLICT (steamid) DO UPDATE SET steamid = EXCLUDED.steamid RETURNING id`, [steamid, personaName, now]);
+    `INSERT INTO accounts (steamid, persona_name, created_at, country) VALUES ($1, $2, $3, COALESCE($4, 'FR'))
+     ON CONFLICT (steamid) DO UPDATE SET steamid = EXCLUDED.steamid RETURNING id`, [steamid, personaName, now, country]);
   return rows[0].id;
 }
 

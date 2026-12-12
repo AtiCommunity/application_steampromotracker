@@ -31,8 +31,13 @@ function collectTime(day: string): Date {
   throw new Error(`heure de collecte introuvable le ${day}`);
 }
 
-/** Le dernier 5 h de Paris déjà passé. */
-export function lastDue(now: Date): Date {
-  const today = collectTime(parisDate(now));
-  return today <= now ? today : collectTime(shift(parisDate(now), -1));
+/** Le dernier 5 h de Paris déjà passé, plus un décalage (créneau propre à un pays, moins de 24 h). */
+export function lastDue(now: Date, offsetMs = 0): Date {
+  const day = parisDate(now);
+  // Hier, aujourd'hui puis avant-hier : le décalage peut repousser le créneau d'un jour à l'autre.
+  for (const back of [0, 1, 2]) {
+    const slot = new Date(collectTime(shift(day, -back)).getTime() + offsetMs);
+    if (slot <= now) return slot;
+  }
+  throw new Error("créneau de collecte introuvable");
 }

@@ -59,3 +59,12 @@ test("l'effacement de l'appareil à chaque démarrage ne touche pas aux réglage
   expect(prefs.read("fr")).toEqual({ country: "GB", locale: "en" });
   expect(prefs.bannerClosed()).toBe(true);
 });
+
+test("hasSaved : faux sans réglage ou avec un réglage abîmé, vrai après un choix", () => {
+  const storage = memoryStorage();
+  expect(createVisitorPrefs(storage, at(0)).hasSaved()).toBe(false);
+  storage.setItem("visiteur:reglages", '{"country":"ZZ","locale":"de"}');
+  expect(createVisitorPrefs(storage, at(0)).hasSaved()).toBe(false);
+  createVisitorPrefs(storage, at(0)).save({ country: "JP", locale: "en" });
+  expect(createVisitorPrefs(storage, at(0)).hasSaved()).toBe(true);
+});

@@ -5,6 +5,11 @@
 export type Country = "FR" | "US" | "GB" | "CA" | "AU" | "CH" | "PL" | "BR" | "JP";
 export type Locale = "fr" | "en";
 
+/** Pays géré qui correspond à l'IP du visiteur ; `null` si inconnu ou hors des pays gérés. */
+export interface GeoResponse {
+  country: Country | null;
+}
+
 export type FailureReason =
   "steam_unavailable" | "steam_key_rejected" | "steam_format" | "library_inaccessible" | "internal";
 

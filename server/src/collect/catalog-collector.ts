@@ -1,6 +1,6 @@
 /** Collecte du catalogue des promos : le serveur seul, avec sa clé, une fois par journée de collecte et par pays. */
 import type pg from "pg";
-import { COLLECT_MIN_DISCOUNT, COUNTRIES, type Country } from "../catalog/constants.ts";
+import { COLLECT_MIN_DISCOUNT, collectOffsetMs, COUNTRIES, type Country } from "../catalog/constants.ts";
 import { refreshTagNames } from "../catalog/tags.ts";
 import { expiredAppids, lastRun, openAppids, saveCatalogRun, type CatalogRun } from "../catalog/store.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
@@ -39,7 +39,7 @@ export class CatalogCollector implements CatalogSource {
     if (flight) return flight;
     const now = this.#deps.now();
     const last = await lastRun(this.#deps.pool, country);
-    if (last && last.collectedAt >= lastDue(now)) return last;
+    if (last && last.collectedAt >= lastDue(now, collectOffsetMs(country))) return last;
     // Aucune attente entre cette vérification et la prise de la place : un seul vol par pays.
     const running = this.#flights.get(country);
     if (running) return running;
@@ -74,11 +74,4 @@ export class CatalogCollector implements CatalogSource {
     await refreshTagNames(pool, http, serverKey, now);
     return run;
   }
-}
-
-/** Pays des comptes actifs : seuls leurs catalogues sont collectés. */
-export async function activeCountries(pool: pg.Pool): Promise<Country[]> {
-  const { rows } = await pool.query(
-    "SELECT DISTINCT country FROM accounts WHERE disabled_at IS NULL ORDER BY country");
-  return rows.map((r) => r.country);
 }

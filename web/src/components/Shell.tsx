@@ -89,6 +89,7 @@ export function Shell({ route, t, offline, actions, visitor, children }:
           <div className="footer-right">
             <p>{t("app.unaffiliated")}</p>
             <p>{t("app.dataOrigin")}</p>
+            <p>{t("app.geoBy")}</p>
           </div>
         </div>
       </footer>

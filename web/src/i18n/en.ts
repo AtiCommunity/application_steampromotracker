@@ -3,6 +3,7 @@ import type { MessageKey } from "./fr.ts";
 export const en: Record<MessageKey, string> = {
   "app.name": "Steam Promo Tracker",
   "app.loading": "Loading…",
+  "app.geoBy": "IP geolocation by DB-IP.com.",
   "app.unaffiliated": "Independent site, not affiliated with Valve.",
   "app.dataOrigin": "Prices, images and game names: © Valve and their publishers.",
   "app.version": "Version {version}",
