@@ -50,7 +50,7 @@ test("valeurs par défaut ; sans session, 401", async () => {
 
 test.each([
   { country: "DE" }, { minDiscount: 0 }, { minDiscount: 101 }, { minDiscount: 55.5 }, { minDiscount: "60" },
-  { locale: "de" }, { inconnu: 1 }, { country: "US", steamid: "2" }, {},
+  { locale: "xx" }, { inconnu: 1 }, { country: "US", steamid: "2" }, {},
 ])("refus 400 : %j", async (payload) => {
   const { call } = await setup();
   const me = await user("1");

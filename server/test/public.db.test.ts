@@ -57,7 +57,7 @@ test("sans aucun catalogue : semaine nulle et rubriques vides", async () => {
 
 test("refuse un pays ou une langue inconnus", async () => {
   expect((await home("?country=ZZ")).status).toBe(400);
-  expect((await home("?locale=de")).status).toBe(400);
+  expect((await home("?locale=xx")).status).toBe(400);
 });
 
 test("deux pays et deux langues ne se mélangent pas", async () => {
@@ -123,7 +123,7 @@ test("Tout : jamais de contenu adulte, ni de tri ou de catégorie qui demandent 
   await seedCatalogRun(db.pool, WEEK, AT, [1, 2], { each: (appid) => ({ tagIds: appid === 2 ? [12095] : [] }) });
   expect(ids((await read("/api/public/games")).body.games)).toEqual([1]);
   for (const q of ["sort=recommended", "category=forYou", "category=gifts", "category=followed", "category=wishlist",
-    "category=ZZ", "country=ZZ", "locale=de", "offset=-1", "tags=1,2,3,4", "maxPrice=0"]) {
+    "category=ZZ", "country=ZZ", "locale=xx", "offset=-1", "tags=1,2,3,4", "maxPrice=0"]) {
     expect((await read(`/api/public/games?${q}`)).status, q).toBe(400);
   }
 });
