@@ -23,7 +23,13 @@ const deps: AppDeps = {
   assign: (url) => location.assign(url),
 };
 
-createRoot(document.getElementById("root")!).render(<App deps={deps} />);
+// Les statistiques (réservées à l'administrateur) vivent hors de l'application : ni session, ni service worker, ni stockage local.
+if (location.pathname === "/admin") {
+  void import("./views/Admin.tsx").then(({ Admin }) =>
+    createRoot(document.getElementById("root")!).render(<Admin api={deps.api} language={deps.language} />));
+} else {
+  createRoot(document.getElementById("root")!).render(<App deps={deps} />);
+}
 
 // Dès le démarrage : sans lui, pas d'ouverture hors connexion. En développement, il échoue sans effet.
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (location.pathname !== "/admin" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

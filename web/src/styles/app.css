@@ -706,6 +706,45 @@ div.notice > :last-child { margin-bottom: 0; }
 .settings-group > .skel-title { margin: 0; }
 .skel-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .skel-chips > li { height: 2.25rem; border-radius: 999px; }
+/* Statistiques d'administration (/admin) */
+.admin h1 { margin-top: 0; }
+.admin-bar-top { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.admin-tabs button { min-height: 2.5rem; padding: 0 0.875rem; border: 0; border-radius: 6px; background: var(--surface); color: var(--texte); font: inherit; cursor: pointer; }
+.admin-tabs button[aria-current="page"] { background: var(--surface-haute); color: var(--accent); }
+.admin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.625rem; margin-bottom: 0.75rem; }
+.admin-kpi { display: flex; flex-direction: column; gap: 0.125rem; padding: 0.75rem; border: 1px solid transparent; border-radius: 6px; background: var(--surface); color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.admin-kpi:hover { border-color: var(--accent); }
+.admin-kpi strong { font-size: 1.75rem; }
+.admin-kpi small { color: var(--texte-doux); }
+.admin-kpi u { color: var(--accent); font-size: 0.8125rem; }
+.admin-card { margin-bottom: 0.75rem; padding: 0.875rem; border-radius: 6px; background: var(--surface); }
+.admin-card h2 { margin: 0 0 0.625rem; font-size: 0.875rem; text-transform: uppercase; color: var(--accent); }
+.admin-card h3 { margin: 1rem 0 0.375rem; font-size: 0.875rem; }
+.admin-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0.75rem; }
+.admin-two > .admin-card { margin-bottom: 0; }
+.admin-chart svg { display: block; width: 100%; height: 10rem; }
+.admin-axis { stroke: var(--surface-survol); stroke-width: 1; }
+.admin-bar { cursor: pointer; outline: none; }
+.admin-bar.active rect:not(:first-child), .admin-bar:focus-visible rect:not(:first-child) { filter: brightness(1.3); }
+.admin-readout { min-height: 1.5rem; margin: 0.375rem 0 0; color: var(--texte); }
+.admin-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; margin: 0 0 0.5rem; color: var(--texte-doux); }
+.admin-dot { display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: 0.375rem; border-radius: 50%; }
+.admin-donut { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.admin-donut svg { width: 8rem; height: 8rem; flex: none; }
+.admin-donut ul, .admin-hbars, .admin-list { margin: 0; padding: 0; list-style: none; }
+.admin-donut li { padding: 0.1875rem 0; }
+.admin-hbars li { display: grid; grid-template-columns: 1fr auto; gap: 0.125rem 0.75rem; padding: 0.25rem 0; }
+.admin-hbar { grid-column: 1 / -1; height: 0.5rem; border-radius: 2px; background: var(--accent); }
+.admin-accounts { display: grid; grid-template-columns: 1fr; gap: 0.75rem; align-items: start; }
+@media (min-width: 900px) { .admin-accounts { grid-template-columns: 1fr 1.2fr; } .admin-side { position: sticky; top: calc(var(--haut-fixe, 0px) + 0.5rem); } }
+.admin-list li { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--surface-haute); }
+.admin-list li > button:first-child { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 0.5rem 0; border: 0; background: none; color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.admin-list li > button[aria-pressed="true"] strong { color: var(--accent); }
+.admin-list small { color: var(--texte-doux); display: block; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
