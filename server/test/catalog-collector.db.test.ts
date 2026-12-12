@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { activeCountries, CatalogCollector } from "../src/collect/catalog-collector.ts";
+import { CatalogCollector } from "../src/collect/catalog-collector.ts";
 import { lastRun } from "../src/catalog/store.ts";
 import { LOCALES } from "../src/locales.ts";
 import { SteamFormatError } from "../src/steam/errors.ts";
@@ -115,15 +115,6 @@ test("rien à vérifier : aucun appel d'offres", async () => {
   clock.now = new Date("2026-12-02T04:00:00Z");
   await collector.ensure("FR");
   expect(api.calls.filter((c) => c.url === ITEMS_URL)).toEqual([]);
-});
-
-test("pays à collecter : ceux des comptes actifs seulement", async () => {
-  await db.pool.query("INSERT INTO accounts (steamid, country) VALUES ('1', 'FR'), ('2', 'FR'), ('3', 'US')");
-  expect(await activeCountries(db.pool)).toEqual(["FR", "US"]);
-  await db.pool.query("UPDATE accounts SET disabled_at = now() WHERE country = 'US'");
-  expect(await activeCountries(db.pool)).toEqual(["FR"]);
-  await db.pool.query("DELETE FROM accounts");
-  expect(await activeCountries(db.pool)).toEqual([]);
 });
 
 const tagReads = (api: FakeSteamApi) => api.calls.filter((c) => c.url === TAGS_URL).length;

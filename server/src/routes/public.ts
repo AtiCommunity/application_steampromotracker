@@ -1,8 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
-import { COUNTRIES } from "../catalog/constants.ts";
+import { COUNTRIES, managedCountry } from "../catalog/constants.ts";
 import { isLocale } from "../locales.ts";
-import type { Country, Game, ListCategory, ListResponse, Locale, PriceHistory, PublicHomeResponse, PublicWeeksResponse, TagsResponse } from "../api.ts";
+import type { Country, GeoResponse, Game, ListCategory, ListResponse, Locale, PriceHistory, PublicHomeResponse, PublicWeeksResponse, TagsResponse } from "../api.ts";
 import { adultClause } from "../selection/adult.ts";
 import { isMonday, listCatalog, parseListQuery, weekTags } from "./weeks.ts";
 
@@ -34,6 +34,11 @@ export function publicRoutes(app: FastifyInstance, deps: Deps): void {
        WHERE country = $1 AND ($2::date IS NULL OR week_start = $2::date)`, [chosen, week ?? null]);
     return { countries, chosen, weekStart: (latest?.week ?? null) as string | null, unknown: week !== undefined && !latest?.week };
   }
+
+  /** Le pays par défaut d'un visiteur sans réglage gardé : celui de son IP s'il est géré. Aucune IP n'est gardée ni renvoyée. */
+  app.get("/api/public/geo", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request): Promise<GeoResponse> => {
+    return { country: managedCountry(deps.geo?.country(request.ip)) };
+  });
 
   app.get<{ Querystring: { country?: string; locale?: string; week?: string } }>("/api/public/home", {
     config: { rateLimit: { max: 60, timeWindow: "1 minute" } },

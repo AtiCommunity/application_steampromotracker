@@ -3,8 +3,9 @@
  * Sous le préfixe `visiteur:`, pas `soldes:` : l'appareil est vidé de `soldes:*` à chaque démarrage sans session.
  * Aucune fonction ne lève.
  */
-import type { Country, Locale } from "../../../server/src/api.ts";
 import { isLocale, pickLocale } from "../../../server/src/locales.ts";
+import type { Country, Locale } from "../../../server/src/api.ts";
+import { STORE_LIST } from "../stores.ts";
 
 export interface VisitorSettings {
   country: Country;
@@ -15,6 +16,8 @@ export interface VisitorPrefs {
   /** Les réglages gardés, à défaut ceux que déduit la langue du navigateur (français : FR, sinon US). */
   read(navigatorLanguage: string): VisitorSettings;
   save(settings: VisitorSettings): void;
+  /** Le visiteur a déjà choisi son pays ou sa langue : on ne le remplace plus par le pays déduit de son IP. */
+  hasSaved(): boolean;
   bannerClosed(): boolean;
   closeBanner(): void;
   openBanner(): void;
@@ -24,7 +27,7 @@ const SETTINGS = "visiteur:reglages";
 const BANNER = "visiteur:bandeau";
 /** Le bandeau fermé revient au bout de ce délai si le visiteur ne s'est pas connecté. */
 export const BANNER_RETURN_MS = 7 * 86_400_000;
-const COUNTRIES: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
+const COUNTRIES = STORE_LIST;
 
 export function createVisitorPrefs(storage: Storage | null, now: () => Date): VisitorPrefs {
   // Si l'écriture échoue, la fermeture reste connue tant que la page est ouverte.
@@ -41,6 +44,10 @@ export function createVisitorPrefs(storage: Storage | null, now: () => Date): Vi
       }
       const locale = pickLocale(navigatorLanguage.split(","));
       return { country: locale === "fr" ? "FR" : "US", locale };
+    },
+    hasSaved() {
+      const kept = attempt((s) => JSON.parse(s.getItem(SETTINGS) ?? "null") as Partial<VisitorSettings> | null);
+      return !!kept && COUNTRIES.includes(kept.country as Country) && isLocale(kept.locale);
     },
     save(settings) { attempt((s) => { s.setItem(SETTINGS, JSON.stringify(settings)); }); },
     bannerClosed() {

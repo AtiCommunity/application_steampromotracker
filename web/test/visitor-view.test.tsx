@@ -191,3 +191,32 @@ test("l'accueil public n'est lu qu'une fois à l'arrivée : la lecture de l'arri
   await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
   expect(context.api.names().filter((name) => name.startsWith("GET /api/public/home"))).toEqual(["GET /api/public/home?country=FR&locale=fr"]);
 });
+
+const US_HOME = "GET /api/public/home?country=US&locale=fr";
+
+test("sans réglage gardé, le visiteur voit le magasin du pays de son IP, sans le garder", async () => {
+  const context = visitor({
+    "GET /api/public/geo": ok({ country: "US" }),
+    [US_HOME]: ok(publicHome({ country: "US" })),
+  });
+  renderApp(context);
+  expect(await screen.findByRole("heading", { level: 2, name: "Grosses remises" })).toBeTruthy();
+  expect(context.api.calls.map((c) => c.route)).toContain(US_HOME);
+  expect(context.api.calls.map((c) => c.route)).not.toContain("GET /api/public/home?country=FR&locale=fr");
+  // Pas de réglage écrit : le pays déduit n'est qu'une valeur de départ.
+  expect(context.deps.visitor.hasSaved()).toBe(false);
+});
+
+test("un réglage déjà gardé prime sur l'IP : la géolocalisation n'est même pas demandée", async () => {
+  const context = visitor({ "GET /api/public/geo": ok({ country: "US" }) });
+  context.deps.visitor.save({ country: "FR", locale: "fr" });
+  renderApp(context);
+  await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
+  expect(context.api.calls.map((c) => c.route)).not.toContain("GET /api/public/geo");
+});
+
+test("géolocalisation en échec : le pays de la langue reste", async () => {
+  const context = visitor({ "GET /api/public/geo": offline });
+  renderApp(context);
+  expect(await screen.findByRole("heading", { level: 2, name: "Grosses remises" })).toBeTruthy();
+});

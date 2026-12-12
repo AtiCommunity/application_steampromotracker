@@ -3,6 +3,7 @@ import type { MessageKey } from "./fr.ts";
 export const en: Record<MessageKey, string> = {
   "app.name": "Steam Promo Tracker",
   "app.loading": "Loading…",
+  "app.geoBy": "IP geolocation by DB-IP.com.",
   "app.unaffiliated": "Independent site, not affiliated with Valve.",
   "app.dataOrigin": "Prices, images and game names: © Valve and their publishers.",
   "app.version": "Version {version}",
@@ -273,6 +274,7 @@ export const en: Record<MessageKey, string> = {
   "settings.country.PL": "Złoty (Poland)",
   "settings.country.BR": "Real (Brazil)",
   "settings.country.JP": "Yen (Japan)",
+  "settings.country.DE": "Euro (rest of the eurozone)",
   "settings.interests": "What I want right now",
   "settings.interestsIntro": "\"For you\" takes into account what you play now, your ♥, your wishlist and the tags you filter in \"All\". Pin a tag to boost it, remove one so it stops counting.",
   "settings.interestsNone": "Nothing detected yet: play, follow games with ♥ or filter by tag in \"All\".",

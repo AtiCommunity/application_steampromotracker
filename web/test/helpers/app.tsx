@@ -17,6 +17,8 @@ export function appDeps(routes: Record<string, Answer>, over: { push?: PushDevic
   const api = fakeApi({
     "GET /api/sessions": { ok: true, data: { devices: [] } },
     "PUT /api/session/device": { ok: true, data: { ok: true } },
+    // Le pays déduit de l'IP : aucun par défaut, le visiteur garde alors le pays de sa langue.
+    "GET /api/public/geo": { ok: true, data: { country: null } },
     "GET /api/public/home?country=FR&locale=fr": { ok: true, data: publicHome() },
     "GET /api/public/home?country=FR&locale=en": { ok: true, data: publicHome({ locale: "en" }) },
     // Une session expirée sur « Tout » laisse le visiteur sur cette liste.

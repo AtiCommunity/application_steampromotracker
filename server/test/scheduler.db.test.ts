@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { collectOffsetMs } from "../src/catalog/constants.ts";
 import { dueAccounts, Scheduler } from "../src/collect/scheduler.ts";
 import { testDb } from "./helpers/db.ts";
 
@@ -177,4 +178,17 @@ test("onCollected reçoit l'id après une collecte réussie et pas après un éc
   });
   again.collectSoon(other); await again.stop({ drain: true });
   expect(got).toEqual([id]);
+});
+
+test("chaque pays a son créneau : un compte US est dû après les comptes FR", async () => {
+  const offsetMin = collectOffsetMs("US") / 60_000;
+  const slot = new Date(Date.parse("2026-12-02T04:00:00Z") + offsetMin * 60_000);
+  const fr = await account("1");
+  const us = (await db.pool.query("INSERT INTO accounts (steamid, country) VALUES ('2', 'US') RETURNING id")).rows[0].id as number;
+  await success(fr, at("2026-12-01T05:00:00Z"));
+  await success(us, at("2026-12-01T05:50:00Z")); // après le créneau US de la veille
+  expect(await dueAccounts(db.pool, at("2026-12-02T03:59:00Z"))).toEqual([]);
+  expect(await dueAccounts(db.pool, at("2026-12-02T04:00:00Z"))).toEqual([fr]);
+  expect(await dueAccounts(db.pool, new Date(slot.getTime() - 60_000))).toEqual([fr]);
+  expect(await dueAccounts(db.pool, slot)).toEqual([fr, us]);
 });

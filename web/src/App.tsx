@@ -1,8 +1,8 @@
+import { directionOf } from "../../server/src/locales.ts";
+import { useDictionary } from "./i18n/useDictionary.ts";
 import { type OpenLive } from "./data/useLive.ts";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Country, Profile } from "../../server/src/api.ts";
-import { useDictionary } from "./i18n/useDictionary.ts";
-import { directionOf } from "../../server/src/locales.ts";
+import type { Country, GeoResponse, Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
 import { RegionPicker } from "./components/RegionPicker.tsx";
 import { PageSkeleton } from "./components/Skeleton.tsx";
@@ -60,11 +60,23 @@ export function App({ deps }: { deps: AppDeps }) {
     show(next);
   }, [show]);
 
+  /** Le pays de l'IP, demandé une seule fois par page, seulement à un visiteur sans réglage gardé ni compte. */
+  const geo = useRef<Promise<Country | null> | null>(null);
   const start = useCallback(async () => {
     const mine = ++turn.current;
     let next: SessionState | null = null;
     while (next === null) {
-      next = await startSession(deps, location.search, deps.visitor.read(deps.language));
+      let visitor = deps.visitor.read(deps.language);
+      if (!deps.visitor.hasSaved() && !deps.store.profile()) {
+        geo.current ??= deps.api<GeoResponse>("GET", "/api/public/geo").then((r) => (r.ok ? r.data.country : null));
+        const detected = await geo.current;
+        if (mine !== turn.current) return;
+        if (detected && !deps.visitor.hasSaved()) {
+          visitor = { ...visitor, country: detected };
+          setVisitorSettings(visitor);
+        }
+      }
+      next = await startSession(deps, location.search, visitor);
       if (mine !== turn.current) return;
     }
     // Les paramètres du retour de Steam ne servent qu'une fois.

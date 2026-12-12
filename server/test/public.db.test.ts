@@ -197,3 +197,13 @@ test("historique de prix d'un jeu : les semaines du pays, sans compte", async ()
   expect((await read("/api/public/games/abc/history")).status).toBe(400);
   expect((await read("/api/public/games/1/history?country=ZZ")).status).toBe(400);
 });
+
+test("pays par défaut du visiteur : celui de son IP s'il est géré, sinon aucun, sans rien garder", async () => {
+  for (const [found, expected] of [["US", "US"], ["jp", "JP"], ["ZZ", null], [null, null]] as const) {
+    const { app } = await testApp(db.pool, { geo: { country: () => found } });
+    const response = await app.inject({ url: "/api/public/geo" });
+    expect([response.statusCode, response.json(), response.headers["cache-control"]]).toEqual([200, { country: expected }, "no-store"]);
+  }
+  const { app } = await testApp(db.pool);
+  expect((await app.inject({ url: "/api/public/geo" })).json()).toEqual({ country: null });
+});

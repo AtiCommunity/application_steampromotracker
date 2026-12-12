@@ -1,6 +1,7 @@
 {
   "name": "@soldes/server",
   "version": "1.17.1",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +22,7 @@
     "@fastify/cookie": "11.1.5",
     "@fastify/rate-limit": "11.3.0",
     "@fastify/static": "11.0.0",
+    "@maxmind/geoip2-node": "7.1.0",
     "fastify": "5.12.8",
     "pg": "8.23.1",
     "web-push": "4.0.0"

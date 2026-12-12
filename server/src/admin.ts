@@ -16,6 +16,7 @@ import type { Country } from "./api.ts";
 import type { OwnedGame } from "./steam/models.ts";
 import { resetEncryptionKey } from "./security/key-check.ts";
 import { randomToken } from "./security/secrets.ts";
+import { LOW_PRIORITY_SHARE, parseDailyLimit, SteamBudget } from "./steam/budget.ts";
 import { createAdminLink, LINK_DAYS } from "./stats/access.ts";
 
 const USAGE = `Usage : node src/admin.ts <commande>
@@ -23,6 +24,7 @@ const USAGE = `Usage : node src/admin.ts <commande>
   account:list   account:disable <id>   account:enable <id>
   diagnose:foryou   (les 50 premiers jeux de « Pour vous » : taille et recouvrement entre comptes, sans appel à Steam)
   diagnose:foryou <id du compte>   (les 20 premiers jeux recalculés, avec chaque composante du score et la raison, sans appel à Steam)
+  steam:calls   (appels à Steam des 7 derniers jours, par usage, et plafond du jour)
   push:test <id du compte>   (notification de test à tous ses appareils)
   key:reset --confirm   (ENCRYPTION_KEY perdue : efface les clés personnelles)
   secrets      (lignes à ajouter à .env : ne les affichez pas, redirigez-les)`;
@@ -159,6 +161,13 @@ export async function runAdmin(options: {
 
   if (command === "diagnose:foryou" && rest.length === 1 && ID.test(rest[0]!)) {
     return diagnoseAccount(pool, Number(rest[0]), log, now());
+  }
+
+  if (command === "steam:calls" && rest.length === 0) {
+    const budget = new SteamBudget({ pool, now, dailyLimit: parseDailyLimit(process.env["STEAM_DAILY_CALLS"]) });
+    log(`Plafond par jour : ${budget.limit} appels (usages secondaires : ${Math.floor(budget.limit * LOW_PRIORITY_SHARE)}).`);
+    for (const row of await budget.history()) log(`${row.day}  ${row.kind} : ${row.calls}`);
+    return 0;
   }
 
   if (command === "push:test" && rest.length === 1 && ID.test(rest[0]!) && options.push) {

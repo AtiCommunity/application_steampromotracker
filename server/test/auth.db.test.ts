@@ -74,6 +74,22 @@ test("compte inconnu : le compte est créé, la session ouverte et la première 
   expect(await count("sessions")).toBe(1);
 });
 
+test.each([
+  ["profil public en GB : GB", "gb", "US", "GB"],
+  ["profil sans pays : celui de l'IP", undefined, "JP", "JP"],
+  ["profil dans un pays non géré, IP gérée : celle de l'IP", "ZZ", "CA", "CA"],
+  ["ni profil ni IP gérés : FR", undefined, "ZZ", "FR"],
+])("compte inconnu, pays par défaut — %s", async (_name, profile, ip, expected) => {
+  const players = [{ personaname: "Joueur", ...(profile ? { loccountrycode: profile } : {}) }];
+  const { app } = await testApp(db.pool, {
+    fetch: fakeSteam().fetch, http: { getJson: async () => ({ response: { players } }) },
+    geo: { country: () => ip },
+  });
+  const { state } = await startLogin(app);
+  await callback(app, state);
+  expect((await db.pool.query("SELECT country FROM accounts")).rows).toEqual([{ country: expected }]);
+});
+
 test("il n'y a plus d'inscription par code : /api/signup n'existe pas", async () => {
   const { app } = await setup();
   const response = await post(app, "/api/signup", {}, { code: "AAAA" });

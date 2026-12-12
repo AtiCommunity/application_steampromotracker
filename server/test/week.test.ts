@@ -18,3 +18,17 @@ test.each([
 ])("dernier 5 h de Paris passé à %s : %s", (now, due) => {
   expect(lastDue(new Date(now)).toISOString()).toBe(due);
 });
+
+test.each([
+  // Décalage de 2 h 40 : le créneau est 7 h 40 (heure de Paris), le jour même ou la veille.
+  ["2026-12-01T06:39:00Z", "2026-11-30T06:40:00.000Z"],
+  ["2026-12-01T06:40:00Z", "2026-12-01T06:40:00.000Z"],
+])("dernier créneau décalé de 2 h 40 passé à %s : %s", (now, due) => {
+  expect(lastDue(new Date(now), 160 * 60_000).toISOString()).toBe(due);
+});
+
+test("un décalage qui passe minuit reste le créneau du jour précédent", () => {
+  // 5 h + 21 h 20 = 2 h 20 le lendemain : à 10 h le 2 décembre, le dernier créneau est celui du 2, 2 h 20 (Paris).
+  expect(lastDue(new Date("2026-12-02T09:00:00Z"), 1280 * 60_000).toISOString()).toBe("2026-12-02T01:20:00.000Z");
+  expect(lastDue(new Date("2026-12-02T01:00:00Z"), 1280 * 60_000).toISOString()).toBe("2026-12-01T01:20:00.000Z");
+});

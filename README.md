@@ -1,6 +1,6 @@
 # Steam Promo Tracker
 
-Les promotions Steam de la semaine, classées pour vous, avec leur historique : une application web installable sur téléphone et sur PC, hébergée par vos soins.
+Les promotions Steam de la semaine, classées pour vous, avec leur historique : une application web installable sur téléphone et sur PC, **open source et auto-hébergeable** : votre serveur, vos données, votre clé Steam.
 
 [![Release](https://github.com/AtiCommunity/application_steampromotracker/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/AtiCommunity/application_steampromotracker/actions/workflows/release.yml)
 ![PWA](https://img.shields.io/badge/PWA-installable-5a4fcf)
@@ -55,15 +55,28 @@ L'application est une PWA : utilisez « Installer » du navigateur ou le bouton 
 
 Le serveur relève lui-même le catalogue des promotions (de -1 % à -100 %) avec sa clé d'API Steam, toutes les 5 heures (heure de Paris) et par pays, puis garde l'historique. Chaque compte est classé à partir de ce catalogue partagé. Les tests n'appellent jamais Steam.
 
-## Installer son propre serveur
+## Auto-héberger
 
-Il faut un VPS avec **Docker et Docker Compose**, un nom de domaine (HTTPS) et une [clé d'API Steam](https://steamcommunity.com/dev/apikey). Rien d'autre n'est à installer.
+Le projet est pensé pour tourner chez vous : un seul `docker compose`, aucune dépendance externe hors Steam. Vous gardez la main sur les données (comptes, historique, abonnements aux notifications).
 
-    git clone git@github.com:AtiCommunity/application_steampromotracker.git
-    # puis suivre le guide : création du .env, tests, démarrage
+**Prérequis** : un VPS (ou un serveur à la maison) avec **Docker et Docker Compose**, un nom de domaine pointant dessus (HTTPS, géré par Caddy) et une [clé d'API Steam](https://steamcommunity.com/dev/apikey). Rien d'autre n'est à installer.
+
+    git clone https://github.com/AtiCommunity/application_steampromotracker.git
+    cd application_steampromotracker
+    cp .env.example .env      # puis remplir les variables ci-dessous
     docker compose up -d --build
 
-Les clés ne vont que dans le fichier `.env` du serveur, jamais dans le dépôt.
+Variables essentielles du `.env` (modèle : [.env.example](.env.example)) :
+
+| Variable | Rôle |
+| --- | --- |
+| `SITE_ADDRESS` | Nom de domaine seul, sans `https://` |
+| `BASE_URL` | `https://` suivi du même nom de domaine |
+| `STEAM_SERVER_KEY` | Votre clé d'API Steam (relevé du catalogue) |
+| `ADMIN_HOST` | Facultatif : sous-domaine de la page de statistiques |
+| `ENCRYPTION_KEY`, `VAPID_*`, `POSTGRES_PASSWORD` | Secrets produits une seule fois par la commande « secrets » du guide |
+
+Les clés ne vont que dans le `.env` du serveur, jamais dans le dépôt. Le guide pas à pas (secrets, premier démarrage, mises à jour, sauvegardes, instance de test en **mode démo** sans appel à Steam) est dans [docs/serveur.md](docs/serveur.md).
 
 | Guide | Sujet |
 | --- | --- |
@@ -71,6 +84,14 @@ Les clés ne vont que dans le fichier `.env` du serveur, jamais dans le dépôt.
 | [docs/serveur.md](docs/serveur.md#données-fictives-du-test) | Serveur de test en **mode démo** (`DEMO_DATA=1`, `compose.test.yaml`) : jeux fictifs, aucun appel à Steam |
 | [docs/essai-steam.md](docs/essai-steam.md) | Vérifier les réponses réelles de Steam (liste de souhaits, médias), commandes lancées par vous |
 | [docs/ci.md](docs/ci.md) | Vérifications automatiques et versions |
+
+## Open source, forks et contributions
+
+Le code est publié sous licence **GNU AGPL v3** (voir [LICENSE](LICENSE)) : toute version modifiée, distribuée ou proposée en service web, doit rester sous la même licence, avec son code source. Lisez-le, adaptez-le, **forkez-le** pour votre propre instance (autres langues, autres devises, autre style). Les noms « soldes » des dossiers, de la base et des volumes sont historiques : gardez-les, les renommer ferait perdre des données.
+
+Pour contribuer : ouvrez une issue pour en parler, travaillez sur une branche `type/description-courte` (`feat/`, `fix/`, `docs/`…), des commits en [Conventional Commits](https://www.conventionalcommits.org/fr/), et des tests (ils n'appellent jamais Steam). Les règles complètes sont dans [CLAUDE.md](CLAUDE.md).
+
+> Ce projet n'est pas affilié à Valve : n'utilisez ni logo, ni police, ni images de Valve dans votre fork, et gardez la mention visible.
 
 ## Développer
 

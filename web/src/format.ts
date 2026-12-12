@@ -1,11 +1,11 @@
 import type { Country, Locale } from "../../server/src/api.ts";
 import { intlTag } from "../../server/src/locales.ts";
+import { STORES } from "./stores.ts";
 import { translator } from "./i18n/index.ts";
 
-/** Les pays proposés dans les réglages, dans l'ordre d'affichage, avec leur devise. */
-export const CURRENCIES: Record<Country, string> = {
-  FR: "EUR", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD", CH: "CHF", PL: "PLN", BR: "BRL", JP: "JPY",
-};
+/** Devise de chaque magasin proposé (voir `stores.ts`). */
+export const CURRENCIES: Record<Country, string> = Object.fromEntries(
+  Object.entries(STORES).map(([country, store]) => [country, store.currency])) as Record<Country, string>;
 
 /** En français, le premier du mois s'écrit « 1er », ce qu'Intl ne fait pas. */
 const written = (format: Intl.DateTimeFormat, date: Date, locale: Locale) => format.formatToParts(date)

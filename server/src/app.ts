@@ -26,6 +26,7 @@ import { weekRoutes } from "./routes/weeks.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { usageHook } from "./stats/usage.ts";
 import { findSharedGame, injectPreview, parseShare, previewTags, previewTitle } from "./share-preview.ts";
+import type { GeoLookup } from "./geo/lookup.ts";
 import { sameOriginGuard } from "./security/guard.ts";
 import type { FetchLike, JsonGetter } from "./steam/http.ts";
 
@@ -39,6 +40,8 @@ export interface Deps {
   events: EventHub;
   /** Intervalle du battement du flux d'événements (essais seulement). */
   livePingMs?: number;
+  /** Pays d'une adresse IP (base locale) ; absent : aucun pays déduit. */
+  geo?: GeoLookup;
   collectSoon(accountId: number): void;
   /** Un geste du compte qui change « Pour vous » (♥, masquage, envies) : recalcul différé, sans Steam. */
   rescoreSoon(accountId: number): void;
@@ -100,7 +103,8 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     reply.header("referrer-policy", "no-referrer");
     // Les réponses de l'API sont propres à un compte : aucune copie ne doit être gardée.
     // L'aperçu du visiteur ne dépend d'aucun compte : il peut être gardé quelques minutes.
-    if (request.url.startsWith("/api/public/") && reply.statusCode === 200) reply.header("cache-control", "public, max-age=300");
+    // Sauf le pays déduit de l'IP : il dépend de chaque visiteur, aucune copie partagée ne doit le servir.
+    if (request.url.startsWith("/api/public/") && !request.url.startsWith("/api/public/geo") && reply.statusCode === 200) reply.header("cache-control", "public, max-age=300");
     else if (request.url.startsWith("/api/")) reply.header("cache-control", "no-store");
     // Les fichiers sous /assets/ portent une empreinte dans leur nom : leur contenu ne change jamais.
     else if (request.url.startsWith("/assets/") && reply.statusCode < 400) {

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { managedCountry } from "../catalog/constants.ts";
 import { createAccount, findAccount } from "../accounts/accounts.ts";
 import type { Deps } from "../app.ts";
 import { loginUrl, verifyCallback } from "../auth/openid.ts";
@@ -6,7 +7,7 @@ import { transaction } from "../db/pool.ts";
 import { setSessionCookie } from "../security/guard.ts";
 import { hashToken, randomToken } from "../security/secrets.ts";
 import { COOKIE_OPTIONS, createSession, destroySession, SESSION_COOKIE } from "../security/sessions.ts";
-import { fetchPersonaName } from "../steam/profile.ts";
+import { fetchPlayerInfo } from "../steam/profile.ts";
 
 const STATE_COOKIE = "__Host-state";
 const SHORT_SECONDS = 600;
@@ -74,12 +75,14 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
 
     // Inconnu : la connexion Steam réussie crée le compte. Le nom est facultatif :
     // même une clé du serveur refusée n'arrête pas la création.
-    const name = await fetchPersonaName(deps.http, config.steamServerKey, result.steamid)
+    const info = await fetchPlayerInfo(deps.http, config.steamServerKey, result.steamid)
       .catch((error: unknown) => {
         request.log.error({ errorName: (error as Error)?.name }, "nom du compte illisible");
-        return null;
+        return { personaName: null, countryCode: null };
       });
-    const id = await createAccount(pool, { steamid: result.steamid, personaName: name }, deps.now());
+    // Pays par défaut : celui du profil Steam s'il est public et géré, sinon celui de l'IP (modifiable ensuite).
+    const country = managedCountry(info.countryCode) ?? managedCountry(deps.geo?.country(request.ip));
+    const id = await createAccount(pool, { steamid: result.steamid, personaName: info.personaName, country }, deps.now());
     await openSession(request, reply, id);
     deps.collectSoon(id);
     return reply.redirect("/");
