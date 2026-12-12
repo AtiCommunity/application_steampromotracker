@@ -65,6 +65,8 @@ export const fr = {
   "mark.undo": "Annuler",
   "category.noTaste": "Pas assez de temps de jeu pour deviner vos goûts : cette liste suit les avis.",
   "home.back": "← Accueil",
+  "home.showMore": "Afficher plus",
+  "home.showLess": "Réduire",
   "home.seeAll": "Tout voir",
   "home.scrollPrev": "Nouveautés précédentes",
   "home.scrollNext": "Nouveautés suivantes",

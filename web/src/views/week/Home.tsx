@@ -200,6 +200,26 @@ function Section({ category, heading, children }: { category: string; heading: s
   );
 }
 
+/**
+ * Les lignes d'une rubrique. Sur téléphone : repliées (6 lignes, la dernière estompée) avec « Afficher plus » qui déplie dans la page,
+ * sans zone qui défile (le doigt défile toujours la page). Dès 700 px : la boîte défile (voir la feuille de style).
+ */
+const FOLD_MIN = 6;
+function FoldedRows({ t, label, count, children }: { t: Translate; label: string; count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const foldable = count > FOLD_MIN;
+  return (
+    <div className="home-scroll-box">
+      <ul className={`rows home-scroll${foldable && !open ? " is-folded" : ""}`} tabIndex={0} aria-label={label}>{children}</ul>
+      {foldable && (
+        <button type="button" className="button button-quiet home-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t(open ? "home.showLess" : "home.showMore")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** L'accueil de la semaine : un aperçu de chaque catégorie, sans les promos terminées. */
 export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: {
   week: WeekResponse; weekStart: string | null; locale: Locale; t: Translate; selected: number | null;
@@ -248,11 +268,9 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
               position={category === "topRated" ? i + 1 : undefined} />);
           // Les lignes défilent dans leur boîte (la page, elle, ne bouge pas) ; le grand jeu de « Pour vous » reste fixe.
           const scroll = (from: number) => (
-            <div className="home-scroll-box">
-              <ul className="rows home-scroll" tabIndex={0} aria-label={t(title)}>
-                {games.slice(from).map((_, i) => row(from + i))}
-              </ul>
-            </div>);
+            <FoldedRows t={t} label={t(title)} count={games.length - from}>
+              {games.slice(from).map((_, i) => row(from + i))}
+            </FoldedRows>);
           list = category === "forYou" ? (
             <div className="home-lead">
               <ul className="home-feature"><GameTile className="feature" {...tile(0)} /></ul>

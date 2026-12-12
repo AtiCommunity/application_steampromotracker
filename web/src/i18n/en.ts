@@ -67,6 +67,8 @@ export const en: Record<MessageKey, string> = {
   "mark.undo": "Undo",
   "category.noTaste": "Not enough playtime to guess your tastes: this list follows reviews.",
   "home.back": "← Home",
+  "home.showMore": "Show more",
+  "home.showLess": "Show less",
   "home.seeAll": "See all",
   "home.scrollPrev": "Previous new deals",
   "home.scrollNext": "Next new deals",
