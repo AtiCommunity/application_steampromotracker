@@ -14,6 +14,8 @@ export interface VisitorPrefs {
   /** Les réglages gardés, à défaut ceux que déduit la langue du navigateur (français : FR, sinon US). */
   read(navigatorLanguage: string): VisitorSettings;
   save(settings: VisitorSettings): void;
+  /** Le visiteur a déjà choisi son pays ou sa langue : on ne le remplace plus par le pays déduit de son IP. */
+  hasSaved(): boolean;
   bannerClosed(): boolean;
   closeBanner(): void;
   openBanner(): void;
@@ -39,6 +41,10 @@ export function createVisitorPrefs(storage: Storage | null, now: () => Date): Vi
         return { country: kept.country as Country, locale: kept.locale };
       }
       return /^fr\b/i.test(navigatorLanguage) ? { country: "FR", locale: "fr" } : { country: "US", locale: "en" };
+    },
+    hasSaved() {
+      const kept = attempt((s) => JSON.parse(s.getItem(SETTINGS) ?? "null") as Partial<VisitorSettings> | null);
+      return !!kept && COUNTRIES.includes(kept.country as Country) && (kept.locale === "fr" || kept.locale === "en");
     },
     save(settings) { attempt((s) => { s.setItem(SETTINGS, JSON.stringify(settings)); }); },
     bannerClosed() {

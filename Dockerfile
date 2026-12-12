@@ -16,13 +16,19 @@ COPY web web
 COPY server/src/api.ts server/src/
 RUN npm run build -w @soldes/web
 
+# Base de géolocalisation par IP (db-ip Lite), téléchargée à la construction ; son absence n'arrête rien.
+FROM base AS geoip
+COPY deploy/geoip.mjs /tmp/geoip.mjs
+RUN node /tmp/geoip.mjs /geoip
+
 FROM base AS server
-ENV NODE_ENV=production
+ENV NODE_ENV=production GEOIP_DB=/app/geoip/dbip-country-lite.mmdb
 RUN npm ci --omit=dev
 COPY server/src server/src
 COPY --from=web-build /app/web/dist web/dist
+COPY --from=geoip /geoip /app/geoip
 # Les droits de la machine sont copiés tels quels : « node » doit pouvoir tout lire.
-RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web
+RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web /app/geoip
 WORKDIR /app/server
 USER node
 CMD ["node", "src/main.ts"]

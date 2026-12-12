@@ -1,25 +1,28 @@
 /** Lance les collectes dues, une à la fois. L'état est lu en base : un redémarrage ne perd rien. */
 import type pg from "pg";
+import { ALL_COUNTRIES, collectOffsetMs } from "../catalog/constants.ts";
 import { lastDue } from "../selection/week.ts";
 
 const RETRY_DELAY_MS = 3_600_000;
 
 /**
- * Comptes actifs sans liste depuis le dernier 5 h. Par défaut, ceux qui ont échoué
- * depuis moins d'une heure attendent.
+ * Comptes actifs sans liste depuis le dernier créneau de leur pays (5 h plus un décalage propre au pays).
+ * Par défaut, ceux qui ont échoué depuis moins d'une heure attendent.
  */
 export async function dueAccounts(
   pool: pg.Pool,
   now: Date,
   { only = null, afterFailure = false }: { only?: number | null; afterFailure?: boolean } = {},
 ): Promise<number[]> {
+  const slots = ALL_COUNTRIES.map((country) => lastDue(now, collectOffsetMs(country)));
   const { rows } = await pool.query(
     `SELECT a.id FROM accounts a
+     JOIN unnest($1::text[], $5::timestamptz[]) AS slot(country, due) ON slot.country = a.country
      WHERE a.disabled_at IS NULL AND ($3::bigint IS NULL OR a.id = $3)
-       AND NOT EXISTS (SELECT 1 FROM collections c WHERE c.account_id = a.id AND c.collected_at >= $1)
+       AND NOT EXISTS (SELECT 1 FROM collections c WHERE c.account_id = a.id AND c.collected_at >= slot.due)
        AND ($4 OR NOT EXISTS (SELECT 1 FROM collection_failures f WHERE f.account_id = a.id AND f.failed_at > $2))
      ORDER BY a.id`,
-    [lastDue(now), new Date(now.getTime() - RETRY_DELAY_MS), only, afterFailure]);
+    [ALL_COUNTRIES, new Date(now.getTime() - RETRY_DELAY_MS), only, afterFailure, slots]);
   return rows.map((r) => r.id);
 }
 

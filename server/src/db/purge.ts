@@ -15,6 +15,7 @@ export async function purgeStale(pool: pg.Pool, now: Date): Promise<{ sessions: 
     [new Date(now.getTime() - EXPIRED_SESSION_DAYS * DAY)]);
   const nonces = await pool.query("DELETE FROM openid_nonces WHERE seen_at < $1", [new Date(now.getTime() - NONCE_MAX_AGE_MS)]);
   await purgeUsage(pool, now);
+  await pool.query("DELETE FROM steam_calls WHERE day < $1::date - 60", [now.toISOString().slice(0, 10)]);
   await pool.query("DELETE FROM admin_links WHERE expires_at < $1", [now]);
   await pool.query("DELETE FROM admin_devices WHERE expires_at < $1", [now]);
   return { sessions: sessions.rowCount ?? 0, nonces: nonces.rowCount ?? 0 };

@@ -1,11 +1,12 @@
 /** Démarrage du serveur : configuration, base, planificateur, puis écoute. */
 import { buildApp } from "./app.ts";
-import { activeCountries, CatalogCollector, type CatalogSource } from "./collect/catalog-collector.ts";
+import { CatalogCollector, type CatalogSource } from "./collect/catalog-collector.ts";
 import { Rescorer } from "./collect/rescorer.ts";
 import { classifyAccount, rescoreAccount } from "./collect/classify.ts";
 import { EventHub } from "./events/hub.ts";
 import { Scheduler } from "./collect/scheduler.ts";
 import { lastRun } from "./catalog/store.ts";
+import { collectedCountries } from "./catalog/constants.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
 import { DemoAccountSource } from "./demo/account.ts";
 import { DemoCatalog } from "./demo/catalog.ts";
@@ -16,25 +17,32 @@ import { migrate } from "./db/migrate.ts";
 import { describeError } from "./describe-error.ts";
 import { createPurger } from "./db/purge.ts";
 import { createPool } from "./db/pool.ts";
+import { openGeo } from "./geo/lookup.ts";
 import { sendDigests } from "./push/digest.ts";
 import { webPushSender } from "./push/send.ts";
 import { verifyEncryptionKey } from "./security/key-check.ts";
+import { parseDailyLimit, SteamBudget } from "./steam/budget.ts";
 import { SteamHttp } from "./steam/http.ts";
 
 async function main(config: Config): Promise<void> {
   const now = () => new Date();
   const log = (line: string) => console.log(`${now().toISOString()} ${line}`);
   // Mode démo (instance de test seulement) : jamais d'appel à Steam, catalogue et compte fictifs.
-  const http = config.demo ? new NoSteam() : new SteamHttp();
+  const steam = config.demo ? new NoSteam() : new SteamHttp();
   const pool = createPool(config.databaseUrl);
   await migrate(pool);
+  // Tous les appels à Steam passent par un budget quotidien commun, bien sous la limite de Steam (STEAM_DAILY_CALLS).
+  const budget = new SteamBudget({ pool, now, log, dailyLimit: parseDailyLimit(process.env["STEAM_DAILY_CALLS"]) });
+  const http = config.demo ? steam : budget.wrap(steam, "fiches");
+  const catalogHttp = config.demo ? steam : budget.wrap(steam, "catalogue");
+  const accountHttp = config.demo ? steam : budget.wrap(steam, "comptes");
   await checkDemoMarker(pool, config.demo);
   await verifyEncryptionKey(pool, config.encryptionKey);
 
   const demoCatalog = config.demo ? new DemoCatalog({ pool, now, baseUrl: config.baseUrl }) : null;
-  const collector: CatalogSource = demoCatalog ?? new CatalogCollector({ pool, http, serverKey: config.steamServerKey, now });
+  const collector: CatalogSource = demoCatalog ?? new CatalogCollector({ pool, http: catalogHttp, serverKey: config.steamServerKey, now });
   const classifyDeps = {
-    pool, http, now, log, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
+    pool, http: accountHttp, now, log, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
     catalog: collector,
     ...(config.demo ? { accounts: new DemoAccountSource() } : {}),
   };
@@ -43,6 +51,8 @@ async function main(config: Config): Promise<void> {
     await seedDemoStats(pool, now());
     log("mode démo : données fictives, aucun appel à Steam");
   }
+  const toCollect = collectedCountries(process.env["COLLECT_COUNTRIES"]);
+  const geo = await openGeo(process.env["GEOIP_DB"]?.trim() || null, log);
   const push = webPushSender(config.vapid);
   const events = new EventHub();
   const scheduler = new Scheduler({
@@ -52,7 +62,7 @@ async function main(config: Config): Promise<void> {
     catalogs: async () => {
       if (demoCatalog) { await seedDemoStats(pool, now()); return demoCatalog.prepareAll(); }
       let changed = false;
-      for (const country of await activeCountries(pool)) {
+      for (const country of toCollect) {
         const started = Date.now();
         const before = await lastRun(pool, country);
         try {
@@ -87,7 +97,7 @@ async function main(config: Config): Promise<void> {
     onDone: (id) => events.publish({ type: "account", scope: "foryou" }, id),
   });
   const app = await buildApp({
-    config, pool, http, now,
+    config, pool, http, now, geo,
     fetch: (url, init) => fetch(url, init),
     push, events,
     collectSoon: (id) => scheduler.collectSoon(id),
