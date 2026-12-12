@@ -7,7 +7,7 @@ let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
 beforeEach(async () => {
-  await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos, tags CASCADE");
+  await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos, tags, game_names, used_languages CASCADE");
 });
 
 const WEEK = "2026-11-30";
@@ -206,4 +206,18 @@ test("pays par défaut du visiteur : celui de son IP s'il est géré, sinon aucu
   }
   const { app } = await testApp(db.pool);
   expect((await app.inject({ url: "/api/public/geo" })).json()).toEqual({ country: null });
+});
+
+test("un jeu s'affiche sous son nom dans la langue du lecteur, et garde le nom du catalogue sinon ; la langue est retenue", async () => {
+  await seedCatalogRun(db.pool, WEEK, AT, [1, 2], { each: () => ({ reviewCount: 500, discount: 70 }) });
+  await db.pool.query("INSERT INTO game_names (appid, language, name, read_at) VALUES (1, 'german', 'Spiel Eins', now())");
+  const names = (body: { leads: { discounts: { appid: number; name: string }[] } }) =>
+    Object.fromEntries(body.leads.discounts.map((g) => [g.appid, g.name]));
+  const de = names((await home("?country=FR&locale=de")).body);
+  const fr = names((await home("?country=FR&locale=fr")).body);
+  expect(de[1]).toBe("Spiel Eins");
+  expect(de[2]).toBe(fr[2]);
+  expect(fr[1]).not.toBe("Spiel Eins");
+  const { rows } = await db.pool.query("SELECT language FROM used_languages ORDER BY language");
+  expect(rows.map((r) => r.language)).toContain("german");
 });

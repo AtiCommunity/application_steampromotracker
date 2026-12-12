@@ -36,11 +36,13 @@ async function main(config: Config): Promise<void> {
   const http = config.demo ? steam : budget.wrap(steam, "fiches");
   const catalogHttp = config.demo ? steam : budget.wrap(steam, "catalogue");
   const accountHttp = config.demo ? steam : budget.wrap(steam, "comptes");
+  // Noms de jeux par langue : priorité basse, arrêt à la moitié du plafond du jour.
+  const namesHttp = config.demo ? undefined : budget.wrap(steam, "noms", "low");
   await checkDemoMarker(pool, config.demo);
   await verifyEncryptionKey(pool, config.encryptionKey);
 
   const demoCatalog = config.demo ? new DemoCatalog({ pool, now, baseUrl: config.baseUrl }) : null;
-  const collector: CatalogSource = demoCatalog ?? new CatalogCollector({ pool, http: catalogHttp, serverKey: config.steamServerKey, now });
+  const collector: CatalogSource = demoCatalog ?? new CatalogCollector({ pool, http: catalogHttp, ...(namesHttp ? { namesHttp } : {}), serverKey: config.steamServerKey, now });
   const classifyDeps = {
     pool, http: accountHttp, now, log, serverKey: config.steamServerKey, encryptionKey: config.encryptionKey,
     catalog: collector,

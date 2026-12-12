@@ -1,3 +1,4 @@
+import { loadGameNames, noteLanguage } from "../catalog/game-names.ts";
 import { loadTagNames } from "../catalog/tags.ts";
 import { recordTagFilter } from "../collect/desires-store.ts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -39,7 +40,7 @@ const GAME_JOINS = `JOIN game_infos i ON i.appid = cg.appid
   CROSS JOIN LATERAL (SELECT min(id) AS first_id, max(id) AS last_id FROM catalog_runs
     WHERE country = cg.country AND week_start = cg.week_start) AS runs`;
 
-type WithTagIds = { appid: number; tagIds: number[]; reason?: Game["reason"] | null };
+type WithTagIds = { appid: number; name: string; tagIds: number[]; reason?: Game["reason"] | null };
 
 const withStoreUrl = <T extends { appid: number }>(game: T) =>
   ({ ...game, storeUrl: `https://store.steampowered.com/app/${game.appid}/` });
@@ -167,8 +168,10 @@ async function named<T extends WithTagIds>(pool: pg.Pool, viewer: Viewer, games:
     locale = toLocale(rows[0]?.locale);
   }
   const names = await loadTagNames(pool, locale, [...new Set(games.flatMap((g) => g.tagIds))]);
+  await noteLanguage(pool, locale, new Date());
+  const gameNames = await loadGameNames(pool, locale, games.map((g) => g.appid));
   return games.map(({ tagIds, reason, ...game }) => withStoreUrl({
-    ...game, tags: tagIds.flatMap((tag) => names.get(tag) ?? []), ...(reason ? { reason } : {}) }));
+    ...game, name: gameNames.get(game.appid) ?? game.name, tags: tagIds.flatMap((tag) => names.get(tag) ?? []), ...(reason ? { reason } : {}) }));
 }
 
 /**
