@@ -34,7 +34,6 @@ export function GameDetails({ game: listed, locale, t, headingId, api, offline =
         ? <Gallery key={game.appid} media={media} cover={game.imageUrl} t={t} />
         : <GameArt key={game.appid} src={game.imageUrl} name={game.name} wide />}
       <div className="sheet-body">
-        <div className="sheet-info">
         <div className="sheet-head">
           <h2 id={headingId}>{game.name}</h2>
           <MarkMenu game={game} t={t} describedBy={headingId} />
@@ -53,21 +52,28 @@ export function GameDetails({ game: listed, locale, t, headingId, api, offline =
             {fresh && <button type="button" className="button" onClick={apply}>{t("game.update")}</button>}
           </p>
         )}
-        <Reason game={game} t={t} full />
-        <Tags tags={game.tags} t={t} expandable />
-        <PriceBlock game={game} locale={locale} t={t} />
-        {ended
-          ? <p>{t("sheet.endedOn", { date: formatDate(game.endedAt ?? game.endsAt!, locale) })}</p>
-          : game.endsAt && <p>{t("sheet.endsAt", { date: formatDate(game.endsAt, locale) })}</p>}
-        <p className="muted">{t("sheet.collectedAt", { date: formatDate(game.collectedAt, locale) })}</p>
-        <a className="button sheet-store" href={game.storeUrl} target="_blank" rel="noopener noreferrer">{t("sheet.store")}</a>
+        <div className="sheet-blocks">
+          <section className="sheet-card sheet-offer" aria-label={t("sheet.offer")}>
+            <h3 className="sheet-card-title">{t("sheet.offer")}</h3>
+            <PriceBlock game={game} locale={locale} t={t} />
+            {ended
+              ? <p>{t("sheet.endedOn", { date: formatDate(game.endedAt ?? game.endsAt!, locale) })}</p>
+              : game.endsAt && <p>{t("sheet.endsAt", { date: formatDate(game.endsAt, locale) })}</p>}
+            <a className="button sheet-store" href={game.storeUrl} target="_blank" rel="noopener noreferrer">{t("sheet.store")}</a>
+            <p className="muted">{t("sheet.collectedAt", { date: formatDate(game.collectedAt, locale) })}</p>
+          </section>
+          {history && (
+            <section className="sheet-card sheet-chart">
+              <PriceChart points={history.points} lowestCents={history.lowestCents} sinceWeek={history.sinceWeek}
+                currentCents={game.finalCents} country={game.country} locale={locale} t={t} />
+            </section>
+          )}
+          <section className="sheet-card sheet-about" aria-label={t("sheet.about")}>
+            <h3 className="sheet-card-title">{t("sheet.about")}</h3>
+            <Reason game={game} t={t} full />
+            <Tags tags={game.tags} t={t} expandable />
+          </section>
         </div>
-        {history && (
-          <div className="sheet-chart">
-            <PriceChart points={history.points} lowestCents={history.lowestCents} sinceWeek={history.sinceWeek}
-              currentCents={game.finalCents} country={game.country} locale={locale} t={t} />
-          </div>
-        )}
       </div>
     </>
   );

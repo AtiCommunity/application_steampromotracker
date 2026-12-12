@@ -406,7 +406,7 @@ test("1440 px : dans l'aperçu étroit de « Tout », la courbe passe sous le pr
   await expect(preview).toBeVisible();
   const chart = preview.locator(".sheet-chart .chart");
   await expect(chart).toBeVisible();
-  const info = (await preview.locator(".sheet-info").boundingBox())!;
+  const info = (await preview.locator(".sheet-offer").boundingBox())!;
   const plot = (await chart.boundingBox())!;
   const side = (await preview.boundingBox())!;
   expect(plot.y).toBeGreaterThanOrEqual(info.y + info.height - 1);
