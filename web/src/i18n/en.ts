@@ -174,6 +174,8 @@ export const en: Record<MessageKey, string> = {
   "media.shot": "Screenshot {n}",
   "media.videoError": "This video cannot be played here.",
   "media.cover": "Game image",
+  "sheet.offer": "Deal",
+  "sheet.about": "About",
   "sheet.store": "View on Steam",
   "chart.title": "Recorded prices",
   "chart.summary": "Price from {first} to {last} over {count} weeks",

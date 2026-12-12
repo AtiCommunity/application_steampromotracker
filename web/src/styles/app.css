@@ -258,14 +258,14 @@ div.notice > :last-child { margin-bottom: 0; }
 .sheet-close { position: sticky; top: 0.5rem; float: right; margin: 0.5rem 0.5rem 0.75rem 0; background: var(--surface); }
 .sheet .art { clear: both; }
 .sheet-body { padding: 0.75rem 1rem 1.5rem; }
-.sheet-body .price { width: fit-content; margin: 1rem 0; }
 .sheet-store { display: inline-flex; align-items: center; text-decoration: none; }
-/* Prix et bouton Steam sur une même ligne : la fiche tient dans la hauteur de l'écran. */
-.sheet-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
-.sheet-info > * { flex: 0 0 100%; min-width: 0; margin-top: 0; margin-bottom: 0.5rem; }
-.sheet-info > .price { flex: 0 0 auto; order: 1; margin: 0.25rem 0 0.5rem; }
-.sheet-info > .sheet-store { flex: 0 0 auto; order: 2; margin: 0.25rem 0 0.5rem; }
-.sheet-info > .sheet-head ~ p:not(.tile-meta) { order: 3; }
+/* Trois blocs titrés : offre, historique des prix, à propos. Empilés sur téléphone, côte à côte quand le volet est large. */
+.sheet-blocks { display: grid; gap: 0.75rem; margin-top: 0.5rem; }
+.sheet-card { display: grid; gap: 0.5rem; align-content: start; min-width: 0; padding: 0.625rem; background: var(--barre); border-radius: 6px; }
+.sheet-card > * { margin: 0; min-width: 0; }
+.sheet-card-title { margin: 0; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texte-doux); }
+.sheet-card .price { margin: 0; }
+.sheet-card .sheet-store { justify-content: center; }
 .sheet-chart .chart-title, .sheet-chart .chart-lowest { display: inline-block; vertical-align: middle; margin: 0 0.5rem 0.25rem 0; }
 .sheet-chart .chart-legend, .sheet-chart .chart-since { display: inline; margin: 0.25rem 0.75rem 0 0; }
 @media (max-width: 699px) { .sheet .gallery-main { aspect-ratio: auto; width: 100%; height: min(56.25vw, max(10rem, calc(100vh - 42rem))); height: min(56.25vw, max(10rem, calc(100dvh - 42rem))); } }
@@ -293,7 +293,7 @@ div.notice > :last-child { margin-bottom: 0; }
 }
 /* Assez large : prix et courbe côte à côte sous la galerie. */
 @container (min-width: 44rem) {
-  .sheet-body { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.5fr); gap: 0 1.5rem; align-items: start; }
+  .sheet-blocks { grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.5fr) minmax(10rem, 1fr); align-items: stretch; }
   .sheet-chart .chart { margin-top: 0; }
 }
 
@@ -450,7 +450,6 @@ div.notice > :last-child { margin-bottom: 0; }
 .list-column { min-width: 0; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .preview { container-type: inline-size; position: sticky; top: calc(var(--haut-fixe) + 1rem); max-height: calc(100vh - var(--haut-fixe) - 2rem); max-height: calc(100dvh - var(--haut-fixe) - 2rem); overflow-y: auto; background: var(--surface); border-radius: 3px; }
-.preview .sheet-body .price { width: fit-content; margin: 1rem 0; }
 .tag-picker { display: grid; gap: 0.5rem; }
 /* Toutes les étiquettes ont la même forme : une colonne, pleine largeur, même hauteur ; le nom est tronqué par « … », le nombre reste à droite. */
 .tag-chosen, .tag-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
