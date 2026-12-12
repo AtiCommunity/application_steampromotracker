@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.17.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.16.0...v1.17.0) (2026-12-12)
+
+
+### Nouveautés
+
+* **server:** résumé de notifications avec les rubriques du site ([#109](https://github.com/AtiCommunity/application_steampromotracker/issues/109)) ([e86e9e2](https://github.com/AtiCommunity/application_steampromotracker/commit/e86e9e2ed43baa1b1bc47fcc9ed483eccc9b27e8))
+* **server:** statistiques et modération réservées à l'administrateur ([#110](https://github.com/AtiCommunity/application_steampromotracker/issues/110)) ([f8ce374](https://github.com/AtiCommunity/application_steampromotracker/commit/f8ce37428a82e5b5c85fc5f26a1f6287e384701f))
+* **server:** statistiques fictives dans le mode démo ([#118](https://github.com/AtiCommunity/application_steampromotracker/issues/118)) ([7010486](https://github.com/AtiCommunity/application_steampromotracker/commit/7010486d76f6e05ad85ee908da615b77016deea9))
+* **web:** replier les rubriques de l'accueil sur téléphone ([#107](https://github.com/AtiCommunity/application_steampromotracker/issues/107)) ([c73e90a](https://github.com/AtiCommunity/application_steampromotracker/commit/c73e90a172c76848eff46da3bf05bb7080192cb1))
+
+
+### Corrections
+
+* **docs:** réparer les badges du README ([#117](https://github.com/AtiCommunity/application_steampromotracker/issues/117)) ([7b6ead6](https://github.com/AtiCommunity/application_steampromotracker/commit/7b6ead67ec3e1911cc4ac8a607cd6384fcc57c7d))
+* **web:** promos terminées de « Pour vous », liste de souhaits vide cachée, tri par temps restant ([#105](https://github.com/AtiCommunity/application_steampromotracker/issues/105)) ([fbb5c80](https://github.com/AtiCommunity/application_steampromotracker/commit/fbb5c804a668f757854c2d07d523d035a2b5d1cc))
+
+
+### Remaniements
+
+* **web:** carte de liste standard unique ([#106](https://github.com/AtiCommunity/application_steampromotracker/issues/106)) ([01ca4bc](https://github.com/AtiCommunity/application_steampromotracker/commit/01ca4bcf86f6d03fb9bda075872b11925ce5d9ca))
+* **web:** ranger la fiche jeu en trois blocs ([#108](https://github.com/AtiCommunity/application_steampromotracker/issues/108)) ([11ecc14](https://github.com/AtiCommunity/application_steampromotracker/commit/11ecc140e4a85c5d9bdd0863046b8aee4529038b))
+
 ## [1.16.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.15.0...v1.16.0) (2026-12-09)
 
 
