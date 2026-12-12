@@ -49,7 +49,7 @@ const MAX_OFFSET = 20_000;
 const MAX_ID = 2_147_483_647;
 const MAX_TAGS = 3;
 
-const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
+const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "remaining", "name"];
 const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "ending", "gifts", "all", "followed", "wishlist"];
 /** Jeux de chaque catégorie montrés sur l'accueil de la semaine. */
 const LEADS = { forYou: 31, topRated: 30, discounts: 30, news: 20, ending: 30, gifts: 30, wishlist: 30, followed: 30 } as const;
@@ -108,9 +108,11 @@ const ORDERS: Record<Exclude<ListSort, "recommended">, (direction: ListDirection
   price: (d) => `cg.final_cents ${d}, cg.search_name, cg.appid`,
   // Sans avis : toujours en dernier.
   reviews: (d) => `i.review_percent ${d} NULLS LAST, i.review_count ${d}, cg.search_name, cg.appid`,
+  // Temps restant avant la fin de la remise : les remises terminées toujours en dernier.
+  remaining: (d) => `(cg.ended_at IS NOT NULL OR cg.ends_at <= now()), cg.ends_at ${d} NULLS LAST, cg.search_name, cg.appid`,
   name: (d) => `cg.search_name ${d}, cg.appid`,
 };
-const NATURAL: Record<Exclude<ListSort, "recommended">, ListDirection> = { discount: "desc", price: "asc", reviews: "desc", name: "asc" };
+const NATURAL: Record<Exclude<ListSort, "recommended">, ListDirection> = { discount: "desc", price: "asc", reviews: "desc", remaining: "asc", name: "asc" };
 const DIRECTIONS: readonly ListDirection[] = ["asc", "desc"];
 
 /** Première lettre demandée : « a » à « z », « 0-9 » pour un chiffre, « # » pour tout autre début (symbole, autre alphabet). */
@@ -184,7 +186,7 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
   const from = `FROM ${source} JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
      ${GAME_JOINS} ${rule.join ?? ""}
      WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL" : ""}`;
+       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL AND (cg.ends_at IS NULL OR cg.ends_at > now())" : ""}`;
   // Le total vient de la même lecture que la page (fenêtre `count(*) OVER ()`) : la recherche n'est faite qu'une fois.
   // Une page au-delà de la fin ne rend aucune ligne, donc pas de total : lui seul relit alors le catalogue.
   const page = await pool.query(

@@ -51,7 +51,7 @@ export function NotificationsSection(props: ViewProps) {
   });
 
   // Réglage enregistré par le serveur : les champs montrent le profil, l'ancienne valeur reste en cas d'échec.
-  const save = (change: Partial<Pick<Profile, "notifyFollow" | "notifyWishlist" | "notifyTaste" | "notifyHour">>) =>
+  const save = (change: Partial<Pick<Profile, "notifyFollow" | "notifyWishlist" | "notifyTaste" | "notifySite" | "notifyHour">>) =>
     run(async () => {
       const result = await deps.api<Profile>("PATCH", "/api/me", change);
       if (!result.ok) return result.error;
@@ -61,7 +61,7 @@ export function NotificationsSection(props: ViewProps) {
   const subscribed = typeof endpoint === "string";
   const locked = busy || offline || !subscribed;
   const kinds = [
-    ["notifyFollow", "alerts.follow"], ["notifyWishlist", "alerts.wishlist"], ["notifyTaste", "alerts.taste"],
+    ["notifyFollow", "alerts.follow"], ["notifyWishlist", "alerts.wishlist"], ["notifyTaste", "alerts.taste"], ["notifySite", "alerts.site"],
   ] as const;
 
   return (

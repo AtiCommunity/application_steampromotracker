@@ -2,11 +2,14 @@
 import type pg from "pg";
 import { adultClause } from "../selection/adult.ts";
 import type { Locale } from "../api.ts";
-import { DIGEST_ORDER, digestMessage, type DigestGroups } from "./message.ts";
+import { listCatalog } from "../routes/weeks.ts";
+import { DIGEST_ORDER, SITE_ORDER, digestMessage, type DigestGroups } from "./message.ts";
 import type { PushSender } from "./send.ts";
 
 const MIN_GAP_MS = 20 * 3_600_000;
 const MAX_AGE_MS = 7 * 86_400_000;
+/** Jeux lus par rubrique du site : de quoi en écarter ceux déjà placés plus haut. */
+const SITE_FETCH = 10;
 const RETRY_GAP_MS = 3_600_000;
 /** Un appareil dont l'envoi a échoué garde son message prêt : repris toutes les heures, abandonné après 24 h (le TTL du service). */
 const RETRY_WINDOW_MS = 86_400_000;
@@ -52,10 +55,12 @@ export async function sendDigests({ pool, push, now, log }: DigestDeps): Promise
     "DELETE FROM alerts WHERE sent_at IS NOT NULL AND week_start < (date_trunc('week', ($1::timestamptz AT TIME ZONE 'Europe/Paris'))::date - 7)",
     [start]);
   const { rows: candidates } = await pool.query(
-    `SELECT DISTINCT account_id FROM alerts
-     WHERE sent_at IS NULL AND EXISTS (SELECT 1 FROM push_subscriptions p
-       WHERE p.account_id = alerts.account_id AND p.enabled AND ${liveSession(1)})
-     ORDER BY account_id`, [start]);
+    `SELECT DISTINCT c.account_id FROM (
+       SELECT account_id FROM alerts WHERE sent_at IS NULL
+       UNION SELECT id FROM accounts WHERE notify_site AND disabled_at IS NULL) c
+     WHERE EXISTS (SELECT 1 FROM push_subscriptions p
+       WHERE p.account_id = c.account_id AND p.enabled AND ${liveSession(1)})
+     ORDER BY c.account_id`, [start]);
   await retryFailed({ pool, push, now });
   let accounts = 0;
   let sent = 0;
@@ -81,7 +86,7 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
   try {
     await client.query("BEGIN");
     const { rows: [account] } = await client.query(
-      `SELECT locale, notify_hour, last_digest_at, digest_attempt_at FROM accounts
+      `SELECT locale, notify_hour, notify_site, min_discount, last_digest_at, digest_attempt_at FROM accounts
        WHERE id = $1 AND disabled_at IS NULL FOR UPDATE SKIP LOCKED`, [accountId]);
     const current = now();
     if (!account || parisHour(current) < account.notify_hour
@@ -101,7 +106,7 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
     const { rows: alerts } = await client.query(
       `SELECT appid, kind, name, discount_pct FROM alerts WHERE account_id = $1 AND sent_at IS NULL
        ORDER BY discount_pct DESC, appid`, [accountId]);
-    if (subs.length === 0 || alerts.length === 0) {
+    if (subs.length === 0) {
       await client.query("COMMIT"); // les alertes closes comme périmées sont gardées
       return 0;
     }
@@ -113,6 +118,12 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
         if (a.kind === kind && !placed.has(a.appid)) { placed.add(a.appid); groups[kind].push({ name: a.name, discount: a.discount_pct }); }
       }
     }
+    const site = account.notify_site ? await siteGroups(pool, accountId, current, account.min_discount as number, placed) : undefined;
+    if (alerts.length === 0 && !site) {
+      await client.query("COMMIT");
+      return 0;
+    }
+    if (site) groups.site = site;
     const payload = digestMessage(account.locale === "en" ? "en" as Locale : "fr", groups);
     // Tous les appareils en même temps : un appareil lent ne retarde pas les autres.
     const results = await Promise.all(subs.map((sub) =>
@@ -167,4 +178,24 @@ async function retryFailed({ pool, push, now }: Pick<DigestDeps, "pool" | "push"
       await pool.query("UPDATE push_subscriptions SET retry_at = $2 WHERE id = $1", [row.id, new Date(current.getTime() + RETRY_GAP_MS)]);
     }
   }));
+}
+
+/** Les rubriques du site de la semaine en cours : jusqu'à deux jeux nommés par rubrique, sans répéter un jeu déjà placé. */
+async function siteGroups(pool: pg.Pool, accountId: number, current: Date, minDiscount: number,
+  placed: Set<number>): Promise<NonNullable<DigestGroups["site"]> | undefined> {
+  const { rows: [{ day }] } = await pool.query(
+    "SELECT (date_trunc('week', ($1::timestamptz AT TIME ZONE 'Europe/Paris')))::date::text AS day", [current]);
+  const site: NonNullable<DigestGroups["site"]> = {};
+  for (const kind of SITE_ORDER) {
+    const { total, games } = await listCatalog(pool, { kind: "account", id: accountId }, day as string, minDiscount, kind,
+      { limit: SITE_FETCH, activeOnly: true });
+    const fresh = games.filter((game) => !placed.has(game.appid));
+    if (fresh.length === 0) continue;
+    for (const game of fresh.slice(0, 2)) placed.add(game.appid);
+    site[kind] = {
+      games: fresh.slice(0, 2).map((game) => ({ name: game.name, discount: game.discountPct })),
+      total: Math.max(0, (total ?? games.length) - (games.length - fresh.length)),
+    };
+  }
+  return Object.keys(site).length > 0 ? site : undefined;
 }

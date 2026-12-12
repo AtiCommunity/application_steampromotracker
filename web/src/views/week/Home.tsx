@@ -4,6 +4,7 @@ import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
 import { Link } from "../../components/Link.tsx";
 import { WISHLIST_EMPTY } from "../../data/categories.ts";
+import { isEnded, useListClock } from "../../data/clock.ts";
 import type { Route } from "../../router.ts";
 import type { MessageKey, Translate } from "../../i18n/index.ts";
 
@@ -18,7 +19,7 @@ const SECTIONS: { category: keyof WeekResponse["leads"]; title: MessageKey }[] =
   { category: "wishlist", title: "category.wishlist" },
   { category: "followed", title: "category.followed" },
 ];
-/** Les rubriques du compte : sans jeu, la section reste, réduite à son explication. */
+/** Les rubriques du compte : sans jeu, la section reste, réduite à son explication (sauf la liste de souhaits, cachée : « À offrir » prend sa place). */
 const PERSONAL = ["gifts", "wishlist", "followed"] as const;
 /** Les rubriques ouvertes à un visiteur sans compte. */
 const VISITOR_SECTIONS: readonly (keyof WeekResponse["leads"])[] = ["news", "topRated", "discounts", "ending"];
@@ -72,7 +73,10 @@ const DRIFT_WAIT = 2500;
  * Les nouveautés avancent doucement toutes seules. Elles s'arrêtent au survol, au toucher, au focus,
  * quand la rangée ou l'onglet n'est pas visible, et après chaque geste de la personne (reprise après un temps d'inactivité).
  */
-function useDrift(row: React.RefObject<HTMLUListElement | null>) {
+function useDrift(row: React.RefObject<HTMLUListElement | null>, blocked: boolean) {
+  /** Fiche d'un jeu ouverte : la rangée reste immobile, puis repart d'où elle était à la fermeture. */
+  const blockedRef = useRef(blocked);
+  blockedRef.current = blocked;
   const [drifting, setDrifting] = useState(false);
   /** Le défilement automatique existe sur cet appareil (ni mouvement réduit, ni navigateur sans observateur). */
   const [available, setAvailable] = useState(false);
@@ -92,7 +96,7 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
       last = now;
       if (now < resumeAt) { carry = 0; return; }
       if (!active && !heldRef.current) { active = true; setDrifting(true); }
-      if (heldRef.current || paused || !visible || over || document.hidden) { carry = 0; return; }
+      if (heldRef.current || blockedRef.current || paused || !visible || over || document.hidden) { carry = 0; return; }
       if (now < waitUntil) return;
       const max = el.scrollWidth - el.clientWidth;
       if (max <= 0) return;
@@ -147,7 +151,7 @@ function useDrift(row: React.RefObject<HTMLUListElement | null>) {
  * Les nouveautés : une rangée qui défile (au doigt, à la molette, ou avec les flèches sur grand écran).
  * Les flèches sont masquées par la feuille de style sur téléphone ; le clavier atteint les cartes elles-mêmes.
  */
-function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
+function NewsStrip({ t, blocked, children }: { t: Translate; blocked: boolean; children: ReactNode }) {
   const row = useRef<HTMLUListElement>(null);
   // Un fondu sur chaque bord où des cartes sont coupées : on voit qu'il y en a d'autres de ce côté.
   const [edges, setEdges] = useState({ start: false, end: false });
@@ -163,7 +167,7 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   });
-  const { drifting, available, held, toggle, halt } = useDrift(row);
+  const { drifting, available, held, toggle, halt } = useDrift(row, blocked);
   const move = (direction: 1 | -1) => {
     halt();
     const el = row.current;
@@ -188,12 +192,32 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
   );
 }
 
-function Section({ category, heading, children }: { category: string; heading: string; children: ReactNode }) {
+function Section({ category, heading, wide, children }: { category: string; heading: string; wide?: boolean; children: ReactNode }) {
   const { ref, seen } = useReveal();
   return (
-    <section ref={ref} className={`home-section home-section-${category} reveal${seen ? " is-in" : ""}`} aria-labelledby={heading}>
+    <section ref={ref} className={`home-section home-section-${category}${wide ? " home-section-wide" : ""} reveal${seen ? " is-in" : ""}`} aria-labelledby={heading}>
       {children}
     </section>
+  );
+}
+
+/**
+ * Les lignes d'une rubrique. Sur téléphone : repliées (6 lignes, la dernière estompée) avec « Afficher plus » qui déplie dans la page,
+ * sans zone qui défile (le doigt défile toujours la page). Dès 700 px : la boîte défile (voir la feuille de style).
+ */
+const FOLD_MIN = 6;
+function FoldedRows({ t, label, count, children }: { t: Translate; label: string; count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const foldable = count > FOLD_MIN;
+  return (
+    <div className="home-scroll-box">
+      <ul className={`rows home-scroll${foldable && !open ? " is-folded" : ""}`} tabIndex={0} aria-label={label}>{children}</ul>
+      {foldable && (
+        <button type="button" className="button button-quiet home-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t(open ? "home.showLess" : "home.showMore")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -204,10 +228,12 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
   /** Sans compte : seules les rubriques ouvertes à tous ; « Tout voir » ouvre « Tout », sans ce qui demande un compte. */
   visitor?: boolean;
 }) {
+  // « Pour vous » : une promo qui se termine page ouverte disparaît, le jeu suivant devient le jeu phare.
+  const now = useListClock(week.leads.forYou);
   const sections = SECTIONS
     .filter((s) => !visitor || VISITOR_SECTIONS.includes(s.category))
-    .map((s) => ({ ...s, games: week.leads[s.category] }))
-    .filter((s) => s.games.length > 0 || isPersonal(s.category));
+    .map((s) => ({ ...s, games: s.category === "forYou" ? week.leads.forYou.filter((g) => !isEnded(g, now)) : week.leads[s.category] }))
+    .filter((s) => s.games.length > 0 || (isPersonal(s.category) && s.category !== "wishlist"));
   const nothing = sections.every((s) => s.games.length === 0);
   // « Tout voir » ouvre Tout, réglé comme la rubrique : un sous-ensemble (« Afficher ») ou un tri.
   const to = (category: keyof WeekResponse["leads"]): Route => {
@@ -237,7 +263,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
             : WISHLIST_EMPTY[week.wishlistState];
           list = <p className="muted">{t(message)}</p>;
         } else if (category === "news" || category === "ending") {
-          list = <NewsStrip t={t}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
+          list = <NewsStrip t={t} blocked={selected !== null}>{games.map((g, i) => <GameTile key={g.appid} {...tile(i)} />)}</NewsStrip>;
         } else {
           const row = (i: number) => (
             <GameRow key={games[i]!.appid} {...tile(i)}
@@ -245,11 +271,9 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
               position={category === "topRated" ? i + 1 : undefined} />);
           // Les lignes défilent dans leur boîte (la page, elle, ne bouge pas) ; le grand jeu de « Pour vous » reste fixe.
           const scroll = (from: number) => (
-            <div className="home-scroll-box">
-              <ul className="rows home-scroll" tabIndex={0} aria-label={t(title)}>
-                {games.slice(from).map((_, i) => row(from + i))}
-              </ul>
-            </div>);
+            <FoldedRows t={t} label={t(title)} count={games.length - from}>
+              {games.slice(from).map((_, i) => row(from + i))}
+            </FoldedRows>);
           list = category === "forYou" ? (
             <div className="home-lead">
               <ul className="home-feature"><GameTile className="feature" {...tile(0)} /></ul>
@@ -259,7 +283,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
         }
         const heading = `home-${category}`;
         return (
-          <Section key={category} category={category} heading={heading}>
+          <Section key={category} category={category} heading={heading} wide={category === "gifts" && !sections.some((s) => s.category === "wishlist")}>
             <header>
               <h2 id={heading}>{t(title)}</h2>
               <Link to={to(category)} aria-label={t("home.seeAllOf", { category: t(title) })} onClick={startAtTop}>
