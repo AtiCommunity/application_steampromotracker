@@ -9,7 +9,7 @@ const PROFILE: Record<keyof Profile, true> = {
   steamid: true, personaName: true, country: true, minDiscount: true, locale: true,
   notifyFollow: true, notifyWishlist: true, notifyTaste: true, notifySite: true, notifyHour: true, hideAdult: true, hasPersonalKey: true, personalKeyInvalid: true,
 };
-const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, minDiscount: true, lastSuccessAt: true, lastFailure: true, libraryWarning: true };
+const WEEKS: Record<keyof WeeksResponse, true> = { weeks: true, minDiscount: true, lastSuccessAt: true, catalogReady: true, lastFailure: true, libraryWarning: true };
 const SUMMARY: Record<keyof WeekSummary, true> = { weekStart: true, count: true };
 const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, minDiscount: true, total: true, hidden: true, taste: true, wishlistState: true, leads: true };
 /** `reason` est facultative (absente sans raison à afficher) : `all.db.test.ts` la vérifie. */

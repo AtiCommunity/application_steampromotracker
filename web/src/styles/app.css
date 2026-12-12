@@ -730,9 +730,12 @@ div.notice > :last-child { margin-bottom: 0; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 
+/* Première collecte : message d'attente au-dessus du squelette. */
+.first-collect { display: flex; align-items: center; gap: 0.75rem; border-left: 4px solid var(--accent); }
+.spinner { flex: none; width: 1.25rem; height: 1.25rem; border: 3px solid var(--surface-haute); border-top-color: var(--accent); border-radius: 50%; animation: spinner-turn 1s linear infinite; }
+@keyframes spinner-turn { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }
 }
-

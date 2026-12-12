@@ -293,10 +293,13 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     const { rows: [failure] } = await pool.query(
       `SELECT failed_at AS at, reason FROM collection_failures
        WHERE account_id = $1 ORDER BY failed_at DESC, id DESC LIMIT 1`, [id]);
+    const { rows: [catalog] } = await pool.query(
+      `SELECT EXISTS (SELECT 1 FROM catalog_runs r JOIN accounts a ON a.country = r.country WHERE a.id = $1) AS ready`, [id]);
     return {
       weeks: weeks.rows,
       minDiscount,
       lastSuccessAt: latest?.collected_at ?? null,
+      catalogReady: catalog.ready,
       lastFailure: failure && (!latest || failure.at > latest.collected_at) ? failure : null,
       libraryWarning: latest?.library_stale ? { readAt: latest.library_read_at } : null,
     };
