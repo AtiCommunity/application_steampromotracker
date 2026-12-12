@@ -738,11 +738,6 @@ div.notice > :last-child { margin-bottom: 0; }
 .spinner { flex: none; width: 1.25rem; height: 1.25rem; border: 3px solid var(--surface-haute); border-top-color: var(--accent); border-radius: 50%; animation: spinner-turn 1s linear infinite; }
 @keyframes spinner-turn { to { transform: rotate(360deg); } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }
-}
-
 /* Langues écrites de droite à gauche (arabe) : <html dir="rtl"> est posé par App.tsx. Les bandes qui défilent restent de gauche à droite (le code de défilement compte en pixels), leur contenu se lit de droite à gauche ; le graphique des prix garde le temps de gauche à droite. */
 html[dir="rtl"] .notice, html[dir="rtl"] .first-collect { border-left: 0; border-right: 3px solid var(--accent); }
 html[dir="rtl"] .first-collect { border-right-width: 4px; }
@@ -780,3 +775,8 @@ html[dir="rtl"] .sheet-chart .chart-legend, html[dir="rtl"] .sheet-chart .chart-
   html[dir="rtl"] .footer { text-align: left; }
 }
 html[dir="rtl"] .strip-arrow { direction: ltr; unicode-bidi: isolate; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .tile:hover, .rows > li:hover > .tile, .home-feature > li:hover > .tile, .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: none; }
+}
