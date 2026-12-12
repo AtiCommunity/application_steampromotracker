@@ -38,6 +38,7 @@ export async function testApp(pool: pg.Pool, over: Partial<Deps> = {}) {
     collectSoon: (id) => { collected.push(id); },
     rescoreSoon: (id) => { rescored.push(id); },
     now: () => new Date(),
+    usageSync: true,
     logStream: { write: (line) => { logs.push(line); } },
     ...over,
   };

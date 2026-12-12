@@ -80,13 +80,13 @@ export async function purgeUsage(pool: pg.Pool, now: Date): Promise<void> {
   await pool.query("DELETE FROM usage_salts WHERE day < $1", [today]);
 }
 
-/** Crochet de fin de réponse : n'attend rien et ne casse jamais la réponse. */
-export function usageHook(app: FastifyInstance, deps: Pick<Deps, "pool" | "now">): void {
-  app.addHook("onResponse", async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!request.url.startsWith("/api/") || request.url.startsWith("/api/admin")) return;
+/** Crochet de fin de réponse : n'attend rien et ne casse jamais la réponse (sauf `usageSync`, pour les essais). */
+export function usageHook(app: FastifyInstance, deps: Pick<Deps, "pool" | "now" | "usageSync">): void {
+  const record = (request: FastifyRequest, reply: FastifyReply) => {
+    if (!request.url.startsWith("/api/") || request.url.startsWith("/api/admin")) return Promise.resolve();
     const query = (request.query ?? {}) as Record<string, unknown>;
     const str = (v: unknown) => (typeof v === "string" ? v : undefined);
-    recordUsage(deps.pool, deps.now(), {
+    return recordUsage(deps.pool, deps.now(), {
       view: request.method === "GET" ? viewOf(request.routeOptions.url, query) : null,
       status: reply.statusCode,
       accountId: request.account?.id ?? null,
@@ -96,5 +96,7 @@ export function usageHook(app: FastifyInstance, deps: Pick<Deps, "pool" | "now">
       country: str(query["country"]),
       locale: str(query["locale"]),
     }).catch(() => undefined);
-  });
+  };
+  if (deps.usageSync) app.addHook("onSend", async (request, reply, payload) => { await record(request, reply); return payload; });
+  else app.addHook("onResponse", async (request, reply) => { void record(request, reply); });
 }

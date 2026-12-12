@@ -44,6 +44,8 @@ export interface Deps {
   rescoreSoon(accountId: number): void;
   now(): Date;
   webRoot?: string;
+  /** Essais : la réponse attend l'écriture des compteurs, pour qu'aucune écriture ne reste en vol entre deux essais. */
+  usageSync?: boolean;
   logStream?: { write(line: string): void };
 }
 
