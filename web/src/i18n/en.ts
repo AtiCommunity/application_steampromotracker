@@ -96,6 +96,7 @@ export const en: Record<MessageKey, string> = {
   "filters.sort.discount": "Discount",
   "filters.sort.price": "Price",
   "filters.sort.reviews": "Reviews",
+  "filters.sort.remaining": "Time left",
   "all.count": "Games: {total}",
   "pagination.label": "Pages",
   "pagination.previous": "Previous",

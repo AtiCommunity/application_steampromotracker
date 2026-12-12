@@ -64,7 +64,7 @@ test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommand�
   expect(location.search).toBe("?categorie=tout");
   expect(screen.queryByText(/🔒/)).toBeNull();
   const sort = screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
-  expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "name"]);
+  expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "remaining", "name"]);
   expect(sort.value).toBe("discount");
   const choices = within(screen.getByText("Afficher").closest("details")!).getAllByRole("button").map((b) => b.textContent);
   expect(choices).toEqual(["Tous les jeux", "Dernières nouveautés", "Derniers moments pour acheter", "Bien notés"]);

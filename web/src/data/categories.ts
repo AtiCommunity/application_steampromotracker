@@ -12,4 +12,4 @@ export const WISHLIST_EMPTY = {
 /** Les sous-ensembles de « Tout » : chacun lit la liste de la catégorie du même nom (le filtre « Afficher »). */
 export const SHOWS = ["news", "ending", "gifts", "followed", "wishlist", "discounts"] as const satisfies readonly ListCategory[];
 export type Show = (typeof SHOWS)[number];
-export const SORT_SLUGS = ["recommended", "discount", "price", "reviews", "name"] as const satisfies readonly ListSort[];
+export const SORT_SLUGS = ["recommended", "discount", "price", "reviews", "remaining", "name"] as const satisfies readonly ListSort[];

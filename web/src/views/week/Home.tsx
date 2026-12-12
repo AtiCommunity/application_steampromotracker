@@ -4,6 +4,7 @@ import { GameRow } from "../../components/GameRow.tsx";
 import { GameTile } from "../../components/GameTile.tsx";
 import { Link } from "../../components/Link.tsx";
 import { WISHLIST_EMPTY } from "../../data/categories.ts";
+import { isEnded, useListClock } from "../../data/clock.ts";
 import type { Route } from "../../router.ts";
 import type { MessageKey, Translate } from "../../i18n/index.ts";
 
@@ -18,7 +19,7 @@ const SECTIONS: { category: keyof WeekResponse["leads"]; title: MessageKey }[] =
   { category: "wishlist", title: "category.wishlist" },
   { category: "followed", title: "category.followed" },
 ];
-/** Les rubriques du compte : sans jeu, la section reste, réduite à son explication. */
+/** Les rubriques du compte : sans jeu, la section reste, réduite à son explication (sauf la liste de souhaits, cachée : « À offrir » prend sa place). */
 const PERSONAL = ["gifts", "wishlist", "followed"] as const;
 /** Les rubriques ouvertes à un visiteur sans compte. */
 const VISITOR_SECTIONS: readonly (keyof WeekResponse["leads"])[] = ["news", "topRated", "discounts", "ending"];
@@ -188,10 +189,10 @@ function NewsStrip({ t, children }: { t: Translate; children: ReactNode }) {
   );
 }
 
-function Section({ category, heading, children }: { category: string; heading: string; children: ReactNode }) {
+function Section({ category, heading, wide, children }: { category: string; heading: string; wide?: boolean; children: ReactNode }) {
   const { ref, seen } = useReveal();
   return (
-    <section ref={ref} className={`home-section home-section-${category} reveal${seen ? " is-in" : ""}`} aria-labelledby={heading}>
+    <section ref={ref} className={`home-section home-section-${category}${wide ? " home-section-wide" : ""} reveal${seen ? " is-in" : ""}`} aria-labelledby={heading}>
       {children}
     </section>
   );
@@ -204,10 +205,12 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
   /** Sans compte : seules les rubriques ouvertes à tous ; « Tout voir » ouvre « Tout », sans ce qui demande un compte. */
   visitor?: boolean;
 }) {
+  // « Pour vous » : une promo qui se termine page ouverte disparaît, le jeu suivant devient le jeu phare.
+  const now = useListClock(week.leads.forYou);
   const sections = SECTIONS
     .filter((s) => !visitor || VISITOR_SECTIONS.includes(s.category))
-    .map((s) => ({ ...s, games: week.leads[s.category] }))
-    .filter((s) => s.games.length > 0 || isPersonal(s.category));
+    .map((s) => ({ ...s, games: s.category === "forYou" ? week.leads.forYou.filter((g) => !isEnded(g, now)) : week.leads[s.category] }))
+    .filter((s) => s.games.length > 0 || (isPersonal(s.category) && s.category !== "wishlist"));
   const nothing = sections.every((s) => s.games.length === 0);
   // « Tout voir » ouvre Tout, réglé comme la rubrique : un sous-ensemble (« Afficher ») ou un tri.
   const to = (category: keyof WeekResponse["leads"]): Route => {
@@ -259,7 +262,7 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
         }
         const heading = `home-${category}`;
         return (
-          <Section key={category} category={category} heading={heading}>
+          <Section key={category} category={category} heading={heading} wide={category === "gifts" && !sections.some((s) => s.category === "wishlist")}>
             <header>
               <h2 id={heading}>{t(title)}</h2>
               <Link to={to(category)} aria-label={t("home.seeAllOf", { category: t(title) })} onClick={startAtTop}>
