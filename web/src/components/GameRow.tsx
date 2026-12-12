@@ -27,7 +27,7 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
         <StateBadge game={game} t={t} />
         <FreeRibbon game={game} t={t} />
         <div className="row-body">
-          <h3 id={nameId}>{game.name}</h3>
+          <h3 id={nameId} title={game.name}>{game.name}</h3>
           <p className="tile-meta">
             <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
             {variant === "rating" && game.reviewPercent !== null &&
