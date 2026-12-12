@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { activeCountries, CatalogCollector } from "../src/collect/catalog-collector.ts";
 import { lastRun } from "../src/catalog/store.ts";
+import { LOCALES } from "../src/locales.ts";
 import { SteamFormatError } from "../src/steam/errors.ts";
 import { DEALS_URL, ITEMS_URL, TAGS_URL } from "../src/steam/requests.ts";
 import { testDb } from "./helpers/db.ts";
@@ -127,19 +128,19 @@ test("pays à collecter : ceux des comptes actifs seulement", async () => {
 
 const tagReads = (api: FakeSteamApi) => api.calls.filter((c) => c.url === TAGS_URL).length;
 
-test("les noms d'étiquettes des deux langues sont lus au relevé, puis au plus une fois par jour", async () => {
+test("les noms d'étiquettes de chaque langue d'interface sont lus au relevé, puis au plus une fois par jour", async () => {
   const { api, clock, collector } = setup();
   await collector.ensure("FR");
-  expect(tagReads(api)).toBe(2);
-  const names = (await db.pool.query("SELECT language, id, name FROM tags WHERE id = 2 ORDER BY language")).rows;
+  expect(tagReads(api)).toBe(LOCALES.length);
+  const names = (await db.pool.query("SELECT language, id, name FROM tags WHERE id = 2 AND language IN ('english', 'french') ORDER BY language")).rows;
   expect(names).toEqual([{ language: "english", id: 2, name: "Étiquette 2 (en)" }, { language: "french", id: 2, name: "Étiquette 2" }]);
   clock.now = new Date("2026-12-01T20:00:00Z"); // nouveau relevé (après 5 h), mais moins de 24 h plus tard
   await db.pool.query("TRUNCATE catalog_runs CASCADE");
   await collector.ensure("US");
-  expect(tagReads(api)).toBe(2);
+  expect(tagReads(api)).toBe(LOCALES.length);
   clock.now = new Date("2026-12-03T10:00:00Z");
   await collector.ensure("FR");
-  expect(tagReads(api)).toBe(4);
+  expect(tagReads(api)).toBe(2 * LOCALES.length);
 });
 
 test("une panne de la table d'étiquettes n'empêche pas le relevé du catalogue", async () => {
