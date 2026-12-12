@@ -1,6 +1,7 @@
 {
   "name": "@soldes/server",
   "version": "1.17.1",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "scripts": {
