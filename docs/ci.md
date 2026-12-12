@@ -15,6 +15,10 @@ Les scripts racine `build` et `e2e` existent pour la commune. La CI n'appelle ja
 
 En local : `npm run typecheck`, `npm test` (sans base), `npm run test:all` (avec `TEST_DATABASE_URL`).
 
+## Migration vers la CI commune (en cours)
+
+Objectif : la CI de l'organisation (`AtiCommunity/shared-workflows`, `commune.yml`) reprend exactement ces vérifications (PostgreSQL de test via le script `test:all`, e2e Chromium, MegaLinter avec le `.mega-linter.yml` du dépôt) et ajoute gitleaks, revue des dépendances et Trivy. Les scripts racine `build` et `e2e` existent pour elle. Tant que le ruleset d'organisation n'est pas actif et n'a pas tourné sur une PR du dépôt, `ci.yml` reste ; il sera ensuite supprimé.
+
 ## Versions et notes (`.github/workflows/release.yml`, release-please)
 
 `release.yml` appelle le workflow réutilisable `release-please.yml` de `shared-workflows`, épinglé par empreinte de commit (commit de `main`). La configuration reste ici (`release-please-config.json`).
