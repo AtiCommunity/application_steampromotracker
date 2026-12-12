@@ -12,6 +12,12 @@ La CI n'appelle jamais Steam ni de vrai service de notification, et n'utilise au
 
 En local : `npm run typecheck`, `npm test` (sans base), `npm run test:all` (avec `TEST_DATABASE_URL`).
 
+## Gardien (`.github/workflows/gardien.yml`)
+
+Workflow `gardien` (déclencheurs `pull_request` vers `main` et `merge_group`) : il attend que toutes les autres vérifications et statuts du commit soient terminés (sans liste de noms, lui-même exclu) et échoue si l'une échoue. Il attend au moins 60 s avant de conclure, pour laisser apparaître les vérifications lancées plus tard (CodeQL), et abandonne au bout de 40 min. Permissions : `checks: read`, `statuses: read`.
+
+À régler par Antoine : organisation AtiCommunity > Settings > Rules > Rulesets > le ruleset visé > « Require workflows to pass before merging » > Add workflow : dépôt `AtiCommunity/application_steampromotracker`, chemin `.github/workflows/gardien.yml`, ref `refs/heads/main` (le workflow doit d'abord être fusionné dans `main`).
+
 ## Versions et notes (`.github/workflows/release.yml`, release-please)
 
 À chaque fusion dans `main`, release-please met à jour une Pull Request « release » : prochaine version, notes ajoutées à `CHANGELOG.md`, versions de `package.json` (racine, `server`, `web`). **L'étiquette `vX.Y.Z` et la Release GitHub n'existent qu'une fois cette Pull Request fusionnée, par vous.**

@@ -1,0 +1,65 @@
+name: Gardien
+
+# Workflow « gardien » : attend que toutes les autres vérifications du commit soient
+# terminées et échoue si l'une échoue. Prévu pour « Require workflows to pass before
+# merging » (ruleset de l'organisation) ; voir docs/ci.md. Aucune liste de noms.
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+
+concurrency:
+  group: gardien-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  checks: read
+  statuses: read
+
+jobs:
+  gardien:
+    name: gardien
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Attendre les autres vérifications
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          SELF: gardien
+          # Délai d'apparition : laisse le temps aux vérifications lancées après le
+          # gardien (CodeQL, etc.) de se déclarer avant de conclure.
+          GRACE: "60"
+          MAX_WAIT: "2400"
+          INTERVAL: "15"
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          while true; do
+            runs=$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+              --jq '.check_runs[] | {name, status, conclusion}' | jq -s --arg self "$SELF" 'map(select(.name != $self))')
+            sts=$(gh api --paginate "repos/$REPO/commits/$SHA/status?per_page=100" \
+              --jq '.statuses[] | {name: .context, status: (if .state == "pending" then "in_progress" else "completed" end), conclusion: .state}' | jq -s '.')
+            all=$(jq -n --argjson a "$runs" --argjson b "$sts" '$a + $b')
+            total=$(jq 'length' <<<"$all")
+            failed=$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not)) | "\(.name): \(.conclusion)"] | join("\n")' <<<"$all")
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$all")
+            elapsed=$(( $(date +%s) - start ))
+            if [ -n "$failed" ]; then
+              echo "::error::Vérifications en échec :"
+              echo "$failed"
+              exit 1
+            fi
+            if [ "$pending" -eq 0 ] && [ "$elapsed" -ge "$GRACE" ]; then
+              echo "$total vérification(s) terminée(s), aucune en échec."
+              exit 0
+            fi
+            if [ "$elapsed" -ge "$MAX_WAIT" ]; then
+              echo "::error::Délai dépassé : $pending vérification(s) encore en cours."
+              exit 1
+            fi
+            echo "[$elapsed s] $total vérification(s), $pending en cours…"
+            sleep "$INTERVAL"
+          done
