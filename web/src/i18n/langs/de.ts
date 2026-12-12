@@ -3,6 +3,7 @@ import type { Dictionary } from "../index.ts";
 /** Übersetzung ins Deutsche. Fehlende Texte (z. B. die Statistikseite) erscheinen auf Englisch. */
 const de: Dictionary = {
   "app.loading": "Wird geladen…",
+  "app.geoBy": "Land anhand der IP-Adresse von DB-IP.com ermittelt.",
   "app.unaffiliated": "Unabhängige Website, nicht mit Valve verbunden.",
   "app.dataOrigin": "Preise, Bilder und Spielnamen: © Valve und die jeweiligen Publisher.",
   "app.version": "Version {version}",
@@ -272,6 +273,7 @@ const de: Dictionary = {
   "settings.country.PL": "Złoty (Polen)",
   "settings.country.BR": "Real (Brasilien)",
   "settings.country.JP": "Yen (Japan)",
+  "settings.country.DE": "Euro (übrige Eurozone)",
   "settings.interests": "Wonach mir gerade ist",
   "settings.interestsIntro": "„Für dich“ berücksichtigt, was du jetzt spielst, deine ♥, deine Wunschliste und die Tags, nach denen du in „Alle“ filterst. Hefte einen Tag an, um ihn zu stärken, oder entferne ihn, damit er nicht mehr zählt.",
   "settings.interestsNone": "Noch nichts erkannt: Spiele, beobachte Spiele mit ♥ oder filtere in „Alle“ nach Tags.",
