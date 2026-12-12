@@ -2,7 +2,7 @@ import type { Game, HomeResponse, ListResponse, PublicHomeResponse, Profile, Wee
 
 export const profile = (over: Partial<Profile> = {}): Profile => ({
   steamid: "76561190000000001", personaName: "Joueuse A", country: "FR", minDiscount: 50, locale: "fr",
-  notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifyHour: 18, hideAdult: true,
+  notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifySite: false, notifyHour: 18, hideAdult: true,
   hasPersonalKey: false, personalKeyInvalid: false, ...over,
 });
 

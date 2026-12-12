@@ -324,40 +324,47 @@ div.notice > :last-child { margin-bottom: 0; }
 .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; align-content: start; }
 .rows > li, .home-feature > li, .home-cards > li { display: flex; min-width: 0; }
 .tile-row .price { position: relative; }
-.tile-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.5rem 0.625rem; }
-/* La languette (« Dernier jour », « Se termine bientôt »…) est posée dans le coin : toutes les lignes, étiquetées ou non, gardent la même marge haute et basse pour avoir la même hauteur ; elle ne couvre pas le titre (sur téléphone, elle reste au-dessus de l'image, dans la colonne de gauche). */
-@media (min-width: 700px) { .tile-row { padding-block: 1.5rem; } }
-.tile-row .art { flex: none; width: 4.5rem; }
+/* Carte standard (une seule forme partout, du téléphone au grand écran) : à gauche l'image avec le prix dessous, au centre le nom, l'avis et une rangée d'étiquettes entières, à droite ♥ et ⋯ en colonne. Tout est centré en hauteur, la hauteur ne dépend ni du nombre d'étiquettes ni de la longueur du nom. */
+.tile-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0.625rem; }
+.tile-row-numbered { grid-template-columns: 1.5rem 9.5rem minmax(0, 1fr); }
+.tile-row .art { grid-row: 1; grid-column: 1; width: 9.5rem; height: 3.75rem; aspect-ratio: auto; align-self: end; border-radius: 3px; }
 .tile-row .art-missing { padding: 0.125rem; font-size: 0.625rem; line-height: 1.2; }
+.tile-row .price { grid-row: 2; grid-column: 1; align-self: start; width: 100%; margin: 0; background: transparent; }
+.tile-row .price strong { justify-content: center; flex: none; min-width: 3.25rem; padding: 0 0.375rem; border-radius: 4px; font-size: 0.9375rem; }
+.tile-row .price-values { flex: 1; flex-direction: row; align-items: baseline; justify-content: center; gap: 0.375rem; min-width: 0; padding: 0 0 0 0.375rem; }
+.tile-row .price s { font-size: 0.75rem; }
+.tile-row .price em { font-size: 0.8125rem; }
+.tile-row .price-long s, .tile-row .price-long em { font-size: 0.6875rem; }
+.tile-row .price-xlong s, .tile-row .price-xlong em { font-size: 0.625rem; }
+.tile-row .row-body { grid-row: 1 / span 2; grid-column: 2; align-self: center; min-width: 0; }
+.tile-row-numbered .row-position { grid-row: 1 / span 2; grid-column: 1; }
+.tile-row-numbered .art, .tile-row-numbered .price { grid-column: 2; }
+.tile-row-numbered .row-body { grid-column: 3; }
+/* Dans les cartes verticales, deux lignes au plus ; la fiche montre tout. */
+.tile-body .tags { max-height: 2.75rem; overflow: hidden; }
 .row-position { flex: none; width: 1.5rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--texte-doux); }
+.row-body .tile-meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex-wrap: nowrap; }
+.row-body h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
+/* Téléphone : colonne de gauche plus étroite, ancien prix au-dessus du nouveau. */
+@media (max-width: 699.98px) {
+  .tile-row { grid-template-columns: 8rem minmax(0, 1fr); }
+  .tile-row-numbered { grid-template-columns: 1.5rem 8rem minmax(0, 1fr); }
+  .tile-row .art { width: 8rem; height: 3.5rem; }
+  .tile-row .price strong { min-width: 0; padding: 0 0.3125rem; font-size: 0.875rem; }
+  .tile-row .price-values { flex-direction: column; align-items: center; gap: 0; padding: 0; }
+  .tile-row .price s { font-size: 0.6875rem; line-height: 1.1; }
+}
+.row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.tile-row-rating .row-body .tile-meta > span:first-child { color: var(--accent); font-weight: 700; }
+/* Une seule rangée d'étiquettes entières : celles qui ne tiennent pas passent à la ligne suivante, cachée. */
+.row-body .tags { flex-wrap: wrap; height: 1.25rem; max-height: 1.25rem; overflow: hidden; }
+.row-body .tags li { flex: none; }
+
 .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.375rem 0 0; padding: 0; list-style: none; min-width: 0; max-width: 100%; }
 .tags li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.0625rem 0.5rem; background: var(--surface-haute); border-radius: 999px; color: var(--texte-doux); font-size: 0.75rem; height: 1.25rem; line-height: 1.125rem; box-sizing: border-box; }
 .tags li.tags-toggle { padding: 0; background: none; overflow: visible; }
 .tags-toggle button { height: 1.25rem; min-width: 1.75rem; padding: 0 0.5rem; background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; font: inherit; font-size: 0.75rem; line-height: 1; cursor: pointer; }
 .tags-toggle button:hover { background: var(--surface-haute); }
-/* Dans les listes, deux lignes au plus à l'écran ; la fiche montre tout. */
-.row-body .tags, .tile-body .tags { max-height: 2.75rem; overflow: hidden; }
-.row-body { flex: 1 1 8rem; min-width: 0; }
-.row-body h3 { overflow-wrap: anywhere; }
-.tile-row .price { flex: none; align-self: center; margin: 0 0 0 auto; }
-.tile-row-discount .price strong { justify-content: center; min-width: 5.5rem; font-size: 1.5rem; }
-/* Téléphone : l'image et le prix en colonne à gauche, centrés en hauteur ; le texte prend le reste. */
-@media (max-width: 699.98px) {
-  .tile-row { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-content: center; align-items: center; gap: 0.375rem 0.75rem; }
-  .tile-row-numbered { grid-template-columns: 1.5rem 8rem minmax(0, 1fr); }
-  .tile-row .art { width: 8rem; grid-row: 1; grid-column: 1; align-self: end; }
-  .tile-row .price { grid-row: 2; grid-column: 1; align-self: start; width: 100%; margin: 0; }
-  .tile-row .price strong, .tile-row-discount .price strong { min-width: 0; padding: 0 0.375rem; font-size: 1rem; }
-  .tile-row .price-values { flex: 1; min-width: 0; padding: 0.1875rem 0.375rem; }
-  .tile-row .row-body { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
-  .tile-row-numbered .row-position { grid-row: 1 / span 2; grid-column: 1; }
-  .tile-row-numbered .art, .tile-row-numbered .price { grid-column: 2; }
-  .tile-row-numbered .row-body { grid-column: 3; }
-}
-@media (min-width: 700px) {
-  .tile-row .art { width: 7.5rem; }
-  .tile-row-rating .row-body .tile-meta > span:first-child { color: var(--accent); font-weight: 700; }
-}
 
 /* Accueil. Téléphone d'abord : tout l'un sous l'autre, les nouveautés défilent dans leur rangée. */
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
@@ -425,38 +432,12 @@ div.notice > :last-child { margin-bottom: 0; }
   .home-lead .home-scroll { position: absolute; inset: 0; max-height: none; }
   .home-feature { grid-column: 1; grid-row: 1; }
   .home-feature > li.feature { height: 100%; }
-  /* Lignes voisines, comme sur la maquette : le nom sur une ligne, le prix réduit et empilé.
-     La colonne garde ainsi la hauteur du grand jeu. Le prix d'origine reste lu à voix haute. */
-  .home .tile-row { flex-wrap: nowrap; }
-  .home .tile-row .art { width: 5.5rem; }
-  .home .row-body { flex-basis: 0; }
-  .home .row-body h3, .home .row-body .tile-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .home .row-body .tile-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-  /* Dans une ligne serrée de l'accueil, une seule rangée d'étiquettes entières : celles qui ne tiennent
-     pas passent à la ligne suivante, cachée, au lieu de rétrécir jusqu'à une lettre et « … ». */
-  .home .row-body .tags { flex-wrap: wrap; height: 1.25rem; max-height: 1.25rem; overflow: hidden; }
-  .home .row-body .tags li { flex: none; }
-  /* Même largeur de bloc sur toutes les cartes : la remise garde sa taille, c'est le prix long qui rétrécit. */
-  .home .tile-row .price { flex-direction: column-reverse; align-items: center; width: 5rem; background: transparent; }
-  .home .tile-row .price-long em { font-size: 0.875rem; }
-  .home .tile-row .price-xlong em { font-size: 0.75rem; }
-  .home .tile-row .price strong { justify-content: center; width: 3.5rem; min-width: 0; margin-top: 2px; padding: 0; border-radius: 6px; font-size: 0.875rem; }
-  .home .tile-row .price-values { align-items: center; min-width: 0; padding: 0; }
-  /* L'ancien prix barré reste visible, en petit, au-dessus du prix en promo. */
-  .home .tile-row .price s { font-size: 0.6875rem; line-height: 1.1; }
 }
 @media (min-width: 1100px) {
   .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1.25rem; }
-  .home-section-forYou, .home-section-news, .home-section-ending, .home-section-followed { grid-column: 1 / -1; }
+  .home-section-forYou, .home-section-news, .home-section-ending, .home-section-followed, .home-section-wide { grid-column: 1 / -1; }
 }
 
-/* Colonne voisine étroite : sans les vignettes, le prix reste à côté du nom et la colonne
-   garde à peu près la hauteur du grand jeu. */
-@media (min-width: 900px) and (max-width: 1279.98px) {
-  .home-lead .tile-row .art { display: none; }
-  /* Sans vignette, la languette ne doit pas couvrir le nom : la ligne lui laisse sa place. */
-  .home-lead .tile-row { padding-block: 1.375rem; }
-}
 
 /* Onglet sur grand écran : la liste et, à droite, l'aperçu du jeu qui reste en vue. */
 /* L'aperçu est son propre conteneur : la mise en page de la fiche suit sa largeur, pas celle de la colonne de la liste. */
@@ -477,8 +458,8 @@ div.notice > :last-child { margin-bottom: 0; }
 /* Suivre et masquer : un bouton « ⋯ » dans le coin bas droit de chaque ligne (le haut droit porte le ruban « Gratuit ») (une colonne lui est réservée, avec le bouton ♥ « Suivre » à sa gauche) et à côté du titre de la fiche. */
 .marks { position: relative; display: flex; align-items: center; gap: 0.125rem; }
 .rows > li, .home-feature > li { position: relative; }
-.rows > li > .tile-row, .home-feature > li > .tile-row { padding-right: 5.5rem; }
-.rows > li > .marks, .home-feature > li > .marks { position: absolute; z-index: 1; bottom: 0.25rem; right: 0.25rem; }
+.rows > li > .tile-row, .home-feature > li > .tile-row, .home-cards > li > .tile-row { padding-right: 3.5rem; }
+.rows > li > .marks, .home-feature > li > .marks { position: absolute; z-index: 1; top: 0; bottom: 0; right: 0.25rem; flex-direction: column; justify-content: center; }
 /* Au survol de la ligne (carte ou bouton), la carte se soulève et le bouton « ⋯ » avec elle. */
 .rows > li > .marks, .home-feature > li > .marks { transition: transform 200ms; }
 @media (hover: hover) {
@@ -486,7 +467,7 @@ div.notice > :last-child { margin-bottom: 0; }
   .rows > li:hover > .marks, .home-feature > li:hover > .marks { transform: translateY(-3px); }
 }
 .rows > li > .marks:has(.mark-menu), .home-feature > li > .marks:has(.mark-menu) { z-index: 6; }
-.rows > li > .marks .mark-menu, .home-feature > li > .marks .mark-menu { top: auto; bottom: 2.75rem; }
+.rows > li > .marks .mark-menu, .home-feature > li > .marks .mark-menu { top: auto; bottom: 0.25rem; right: 2.75rem; }
 .marks .mark-trigger { min-width: 2.5rem; min-height: 2.5rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; }
 .marks .mark-heart { color: var(--texte-doux); }
 .marks .mark-heart.is-followed { color: var(--alerte); }
@@ -675,7 +656,6 @@ div.notice > :last-child { margin-bottom: 0; }
   transform: rotate(35deg); background: #a3e635; color: #10200a; font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; pointer-events: none;
 }
 .price-free { background: linear-gradient(100deg, var(--fond), rgba(163, 230, 53, 0.22)); }
-.home .tile-row.tile-free .price, .home .tile-free .price { background: transparent; }
 
 /* Bandeau « Nouvelles promos » : flottant en bas, il ne décale jamais la page. */
 .live-banner { position: fixed; z-index: 15; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem; max-inline-size: calc(100vw - 2rem); padding: 0.5rem 0.75rem; border-radius: 10px; background: var(--surface-haute); color: var(--texte); box-shadow: 0 0 0 1px rgba(127, 208, 255, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5); animation: live-in 220ms ease-out; }

@@ -37,3 +37,26 @@ test("notification de test : exemple fictif au format du résumé, avec la menti
   expect(fr.url).toBe("/");
   expect(JSON.parse(testMessage("en")).body.split("\n").pop()).toBe("Fake example: this is a test notification.");
 });
+
+test("résumé : rubriques du site après les rubriques personnelles, +N d'après le total", () => {
+  const message = JSON.parse(digestMessage("fr", {
+    taste: [], wishlist: [], follow: [g("Portal 2", 90)],
+    site: {
+      news: { games: [g("Pacific Drive", 30), g("Dave", 20)], total: 20 },
+      discounts: { games: [g("Dishonored", 90)], total: 1 },
+      ending: { games: [], total: 0 },
+    },
+  }));
+  expect(message.body).toBe([
+    "⭐ Suivis : Portal 2 −90 %",
+    "🆕 Nouveautés : Pacific Drive −30 %, Dave −20 %, +18",
+    "🔥 Grosses remises : Dishonored −90 %",
+  ].join("\n"));
+});
+
+test("résumé : sans rubrique personnelle, l'adresse est celle de la première rubrique du site", () => {
+  const message = JSON.parse(digestMessage("en", { taste: [], wishlist: [], follow: [],
+    site: { ending: { games: [g("X", 5)], total: 1 } } }));
+  expect(message.body).toBe("⏳ Last days: X −5%");
+  expect(message.url).toBe("/?categorie=derniers-moments");
+});

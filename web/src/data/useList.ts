@@ -24,7 +24,7 @@ export interface ListQuery {
 
 /** Le sens que chaque tri prend d'abord : la plus forte remise, le mieux noté, le prix et le nom les plus bas. */
 export const NATURAL_DIRECTION: Record<ListSort, ListDirection> = {
-  recommended: "desc", discount: "desc", price: "asc", reviews: "desc", name: "asc",
+  recommended: "desc", discount: "desc", price: "asc", reviews: "desc", remaining: "asc", name: "asc",
 };
 
 export const DEFAULT_LIST_QUERY: ListQuery = { search: "", letter: "", tags: [], maxPrice: null, sort: "recommended", direction: "desc" };

@@ -91,3 +91,22 @@ export function useGameClock(game: Dates): number {
   }, []);
   return now;
 }
+
+/** L'heure pour une liste : elle ne change qu'à la prochaine étiquette d'un de ses jeux (ex. pour retirer les promos qui se terminent). */
+export function useListClock(games: readonly Dates[]): number {
+  const [now, setNow] = useState(nowMs);
+  useEffect(() => {
+    const at = nextNowDeadline(games, now);
+    if (at === null) return;
+    const timer = setTimeout(() => setNow(nowMs()), Math.min(MAX_WAIT, Math.max(0, at - now) + 5));
+    return () => clearTimeout(timer);
+  }, [games, now]);
+  useEffect(() => {
+    const refresh = () => setNow(nowMs());
+    const visible = () => { if (document.visibilityState === "visible") refresh(); };
+    listeners.add(refresh);
+    document.addEventListener("visibilitychange", visible);
+    return () => { listeners.delete(refresh); document.removeEventListener("visibilitychange", visible); };
+  }, []);
+  return now;
+}
