@@ -1,9 +1,10 @@
 /**
  * Contrat de l'API, partagé avec l'application web.
- * Types seuls : aucun import ni code, pour que le navigateur n'embarque rien du serveur.
+ * Types seuls (le seul import est un type) : le navigateur n'embarque rien du serveur.
  */
 export type Country = "FR" | "US" | "GB" | "CA" | "AU" | "CH" | "PL" | "BR" | "JP";
-export type Locale = "fr" | "en";
+import type { Locale } from "./locales.ts";
+export type { Locale };
 
 export type FailureReason =
   "steam_unavailable" | "steam_key_rejected" | "steam_format" | "library_inaccessible" | "internal";

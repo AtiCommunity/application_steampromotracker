@@ -7,6 +7,7 @@ import { loadDesires } from "../collect/desires-store.ts";
 import { announce } from "../events/announce.ts";
 import { requireAccount } from "../security/guard.ts";
 import type { InterestsResponse, InterestTag } from "../api.ts";
+import { toLocale } from "../locales.ts";
 import type { OwnedGame } from "../steam/models.ts";
 
 const MAX_PINS = 10;
@@ -31,7 +32,7 @@ export function interestsRoutes(app: FastifyInstance, deps: Deps): void {
 
   async function read(accountId: number): Promise<InterestsResponse> {
     const { rows: [account] } = await pool.query("SELECT country, locale FROM accounts WHERE id = $1", [accountId]);
-    const locale = account.locale === "en" ? "en" : "fr";
+    const locale = toLocale(account.locale);
     const { rows: choices } = await pool.query("SELECT tag_id, choice FROM account_tag_choices WHERE account_id = $1", [accountId]);
     const { rows: [run] } = await pool.query(
       "SELECT to_char(max(week_start), 'YYYY-MM-DD') AS week FROM catalog_runs WHERE country = $1", [account.country]);

@@ -37,7 +37,7 @@ type Kind = (typeof DIGEST_ORDER)[number] | SiteKind;
 
 /** Deux jeux nommés, puis « +N » pour le reste de la rubrique (`total` : tous ses jeux, sinon ceux donnés). */
 function line(locale: Locale, kind: Kind, games: DigestGame[], total = games.length): string {
-  const labels = DIGEST_LABELS[locale];
+  const labels = DIGEST_LABELS[locale === "fr" ? "fr" : "en"];
   const named = games.slice(0, NAMED).map((game) => `${game.name} −${game.discount}${labels.percent}`);
   const more = total > NAMED ? [`+${total - NAMED}`] : [];
   return `${labels[kind]}${labels.colon}${[...named, ...more].join(", ")}`;
@@ -73,5 +73,5 @@ export function testMessage(locale: Locale): string {
     },
   });
   const message = JSON.parse(sample) as { title: string; body: string };
-  return JSON.stringify({ title: message.title, body: `${message.body}\n${TEST_NOTES[locale]}`, url: "/" });
+  return JSON.stringify({ title: message.title, body: `${message.body}\n${TEST_NOTES[locale === "fr" ? "fr" : "en"]}`, url: "/" });
 }

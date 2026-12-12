@@ -4,6 +4,7 @@
  * Aucune fonction ne lève.
  */
 import type { Country, Locale } from "../../../server/src/api.ts";
+import { isLocale, pickLocale } from "../../../server/src/locales.ts";
 
 export interface VisitorSettings {
   country: Country;
@@ -35,10 +36,11 @@ export function createVisitorPrefs(storage: Storage | null, now: () => Date): Vi
   return {
     read(navigatorLanguage) {
       const kept = attempt((s) => JSON.parse(s.getItem(SETTINGS) ?? "null") as Partial<VisitorSettings> | null);
-      if (kept && COUNTRIES.includes(kept.country as Country) && (kept.locale === "fr" || kept.locale === "en")) {
+      if (kept && COUNTRIES.includes(kept.country as Country) && isLocale(kept.locale)) {
         return { country: kept.country as Country, locale: kept.locale };
       }
-      return /^fr\b/i.test(navigatorLanguage) ? { country: "FR", locale: "fr" } : { country: "US", locale: "en" };
+      const locale = pickLocale(navigatorLanguage.split(","));
+      return { country: locale === "fr" ? "FR" : "US", locale };
     },
     save(settings) { attempt((s) => { s.setItem(SETTINGS, JSON.stringify(settings)); }); },
     bannerClosed() {

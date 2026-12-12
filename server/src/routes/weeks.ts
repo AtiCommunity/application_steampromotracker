@@ -8,6 +8,7 @@ import { DISCOUNT_MIN_PERCENT, DISCOUNT_MIN_REVIEWS } from "../selection/ranking
 import { adultClause } from "../selection/adult.ts";
 import { plain } from "../selection/search-text.ts";
 import { weekStart } from "../selection/week.ts";
+import { toLocale } from "../locales.ts";
 import type { Country, Game, HomeResponse, ListCategory, Locale, ListDirection, ListSort, TagsResponse, WeekResponse, WeeksResponse } from "../api.ts";
 import { readProfile } from "./me.ts";
 
@@ -163,7 +164,7 @@ async function named<T extends WithTagIds>(pool: pg.Pool, viewer: Viewer, games:
   let locale: Locale = viewer.kind === "visitor" ? viewer.locale : "fr";
   if (viewer.kind === "account") {
     const { rows } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [viewer.id]);
-    locale = rows[0]?.locale === "en" ? "en" : "fr";
+    locale = toLocale(rows[0]?.locale);
   }
   const names = await loadTagNames(pool, locale, [...new Set(games.flatMap((g) => g.tagIds))]);
   return games.map(({ tagIds, reason, ...game }) => withStoreUrl({
@@ -237,7 +238,7 @@ export async function weekTags(pool: pg.Pool, viewer: Viewer, day: string, minDi
   let locale: Locale = viewer.kind === "visitor" ? viewer.locale : "fr";
   if (viewer.kind === "account") {
     const { rows: [account] } = await pool.query("SELECT locale FROM accounts WHERE id = $1", [viewer.id]);
-    locale = account?.locale === "en" ? "en" : "fr";
+    locale = toLocale(account?.locale);
   }
   const names = await loadTagNames(pool, locale, rows.map((r) => r.id as number));
   // Une étiquette sans nom connu n'est pas montrée ; le tri se fait après les noms. Aucune coupe : le sélecteur a sa recherche.

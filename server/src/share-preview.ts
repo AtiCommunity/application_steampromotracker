@@ -1,12 +1,12 @@
 /** Aperçu des liens partagés : les robots (Discord…) lisent des balises dans le HTML brut, sans exécuter le JavaScript. */
 import type pg from "pg";
 import type { Country, Locale } from "./api.ts";
+import { intlTag, isLocale } from "./locales.ts";
 
 const COUNTRIES: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
 const CURRENCIES: Record<Country, string> = {
   FR: "EUR", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD", CH: "CHF", PL: "PLN", BR: "BRL", JP: "JPY",
 };
-const TAGS: Record<Locale, string> = { fr: "fr-FR", en: "en-US" };
 const THEME = "#18212d";
 const SITE = "Steam Promo Tracker";
 
@@ -28,7 +28,7 @@ export function parseShare(query: Record<string, unknown>): Share | null {
   const raw = query["jeu"];
   if (typeof raw !== "string" || !/^\d{1,9}$/.test(raw) || Number(raw) <= 0) return null;
   const country = COUNTRIES.find((c) => c === query["pays"]) ?? "FR";
-  const locale: Locale = query["langue"] === "en" ? "en" : "fr";
+  const locale: Locale = isLocale(query["langue"]) ? query["langue"] : "fr";
   return { appid: Number(raw), country, locale };
 }
 
@@ -42,12 +42,12 @@ export function previewTitle(game: SharedGame, locale: Locale): string {
 
 function describe(game: SharedGame, locale: Locale, country: Country): string {
   if (game.ended) return locale === "fr" ? "Promotion terminée" : "Sale ended";
-  const money = new Intl.NumberFormat(TAGS[locale], { style: "currency", currency: CURRENCIES[country] });
+  const money = new Intl.NumberFormat(intlTag(locale), { style: "currency", currency: CURRENCIES[country] });
   const price = locale === "fr"
     ? `${money.format(game.finalCents / 100)} au lieu de ${money.format(game.originalCents / 100)}`
     : `${money.format(game.finalCents / 100)} instead of ${money.format(game.originalCents / 100)}`;
   if (!game.endsAt) return price;
-  const date = new Intl.DateTimeFormat(TAGS[locale], {
+  const date = new Intl.DateTimeFormat(intlTag(locale), {
     day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
   }).format(game.endsAt);
   return locale === "fr" ? `${price} · jusqu'au ${date} (heure de Paris)` : `${price} · until ${date} (Paris time)`;

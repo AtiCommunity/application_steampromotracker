@@ -17,7 +17,7 @@ const deps: AppDeps = {
   installer: createInstaller(window, () => matchMedia("(display-mode: standalone)").matches
     || (navigator as { standalone?: boolean }).standalone === true),
   visitor: createVisitorPrefs(browserStorage(), () => new Date()),
-  language: navigator.language,
+  language: (navigator.languages?.length ? navigator.languages : [navigator.language]).join(","),
   live: browserLive,
   now: () => new Date(),
   assign: (url) => location.assign(url),

@@ -11,7 +11,9 @@ test("sans réglage, le pays et la langue viennent de la langue du navigateur", 
   expect(prefs.read("fr-FR")).toEqual({ country: "FR", locale: "fr" });
   expect(prefs.read("fr-CA")).toEqual({ country: "FR", locale: "fr" });
   expect(prefs.read("en-GB")).toEqual({ country: "US", locale: "en" });
-  expect(prefs.read("de-DE")).toEqual({ country: "US", locale: "en" });
+  expect(prefs.read("de-DE")).toEqual({ country: "US", locale: "de" });
+  expect(prefs.read("pt-BR,en")).toEqual({ country: "US", locale: "pt-BR" });
+  expect(prefs.read("xx-YY")).toEqual({ country: "US", locale: "en" });
 });
 
 test("les réglages enregistrés priment sur le navigateur", () => {

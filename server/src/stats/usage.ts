@@ -2,6 +2,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type pg from "pg";
+import { isLocale, matchLocale } from "../locales.ts";
 import type { Deps } from "../app.ts";
 
 const RETENTION_DAYS = 90;
@@ -65,8 +66,8 @@ export async function recordUsage(pool: pg.Pool, now: Date, seen: Seen): Promise
     [day, hash, seen.accountId !== null]);
   if (fresh.rowCount === 0) return;
   await bump(pool, day, "country", /^[A-Z]{2}$/.test(country ?? "") ? country! : "?");
-  const language = locale ?? (seen.acceptLanguage ?? "").slice(0, 2).toLowerCase();
-  await bump(pool, day, "locale", language === "fr" || language === "en" ? language : "?");
+  const fromHeader = (seen.acceptLanguage ?? "").split(",").map((part) => matchLocale(part.split(";")[0]!)).find(Boolean);
+  await bump(pool, day, "locale", isLocale(locale) ? locale : fromHeader ?? "?");
   await bump(pool, day, "device", deviceOf(seen.userAgent));
 }
 

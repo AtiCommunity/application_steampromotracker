@@ -1,8 +1,10 @@
 /** Statistiques et modération : visibles seulement sur un appareil autorisé par un lien à usage unique. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminAccountDetail, AdminAccountRow, AdminDevice, AdminOverview, Locale } from "../../../server/src/api.ts";
+import { pickLocale } from "../../../server/src/locales.ts";
 import type { Api } from "../api/client.ts";
 import { BarChart, Donut, HBars, type Slice } from "../components/AdminCharts.tsx";
+import { useDictionary } from "../i18n/useDictionary.ts";
 import { translator, type MessageKey, type Translate } from "../i18n/index.ts";
 
 type Tab = "overview" | "activity" | "accounts" | "countries" | "devices" | "views" | "health" | "access";
@@ -10,8 +12,9 @@ const TABS: Tab[] = ["overview", "activity", "accounts", "countries", "devices",
 type Filter = { country?: string; day?: string };
 
 export function Admin({ api, language }: { api: Api; language: string }) {
-  const locale: Locale = language.toLowerCase().startsWith("en") ? "en" : "fr";
-  const t = useMemo(() => translator(locale), [locale]);
+  const locale: Locale = pickLocale(language.split(","));
+  const dictionary = useDictionary(locale);
+  const t = useMemo(() => translator(locale), [locale, dictionary]);
   const [ready, setReady] = useState(false);
   const [denied, setDenied] = useState(false);
   // Le lien porte son jeton dans le fragment (jamais envoyé au serveur ni journalisé) : on l'échange puis on l'efface.
