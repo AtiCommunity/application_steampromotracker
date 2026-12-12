@@ -118,3 +118,25 @@ for (const mode of ["visiteur", "connecté"] as const) {
     expect(failures).toEqual([]);
   });
 }
+
+/** Arabe (de droite à gauche) : la page est posée en rtl et rien ne déborde, de 320 à 1920 px. */
+test.describe("balayage des largeurs, arabe de droite à gauche", () => {
+  test.use({ locale: "ar" });
+  test.beforeEach(async ({ context }) => { await localImages(context); });
+  for (const url of ["/", "/?categorie=tout", "/historique"]) {
+    test(`${url}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1920, height: 900 });
+      await page.goto(url);
+      await page.locator(".topbar").waitFor();
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => [document.documentElement.lang, document.documentElement.dir])).toEqual(["ar", "rtl"]);
+      const failures: string[] = [];
+      for (let width = 320; width <= 1920; width += 60) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(40);
+        for (const problem of await problemsAt(page)) failures.push(`${width} px — ${problem}`);
+      }
+      expect(failures).toEqual([]);
+    });
+  }
+});
