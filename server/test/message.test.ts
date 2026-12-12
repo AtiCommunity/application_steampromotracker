@@ -60,3 +60,23 @@ test("résumé : sans rubrique personnelle, l'adresse est celle de la première 
   expect(message.body).toBe("⏳ Last days: X −5%");
   expect(message.url).toBe("/?categorie=derniers-moments");
 });
+
+test("chaque langue de l'interface a ses textes : rubriques, mention de test, aperçu de lien", async () => {
+  const { TEXTS, fill } = await import("../src/push/texts.ts");
+  const { LOCALE_CODES } = await import("../src/locales.ts");
+  expect(Object.keys(TEXTS).sort()).toEqual([...LOCALE_CODES].sort());
+  for (const [code, texts] of Object.entries(TEXTS)) {
+    for (const [key, text] of Object.entries(texts)) expect(text.trim(), `${code} ${key}`).not.toBe("");
+    expect(texts.insteadOf, code).toContain("{final}");
+    expect(texts.insteadOf, code).toContain("{original}");
+    expect(texts.until, code).toContain("{date}");
+    expect(fill(texts.until, { date: "X" }), code).not.toContain("{");
+  }
+});
+
+test("résumé et notification de test dans une autre langue que le français et l'anglais", () => {
+  const message = JSON.parse(digestMessage("de", { taste: [g("Hades", 50)], wishlist: [], follow: [] }));
+  expect(message.body).toBe("🎯 Für dich: Hades −50\u00a0%"); // la mise en forme allemande met une espace insécable
+  expect(JSON.parse(testMessage("ja")).body).toContain("🎯 あなたへ：");
+  expect(JSON.parse(testMessage("ja")).body.split("\n").pop()).toBe("架空の例です：これはテスト通知です。");
+});

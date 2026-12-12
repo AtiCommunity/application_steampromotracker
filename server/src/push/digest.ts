@@ -1,6 +1,7 @@
 /** Un résumé par jour et par compte : tous les jeux en promo d'un coup, à l'heure choisie (heure de Paris). */
 import type pg from "pg";
 import { adultClause } from "../selection/adult.ts";
+import { loadGameNames } from "../catalog/game-names.ts";
 import { toLocale } from "../locales.ts";
 import { listCatalog } from "../routes/weeks.ts";
 import { DIGEST_ORDER, SITE_ORDER, digestMessage, type DigestGroups } from "./message.ts";
@@ -113,9 +114,14 @@ async function digestOne({ pool, push, now }: DigestDeps, accountId: number): Pr
     // Un jeu présent dans plusieurs groupes n'est compté que dans le plus prioritaire.
     const groups: DigestGroups = { taste: [], wishlist: [], follow: [] };
     const placed = new Set<number>();
+    // Les noms des alertes sont ceux du catalogue au moment de l'alerte : on prend celui de la langue du compte quand il est connu.
+    const localNames = await loadGameNames(pool, toLocale(account.locale), alerts.map((a) => a.appid as number));
     for (const kind of DIGEST_ORDER) {
       for (const a of alerts) {
-        if (a.kind === kind && !placed.has(a.appid)) { placed.add(a.appid); groups[kind].push({ name: a.name, discount: a.discount_pct }); }
+        if (a.kind === kind && !placed.has(a.appid)) {
+          placed.add(a.appid);
+          groups[kind].push({ name: localNames.get(a.appid) ?? a.name, discount: a.discount_pct });
+        }
       }
     }
     const site = account.notify_site ? await siteGroups(pool, accountId, current, account.min_discount as number, placed) : undefined;

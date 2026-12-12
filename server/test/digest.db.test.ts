@@ -7,7 +7,7 @@ import { testDb } from "./helpers/db.ts";
 let db: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { db = await testDb(); });
 afterAll(async () => { await db.close(); });
-beforeEach(async () => { await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos CASCADE"); });
+beforeEach(async () => { await db.pool.query("TRUNCATE accounts, catalog_games, catalog_runs, game_infos, game_names CASCADE"); });
 
 // 2026-12-01 : heure d'hiver, Paris = UTC+1.
 const NOON = new Date("2026-12-01T11:00:00Z"); // 12 h à Paris
@@ -469,4 +469,14 @@ test("tous les appareils désactivés : pas d'envoi, l'alerte attend", async () 
   expect(await run(push)).toEqual({ accounts: 0, sent: 0 });
   expect(calls).toHaveLength(0);
   expect(await unsent()).toBe(1);
+});
+
+test("le résumé est écrit dans la langue du compte, avec le nom du jeu dans cette langue quand il est connu", async () => {
+  const id = await account("1", "de");
+  await subscribe(id, A);
+  await alert(id, 1); await alert(id, 2);
+  await db.pool.query("INSERT INTO game_names (appid, language, name, read_at) VALUES (1, 'german', 'Spiel Eins', $1)", [NOON]);
+  const { push, calls } = fake();
+  await run(push);
+  expect(calls[0]![1].body).toBe("⭐ Gefolgt: Spiel Eins −50\u00a0%, Jeu 2 −50\u00a0%");
 });
