@@ -87,7 +87,7 @@ Les clés ne vont que dans le `.env` du serveur, jamais dans le dépôt. Le guid
 
 ## Open source, forks et contributions
 
-Le code est publié sous licence **GNU GPL v3** (voir [LICENSE](LICENSE)) : toute version modifiée que vous distribuez doit rester sous la même licence, avec son code source. Lisez-le, adaptez-le, **forkez-le** pour votre propre instance (autres langues, autres devises, autre style). Les noms « soldes » des dossiers, de la base et des volumes sont historiques : gardez-les, les renommer ferait perdre des données.
+Le code est publié sous licence **GNU AGPL v3** (voir [LICENSE](LICENSE)) : toute version modifiée, distribuée ou proposée en service web, doit rester sous la même licence, avec son code source. Lisez-le, adaptez-le, **forkez-le** pour votre propre instance (autres langues, autres devises, autre style). Les noms « soldes » des dossiers, de la base et des volumes sont historiques : gardez-les, les renommer ferait perdre des données.
 
 Pour contribuer : ouvrez une issue pour en parler, travaillez sur une branche `type/description-courte` (`feat/`, `fix/`, `docs/`…), des commits en [Conventional Commits](https://www.conventionalcommits.org/fr/), et des tests (ils n'appellent jamais Steam). Les règles complètes sont dans [CLAUDE.md](CLAUDE.md).
 
