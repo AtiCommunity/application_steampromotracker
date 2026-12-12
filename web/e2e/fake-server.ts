@@ -153,6 +153,7 @@ async function api(request: IncomingMessage, response: ServerResponse, path: str
     return response.end();
   }
   if (route === "POST /api/logout") return send(response, 200, { ok: true }, choose("deconnecte"));
+  if (route === "GET /api/public/geo") return send(response, 200, { country: null });
   if (route === "GET /api/public/home") {
     // L'aperçu du visiteur : trois rubriques de la dernière semaine (ou d'une semaine passée), sans rien de personnel.
     const week = new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("week") ?? "2026-11-30";
