@@ -94,6 +94,7 @@ export const fr = {
   "filters.sort.discount": "Remise",
   "filters.sort.price": "Prix",
   "filters.sort.reviews": "Avis",
+  "filters.sort.remaining": "Temps restant",
   "all.count": "Jeux : {total}",
   "pagination.label": "Pages",
   "pagination.previous": "Précédent",

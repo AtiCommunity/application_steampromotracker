@@ -16,12 +16,12 @@ import { currencySymbol, formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
 import { useMediaQuery } from "../../useMediaQuery.ts";
 
-const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
+const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "remaining", "name"];
 const VARIANTS: Record<ListCategory, RowVariant> = {
   forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", ending: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
 };
 /** Ce qu'un visiteur peut trier et afficher : rien qui demande un compte. */
-const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "name"];
+const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "remaining", "name"];
 const VISITOR_SHOWS = ["news", "ending", "discounts"] as const;
 const EMPTY = { news: "category.noNews", ending: "category.noEnding", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
