@@ -22,7 +22,7 @@ export function adminRoutes(app: FastifyInstance, deps: Deps): void {
       properties: { token: { type: "string", maxLength: 100 }, label: { type: "string", maxLength: 80 } } } } },
     async (request, reply) => {
       if (hostOnly && request.headers.host !== hostOnly) return reply.code(404).send({ error: "not_found" });
-      const device = await redeemAdminLink(pool, request.body.token, request.body.label ?? null, now());
+      const device = await redeemAdminLink(pool, request.body.token, request.body.label ?? null, now(), request.cookies[ADMIN_COOKIE]);
       if (!device) return reply.code(404).send({ error: "not_found" });
       reply.setCookie(ADMIN_COOKIE, device, { ...ADMIN_COOKIE_OPTIONS, maxAge: DEVICE_DAYS * 86_400 });
       return { ok: true };

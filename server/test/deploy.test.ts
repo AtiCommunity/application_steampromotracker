@@ -336,3 +336,9 @@ function YAML_SERVICES(file: string): Record<string, string> {
   const blocks = section.split(/^(?=  [a-z][\w-]*:$)/m).slice(1);
   return Object.fromEntries(blocks.map((b) => [b.trim().split(":")[0]!, b]));
 }
+
+test("le lien d'accès pointe vers la racine de ADMIN_HOST, sinon vers /admin du site", async () => {
+  const { linkBase } = await import("../src/admin.ts");
+  expect(linkBase({ ADMIN_HOST: "stats.exemple.fr", BASE_URL: "https://exemple.fr" })).toBe("https://stats.exemple.fr/");
+  expect(linkBase({ BASE_URL: "https://exemple.fr/" })).toBe("https://exemple.fr/admin");
+});

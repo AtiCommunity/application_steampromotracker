@@ -102,3 +102,24 @@ test("avec ADMIN_HOST, l'API d'administration ne répond que sur ce sous-domaine
   expect((await get("stat.exemple.test")).statusCode).toBe(200);
   await app.close();
 });
+
+test("avec ADMIN_HOST, la racine du sous-domaine sert la page des statistiques (balise), pas celle du site", async () => {
+  const config = { ...testConfig(), adminOrigin: "https://stat.exemple.test" };
+  const { app } = await testApp(db.pool, { config });
+  const get = (host: string, url: string) => app.inject({ method: "GET", url, headers: { host } });
+  expect((await get("stat.exemple.test", "/")).body).toContain('name="spt-admin" content="');
+  expect((await get("stat.exemple.test", "/admin")).statusCode).toBe(404);
+  expect((await get("soldes.exemple.test", "/admin")).statusCode).toBe(404);
+  expect((await get("stat.exemple.test", "/historique")).statusCode).toBe(404);
+  expect((await get("soldes.exemple.test", "/")).body).not.toContain('name="spt-admin"');
+  await app.close();
+});
+
+test("un second lien utilisé depuis un navigateur déjà autorisé renouvelle son appareil au lieu d'en créer un", async () => {
+  const now = new Date();
+  const first = await redeemAdminLink(db.pool, await createAdminLink(db.pool, now), null, now);
+  const again = await redeemAdminLink(db.pool, await createAdminLink(db.pool, now), null, now, first!);
+  expect(again).toBe(first);
+  const other = await redeemAdminLink(db.pool, await createAdminLink(db.pool, now), null, now, "inconnu");
+  expect(other).not.toBe(first);
+});

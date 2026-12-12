@@ -24,7 +24,8 @@ const deps: AppDeps = {
 };
 
 // Les statistiques (réservées à l'administrateur) vivent hors de l'application : ni session, ni service worker, ni stockage local.
-if (location.pathname === "/admin") {
+const adminPage = location.pathname === "/admin" || document.querySelector("meta[name=spt-admin]") !== null;
+if (adminPage) {
   void import("./views/Admin.tsx").then(({ Admin }) =>
     createRoot(document.getElementById("root")!).render(<Admin api={deps.api} language={deps.language} />));
 } else {
@@ -32,4 +33,4 @@ if (location.pathname === "/admin") {
 }
 
 // Dès le démarrage : sans lui, pas d'ouverture hors connexion. En développement, il échoue sans effet.
-if (location.pathname !== "/admin" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (!adminPage && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
