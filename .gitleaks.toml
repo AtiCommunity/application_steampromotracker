@@ -1,0 +1,8 @@
+# Configuration de gitleaks : règles par défaut + une exception.
+[extend]
+useDefault = true
+
+# Faux positif : clé factice de 32 caractères d'un essai de validation de format.
+[[allowlists]]
+description = "clé factice des essais de /api/me/steam-key"
+paths = ['''server/test/me\.db\.test\.ts''']
