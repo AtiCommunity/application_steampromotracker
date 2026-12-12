@@ -35,7 +35,7 @@ const WRITTEN = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP", "DE"] as 
 const isWritten = (country: Country): country is (typeof WRITTEN)[number] => (WRITTEN as readonly string[]).includes(country);
 
 /** « Euro (France) », ou pour les autres magasins « Couronne norvégienne (Norvège) » selon la langue de l'interface. */
-function storeLabel(country: Country, locale: Locale, t: Translate): string {
+export function storeLabel(country: Country, locale: Locale, t: Translate): string {
   if (isWritten(country)) return t(`settings.country.${country}`);
   try {
     const currency = new Intl.DisplayNames([locale], { type: "currency" }).of(STORES[country].currency);

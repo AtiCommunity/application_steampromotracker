@@ -35,6 +35,9 @@ export interface DeviceStore {
   list(weekStart: string, category: ListCategory): Saved<KeptList> | null;
   /** Au plus 10 pages par liste, les plus récemment lues ; une liste ancienne cède la place quand l'appareil est plein. */
   saveList(weekStart: string, category: ListCategory, list: KeptList, savedAt: string): void;
+  /** Le couple « choisi:détecté » que la personne a décidé de garder (bandeau de pays). */
+  keptRegion(): string | null;
+  keepRegion(pair: string): void;
   wipe(): void;
   logoutPending(): boolean;
   setLogoutPending(pending: boolean): void;
@@ -44,6 +47,7 @@ const PREFIX = "soldes:";
 const PROFILE = `${PREFIX}profil`;
 const WEEKS = `${PREFIX}semaines`;
 const ORDER = `${PREFIX}ordre`;
+const REGION = `${PREFIX}pays-garde`;
 const PENDING = `${PREFIX}deconnexion`;
 const weekKey = (weekStart: string) => `${PREFIX}semaine:${weekStart}`;
 const LISTS = `${PREFIX}listes`;
@@ -109,6 +113,8 @@ export function createStore(storage: Storage | null): DeviceStore {
       }
       write(LISTS, written ? [...kept, key] : kept);
     },
+    keptRegion: () => read<string>(REGION),
+    keepRegion: (pair) => write(REGION, pair),
     wipe,
     logoutPending: () => pendingInMemory || read<boolean>(PENDING) === true,
     setLogoutPending(pending) {

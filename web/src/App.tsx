@@ -4,6 +4,7 @@ import { type OpenLive } from "./data/useLive.ts";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Country, GeoResponse, Profile } from "../../server/src/api.ts";
 import { Brand } from "./components/Brand.tsx";
+import { RegionNotice } from "./components/RegionNotice.tsx";
 import { RegionPicker } from "./components/RegionPicker.tsx";
 import { PageSkeleton } from "./components/Skeleton.tsx";
 import { Shell } from "./components/Shell.tsx";
@@ -134,6 +135,7 @@ export function App({ deps }: { deps: AppDeps }) {
     setState((previous) => (previous?.kind === "signedIn" ? { ...previous, profile } : previous));
   }, [deps, owner]);
 
+  const [keptRegion, setKeptRegion] = useState<string | null>(() => deps.store.keptRegion());
   const [regionBusy, setRegionBusy] = useState(false);
   const [regionError, setRegionError] = useState<ClientError | null>(null);
   async function changeRegion(change: Partial<Pick<Profile, "country" | "locale">>) {
@@ -177,8 +179,16 @@ export function App({ deps }: { deps: AppDeps }) {
         onCountry={(country) => void changeRegion({ country })} onLocale={(next) => void changeRegion({ locale: next })} />
     </div>
   );
+  const { country, detectedCountry } = state.profile;
+  const pair = `${country}:${detectedCountry}`;
+  const mismatch = route.name === "week" && !view.offline && detectedCountry !== null && detectedCountry !== country && keptRegion !== pair;
   return (
     <Shell route={route} t={t} offline={view.offline} actions={region}>
+      {mismatch && (
+        <RegionNotice country={country} detected={detectedCountry} locale={state.profile.locale} disabled={regionBusy} t={t}
+          onBack={() => void changeRegion({ country: detectedCountry })}
+          onKeep={() => { deps.store.keepRegion(pair); setKeptRegion(pair); }} />
+      )}
       {regionError && <div className="page page-banner"><p className="notice notice-error" role="alert">{t(`error.${regionError}`)}</p></div>}
       <Fragment key={`${state.profile.country}:${state.profile.locale}`}>
         {route.name === "week" && <Week {...view} weekStart={route.weekStart} category={route.category} game={route.game}

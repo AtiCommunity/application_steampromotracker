@@ -9,14 +9,19 @@ export async function createAccount(
 ): Promise<number> {
   // Pays par défaut du compte (modifiable ensuite dans la barre du haut) ; sans pays déduit, la valeur par défaut de la base.
   const { rows } = await pool.query(
-    `INSERT INTO accounts (steamid, persona_name, created_at, country) VALUES ($1, $2, $3, COALESCE($4, 'FR'))
+    `INSERT INTO accounts (steamid, persona_name, created_at, country, detected_country) VALUES ($1, $2, $3, COALESCE($4, 'FR'), $4)
      ON CONFLICT (steamid) DO UPDATE SET steamid = EXCLUDED.steamid RETURNING id`, [steamid, personaName, now, country]);
   return rows[0].id;
 }
 
-export async function findAccount(pool: pg.Pool, steamid: string): Promise<{ id: number; disabled: boolean } | null> {
-  const { rows } = await pool.query("SELECT id, disabled_at FROM accounts WHERE steamid = $1", [steamid]);
-  return rows[0] ? { id: rows[0].id, disabled: rows[0].disabled_at !== null } : null;
+export async function findAccount(pool: pg.Pool, steamid: string): Promise<{ id: number; disabled: boolean; detected: boolean } | null> {
+  const { rows } = await pool.query("SELECT id, disabled_at, detected_country FROM accounts WHERE steamid = $1", [steamid]);
+  return rows[0] ? { id: rows[0].id, disabled: rows[0].disabled_at !== null, detected: rows[0].detected_country !== null } : null;
+}
+
+/** Enregistre le pays déduit d'un compte qui n'en avait pas (comptes d'avant le bandeau de pays). */
+export async function setDetectedCountry(pool: pg.Pool, id: number, country: string): Promise<void> {
+  await pool.query("UPDATE accounts SET detected_country = $2 WHERE id = $1 AND detected_country IS NULL", [id, country]);
 }
 
 export async function listAccounts(pool: pg.Pool) {

@@ -36,7 +36,7 @@ test("valeurs par défaut ; sans session, 401", async () => {
   const { call } = await setup();
   const me = await user("1");
   expect((await call(me, "GET", "/api/me")).json()).toEqual({
-    steamid: "1", personaName: "Nom 1", country: "FR", minDiscount: 1, locale: "fr",
+    steamid: "1", personaName: "Nom 1", country: "FR", detectedCountry: null, minDiscount: 1, locale: "fr",
     notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifySite: false, notifyHour: 18, hideAdult: true,
     hasPersonalKey: false, personalKeyInvalid: false,
   });

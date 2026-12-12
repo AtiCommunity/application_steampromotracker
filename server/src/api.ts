@@ -19,6 +19,8 @@ export interface Profile {
   steamid: string;
   personaName: string | null;
   country: Country;
+  /** Pays déduit pour le compte à sa création (profil Steam, sinon IP) ; null si inconnu. */
+  detectedCountry: Country | null;
   minDiscount: number;
   locale: Locale;
   notifyFollow: boolean;

@@ -50,7 +50,7 @@ interface Patch {
 /** Le profil d'un compte, tel que `/api/me` et `/api/home` le rendent. */
 export async function readProfile(pool: pg.Pool, id: number): Promise<Profile> {
   const { rows } = await pool.query(
-    `SELECT steamid, persona_name AS "personaName", country, min_discount AS "minDiscount", locale,
+    `SELECT steamid, persona_name AS "personaName", country, detected_country AS "detectedCountry", min_discount AS "minDiscount", locale,
             notify_follow AS "notifyFollow", notify_wishlist AS "notifyWishlist", notify_taste AS "notifyTaste", notify_site AS "notifySite",
             notify_hour AS "notifyHour", hide_adult AS "hideAdult",
             personal_key IS NOT NULL AS "hasPersonalKey", personal_key_invalid AS "personalKeyInvalid"
