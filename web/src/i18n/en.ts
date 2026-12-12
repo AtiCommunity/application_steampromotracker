@@ -204,6 +204,7 @@ export const en: Record<MessageKey, string> = {
   "alerts.follow": "Followed games",
   "alerts.wishlist": "My Steam wishlist on sale",
   "alerts.taste": "Games close to your tastes",
+  "alerts.site": "Site sections (new, big discounts, top rated, last days)",
   "alerts.hour": "Summary time (Paris time)",
   "alerts.hourOption": "{hour}:00",
   "push.insecure": "Notifications need a secure connection (https).",

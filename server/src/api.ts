@@ -17,6 +17,8 @@ export interface Profile {
   notifyFollow: boolean;
   notifyWishlist: boolean;
   notifyTaste: boolean;
+  /** Résumé : nouveautés, grosses remises, mieux notés et derniers jours du site (désactivé par défaut). */
+  notifySite: boolean;
   notifyHour: number;
   /** Masque les jeux à étiquette de contenu adulte (actif par défaut). */
   hideAdult: boolean;

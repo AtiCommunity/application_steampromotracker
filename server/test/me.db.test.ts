@@ -37,7 +37,7 @@ test("valeurs par défaut ; sans session, 401", async () => {
   const me = await user("1");
   expect((await call(me, "GET", "/api/me")).json()).toEqual({
     steamid: "1", personaName: "Nom 1", country: "FR", minDiscount: 1, locale: "fr",
-    notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifyHour: 18, hideAdult: true,
+    notifyFollow: true, notifyWishlist: true, notifyTaste: false, notifySite: false, notifyHour: 18, hideAdult: true,
     hasPersonalKey: false, personalKeyInvalid: false,
   });
   for (const [method, url] of [["GET", "/api/me"], ["PATCH", "/api/me"], ["PUT", "/api/me/steam-key"],

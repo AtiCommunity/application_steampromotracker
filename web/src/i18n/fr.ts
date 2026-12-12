@@ -202,6 +202,7 @@ export const fr = {
   "alerts.follow": "Jeux suivis",
   "alerts.wishlist": "Ma liste de souhaits Steam en promo",
   "alerts.taste": "Jeux proches de vos goûts",
+  "alerts.site": "Rubriques du site (nouveautés, grosses remises, mieux notés, derniers jours)",
   "alerts.hour": "Heure du résumé (heure de Paris)",
   "alerts.hourOption": "{hour} h",
   "push.insecure": "Les notifications demandent une connexion sécurisée (https).",

@@ -21,6 +21,7 @@ const patchBody = {
     notifyFollow: { type: "boolean" },
     notifyWishlist: { type: "boolean" },
     notifyTaste: { type: "boolean" },
+    notifySite: { type: "boolean" },
     notifyHour: { type: "integer", minimum: 0, maximum: 23 },
     hideAdult: { type: "boolean" },
   },
@@ -40,6 +41,7 @@ interface Patch {
   notifyFollow?: boolean;
   notifyWishlist?: boolean;
   notifyTaste?: boolean;
+  notifySite?: boolean;
   notifyHour?: number;
   hideAdult?: boolean;
 }
@@ -48,7 +50,7 @@ interface Patch {
 export async function readProfile(pool: pg.Pool, id: number): Promise<Profile> {
   const { rows } = await pool.query(
     `SELECT steamid, persona_name AS "personaName", country, min_discount AS "minDiscount", locale,
-            notify_follow AS "notifyFollow", notify_wishlist AS "notifyWishlist", notify_taste AS "notifyTaste",
+            notify_follow AS "notifyFollow", notify_wishlist AS "notifyWishlist", notify_taste AS "notifyTaste", notify_site AS "notifySite",
             notify_hour AS "notifyHour", hide_adult AS "hideAdult",
             personal_key IS NOT NULL AS "hasPersonalKey", personal_key_invalid AS "personalKeyInvalid"
      FROM accounts WHERE id = $1`, [id]);
@@ -65,13 +67,14 @@ export function meRoutes(app: FastifyInstance, deps: Deps): void {
 
   app.patch<{ Body: Patch }>("/api/me", { preHandler: signedIn, schema: { body: patchBody } }, async (request) => {
     const { country = null, minDiscount = null, locale = null, notifyFollow = null, notifyWishlist = null,
-      notifyTaste = null, notifyHour = null, hideAdult = null } = request.body;
+      notifyTaste = null, notifySite = null, notifyHour = null, hideAdult = null } = request.body;
     await pool.query(
       `UPDATE accounts SET country = COALESCE($2, country), min_discount = COALESCE($3, min_discount),
        locale = COALESCE($4, locale), notify_follow = COALESCE($5, notify_follow),
        notify_wishlist = COALESCE($6, notify_wishlist), notify_taste = COALESCE($7, notify_taste),
-       notify_hour = COALESCE($8, notify_hour), hide_adult = COALESCE($9, hide_adult) WHERE id = $1`,
-      [request.account!.id, country, minDiscount, locale, notifyFollow, notifyWishlist, notifyTaste, notifyHour, hideAdult]);
+       notify_hour = COALESCE($8, notify_hour), hide_adult = COALESCE($9, hide_adult),
+       notify_site = COALESCE($10, notify_site) WHERE id = $1`,
+      [request.account!.id, country, minDiscount, locale, notifyFollow, notifyWishlist, notifyTaste, notifyHour, hideAdult, notifySite]);
     announce(deps.events, request, "profile");
     return profile(request.account!.id);
   });
