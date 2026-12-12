@@ -121,7 +121,7 @@ test("un compte ne voit jamais les données d'un autre", async () => {
   await db.pool.query(`INSERT INTO collection_failures (account_id, failed_at, reason)
     VALUES ($1, now(), 'internal')`, [other.id]);
   expect((await get("/api/weeks", me.cookies)).body)
-    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, catalogReady: false, lastFailure: null, libraryWarning: null });
+    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, catalogReady: true, lastFailure: null, libraryWarning: null });
   // Le catalogue est commun au pays ; ni le classement ni la bibliothèque de l'autre n'y paraissent.
   const week = (await get(`/api/weeks/${WEEK}`, me.cookies)).body;
   expect(week).toMatchObject({ total: 1, hidden: 0, taste: true });
