@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.17.0...v1.17.1) (2026-12-12)
+
+
+### Corrections
+
+* **server:** servir les statistiques à la racine de ADMIN_HOST ([#119](https://github.com/AtiCommunity/application_steampromotracker/issues/119)) ([510a61d](https://github.com/AtiCommunity/application_steampromotracker/commit/510a61d4bf6609d4537aa102aba0719bfdd373d6))
+
 ## [1.17.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.16.0...v1.17.0) (2026-12-12)
 
 
