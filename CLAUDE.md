@@ -51,7 +51,7 @@ Monorepo npm (`server/` = `@soldes/server`, `web/` = `@soldes/web`), Node ≥ 26
 ## Où sont les docs
 
 - `docs/serveur.md` : installation, mise à jour, test privé, données fictives, essais à faire, sauvegarde, surveillance.
-- `docs/ci.md` : CI (tests, e2e, MegaLinter) et release-please. `docs/essai-steam.md` : commandes Steam lancées par Antoine.
+- `docs/ci.md` : CI commune de l'organisation (tests, e2e, MegaLinter) et release-please. `docs/essai-steam.md` : commandes Steam lancées par Antoine.
 - `docs/superpowers/specs/` (conceptions, font foi) et `docs/superpowers/plans/` : historique des décisions par sujet, à lire seulement pour la zone touchée (ex. `…pour-vous-precis-design.md`, `…site-temps-reel-design.md`, `…accueil-visiteur-design.md`, `…serveur-test-donnees-fictives-design.md`).
 - Conception d'origine : `docs/superpowers/specs/2026-11-30-soldes-steam-web-design.md`.
 - Ancien code Python (abandonné) : commit `f292c1c`.

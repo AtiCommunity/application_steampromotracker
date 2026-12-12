@@ -1,14 +1,17 @@
 # Automatisations GitHub
 
-## Vérifications de chaque Pull Request vers `main` (`.github/workflows/ci.yml`)
+## Vérifications de chaque Pull Request vers `main` : CI commune
+
+Le dépôt n'a plus de CI propre (`ci.yml` supprimé). Les vérifications viennent de `AtiCommunity/shared-workflows` (`commune.yml`, imposée par le ruleset d'organisation) :
 
 | Vérification | Contenu |
 |---|---|
-| `tests` | `npm run typecheck`, `npm run test:all` (avec PostgreSQL 18 en conteneur de service), `npm run build -w @soldes/web` (politique de contenu comprise) |
-| `e2e` | essais de navigateur en Chromium seulement : `E2E_BROWSERS=chromium npm run e2e -w @soldes/web` |
-| `megalinter` | MegaLinter, saveur javascript, configuré par `.mega-linter.yml` ; bloquant, sans correction automatique |
+| tests (Node + PostgreSQL) | `typecheck`, `test:all` avec PostgreSQL 18 de test, `build` (politique de contenu comprise) |
+| e2e (Chromium) | `npm run e2e` (`E2E_BROWSERS=chromium`, `--trace off`) |
+| MegaLinter | `.mega-linter.yml` du dépôt ; bloquant, sans correction automatique |
+| en plus | gitleaks, zizmor + actionlint, revue des dépendances, Trivy ; CodeQL reste en « default setup » GitHub |
 
-La CI n'appelle jamais Steam ni de vrai service de notification, et n'utilise aucun secret (jeton automatique de GitHub seulement). Les rapports de MegaLinter et les traces des e2e en échec sont gardés 7 jours en artefacts.
+Les scripts racine `build` et `e2e` existent pour la commune. La CI n'appelle jamais Steam ni de vrai service de notification. **Si la commune n'est pas active, plus aucun test ne tourne sur les PR.**
 
 En local : `npm run typecheck`, `npm test` (sans base), `npm run test:all` (avec `TEST_DATABASE_URL`).
 
