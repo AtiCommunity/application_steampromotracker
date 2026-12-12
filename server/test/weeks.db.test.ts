@@ -53,7 +53,7 @@ test("sans session : 401", async () => {
 test("compte sans collecte : listes vides", async () => {
   const me = await user("1");
   expect((await get("/api/weeks", me.cookies)).body)
-    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, lastFailure: null, libraryWarning: null });
+    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, catalogReady: false, lastFailure: null, libraryWarning: null });
 });
 
 test("semaines récentes d'abord, chaque jeu compté une fois ; échec et bibliothèque ancienne signalés", async () => {
@@ -72,6 +72,7 @@ test("semaines récentes d'abord, chaque jeu compté une fois ; échec et biblio
     weeks: [{ weekStart: WEEK, count: 3 }, { weekStart: "2026-11-23", count: 1 }],
     minDiscount: 1,
     lastSuccessAt: "2026-12-01T04:00:00.000Z",
+    catalogReady: true,
     lastFailure: { at: "2026-12-02T04:00:00.000Z", reason: "steam_unavailable" },
     libraryWarning: { readAt: "2026-11-01T00:00:00.000Z" },
   });
@@ -120,7 +121,7 @@ test("un compte ne voit jamais les données d'un autre", async () => {
   await db.pool.query(`INSERT INTO collection_failures (account_id, failed_at, reason)
     VALUES ($1, now(), 'internal')`, [other.id]);
   expect((await get("/api/weeks", me.cookies)).body)
-    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, lastFailure: null, libraryWarning: null });
+    .toEqual({ weeks: [], minDiscount: 1, lastSuccessAt: null, catalogReady: false, lastFailure: null, libraryWarning: null });
   // Le catalogue est commun au pays ; ni le classement ni la bibliothèque de l'autre n'y paraissent.
   const week = (await get(`/api/weeks/${WEEK}`, me.cookies)).body;
   expect(week).toMatchObject({ total: 1, hidden: 0, taste: true });
