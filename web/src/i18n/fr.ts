@@ -8,7 +8,7 @@ export const fr = {
   "action.retry": "Réessayer",
   "region.mismatch": "Tu regardes le magasin {store}, mais ton compte semble être {detected}. Les promos peuvent différer.",
   "region.back": "Revenir à {detected}",
-  "region.keep": "Garder",
+  "region.close": "Fermer",
   "banner.offline": "Hors connexion",
   "menu.open": "Ouvrir le menu",
   "menu.close": "Fermer le menu",

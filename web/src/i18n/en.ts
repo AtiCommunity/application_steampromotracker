@@ -10,7 +10,7 @@ export const en: Record<MessageKey, string> = {
   "action.retry": "Try again",
   "region.mismatch": "You are viewing the {store} store, but your account seems to be {detected}. Deals may differ.",
   "region.back": "Switch back to {detected}",
-  "region.keep": "Keep",
+  "region.close": "Close",
   "banner.offline": "Offline",
   "menu.open": "Open the menu",
   "menu.close": "Close the menu",
