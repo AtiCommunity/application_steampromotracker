@@ -28,7 +28,7 @@ export const fr = {
 
   "action.refresh": "Actualiser",
   "week.saved": "Données enregistrées sur cet appareil le {date}.",
-  "week.pending": "Première collecte en cours : la liste arrive en général en moins de deux minutes.",
+  "week.pending": "Première collecte en cours, veuillez patienter : la liste arrive en général en moins de deux minutes.",
   "week.failedWithList": "La dernière actualisation a échoué. {reason} Voici la dernière liste reçue le {date}.",
   "week.failedWithoutList": "La première collecte a échoué. {reason} Un nouvel essai aura lieu automatiquement.",
   "week.libraryHelp": "Dans Steam, rendez « Détails des jeux » public (profil, puis paramètres de confidentialité), ou",

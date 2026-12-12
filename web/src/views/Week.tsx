@@ -8,7 +8,7 @@ import { GameSheet } from "../components/GameSheet.tsx";
 import { Notices } from "../components/Notices.tsx";
 import type { Category, Show } from "../data/categories.ts";
 import { MarksProvider, useMarksController } from "../data/marks.tsx";
-import { weekNotices } from "../data/notices.ts";
+import { isFirstCollectPending, weekNotices } from "../data/notices.ts";
 import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
 import { useWeekTags } from "../data/useWeekTags.ts";
 import { useLive } from "../data/useLive.ts";
@@ -196,7 +196,8 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
       )}
       {choiceError && <p className="notice notice-error" role="alert">{t(`error.${choiceError}`)}</p>}
       {shownWeek && category === null && total === 0 && (
-        hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p> : <p>{t("week.empty")}</p>
+        hidden > 0 ? <p>{t("week.belowMinimum", { min: shownWeek.minDiscount })}</p>
+          : weeks?.kind === "fresh" && isFirstCollectPending(weeks.data) ? null : <p>{t("week.empty")}</p>
       )}
       {shownWeek && category !== null && (
         <ListView key={category} past={archived} list={list} category={category} show={page === "all" ? (show ?? "all") : null}

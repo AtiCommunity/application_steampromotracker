@@ -36,6 +36,8 @@ export interface WeeksResponse {
   /** La remise minimale du compte, appliquée aux nombres de jeux de `weeks`. */
   minDiscount: number;
   lastSuccessAt: string | null;
+  /** Faux tant que le catalogue du pays du compte n'a jamais été collecté (absent : prêt). */
+  catalogReady?: boolean;
   lastFailure: { at: string; reason: FailureReason } | null;
   libraryWarning: { readAt: string } | null;
 }

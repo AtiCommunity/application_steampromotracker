@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { weekNotices } from "../src/data/notices.ts";
+import { isFirstCollectPending, weekNotices } from "../src/data/notices.ts";
 import { profile, weeks } from "./helpers/data.ts";
 
 const failure = { at: "2026-12-01T04:00:00Z", reason: "steam_unavailable" as const };
@@ -27,4 +27,11 @@ test("bibliothèque ancienne et clé personnelle refusée", () => {
   expect(weekNotices(data, profile({ hasPersonalKey: true, personalKeyInvalid: true }))).toEqual([
     { kind: "library_stale", readAt: "2026-11-20T04:00:00Z" }, { kind: "personal_key_invalid" },
   ]);
+});
+
+test("signale l'attente tant que le catalogue du pays n'est pas collecté", () => {
+  const base = { weeks: [], minDiscount: 50, lastSuccessAt: "2026-12-12T05:00:00Z", lastFailure: null, libraryWarning: null };
+  expect(isFirstCollectPending({ ...base, catalogReady: false })).toBe(true);
+  expect(isFirstCollectPending({ ...base, catalogReady: true })).toBe(false);
+  expect(isFirstCollectPending(base)).toBe(false);
 });

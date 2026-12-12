@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile, WeekResponse, WeeksResponse } from "../../../server/src/api.ts";
 import type { ViewProps } from "../views/types.ts";
+import { isFirstCollectPending } from "./notices.ts";
 import { loadWeek, loadWeeks, type Loaded } from "./load.ts";
 import { isFresh, ownerOf, rememberedWeek, rememberedWeeks, rememberWeek, rememberWeeks } from "./memory.ts";
 
@@ -46,7 +47,7 @@ export function useWeek(requested: string | null, { deps, profile, onExpired, on
     const memoryWeek = memoryDay ? rememberedWeek(owner, memoryDay) : null;
     // Tout est déjà là et récent : rien à demander (ni d'écran de chargement). Une première collecte en cours se relit
     // au rythme du sondage, pas à chaque affichage : la lecture de l'arrivée, vieille de moins de 5 s, suffit.
-    const waiting = memoryWeeks?.data.lastSuccessAt === null && memoryWeeks.data.lastFailure === null;
+    const waiting = memoryWeeks !== null && isFirstCollectPending(memoryWeeks.data);
     const settled = !waiting || (memoryWeeks !== null && now - memoryWeeks.at < POLL_MS);
     if (!force && settled && isFresh(memoryWeeks, now) && (memoryDay === null || isFresh(memoryWeek, now))) {
       // Rien relu : l'âge de la lecture de l'arrivée compte pour le retour sur l'onglet.
@@ -84,8 +85,7 @@ export function useWeek(requested: string | null, { deps, profile, onExpired, on
     return () => { latest.current++; };
   }, [load, owner, requested]);
 
-  const pending = state.weeks?.kind === "fresh" && state.weeks.data.lastSuccessAt === null
-    && state.weeks.data.lastFailure === null;
+  const pending = state.weeks?.kind === "fresh" && isFirstCollectPending(state.weeks.data);
   useEffect(() => {
     if (!pending || polls.current >= POLL_LIMIT) return;
     const timer = setTimeout(() => {
