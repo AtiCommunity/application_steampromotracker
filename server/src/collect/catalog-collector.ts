@@ -1,6 +1,7 @@
 /** Collecte du catalogue des promos : le serveur seul, avec sa clé, une fois par journée de collecte et par pays. */
 import type pg from "pg";
 import { COLLECT_MIN_DISCOUNT, collectOffsetMs, COUNTRIES, type Country } from "../catalog/constants.ts";
+import { refreshGameNames } from "../catalog/game-names.ts";
 import { refreshTagNames } from "../catalog/tags.ts";
 import { expiredAppids, lastRun, openAppids, saveCatalogRun, type CatalogRun } from "../catalog/store.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
@@ -12,6 +13,8 @@ import { fetchOfferStatuses } from "../steam/offers.ts";
 export interface CatalogDeps {
   pool: pg.Pool;
   http: JsonGetter;
+  /** Accès à Steam en priorité basse pour les noms de jeux par langue ; absent : ces noms ne sont pas lus. */
+  namesHttp?: JsonGetter;
   serverKey: string;
   now(): Date;
 }
@@ -72,6 +75,8 @@ export class CatalogCollector implements CatalogSource {
     });
     const run = await saveCatalogRun(pool, { country, now, entries: catalog, endedAppids });
     await refreshTagNames(pool, http, serverKey, now);
+    // Les noms de jeux par langue sont un confort : une panne ou le budget épuisé n'arrête jamais la collecte.
+    if (this.#deps.namesHttp) await refreshGameNames(pool, this.#deps.namesHttp, serverKey, now).catch(() => 0);
     return run;
   }
 }

@@ -50,12 +50,13 @@ export function wishlistParams(key: string, steamid: string): Record<string, str
 export function itemsParams(
   key: string,
   appids: readonly number[],
-  options: { country: string; language: string; media?: boolean },
+  options: { country: string; language: string; media?: boolean; namesOnly?: boolean },
 ): Record<string, string> {
   const request = {
     ids: appids.map((appid) => ({ appid })),
     context: context(options.country, options.language),
-    data_request: options.media ? { include_screenshots: true, include_trailers: true } : DATA_REQUEST,
+    data_request: options.media ? { include_screenshots: true, include_trailers: true }
+      : options.namesOnly ? { include_basic_info: true } : DATA_REQUEST,
   };
   return { key, input_json: JSON.stringify(request) };
 }
