@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type pg from "pg";
-import { ALL_COUNTRIES, COUNTRIES, type Country } from "../src/catalog/constants.ts";
+import { ALL_COUNTRIES, COUNTRIES } from "../src/catalog/constants.ts";
 import { classifyAccount } from "../src/collect/classify.ts";
 import { DemoAccountSource } from "../src/demo/account.ts";
 import { DemoCatalog } from "../src/demo/catalog.ts";
