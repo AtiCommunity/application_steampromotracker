@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.19.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.18.1...v1.19.0) (2026-12-13)
+
+
+### Nouveautés
+
+* **demo:** étiquettes et noms de jeux dans les 30 langues ([#143](https://github.com/AtiCommunity/application_steampromotracker/issues/143)) ([9c2c0cf](https://github.com/AtiCommunity/application_steampromotracker/commit/9c2c0cff1ccd87a6f593845aed5891c981d3d9ff))
+
+
+### Corrections
+
+* **web:** empêcher les prix longs et le ruban Gratuit d'être coupés ([#145](https://github.com/AtiCommunity/application_steampromotracker/issues/145)) ([a4f852b](https://github.com/AtiCommunity/application_steampromotracker/commit/a4f852b1fdf0e09d79d759a304ebb19a20df011c))
+* **web:** fiabiliser l'essai e2e du bandeau à 320 px ([#147](https://github.com/AtiCommunity/application_steampromotracker/issues/147)) ([893b20a](https://github.com/AtiCommunity/application_steampromotracker/commit/893b20a86e7f03f0e26f3a062d5d131205f2d07b))
+
+
+### Documentation
+
+* **readme:** remettre le README à jour (30 langues, 39 magasins, collecte, CI) ([#144](https://github.com/AtiCommunity/application_steampromotracker/issues/144)) ([01e6324](https://github.com/AtiCommunity/application_steampromotracker/commit/01e6324539f3da61f04192fbdd61d4a05219c8c6))
+
 ## [1.18.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.18.0...v1.18.1) (2026-12-13)
 
 
