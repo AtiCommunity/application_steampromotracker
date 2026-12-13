@@ -6,6 +6,7 @@ import { ALL_COUNTRIES, COUNTRIES, type Country } from "../catalog/constants.ts"
 const FULL_HISTORY: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
 const SHORT_HISTORY_WEEKS = 4;
 import { LOCALES } from "../locales.ts";
+import { demoLangue, nomDansLangue } from "./langues.ts";
 import { lastRun, saveCatalogRun, saveInfos, type CatalogRun } from "../catalog/store.ts";
 import type { CatalogSource } from "../collect/catalog-collector.ts";
 import { lastDue, parisDate, weekStart } from "../selection/week.ts";
@@ -103,15 +104,27 @@ export class DemoCatalog implements CatalogSource {
     }
   }
 
+  /** Étiquettes et noms de jeux dans les 30 langues, comme les relevés de la production (fr et en viennent de `data.ts`, les autres de `langues.ts`). */
   async #saveTags(now: Date): Promise<void> {
+    const pool = this.#pool;
     const languages = [...new Set([...Object.values(COUNTRIES), ...LOCALES.map((l) => l.steam)])];
     for (const language of languages) {
       const names = DEMO_TAGS.map((t) => (language === "french" ? t.fr : t.en));
-      await this.#pool.query(
+      const locale = LOCALES.find((l) => l.steam === language);
+      const texts = locale ? demoLangue(locale.code) : undefined;
+      await pool.query(
         `INSERT INTO tags (language, id, name, read_at)
          SELECT $1, x.id, x.name, $4 FROM unnest($2::int[], $3::text[]) AS x(id, name)
          ON CONFLICT (language, id) DO UPDATE SET name = EXCLUDED.name, read_at = EXCLUDED.read_at`,
-        [language, DEMO_TAGS.map((t) => t.id), names, now]);
+        [language, DEMO_TAGS.map((t) => t.id), texts ? texts.tags : names, now]);
+      if (!locale) continue;
+      const gameNames = this.#games.map((g) =>
+        language === "french" ? g.nameFr : texts ? nomDansLangue(texts, g.index % 10, Math.floor(g.index / 10)) : g.nameEn);
+      await pool.query(
+        `INSERT INTO game_names (appid, language, name, read_at)
+         SELECT x.appid, $1, x.name, $4 FROM unnest($2::int[], $3::text[]) AS x(appid, name)
+         ON CONFLICT (appid, language) DO UPDATE SET name = EXCLUDED.name, read_at = EXCLUDED.read_at`,
+        [language, this.#games.map((g) => g.appid), gameNames, now]);
     }
   }
 }

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type pg from "pg";
+import { LOCALES } from "../src/locales.ts";
 import { ALL_COUNTRIES, COUNTRIES } from "../src/catalog/constants.ts";
 import { classifyAccount } from "../src/collect/classify.ts";
 import { DemoAccountSource } from "../src/demo/account.ts";
@@ -30,6 +31,20 @@ test("un pays : la semaine en cours, 52 semaines d'historique, des relevés pour
   const { rows } = await pool.query(`SELECT name FROM catalog_games WHERE country = 'FR' AND appid = 9000001`);
   expect(rows[0].name).toBe("Royaume Oublié");
   expect((await pool.query(`SELECT name FROM tags WHERE language = 'french' AND id = 19`)).rows[0].name).toBe("Action");
+});
+
+test("étiquettes et noms de jeux existent dans les 30 langues, distincts du français et de l'anglais", async () => {
+  await catalog().ensure("FR");
+  for (const { steam } of LOCALES) {
+    expect(await count(`SELECT count(*) n FROM tags WHERE language = '${steam}'`), steam).toBeGreaterThanOrEqual(17);
+    expect(await count(`SELECT count(*) n FROM game_names WHERE language = '${steam}'`), steam).toBe(DEMO_GAME_COUNT);
+    expect(await count(`SELECT count(DISTINCT name) n FROM game_names WHERE language = '${steam}'`), steam).toBe(DEMO_GAME_COUNT);
+  }
+  const name = async (language: string) => (await pool.query(`SELECT name FROM game_names WHERE appid = 9000001 AND language = $1`, [language])).rows[0].name;
+  expect(await name("english")).toBe("Forgotten Kingdom");
+  expect(await name("german")).toBe("Vergessenes Königreich");
+  expect(await name("arabic")).toBe("المملكة المنسية");
+  expect((await pool.query(`SELECT name FROM tags WHERE language = 'japanese' AND id = 19`)).rows[0].name).toBe("アクション");
 });
 
 test("idempotent : relancé le même jour, rien ne change ; régénéré, sans doublon ni fuite", async () => {
