@@ -482,7 +482,7 @@ Comment ça marche, en bref :
 
 ### Données fictives du test
 
-L'instance de test n'appelle jamais Steam : `compose.test.yaml` pose `DEMO_DATA=1`. Le serveur y fabrique lui-même environ 120 jeux fictifs (noms inventés, couvertures dessinées par le serveur), pour les 9 pays et leurs devises, sur la semaine en cours et 52 semaines d'historique (une année) : quelques milliers de lignes, quelques Mo. Tout est refait chaque jour à 5 h (Paris), avec des dates de fin relatives à « maintenant ». La production n'est pas concernée : sans `DEMO_DATA`, le code n'y change rien.
+L'instance de test n'appelle jamais Steam : `compose.test.yaml` pose `DEMO_DATA=1`. Le serveur y fabrique lui-même environ 120 jeux fictifs (noms inventés, couvertures dessinées par le serveur), pour les 9 pays et leurs devises, sur la semaine en cours et 52 semaines d'historique (une année) : quelques milliers de lignes, quelques Mo. Tout est refait chaque jour à 5 h (Paris), avec des dates de fin relatives à « maintenant ». Étiquettes et noms de jeux sont aussi fabriqués dans les 30 langues d'interface (tables `tags` et `game_names`, textes dans `server/src/demo/langues.ts`), comme les relevés de la production. La production n'est pas concernée : sans `DEMO_DATA`, le code n'y change rien.
 
 **Médias de la fiche** : en démo, la galerie montre des captures dessinées par le serveur (`/demo/shot/…`) et un court trailer vidéo généré (`server/src/demo/trailer.mp4`, MP4 H.264, 6 s, sans son, servi par morceaux (`Range`)) ; le rang du jeu varie les cas (aucun média, captures seules, deux trailers, dix captures pour la rangée qui défile). Le serveur de test ne lit donc jamais les vrais médias de Steam ; ceux-ci ne se vérifient qu'en production, avec la commande de `docs/essai-steam.md`.
 

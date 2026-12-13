@@ -70,3 +70,17 @@ test("les fins de promo sont relatives à « maintenant »", () => {
   expect(endsAtOf("ended", now)!.getTime()).toBeLessThan(now.getTime());
   expect(endsAtOf("stale", now)!.getTime()).toBeLessThan(now.getTime());
 });
+
+test("textes fictifs : chaque langue d'interface a ses 17 étiquettes, 10 adjectifs et 12 noms", async () => {
+  const { demoLangue } = await import("../src/demo/langues.ts");
+  const { LOCALES } = await import("../src/locales.ts");
+  for (const { code } of LOCALES) {
+    if (code === "fr" || code === "en") continue;
+    const t = demoLangue(code);
+    expect(t, code).toBeDefined();
+    expect(t!.tags, code).toHaveLength(DEMO_TAGS.length);
+    expect(t!.adj, code).toHaveLength(10);
+    expect(t!.nom, code).toHaveLength(12);
+    expect([...t!.tags, ...t!.adj, ...t!.nom].every((x) => x.trim().length > 0), code).toBe(true);
+  }
+});
