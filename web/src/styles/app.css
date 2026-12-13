@@ -738,43 +738,9 @@ div.notice > :last-child { margin-bottom: 0; }
 .spinner { flex: none; width: 1.25rem; height: 1.25rem; border: 3px solid var(--surface-haute); border-top-color: var(--accent); border-radius: 50%; animation: spinner-turn 1s linear infinite; }
 @keyframes spinner-turn { to { transform: rotate(360deg); } }
 
-/* Langues écrites de droite à gauche (arabe) : <html dir="rtl"> est posé par App.tsx. Les bandes qui défilent restent de gauche à droite (le code de défilement compte en pixels), leur contenu se lit de droite à gauche ; le graphique des prix garde le temps de gauche à droite. */
-html[dir="rtl"] .notice, html[dir="rtl"] .first-collect { border-left: 0; border-right: 3px solid var(--accent); }
-html[dir="rtl"] .first-collect { border-right-width: 4px; }
-html[dir="rtl"] .topbar-in { padding-right: 0; padding-left: 0.5rem; }
-html[dir="rtl"] .menu { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--surface-survol); box-shadow: 8px 0 24px rgb(0 0 0 / 50%); transform: translateX(-100%); }
-html[dir="rtl"] .menu[data-open] { transform: none; }
-html[dir="rtl"] .badge-corner { left: auto; right: 0; border-radius: 0 0 0 6px; }
-html[dir="rtl"] .history { padding: 0 1.5rem 0 0; }
-html[dir="rtl"] .history::before { left: auto; right: 0.4rem; }
-html[dir="rtl"] .history > li::before { left: auto; right: -1.35rem; }
-html[dir="rtl"] .tabs, html[dir="rtl"] .home-cards, html[dir="rtl"] .gallery-thumbs, html[dir="rtl"] .alphabet { direction: ltr; }
-html[dir="rtl"] .tabs > *, html[dir="rtl"] .home-cards > li, html[dir="rtl"] .gallery-thumbs > *, html[dir="rtl"] .alphabet > * { direction: rtl; }
-html[dir="rtl"] .chart-svg, html[dir="rtl"] .gallery-main { direction: ltr; }
-html[dir="rtl"] .sheet { animation-name: sheet-in-rtl; }
-html[dir="rtl"] .sheet[data-closing] { animation-name: sheet-out-rtl; }
-@keyframes sheet-in-rtl { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes sheet-out-rtl { from { transform: none; } to { transform: translateX(-100%); } }
-html[dir="rtl"] .sheet-close { float: left; margin: 0.5rem 0.5rem 0.75rem 0; }
-html[dir="rtl"] .footer, html[dir="rtl"] .tag-options .button, html[dir="rtl"] .tag-chosen .button, html[dir="rtl"] .mark-item, html[dir="rtl"] .admin-kpi, html[dir="rtl"] .admin-list li > button:first-child { text-align: start; }
-html[dir="rtl"] .rows > li > .tile-row, html[dir="rtl"] .home-feature > li > .tile-row, html[dir="rtl"] .home-cards > li > .tile-row { padding-right: 0; padding-left: 3.5rem; }
-html[dir="rtl"] .rows > li > .marks, html[dir="rtl"] .home-feature > li > .marks { right: auto; left: 0.25rem; }
-html[dir="rtl"] .rows > li > .marks .mark-menu, html[dir="rtl"] .home-feature > li > .marks .mark-menu { right: auto; left: 2.75rem; }
-html[dir="rtl"] .mark-menu { right: auto; left: 0; }
-html[dir="rtl"] .chart-tip .badge, html[dir="rtl"] .admin-dot { margin-left: 0; margin-right: 0.375rem; }
-html[dir="rtl"] .visitor-close { right: auto; left: 0.25rem; }
-html[dir="rtl"] .gallery-count { right: auto; left: 0.5rem; }
-html[dir="rtl"] .sheet-chart .chart-title, html[dir="rtl"] .sheet-chart .chart-lowest { margin: 0 0 0.25rem 0.5rem; }
-html[dir="rtl"] .sheet-chart .chart-legend, html[dir="rtl"] .sheet-chart .chart-since { margin: 0.25rem 0 0 0.75rem; }
-@media (min-width: 700px) {
-  html[dir="rtl"] .sheet { inset: var(--encoche) auto 0 0; border-left: 0; border-right: 1px solid var(--surface-haute); box-shadow: 12px 0 32px rgb(0 0 0 / 0.45); }
-  html[dir="rtl"] .sheet-close { float: right; margin: 0.5rem 0.5rem 0.75rem 0; }
-}
-@media (min-width: 700px) {
-  html[dir="rtl"] .topbar-region { margin-left: 0; margin-right: auto; }
-  html[dir="rtl"] .footer { text-align: left; }
-}
-html[dir="rtl"] .strip-arrow { direction: ltr; unicode-bidi: isolate; }
+/* Langues écrites de droite à gauche (arabe) : <html dir="rtl"> est posé par App.tsx (langue, lecteurs d'écran), mais la mise en page reste exactement celle du français (choix d'Antoine) ; seul le texte se lit de droite à gauche, chaque bloc de texte prenant le sens de son contenu. */
+html[dir="rtl"] body { direction: ltr; }
+html[dir="rtl"] body :is(h1, h2, h3, h4, p, span, strong, small, a, label, dt, dd, summary, legend, button) { unicode-bidi: plaintext; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
