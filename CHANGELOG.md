@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.18.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.18.0...v1.18.1) (2026-12-13)
+
+
+### Corrections
+
+* **server:** remplir les 39 magasins en mode démo ([#140](https://github.com/AtiCommunity/application_steampromotracker/issues/140)) ([16d4fdb](https://github.com/AtiCommunity/application_steampromotracker/commit/16d4fdb33aa444cb617bce18532ff568306d0ffc))
+* **web:** garder la mise en page en arabe, texte seul de droite à gauche ([#141](https://github.com/AtiCommunity/application_steampromotracker/issues/141)) ([15a0d2b](https://github.com/AtiCommunity/application_steampromotracker/commit/15a0d2bf745ba694e4abe3510a0e0ef7463ca604))
+
 ## [1.18.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.17.1...v1.18.0) (2026-12-13)
 
 
