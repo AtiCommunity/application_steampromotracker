@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.18.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.17.1...v1.18.0) (2026-12-13)
+
+
+### Nouveautés
+
+* **i18n:** ajouter l'indonésien, l'ukrainien et l'arabe ([#136](https://github.com/AtiCommunity/application_steampromotracker/issues/136)) ([8d49dcd](https://github.com/AtiCommunity/application_steampromotracker/commit/8d49dcd9bfc2ed5412096b4b976659273371d2b3))
+* **i18n:** ajouter l'italien, le néerlandais, le polonais et le russe ([#129](https://github.com/AtiCommunity/application_steampromotracker/issues/129)) ([20c667a](https://github.com/AtiCommunity/application_steampromotracker/commit/20c667af29162838ee850ff0d1663fe6789c8736))
+* **i18n:** ajouter le bulgare, le grec, le thaï et le vietnamien ([#135](https://github.com/AtiCommunity/application_steampromotracker/issues/135)) ([e5f4d32](https://github.com/AtiCommunity/application_steampromotracker/commit/e5f4d32b9cac0679fe32fc86d6c08f31c8c35622))
+* **i18n:** ajouter le chinois traditionnel, le suédois, le danois et le norvégien ([#132](https://github.com/AtiCommunity/application_steampromotracker/issues/132)) ([e1f16df](https://github.com/AtiCommunity/application_steampromotracker/commit/e1f16dfbca8982930544089c92da2496a5970bbf))
+* **i18n:** ajouter le finnois, le tchèque, le hongrois et le roumain ([#134](https://github.com/AtiCommunity/application_steampromotracker/issues/134)) ([0aaa142](https://github.com/AtiCommunity/application_steampromotracker/commit/0aaa142991c18fda598f0d3d60b0995f702a245e))
+* **i18n:** ajouter le turc, le japonais, le coréen et le chinois simplifié ([#131](https://github.com/AtiCommunity/application_steampromotracker/issues/131)) ([254fa41](https://github.com/AtiCommunity/application_steampromotracker/commit/254fa4120577dee369d1b9621b1d90c3254c69f3))
+* **i18n:** socle des langues d'interface, allemand, espagnol et portugais ([#122](https://github.com/AtiCommunity/application_steampromotracker/issues/122)) ([eb18075](https://github.com/AtiCommunity/application_steampromotracker/commit/eb18075209f260cd402696fe72894185642263ae))
+* **i18n:** traduire notifications, résumé et aperçus de lien ([#139](https://github.com/AtiCommunity/application_steampromotracker/issues/139)) ([a6dd7b9](https://github.com/AtiCommunity/application_steampromotracker/commit/a6dd7b9a4f4f5aba8bc57c16288a465b0dd96fe3))
+* pays par défaut d'après l'IP, collecte étalée des 9 pays et budget d'appels Steam ([#123](https://github.com/AtiCommunity/application_steampromotracker/issues/123)) ([aea690f](https://github.com/AtiCommunity/application_steampromotracker/commit/aea690f3743098630bf07b1fc8936a3538641141))
+* **serveur:** afficher les noms de jeux dans la langue d'interface ([#138](https://github.com/AtiCommunity/application_steampromotracker/issues/138)) ([a95a8cd](https://github.com/AtiCommunity/application_steampromotracker/commit/a95a8cd4c8521bb7997edfc5b851e89f88003a4a))
+* tous les magasins Steam, un par grille de prix ([#124](https://github.com/AtiCommunity/application_steampromotracker/issues/124)) ([7d87f6a](https://github.com/AtiCommunity/application_steampromotracker/commit/7d87f6acc71de6358b52e12de8177952d289eb30))
+* **web:** avertir quand le magasin ne correspond pas au pays du compte ([#130](https://github.com/AtiCommunity/application_steampromotracker/issues/130)) ([0be0546](https://github.com/AtiCommunity/application_steampromotracker/commit/0be05461907bc5e6a9391c8ec7e4615515db663b))
+* **web:** mettre en page l'arabe de droite à gauche ([#137](https://github.com/AtiCommunity/application_steampromotracker/issues/137)) ([f2c977d](https://github.com/AtiCommunity/application_steampromotracker/commit/f2c977daa1cc2b390d2f703ea77ccd2d42c303f5))
+
+
+### Corrections
+
+* **server:** allonger le délai du test demo-catalog ([#127](https://github.com/AtiCommunity/application_steampromotracker/issues/127)) ([deb29ba](https://github.com/AtiCommunity/application_steampromotracker/commit/deb29ba011cf39d962d0431632cd45ca384f6637))
+* **web:** afficher « Première collecte en cours » au lieu de « aucun jeu » ([#121](https://github.com/AtiCommunity/application_steampromotracker/issues/121)) ([e1e16a2](https://github.com/AtiCommunity/application_steampromotracker/commit/e1e16a229965e0007ec50c2e8b9610e6810db07c))
+* **web:** garder le bandeau de pays tant que le magasin diffère ([#133](https://github.com/AtiCommunity/application_steampromotracker/issues/133)) ([1ba32bd](https://github.com/AtiCommunity/application_steampromotracker/commit/1ba32bdf5c07b74cedda10546f65f36928ba2859))
+
+
+### Documentation
+
+* **readme:** présenter le projet comme open source et auto-hébergeable ([#125](https://github.com/AtiCommunity/application_steampromotracker/issues/125)) ([f540f9c](https://github.com/AtiCommunity/application_steampromotracker/commit/f540f9ce88e2818d1d22eb8f45cf76b07d699383))
+* **readme:** remettre les badges de version, licence et vérifications ([#128](https://github.com/AtiCommunity/application_steampromotracker/issues/128)) ([4f84486](https://github.com/AtiCommunity/application_steampromotracker/commit/4f844866b7fcbfa77b3b1645596b5bcec1ef6ab5))
+
 ## [1.17.1](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.17.0...v1.17.1) (2026-12-12)
 
 
