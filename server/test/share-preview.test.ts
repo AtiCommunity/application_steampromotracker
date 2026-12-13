@@ -44,3 +44,11 @@ test("injectPreview remplace le titre et les balises existantes, sans toucher au
   expect(out).toContain('<meta property="og:title" content="X">\n</head>');
   expect(out).not.toContain("<title>Steam Promo Tracker</title>");
 });
+
+test("l'aperçu suit la langue du lien : titre, prix et date", () => {
+  const tags = previewTags(game(), "de", BASE, "/?jeu=1", "DE");
+  expect(tags).toContain("Hades: -70");
+  expect(tags).toContain("statt");
+  expect(tags).toContain("Pariser Zeit");
+  expect(previewTags(game({ ended: true }), "de", BASE, "/?jeu=1", "DE")).toContain("Angebot beendet");
+});

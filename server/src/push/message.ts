@@ -1,4 +1,5 @@
 import type { Locale } from "../api.ts";
+import { percentText, TEXTS } from "./texts.ts";
 
 export interface DigestGame {
   name: string;
@@ -25,22 +26,17 @@ const DIGEST_URLS = {
   follow: "/?categorie=suivis", wishlist: "/?categorie=mes-envies", taste: "/?categorie=pour-vous",
   news: "/?categorie=nouveautes", discounts: "/?categorie=remises", topRated: "/?categorie=mieux-notes", ending: "/?categorie=derniers-moments",
 } as const;
-const DIGEST_LABELS = {
-  fr: { taste: "🎯 Pour vous", wishlist: "❤️ Liste de souhaits", follow: "⭐ Suivis",
-    news: "🆕 Nouveautés", discounts: "🔥 Grosses remises", topRated: "🏆 Mieux notés", ending: "⏳ Derniers jours", colon: " : ", percent: " %" },
-  en: { taste: "🎯 For you", wishlist: "❤️ Wishlist", follow: "⭐ Followed",
-    news: "🆕 New", discounts: "🔥 Big discounts", topRated: "🏆 Top rated", ending: "⏳ Last days", colon: ": ", percent: "%" },
-} as const;
+const EMOJI = { taste: "🎯", wishlist: "❤️", follow: "⭐", news: "🆕", discounts: "🔥", topRated: "🏆", ending: "⏳" } as const;
 const NAMED = 2;
 
 type Kind = (typeof DIGEST_ORDER)[number] | SiteKind;
 
 /** Deux jeux nommés, puis « +N » pour le reste de la rubrique (`total` : tous ses jeux, sinon ceux donnés). */
 function line(locale: Locale, kind: Kind, games: DigestGame[], total = games.length): string {
-  const labels = DIGEST_LABELS[locale === "fr" ? "fr" : "en"];
-  const named = games.slice(0, NAMED).map((game) => `${game.name} −${game.discount}${labels.percent}`);
+  const texts = TEXTS[locale];
+  const named = games.slice(0, NAMED).map((game) => `${game.name} −${percentText(locale, game.discount)}`);
   const more = total > NAMED ? [`+${total - NAMED}`] : [];
-  return `${labels[kind]}${labels.colon}${[...named, ...more].join(", ")}`;
+  return `${EMOJI[kind]} ${texts[kind]}${texts.colon ?? ": "}${[...named, ...more].join(", ")}`;
 }
 
 /** Les groupes arrivent déjà sans doublon (un jeu une fois, dans son groupe le plus prioritaire). */
@@ -55,11 +51,6 @@ export function digestMessage(locale: Locale, groups: DigestGroups): string {
   return JSON.stringify({ title: "Steam Promo Tracker", body: lines.join("\n"), url: DIGEST_URLS[first] });
 }
 
-const TEST_NOTES = {
-  fr: "Exemple fictif : ceci est une notification de test.",
-  en: "Fake example: this is a test notification.",
-} as const;
-
 /** Le bouton de test montre un résumé inventé, avec la mention qu'il est fictif. */
 export function testMessage(locale: Locale): string {
   const sample = digestMessage(locale, {
@@ -73,5 +64,5 @@ export function testMessage(locale: Locale): string {
     },
   });
   const message = JSON.parse(sample) as { title: string; body: string };
-  return JSON.stringify({ title: message.title, body: `${message.body}\n${TEST_NOTES[locale === "fr" ? "fr" : "en"]}`, url: "/" });
+  return JSON.stringify({ title: message.title, body: `${message.body}\n${TEXTS[locale].test}`, url: "/" });
 }
