@@ -3,7 +3,7 @@ import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameArt } from "./GameArt.tsx";
 import { MarkMenu } from "./MarkMenu.tsx";
-import { FreeRibbon, PriceBlock, isFree } from "./PriceBlock.tsx";
+import { PriceBlock, isFree } from "./PriceBlock.tsx";
 import { LIST_TAGS, Tags } from "./Tags.tsx";
 import { isEnded, useGameClock } from "../data/clock.ts";
 import { StateBadge } from "./StateBadge.tsx";
@@ -23,13 +23,10 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
     <li>
       <a className={`${isFree(game) ? "tile-free " : ""}${ended ? "tile-ended " : ""}tile tile-row tile-row-${variant}${position !== undefined ? " tile-row-numbered" : ""}`} {...link} aria-current={selected ? "true" : undefined}>
         {position !== undefined && <span className="row-position">{position}</span>}
-        <div className="art-wrap">
-          <GameArt src={game.imageUrl} name={game.name} />
-          <FreeRibbon game={game} t={t} onArt />
-        </div>
+        <GameArt src={game.imageUrl} name={game.name} />
         <StateBadge game={game} t={t} />
         <div className="row-body">
-          <h3 id={nameId} title={game.name}>{game.name}</h3>
+          <h3 id={nameId} title={game.name}>{isFree(game) && <span className="pill-free">{t("game.free")}</span>}{game.name}</h3>
           <p className="tile-meta">
             <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
             {variant === "rating" && game.reviewPercent !== null &&

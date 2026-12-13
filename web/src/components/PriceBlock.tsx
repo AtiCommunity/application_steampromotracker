@@ -9,9 +9,9 @@ const lengthClass = (price: string) => (price.length >= 14 ? " price-xlong price
 /** Un jeu à −100 % : gratuit le temps de la promo. Une promo finie n'est plus mise en valeur. */
 export const isFree = (game: Game) => game.discountPct >= 100 && !isEnded(game, nowMs());
 
-/** Ruban dans le coin haut droit d'une carte (`.tile`) ; `onArt` : étiquette dans le coin de l'image (les cartes en ligne ont ♥ et ⋯ à droite). */
-export function FreeRibbon({ game, t, onArt = false }: { game: Game; t: Translate; onArt?: boolean }) {
-  return isFree(game) ? <span className={onArt ? "ribbon-free ribbon-art" : "ribbon-free"} aria-hidden="true">{t("game.free")}</span> : null;
+/** Ruban dans le coin haut droit d'une carte verticale (`.tile`) ; les cartes en ligne ont une pastille devant le titre. */
+export function FreeRibbon({ game, t }: { game: Game; t: Translate }) {
+  return isFree(game) ? <span className="ribbon-free" aria-hidden="true">{t("game.free")}</span> : null;
 }
 
 export function PriceBlock({ game, locale, t }: { game: Game; locale: Locale; t: Translate }) {
