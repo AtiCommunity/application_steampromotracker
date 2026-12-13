@@ -23,9 +23,11 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
     <li>
       <a className={`${isFree(game) ? "tile-free " : ""}${ended ? "tile-ended " : ""}tile tile-row tile-row-${variant}${position !== undefined ? " tile-row-numbered" : ""}`} {...link} aria-current={selected ? "true" : undefined}>
         {position !== undefined && <span className="row-position">{position}</span>}
-        <GameArt src={game.imageUrl} name={game.name} />
+        <div className="art-wrap">
+          <GameArt src={game.imageUrl} name={game.name} />
+          <FreeRibbon game={game} t={t} onArt />
+        </div>
         <StateBadge game={game} t={t} />
-        <FreeRibbon game={game} t={t} />
         <div className="row-body">
           <h3 id={nameId} title={game.name}>{game.name}</h3>
           <p className="tile-meta">
