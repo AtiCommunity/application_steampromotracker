@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type pg from "pg";
-import { COUNTRIES, type Country } from "../src/catalog/constants.ts";
+import { ALL_COUNTRIES, COUNTRIES } from "../src/catalog/constants.ts";
 import { classifyAccount } from "../src/collect/classify.ts";
 import { DemoAccountSource } from "../src/demo/account.ts";
 import { DemoCatalog } from "../src/demo/catalog.ts";
@@ -46,11 +46,11 @@ test("idempotent : relancé le même jour, rien ne change ; régénéré, sans d
 
 test("tous les pays, avec un volume très léger", async () => {
   await catalog().prepareAll();
-  for (const country of ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"] as Country[]) {
-    expect(await count(`SELECT count(*) n FROM catalog_games WHERE country = '${country}'`), country).toBeGreaterThan(1500);
+  for (const country of ALL_COUNTRIES) {
+    expect(await count(`SELECT count(*) n FROM catalog_games WHERE country = '${country}'`), country).toBeGreaterThan(300);
   }
   expect(await count("SELECT count(*) n FROM catalog_games")).toBeLessThan(60_000);
-  expect(Number((await pool.query("SELECT pg_total_relation_size('catalog_games') s")).rows[0].s)).toBeLessThan(25_000_000);
+  expect(Number((await pool.query("SELECT pg_total_relation_size('catalog_games') s")).rows[0].s)).toBeLessThan(35_000_000);
   expect((await pool.query("SELECT formatted_price FROM catalog_games WHERE country = 'JP' LIMIT 1")).rows[0].formatted_price).toMatch(/[¥￥]/);
 }, 30_000);
 

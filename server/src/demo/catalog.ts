@@ -1,9 +1,10 @@
 /** Catalogue fictif : même contrat que `CatalogCollector`, sans Steam. Les données sont régénérées chaque journée de collecte. */
 import type pg from "pg";
-import { COUNTRIES, type Country } from "../catalog/constants.ts";
+import { ALL_COUNTRIES, COUNTRIES, type Country } from "../catalog/constants.ts";
 
-/** Le démo ne remplit que ces magasins : la base fictive reste légère (les autres retombent sur FR puis US). */
-const DEMO_COUNTRIES: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
+/** Historique complet (52 semaines) pour ces magasins ; les autres n'en ont que quelques semaines, pour garder la base légère. */
+const FULL_HISTORY: readonly Country[] = ["FR", "US", "GB", "CA", "AU", "CH", "PL", "BR", "JP"];
+const SHORT_HISTORY_WEEKS = 4;
 import { LOCALES } from "../locales.ts";
 import { lastRun, saveCatalogRun, saveInfos, type CatalogRun } from "../catalog/store.ts";
 import type { CatalogSource } from "../collect/catalog-collector.ts";
@@ -43,7 +44,7 @@ export class DemoCatalog implements CatalogSource {
 
   /** Tous les pays d'avance : un visiteur sans compte voit déjà une liste. */
   async prepareAll(): Promise<void> {
-    for (const country of DEMO_COUNTRIES) await this.ensure(country);
+    for (const country of ALL_COUNTRIES) await this.ensure(country);
   }
 
   async #ensure(country: Country): Promise<CatalogRun> {
@@ -86,7 +87,8 @@ export class DemoCatalog implements CatalogSource {
 
   /** L'historique : une semaine entière à la fois, créée une seule fois (les semaines passées ne changent plus). */
   async #pastWeeks(country: Country, currentWeek: string): Promise<void> {
-    for (let k = 1; k <= DEMO_PAST_WEEKS; k++) {
+    const weeks = FULL_HISTORY.includes(country) ? DEMO_PAST_WEEKS : SHORT_HISTORY_WEEKS;
+    for (let k = 1; k <= weeks; k++) {
       const monday = new Date(Date.parse(`${currentWeek}T00:00:00Z`) - k * 7 * DAY_MS);
       const week = monday.toISOString().slice(0, 10);
       const { rows } = await this.#pool.query(
