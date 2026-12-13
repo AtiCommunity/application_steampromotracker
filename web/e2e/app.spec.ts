@@ -843,7 +843,11 @@ test("le bandeau ne déborde pas sur téléphone (320 px)", async ({ page, conte
   await signedIn(context, baseURL!);
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Pour vous" })).toBeVisible();
-  await expect.poll(async () => (await page.request.post(`${baseURL}/__live?type=collected`)).json().then((r) => r.sent)).toBeGreaterThan(0);
+  // Le signal peut partir vers un flux resté ouvert par l'essai précédent : on le renvoie jusqu'à ce que le bandeau apparaisse.
+  await expect(async () => {
+    await page.request.post(`${baseURL}/__live?type=collected`);
+    await expect(page.locator(".live-banner")).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   const box = await page.locator(".live-banner").boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
