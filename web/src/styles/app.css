@@ -337,8 +337,12 @@ div.notice > :last-child { margin-bottom: 0; }
 .tile-row .price-values { flex: 1; flex-direction: row; align-items: baseline; justify-content: center; gap: 0.375rem; min-width: 0; padding: 0 0 0 0.375rem; }
 .tile-row .price s { font-size: 0.75rem; }
 .tile-row .price em { font-size: 0.8125rem; }
-.tile-row .price-long s, .tile-row .price-long em { font-size: 0.6875rem; }
+/* Prix longs (« 1999,00 RUB », « 1 299,00 KZT ») : ancien prix au-dessus du nouveau, jamais coupés. */
+.tile-row .price-long .price-values, .tile-row .price-xlong .price-values { flex-direction: column; align-items: center; gap: 0; padding: 0; }
+.tile-row .price-long s, .tile-row .price-long em, .tile-row .price-xlong s, .tile-row .price-xlong em { font-size: 0.6875rem; line-height: 1.15; max-width: 100%; }
 .tile-row .price-xlong s, .tile-row .price-xlong em { font-size: 0.625rem; }
+.tile-row .price-xxlong s, .tile-row .price-xxlong em { font-size: 0.5625rem; }
+.tile-row .price-values { overflow: hidden; }
 .tile-row .row-body { grid-row: 1 / span 2; grid-column: 2; align-self: center; min-width: 0; }
 .tile-row-numbered .row-position { grid-row: 1 / span 2; grid-column: 1; }
 .tile-row-numbered .art, .tile-row-numbered .price { grid-column: 2; }
@@ -664,6 +668,8 @@ div.notice > :last-child { margin-bottom: 0; }
   transform: rotate(35deg); background: #a3e635; color: #10200a; font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; pointer-events: none;
 }
 .price-free { background: linear-gradient(100deg, var(--fond), rgba(163, 230, 53, 0.22)); }
+/* Cartes en ligne : pastille « Gratuit » devant le titre (♥ et ⋯ occupent le coin droit). */
+.pill-free { display: inline-block; margin-inline-end: 0.375rem; padding: 0.0625rem 0.4375rem; border-radius: 4px; background: linear-gradient(135deg, var(--vert-vif), var(--vert-franc)); color: var(--sur-vert); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; vertical-align: 0.125rem; }
 
 /* Bandeau « Nouvelles promos » : flottant en bas, il ne décale jamais la page. */
 .live-banner { position: fixed; z-index: 15; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem; max-inline-size: calc(100vw - 2rem); padding: 0.5rem 0.75rem; border-radius: 10px; background: var(--surface-haute); color: var(--texte); box-shadow: 0 0 0 1px rgba(127, 208, 255, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5); animation: live-in 220ms ease-out; }
