@@ -34,6 +34,7 @@ test("un visiteur compte une fois par jour ; aucune IP ni empreinte lisible n'es
   expect(o.daily).toEqual([{ day: "2026-12-12", accounts: 0, visitors: 2 }]);
   expect(o.totals.visitors30).toBe(2);
   expect(o.views).toEqual([{ key: "home", hits: 2 }, { key: "all", hits: 1 }]);
+  expect(o.viewsDaily).toEqual(expect.arrayContaining([{ day: "2026-12-12", key: "home", hits: 2 }, { day: "2026-12-12", key: "all", hits: 1 }]));
   expect(o.countries).toEqual(expect.arrayContaining([{ key: "FR", hits: 1 }, { key: "US", hits: 1 }]));
   expect(o.devices).toEqual(expect.arrayContaining([{ key: "mobile", hits: 1 }, { key: "pc", hits: 1 }]));
   const dump = JSON.stringify((await db.pool.query("SELECT * FROM usage_visitors")).rows) + JSON.stringify((await db.pool.query("SELECT * FROM usage_daily")).rows);

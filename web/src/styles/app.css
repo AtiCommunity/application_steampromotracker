@@ -718,6 +718,10 @@ div.notice > :last-child { margin-bottom: 0; }
 .admin-kpi:hover { border-color: var(--accent); }
 .admin-kpi strong { font-size: 1.75rem; }
 .admin-kpi small { color: var(--texte-doux); }
+.admin-toggle { margin-right: 0.75rem; }
+.admin-toggle[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+.admin-lines svg { touch-action: pan-y; cursor: crosshair; }
+.admin-cursor { stroke: var(--texte-doux); stroke-width: 1; stroke-dasharray: 3 3; }
 .admin-kpi u { color: var(--accent); font-size: 0.8125rem; }
 .admin-card { margin-bottom: 0.75rem; padding: 0.875rem; border-radius: 6px; background: var(--surface); }
 .admin-card h2 { margin: 0 0 0.625rem; font-size: 0.875rem; text-transform: uppercase; color: var(--accent); }

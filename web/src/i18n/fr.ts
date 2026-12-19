@@ -361,6 +361,8 @@ export const fr = {
   "admin.kpi.push": "Appareils avec notifications",
   "admin.kpi.pushAccounts": "sur {n} comptes",
   "admin.seeChart": "Voir le graphique →",
+  "admin.chart.views": "Pages lues par jour",
+  "admin.chart.viewsHint": "Passez sur la courbe (ou flèches gauche/droite) pour lire un jour ; touchez une rubrique pour la masquer ou l'afficher.",
   "admin.chart.daily": "Personnes par jour",
   "admin.chart.accounts": "Comptes connectés",
   "admin.chart.visitors": "Visiteurs sans compte",

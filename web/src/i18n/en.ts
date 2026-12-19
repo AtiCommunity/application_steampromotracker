@@ -363,6 +363,8 @@ export const en: Record<MessageKey, string> = {
   "admin.kpi.push": "Devices with notifications",
   "admin.kpi.pushAccounts": "across {n} accounts",
   "admin.seeChart": "See the chart →",
+  "admin.chart.views": "Pages read per day",
+  "admin.chart.viewsHint": "Move over the chart (or use the left/right arrows) to read a day; tap a section to hide or show it.",
   "admin.chart.daily": "People per day",
   "admin.chart.accounts": "Signed-in accounts",
   "admin.chart.visitors": "Visitors without account",

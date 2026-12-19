@@ -233,6 +233,8 @@ export interface AdminOverview {
   locales: Array<{ key: string; hits: number }>;
   devices: Array<{ key: string; hits: number }>;
   views: Array<{ key: string; hits: number }>;
+  /** Pages lues par rubrique et par jour (courbes de la page des statistiques). */
+  viewsDaily: Array<{ day: string; key: string; hits: number }>;
   status: Array<{ day: string; key: string; hits: number }>;
 }
 export interface AdminAccountRow {
