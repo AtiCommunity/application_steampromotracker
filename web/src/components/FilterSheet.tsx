@@ -7,6 +7,8 @@ export const CLOSE_DRAG = 90;
 const FLICK = 1;
 /** Le doigt doit descendre d'autant avant que le geste soit pris pour un glissement de la feuille (et non un appui). */
 const SLOP = 6;
+/** Durée de la descente de la feuille à la fermeture, en ms. */
+const LEAVE_MS = 200;
 
 /**
  * Sur téléphone, les filtres montent du bas dans une feuille. Un glissement vers le bas la ferme, depuis la poignée
@@ -17,8 +19,17 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
   const sheet = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  // Fermeture au glissement : la feuille descend jusqu'en bas (et le fond s'estompe) avant de disparaître.
+  const [leaving, setLeaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const done = useRef(onClose);
+  done.current = onClose;
+  const close = useRef(() => {
+    setEntered(true);
+    setHeld(false);
+    setLeaving(true);
+    timer.current = setTimeout(() => done.current(), LEAVE_MS);
+  });
   const [offset, setOffset] = useState(0);
   // Le doigt est posé sur la feuille : elle suit le doigt sans transition. Relâchée, elle revient en place en douceur.
   const [held, setHeld] = useState(false);
@@ -32,6 +43,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     const before = root.style.overscrollBehaviorY;
     root.style.overscrollBehaviorY = "contain";
     return () => {
+      clearTimeout(timer.current);
       root.style.overscrollBehaviorY = before;
       (opener.current as HTMLElement | null)?.focus?.();
     };
@@ -46,9 +58,8 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     let dragging = false;
     const finish = (moved: number, at: number) => {
       const fast = moved > 60 && at > 0 && moved / at > FLICK;
-      setHeld(false);
       if (moved >= threshold() || fast) close.current();
-      else setOffset(0);
+      else { setHeld(false); setOffset(0); }
     };
     const onStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) { from = null; return; }
@@ -106,15 +117,16 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     setHeld(false);
     const moved = Math.max(0, e.clientY - from.y);
     const limit = sheet.current && sheet.current.offsetHeight > 0 ? sheet.current.offsetHeight / 2 : CLOSE_DRAG;
-    if (moved >= limit || (moved > 60 && moved / Math.max(1, Date.now() - from.at) > FLICK)) onClose();
+    if (moved >= limit || (moved > 60 && moved / Math.max(1, Date.now() - from.at) > FLICK)) close.current();
     else setOffset(0);
   };
   return (
     <>
-      <div className="filter-backdrop" onClick={onClose} aria-hidden="true" />
+      <div className={leaving ? "filter-backdrop filter-backdrop-leaving" : "filter-backdrop"} onClick={onClose} aria-hidden="true" />
       <div ref={sheet} className="filter-sheet" role="dialog" aria-modal="true" aria-label={t("filters.label")} tabIndex={-1}
         onAnimationEnd={() => setEntered(true)}
-        style={entered ? { transform: `translateY(${offset}px)`, transition: held ? "none" : "transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)", animation: "none" } : undefined}
+        style={leaving ? { transform: "translateY(100%)", transition: `transform ${LEAVE_MS}ms ease-in`, animation: "none" }
+          : entered ? { transform: `translateY(${offset}px)`, transition: held ? "none" : "transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)", animation: "none" } : undefined}
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
         <div className="filter-sheet-grip" data-testid="filter-sheet-grip" aria-hidden="true"
           onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span /></div>
