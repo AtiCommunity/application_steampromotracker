@@ -3,28 +3,98 @@ import type { Translate } from "../i18n/index.ts";
 
 /** Glissement vers le bas, en pixels, à partir duquel la feuille se ferme. */
 export const CLOSE_DRAG = 90;
+/** Vitesse (px/ms) qui ferme la feuille même sur un glissement court, à partir de 30 px. */
+const FLICK = 0.5;
+/** Le doigt doit descendre d'autant avant que le geste soit pris pour un glissement de la feuille (et non un appui). */
+const SLOP = 6;
 
-/** Sur téléphone, les filtres montent du bas dans une feuille : un glissement vers le bas sur la poignée, Échap ou le fond la referment ; la liste se met à jour à chaque filtre et le focus revient au bouton. */
+/**
+ * Sur téléphone, les filtres montent du bas dans une feuille. Un glissement vers le bas la ferme, depuis la poignée
+ * ou depuis le contenu quand il est tout en haut (sinon le doigt fait défiler les filtres). Échap ou le fond la referment aussi.
+ * La liste se met à jour à chaque filtre ; le focus revient au bouton.
+ */
 export function FilterSheet({ total, t, onClose, children }: { total: number | null; t: Translate; onClose(): void; children: ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const [offset, setOffset] = useState(0);
   useEffect(() => {
     opener.current = document.activeElement;
     sheet.current?.focus();
-    return () => (opener.current as HTMLElement | null)?.focus?.();
+    // Tant que la feuille est ouverte, un glissement vers le bas ne doit pas recharger la page (tirer pour actualiser).
+    const root = document.documentElement;
+    const before = root.style.overscrollBehaviorY;
+    root.style.overscrollBehaviorY = "contain";
+    return () => {
+      root.style.overscrollBehaviorY = before;
+      (opener.current as HTMLElement | null)?.focus?.();
+    };
   }, []);
-  // Glissement de la poignée : la feuille suit le doigt vers le bas, et se ferme au-delà du seuil ou si le geste est vif.
-  const drag = useRef<{ y: number; at: number } | null>(null);
-  const [offset, setOffset] = useState(0);
-  const start = (e: PointerEvent) => { drag.current = { y: e.clientY, at: e.timeStamp }; e.currentTarget.setPointerCapture?.(e.pointerId); };
-  const move = (e: PointerEvent) => { if (drag.current) setOffset(Math.max(0, e.clientY - drag.current.y)); };
+
+  // Doigt : écouteurs natifs (non passifs) pour pouvoir retenir le défilement de la page pendant le glissement.
+  useEffect(() => {
+    const el = sheet.current;
+    if (!el) return;
+    let from: { y: number; at: number; fromGrip: boolean } | null = null;
+    let dragging = false;
+    const finish = (moved: number, at: number) => {
+      const fast = moved > 30 && at > 0 && moved / at > FLICK;
+      if (moved >= CLOSE_DRAG || fast) close.current();
+      else setOffset(0);
+    };
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) { from = null; return; }
+      const grip = !!(e.target as Element | null)?.closest?.(".filter-sheet-grip, .filter-sheet-count");
+      from = { y: e.touches[0]!.clientY, at: Date.now(), fromGrip: grip };
+      dragging = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!from) return;
+      const dy = e.touches[0]!.clientY - from.y;
+      // Depuis le contenu, seul un geste vers le bas, contenu tout en haut, prend la feuille ; sinon le doigt défile.
+      const top = (body.current?.scrollTop ?? 0) <= 0;
+      if (!dragging && dy > SLOP && (from.fromGrip || top)) dragging = true;
+      if (!dragging) return;
+      if (e.cancelable) e.preventDefault();
+      setOffset(Math.max(0, dy));
+    };
+    const onEnd = (e: TouchEvent) => {
+      const start = from;
+      from = null;
+      if (!start || !dragging) return;
+      dragging = false;
+      const moved = Math.max(0, (e.changedTouches[0]?.clientY ?? start.y) - start.y);
+      finish(moved, Date.now() - start.at);
+    };
+    const onCancel = () => { from = null; dragging = false; setOffset(0); };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onCancel);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onCancel);
+    };
+  }, []);
+
+  // Souris ou stylet : la poignée seule.
+  const pointer = useRef<{ y: number; at: number } | null>(null);
+  const start = (e: PointerEvent) => {
+    if (e.pointerType === "touch") return;
+    pointer.current = { y: e.clientY, at: Date.now() };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const move = (e: PointerEvent) => { if (pointer.current) setOffset(Math.max(0, e.clientY - pointer.current.y)); };
   const end = (e: PointerEvent) => {
-    const from = drag.current;
-    drag.current = null;
+    const from = pointer.current;
+    pointer.current = null;
     if (!from) return;
     const moved = Math.max(0, e.clientY - from.y);
-    const fast = moved > 30 && moved / Math.max(1, e.timeStamp - from.at) > 0.5;
-    if (moved >= CLOSE_DRAG || fast) onClose();
+    if (moved >= CLOSE_DRAG || (moved > 30 && moved / Math.max(1, Date.now() - from.at) > FLICK)) onClose();
     else setOffset(0);
   };
   return (
@@ -36,7 +106,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
         <div className="filter-sheet-grip" data-testid="filter-sheet-grip" aria-hidden="true"
           onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span /></div>
         {total !== null && <p className="filter-sheet-count muted" role="status">{t("filters.count", { total: total.toLocaleString() })}</p>}
-        <div className="filter-sheet-body">{children}</div>
+        <div ref={body} className="filter-sheet-body">{children}</div>
       </div>
     </>
   );

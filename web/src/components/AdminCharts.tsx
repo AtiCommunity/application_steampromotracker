@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export const PALETTE = ["var(--accent)", "var(--vert-franc)", "var(--ambre)", "var(--alerte)", "var(--texte-doux)"];
 
@@ -89,6 +89,39 @@ export function HBars({ rows, onPick }: { rows: Slice[]; onPick?: (key: string) 
         </li>
       ))}
     </ul>
+  );
+}
+
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Chiffre qui monte jusqu'à sa valeur (sans animation si la personne l'a demandé). */
+export function CountUp({ value, duration = 700 }: { value: number; duration?: number }) {
+  const [shown, setShown] = useState(reduced() ? value : 0);
+  useEffect(() => {
+    if (reduced() || typeof requestAnimationFrame !== "function") { setShown(value); return; }
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      setShown(Math.round(value * (1 - (1 - p) ** 3)));
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, duration]);
+  return <>{shown}</>;
+}
+
+/** Mini-courbe de tendance, décorative : les chiffres exacts sont dans le graphique du jour. */
+export function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2 || values.every((v) => v === 0)) return null;
+  const max = Math.max(...values);
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${22 - (v / max) * 20}`);
+  return (
+    <svg className="admin-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={`0,24 ${points.join(" ")} 100,24`} className="admin-spark-fill" />
+      <polyline points={points.join(" ")} className="admin-spark-line" pathLength={1} />
+    </svg>
   );
 }
 
