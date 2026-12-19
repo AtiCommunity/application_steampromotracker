@@ -46,7 +46,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     };
     const onStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) { from = null; return; }
-      const grip = !!(e.target as Element | null)?.closest?.(".filter-sheet-grip");
+      const grip = !!(e.target as Element | null)?.closest?.(".filter-sheet-grip, .filter-sheet-count");
       from = { y: e.touches[0]!.clientY, at: Date.now(), fromGrip: grip };
       dragging = false;
     };

@@ -628,10 +628,10 @@ div.notice > :last-child { margin-bottom: 0; }
 .filter-sheet { position: fixed; z-index: 31; inset: auto 0 0 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; max-height: 90vh; background: var(--surface); border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6); animation: filter-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); padding-bottom: env(safe-area-inset-bottom); }
 .filter-sheet:focus { outline: none; }
 .filter-sheet { grid-template-rows: auto auto minmax(0, 1fr); }
-.filter-sheet-count { margin: 0; padding: 0 1rem 0.5rem; text-align: center; font-size: 0.8125rem; }
+.filter-sheet-count { touch-action: none; margin: 0; padding: 0 1rem 0.5rem; text-align: center; font-size: 0.8125rem; }
 /* Poignée : zone de glissement vers le bas pour fermer la feuille. */
 .filter-sheet { overscroll-behavior: contain; }
-.filter-sheet-grip { display: flex; justify-content: center; align-items: center; min-height: 2.25rem; touch-action: none; cursor: grab; }
+.filter-sheet-grip { display: flex; justify-content: center; align-items: center; min-height: 3rem; touch-action: none; cursor: grab; }
 .filter-sheet-grip span { width: 2.5rem; height: 0.25rem; border-radius: 999px; background: var(--surface-haute); }
 .filter-sheet-body { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0.75rem 1rem 0; }
 /* Sur grand écran, des paliers plus serrés : la barre latérale tient dans la fenêtre. */
