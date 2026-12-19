@@ -273,8 +273,9 @@ test("« Mes jeux possédés » : tous les jeux du compte de la semaine, promos 
   await library(me.id, [1, 2, 99]);
   await library(other.id, [3]);
   const { body } = await list("owned", me.cookies);
-  expect(order(body.games)).toEqual([2, 1]);
-  expect(body.games[0]).toMatchObject({ appid: 2, discountPct: 90 });
+  // Les promos finies passent en dernier, comme dans les autres listes.
+  expect(order(body.games)).toEqual([1, 2]);
+  expect(body.games[1]).toMatchObject({ appid: 2, discountPct: 90 });
   expect(order((await list("owned", other.cookies)).body.games)).toEqual([3]);
 });
 
