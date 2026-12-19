@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-const LIST = (category: string) => `GET /api/weeks/2026-11-30/games?category=${category}&search=&sort=recommended&offset=0`;
+const LIST = (category: string) => `GET /api/weeks/2026-11-30/games?category=${category}&search=&${category === "all" ? "sort=discount&dir=desc" : "sort=recommended"}&offset=0`;
 const games = (over: Partial<Game> = {}): Game[] => [game({ appid: 1, ...over }), game({ appid: 2 }), game({ appid: 3 })];
 const routes = (over: Record<string, Answer> = {}, shown = games()): Record<string, Answer> => ({
   "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),

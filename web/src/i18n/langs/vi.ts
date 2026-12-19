@@ -94,7 +94,7 @@ const vi: Dictionary = {
   "filters.direction": "Chiều",
   "filters.direction.asc": "Tăng dần",
   "filters.direction.desc": "Giảm dần",
-  "filters.sort.recommended": "Dành cho bạn",
+  "filters.sort.recommended": "Thứ tự của danh mục",
   "filters.sort.discount": "Giảm giá",
   "filters.sort.price": "Giá",
   "filters.sort.reviews": "Đánh giá",

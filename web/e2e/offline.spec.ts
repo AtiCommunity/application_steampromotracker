@@ -39,7 +39,7 @@ test("hors connexion, un onglet déjà ouvert s'affiche avec ses jeux gardés, m
     await expect(open.locator(".rows > li")).toHaveCount(50);
   });
   await page.reload();
-  await expect(page).toHaveURL(/categorie=tout&tri=recommended/);
+  await expect(page).toHaveURL(/categorie=pour-vous/);
   await expect(page.locator(".rows > li")).toHaveCount(50);
   await expect(page.getByText("Pas de connexion : cette liste n'a pas été gardée")).toHaveCount(0);
 });

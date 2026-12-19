@@ -19,11 +19,13 @@ async function show(leads: Partial<WeekResponse["leads"]> = LEADS, over: Partial
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { leads: full, total: 12, ...over })),
-    // « Tout voir » ouvre Tout, réglé comme la rubrique.
+    // « Tout voir » ouvre Tout avec le tri fixe le plus proche, ou la liste du compte.
     ...Object.fromEntries(Object.keys(full).map((category) => [
-      category === "forYou" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=recommended&offset=0"
-        : category === "topRated" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=reviews&dir=desc&offset=0"
-        : `GET /api/weeks/2026-11-30/games?category=${category}&search=&sort=recommended&offset=0`, ok(page(full[category as keyof typeof full]))])),
+      category === "topRated" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=reviews&dir=desc&offset=0"
+        : category === "discounts" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=discount&dir=desc&offset=0"
+        : category === "news" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=added&dir=desc&offset=0"
+        : category === "ending" ? "GET /api/weeks/2026-11-30/games?category=all&search=&sort=remaining&dir=asc&offset=0"
+        : `GET /api/weeks/2026-11-30/games?category=${category}&search=&${category === "all" ? "sort=discount&dir=desc" : "sort=recommended"}&offset=0`, ok(page(full[category as keyof typeof full]))])),
   });
   const view = renderApp(context);
   await screen.findByRole("navigation", { name: "Catégories" });
@@ -59,8 +61,8 @@ test("« Pour vous » : le premier en grand, les cinq suivants en lignes ; « Mi
 });
 
 test.each([
-  ["Pour vous", "?categorie=tout&tri=recommended"], ["Mieux notés", "?categorie=tout&tri=reviews&sens=desc"],
-  ["Grosses remises", "?categorie=tout&afficher=remises"], ["Dernières nouveautés", "?categorie=tout&afficher=nouveautes"],
+  ["Pour vous", "?categorie=pour-vous"], ["Mieux notés", "?categorie=tout&tri=reviews&sens=desc"],
+  ["Grosses remises", "?categorie=tout&tri=discount&sens=desc"], ["Dernières nouveautés", "?categorie=tout&tri=added&sens=desc"],
   ["À offrir", "?categorie=tout&afficher=a-offrir"], ["Ma liste de souhaits Steam en promo", "?categorie=tout&afficher=mes-envies"], ["Suivis", "?categorie=tout&afficher=suivis"],
 ])("« Tout voir » de %s ouvre Tout réglé comme la rubrique", async (name, search) => {
   const { user } = await show();
@@ -90,13 +92,13 @@ test("semaine sans aucune promo en cours : le dire, et mener à « Pour vous »"
   const context = appDeps({
     "GET /api/me": ok(profile()), "GET /api/weeks": ok(weeks()),
     "GET /api/weeks/2026-11-30": ok(week("2026-11-30", [], { total: 2 })),
-    "GET /api/weeks/2026-11-30/games?category=all&search=&sort=recommended&offset=0": ok(page([game({ appid: 1 }), game({ appid: 2 })])),
+    "GET /api/weeks/2026-11-30/games?category=forYou&search=&sort=recommended&offset=0": ok(page([game({ appid: 1 }), game({ appid: 2 })])),
   });
   const { user } = renderApp(context);
   expect(await screen.findByText("Toutes les promos de cette semaine sont terminées.")).toBeTruthy();
   expect(titles()).toEqual([]);
   await user.click(screen.getByRole("link", { name: "Voir « Pour vous »" }));
-  expect(location.search).toBe("?categorie=tout&tri=recommended");
+  expect(location.search).toBe("?categorie=pour-vous");
   await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
 });
 

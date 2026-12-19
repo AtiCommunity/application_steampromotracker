@@ -94,7 +94,7 @@ const id: Dictionary = {
   "filters.direction": "Arah",
   "filters.direction.asc": "Naik",
   "filters.direction.desc": "Turun",
-  "filters.sort.recommended": "Untuk Anda",
+  "filters.sort.recommended": "Urutan kategori",
   "filters.sort.discount": "Diskon",
   "filters.sort.price": "Harga",
   "filters.sort.reviews": "Ulasan",

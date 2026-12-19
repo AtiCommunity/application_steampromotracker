@@ -94,7 +94,7 @@ const ptBR: Dictionary = {
   "filters.direction": "Sentido",
   "filters.direction.asc": "Crescente",
   "filters.direction.desc": "Decrescente",
-  "filters.sort.recommended": "Para você",
+  "filters.sort.recommended": "Ordem da categoria",
   "filters.sort.discount": "Desconto",
   "filters.sort.price": "Preço",
   "filters.sort.reviews": "Avaliações",

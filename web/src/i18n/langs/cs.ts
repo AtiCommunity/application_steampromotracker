@@ -94,7 +94,7 @@ const cs: Dictionary = {
   "filters.direction": "Směr",
   "filters.direction.asc": "Vzestupně",
   "filters.direction.desc": "Sestupně",
-  "filters.sort.recommended": "Pro vás",
+  "filters.sort.recommended": "Pořadí kategorie",
   "filters.sort.discount": "Sleva",
   "filters.sort.price": "Cena",
   "filters.sort.reviews": "Recenze",

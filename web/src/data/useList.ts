@@ -24,13 +24,18 @@ export interface ListQuery {
 
 /** Le sens que chaque tri prend d'abord : la plus forte remise, le mieux noté, le prix et le nom les plus bas. */
 export const NATURAL_DIRECTION: Record<ListSort, ListDirection> = {
-  recommended: "desc", discount: "desc", price: "asc", reviews: "desc", remaining: "asc", name: "asc",
+  recommended: "desc", discount: "desc", price: "asc", reviews: "desc", remaining: "asc", added: "desc", name: "asc",
 };
 
 export const DEFAULT_LIST_QUERY: ListQuery = { search: "", letter: "", tags: [], maxPrice: null, sort: "recommended", direction: "desc" };
 /** Seule la liste sans recherche, sans lettre, sans étiquette, sans prix maximum et dans l'ordre de la catégorie est gardée sur l'appareil. */
-const isDefault = (query: ListQuery) =>
-  query.search === "" && query.letter === "" && query.tags.length === 0 && query.maxPrice === null && query.sort === DEFAULT_LIST_QUERY.sort;
+/** Le tri de départ d'une liste : « Tout » part de la remise (un tri fixe) ; une rubrique garde son propre ordre. */
+export const defaultSort = (category: ListCategory | null): ListSort => (category === "all" ? "discount" : DEFAULT_LIST_QUERY.sort);
+/** La liste de départ d'une catégorie. */
+export const startQuery = (category: ListCategory | null): ListQuery =>
+  ({ ...DEFAULT_LIST_QUERY, sort: defaultSort(category), direction: NATURAL_DIRECTION[defaultSort(category)] });
+const isDefault = (query: ListQuery, category: ListCategory | null) =>
+  query.search === "" && query.letter === "" && query.tags.length === 0 && query.maxPrice === null && query.sort === defaultSort(category);
 
 export interface ListState {
   /** Les jeux de la page affichée. */
@@ -101,7 +106,7 @@ export function useList(
     if (mine !== turn.current || !unchanged()) return;
     if (result.ok) {
       setState({ games: result.data.games, total: result.data.total, page, error: null, loading: false, savedAt: null });
-      if (!visitor && isDefault({ ...query, search })) {
+      if (!visitor && isDefault({ ...query, search }, category)) {
         const now = deps.now().toISOString();
         const kept = withPage(keptCopy()?.data ?? null, appliedDiscount, result.data.total, { page, games: result.data.games });
         deps.store.saveList(weekStart!, category!, kept, now);

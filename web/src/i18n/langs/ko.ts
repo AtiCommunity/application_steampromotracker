@@ -94,7 +94,7 @@ const ko: Dictionary = {
   "filters.direction": "방향",
   "filters.direction.asc": "오름차순",
   "filters.direction.desc": "내림차순",
-  "filters.sort.recommended": "추천",
+  "filters.sort.recommended": "카테고리 순서",
   "filters.sort.discount": "할인",
   "filters.sort.price": "가격",
   "filters.sort.reviews": "평가",

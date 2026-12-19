@@ -94,7 +94,7 @@ const ru: Dictionary = {
   "filters.direction": "Порядок",
   "filters.direction.asc": "По возрастанию",
   "filters.direction.desc": "По убыванию",
-  "filters.sort.recommended": "Для вас",
+  "filters.sort.recommended": "Порядок категории",
   "filters.sort.discount": "Скидка",
   "filters.sort.price": "Цена",
   "filters.sort.reviews": "Обзоры",

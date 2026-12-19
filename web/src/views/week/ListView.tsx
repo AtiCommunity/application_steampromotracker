@@ -10,18 +10,18 @@ import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
 import { WISHLIST_EMPTY } from "../../data/categories.ts";
 import { ListSkeleton } from "../../components/Skeleton.tsx";
-import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, PAGE_SIZE, type ListQuery, type ListState } from "../../data/useList.ts";
+import { NATURAL_DIRECTION, PAGE_SIZE, startQuery, type ListQuery, type ListState } from "../../data/useList.ts";
 import type { WeekTags } from "../../data/useWeekTags.ts";
 import { currencySymbol, formatDate } from "../../format.ts";
 import type { Translate } from "../../i18n/index.ts";
 import { useMediaQuery } from "../../useMediaQuery.ts";
 
-const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "remaining", "name"];
+const SORTS: ListSort[] = ["discount", "price", "reviews", "remaining", "added", "name"];
 const VARIANTS: Record<ListCategory, RowVariant> = {
   forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", ending: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
 };
 /** Ce qu'un visiteur peut trier et afficher : rien qui demande un compte. */
-const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "remaining", "name"];
+const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "remaining", "added", "name"];
 const EMPTY = { news: "category.noNews", ending: "category.noEnding", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
@@ -52,7 +52,7 @@ export function ListView({ past, list, category, week, query, locale, country, w
   const looked: Game | undefined = preview ? list.games.find((g) => g.appid === selected) ?? list.games[0] : undefined;
   const current = preview ? looked?.appid : selected;
   // La copie gardée est celle de la liste sans recherche, dans l'ordre de la catégorie.
-  const shown = list.savedAt !== null || offline ? (past ? { ...DEFAULT_LIST_QUERY, sort: "discount" as const } : DEFAULT_LIST_QUERY) : query;
+  const shown = list.savedAt !== null || offline ? startQuery(category) : query;
   const frozen = offline || list.savedAt !== null;
   const ranked = shown.sort === "recommended" && shown.search === "";
   const nothing = list.total === 0 && !list.error && !list.loading;
@@ -74,8 +74,10 @@ export function ListView({ past, list, category, week, query, locale, country, w
     <input type="search" aria-label={t("filters.search")} placeholder={t("filters.search")} value={shown.search}
       disabled={frozen} onChange={(e) => onQuery({ ...query, search: e.target.value })} />
   );
+  // Un tri fixe partout ; seules les rubriques personnelles (Pour vous, À offrir…) ont en plus leur propre ordre.
+  const sorts = category !== "all" && shown.sort === "recommended" ? ["recommended" as const, ...VISITOR_SORTS] : (visitor || past ? VISITOR_SORTS : SORTS);
   const panel = (
-    <FilterPanel query={shown} sorts={visitor || past ? VISITOR_SORTS : SORTS} discount={discount}
+    <FilterPanel query={shown} sorts={sorts} discount={discount}
       currency={currencySymbol(country, locale)} tags={weekTags} disabled={frozen} t={t} onQuery={onQuery} onTagsWanted={onTagsWanted} />
   );
 

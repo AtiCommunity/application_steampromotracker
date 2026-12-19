@@ -94,7 +94,7 @@ const bg: Dictionary = {
   "filters.direction": "Посока",
   "filters.direction.asc": "Възходящо",
   "filters.direction.desc": "Низходящо",
-  "filters.sort.recommended": "За теб",
+  "filters.sort.recommended": "Ред на категорията",
   "filters.sort.discount": "Намаление",
   "filters.sort.price": "Цена",
   "filters.sort.reviews": "Ревюта",

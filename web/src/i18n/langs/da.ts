@@ -94,7 +94,7 @@ const da: Dictionary = {
   "filters.direction": "Retning",
   "filters.direction.asc": "Stigende",
   "filters.direction.desc": "Faldende",
-  "filters.sort.recommended": "Til dig",
+  "filters.sort.recommended": "Kategoriens rækkefølge",
   "filters.sort.discount": "Rabat",
   "filters.sort.price": "Pris",
   "filters.sort.reviews": "Anmeldelser",

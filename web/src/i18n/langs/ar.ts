@@ -94,7 +94,7 @@ const ar: Dictionary = {
   "filters.direction": "الاتجاه",
   "filters.direction.asc": "تصاعدي",
   "filters.direction.desc": "تنازلي",
-  "filters.sort.recommended": "لك",
+  "filters.sort.recommended": "ترتيب الفئة",
   "filters.sort.discount": "الخصم",
   "filters.sort.price": "السعر",
   "filters.sort.reviews": "المراجعات",

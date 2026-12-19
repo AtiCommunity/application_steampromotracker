@@ -94,7 +94,7 @@ const ro: Dictionary = {
   "filters.direction": "Sens",
   "filters.direction.asc": "Crescător",
   "filters.direction.desc": "Descrescător",
-  "filters.sort.recommended": "Pentru tine",
+  "filters.sort.recommended": "Ordinea categoriei",
   "filters.sort.discount": "Reducere",
   "filters.sort.price": "Preț",
   "filters.sort.reviews": "Recenzii",

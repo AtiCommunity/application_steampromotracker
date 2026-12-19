@@ -12,7 +12,7 @@ const GAMES: Game[] = [game({ appid: 1, discountPct: 55 }), game({ appid: 2, dis
 const filtered = (minDiscount: number, games: Game[], hidden: number) =>
   ok(week("2026-11-30", games, { minDiscount, hidden }));
 const LIST = (category: string, search = "") =>
-  `GET /api/weeks/2026-11-30/games?category=${category}&search=${search}&sort=recommended&offset=0`;
+  `GET /api/weeks/2026-11-30/games?category=${category}&search=${search}&${category === "all" ? "sort=discount&dir=desc" : "sort=recommended"}&offset=0`;
 /** Le serveur filtre : après l'enregistrement, la semaine relue est la seconde réponse. */
 const routes = (over: Record<string, Answer> = {}): Record<string, Answer> => ({
   "GET /api/me": ok(profile()), "GET /api/marks": ok({ follow: [], hide: [] }), "GET /api/weeks": ok(weeks()),

@@ -94,7 +94,7 @@ const sv: Dictionary = {
   "filters.direction": "Riktning",
   "filters.direction.asc": "Stigande",
   "filters.direction.desc": "Fallande",
-  "filters.sort.recommended": "För dig",
+  "filters.sort.recommended": "Kategorins ordning",
   "filters.sort.discount": "Rabatt",
   "filters.sort.price": "Pris",
   "filters.sort.reviews": "Recensioner",
