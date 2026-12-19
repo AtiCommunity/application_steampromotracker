@@ -8,7 +8,7 @@ import { FilterSheet } from "../../components/FilterSheet.tsx";
 import { GameDetails } from "../../components/GameDetails.tsx";
 import { GameRow, type RowVariant } from "../../components/GameRow.tsx";
 import { Pagination } from "../../components/Pagination.tsx";
-import { SHOWS, WISHLIST_EMPTY, type Show } from "../../data/categories.ts";
+import { WISHLIST_EMPTY } from "../../data/categories.ts";
 import { ListSkeleton } from "../../components/Skeleton.tsx";
 import { NATURAL_DIRECTION, PAGE_SIZE, startQuery, type ListQuery, type ListState } from "../../data/useList.ts";
 import type { WeekTags } from "../../data/useWeekTags.ts";
@@ -22,16 +22,12 @@ const VARIANTS: Record<ListCategory, RowVariant> = {
 };
 /** Ce qu'un visiteur peut trier et afficher : rien qui demande un compte. */
 const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "remaining", "added", "name"];
-const VISITOR_SHOWS = ["news", "ending", "discounts"] as const;
 const EMPTY = { news: "category.noNews", ending: "category.noEnding", gifts: "category.noGifts", followed: "category.noFollowed" } as const;
 
 /** Une catégorie : recherche, tri et remise sont appliqués par le serveur ; la liste se lit page par page. */
-export function ListView({ past, list, category, show, onShow, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, visitor, onQuery, onOpen }: {
+export function ListView({ past, list, category, week, query, locale, country, weekTags, onTagsWanted, t, selected, preview, discount, offline, api, weekSaved, visitor, onQuery, onOpen }: {
   /** Semaine passée : pas de tri par goûts (le classement n'est gardé que pour la semaine en cours). */
   past?: boolean;
-  /** Dans « Tout » : le sous-ensemble choisi (« all » pour tous les jeux) ; nul ailleurs. */
-  show: Show | "all" | null;
-  onShow(show: Show | "all"): void;
   list: ListState; category: ListCategory; week: WeekResponse; query: ListQuery; locale: Locale; t: Translate;
   /** Pays du compte : sa devise nomme le prix maximum. */
   country: Country;
@@ -81,8 +77,8 @@ export function ListView({ past, list, category, show, onShow, week, query, loca
   // Un tri fixe partout ; seules les rubriques personnelles (Pour vous, À offrir…) ont en plus leur propre ordre.
   const sorts = category !== "all" && shown.sort === "recommended" ? ["recommended" as const, ...VISITOR_SORTS] : (visitor || past ? VISITOR_SORTS : SORTS);
   const panel = (
-    <FilterPanel query={shown} show={show} shows={["all", ...(visitor ? VISITOR_SHOWS : SHOWS)]} sorts={sorts} discount={discount}
-      currency={currencySymbol(country, locale)} tags={weekTags} disabled={frozen} t={t} onQuery={onQuery} onShow={onShow} onTagsWanted={onTagsWanted} />
+    <FilterPanel query={shown} sorts={sorts} discount={discount}
+      currency={currencySymbol(country, locale)} tags={weekTags} disabled={frozen} t={t} onQuery={onQuery} onTagsWanted={onTagsWanted} />
   );
 
   return (
@@ -99,7 +95,7 @@ export function ListView({ past, list, category, show, onShow, week, query, loca
           {!wide && <div className="toolbar" role="group" aria-label={t("filters.label")}>
             {search}
             <button type="button" className="button button-quiet" disabled={frozen} aria-expanded={open} onClick={() => setOpen(true)}>
-              {t("filters.open", { count: activeFilters(shown, show) })}
+              {t("filters.open", { count: activeFilters(shown) })}
             </button>
           </div>}
           {!wide && open && !frozen && <FilterSheet total={list.total} t={t} onClose={() => setOpen(false)}>{panel}</FilterSheet>}

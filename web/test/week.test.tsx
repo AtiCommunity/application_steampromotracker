@@ -199,14 +199,6 @@ test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre la rubrique, sans 
   expect(screen.queryByRole("link", { name: "← Accueil" })).toBeNull();
 });
 
-test("dans Tout, « Afficher » change de sous-ensemble sans quitter Tout", async () => {
-  const { user } = renderApp(appDeps(routes()), "/?categorie=tout");
-  await screen.findByRole("searchbox", { name: "Rechercher un jeu" });
-  await user.click(screen.getByRole("button", { name: "Dernières nouveautés" }));
-  expect(location.search).toBe("?categorie=tout&afficher=nouveautes");
-  expect(tab("Tout").getAttribute("aria-current")).toBe("page");
-});
-
 test("une semaine passée n'a que « Tout » : pas d'onglets, retour à l'Historique, les jeux gardent la semaine", async () => {
   renderApp(appDeps(routes({ "GET /api/weeks": ok(OLDER), ...withGames([game({ appid: 10 })], "2026-11-23") })),
     "/semaines/2026-11-23?categorie=tout");
