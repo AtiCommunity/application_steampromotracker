@@ -69,7 +69,7 @@ test("doigt : un petit glissement lent revient en place, un geste vif ferme", ()
   touch(screen.getByText("Filtres"), [100, 120, 140], 600);
   expect(onClose).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog").style.transform).toBe("translateY(0px)");
-  touch(screen.getByText("Filtres"), [100, 130, 150], 40);
+  touch(screen.getByText("Filtres"), [100, 140, 180], 40);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -86,4 +86,19 @@ test("la feuille ouverte retient le « tirer pour actualiser » de la page, et l
   expect(document.documentElement.style.overscrollBehaviorY).toBe("contain");
   cleanup();
   expect(document.documentElement.style.overscrollBehaviorY).toBe("");
+});
+
+test("la feuille ne se ferme qu'au-delà de la moitié de sa hauteur, sauf geste vif", () => {
+  const { onClose, grip } = sheet();
+  vi.spyOn(screen.getByRole("dialog"), "offsetHeight", "get").mockReturnValue(400);
+  const slow = (to: number) => {
+    fireEvent.pointerDown(grip, { clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(grip, { clientY: to, pointerId: 1 });
+    vi.advanceTimersByTime(800);
+    fireEvent.pointerUp(grip, { clientY: to, pointerId: 1 });
+  };
+  slow(100 + 150); // 150 px sur 400 : revient en place
+  expect(onClose).not.toHaveBeenCalled();
+  slow(100 + 210); // plus de la moitié : se ferme
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

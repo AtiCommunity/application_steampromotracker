@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { Translate } from "../i18n/index.ts";
 
-/** Glissement vers le bas, en pixels, à partir duquel la feuille se ferme. */
+/** Glissement vers le bas, en pixels, à partir duquel la feuille se ferme quand sa hauteur est inconnue ; sinon c'est la moitié de sa hauteur. */
 export const CLOSE_DRAG = 90;
-/** Vitesse (px/ms) qui ferme la feuille même sur un glissement court, à partir de 30 px. */
-const FLICK = 0.5;
+/** Vitesse (px/ms) qui ferme la feuille même sur un glissement court, à partir de 60 px. */
+const FLICK = 1;
 /** Le doigt doit descendre d'autant avant que le geste soit pris pour un glissement de la feuille (et non un appui). */
 const SLOP = 6;
 
@@ -41,12 +41,13 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
   useEffect(() => {
     const el = sheet.current;
     if (!el) return;
+    const threshold = () => (el.offsetHeight > 0 ? el.offsetHeight / 2 : CLOSE_DRAG);
     let from: { y: number; at: number; fromGrip: boolean } | null = null;
     let dragging = false;
     const finish = (moved: number, at: number) => {
-      const fast = moved > 30 && at > 0 && moved / at > FLICK;
+      const fast = moved > 60 && at > 0 && moved / at > FLICK;
       setHeld(false);
-      if (moved >= CLOSE_DRAG || fast) close.current();
+      if (moved >= threshold() || fast) close.current();
       else setOffset(0);
     };
     const onStart = (e: TouchEvent) => {
@@ -104,7 +105,8 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     if (!from) return;
     setHeld(false);
     const moved = Math.max(0, e.clientY - from.y);
-    if (moved >= CLOSE_DRAG || (moved > 30 && moved / Math.max(1, Date.now() - from.at) > FLICK)) onClose();
+    const limit = sheet.current && sheet.current.offsetHeight > 0 ? sheet.current.offsetHeight / 2 : CLOSE_DRAG;
+    if (moved >= limit || (moved > 60 && moved / Math.max(1, Date.now() - from.at) > FLICK)) onClose();
     else setOffset(0);
   };
   return (
