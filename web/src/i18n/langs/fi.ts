@@ -116,8 +116,6 @@ const fi: Dictionary = {
   "filters.section.tags": "Tunnisteet",
   "filters.clear": "Tyhjennä suodattimet",
   "filters.discountChip": "{min} %",
-  "filters.apply": "Näytä {total} peliä",
-  "filters.applyNone": "Näytä pelit",
   "filters.open": "Suodattimet ({count})",
   "filters.close": "Sulje suodattimet",
   "filters.maxPrice": "Enimmäishinta ({currency})",

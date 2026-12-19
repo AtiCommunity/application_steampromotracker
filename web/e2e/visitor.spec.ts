@@ -57,7 +57,7 @@ for (const size of SIZES) {
       await expect(filters.getByText("Remise minimale")).toHaveCount(0);
       const before = await page.locator(".rows li").first().innerText();
       await filters.getByRole("combobox", { name: "Trier" }).selectOption("name");
-      if (size.width < 900) await page.getByRole("button", { name: /^(Voir|Fermer)/ }).last().click();
+      if (size.width < 900) await page.keyboard.press("Escape");
       await expect(page.locator(".rows li").first()).not.toHaveText(before);
       await page.getByRole("searchbox").first().fill("zzzz-introuvable");
       await expect(page.getByText("Aucun jeu ne correspond", { exact: false })).toBeVisible();

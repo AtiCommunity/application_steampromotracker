@@ -116,8 +116,6 @@ const el: Dictionary = {
   "filters.section.tags": "Ετικέτες",
   "filters.clear": "Καθαρισμός φίλτρων",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Εμφάνιση {total} παιχνιδιών",
-  "filters.applyNone": "Εμφάνιση παιχνιδιών",
   "filters.open": "Φίλτρα ({count})",
   "filters.close": "Κλείσιμο φίλτρων",
   "filters.maxPrice": "Μέγιστη τιμή ({currency})",

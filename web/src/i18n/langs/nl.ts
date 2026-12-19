@@ -116,8 +116,6 @@ const nl: Dictionary = {
   "filters.section.tags": "Tags",
   "filters.clear": "Filters wissen",
   "filters.discountChip": "{min}%",
-  "filters.apply": "{total} spellen tonen",
-  "filters.applyNone": "Spellen tonen",
   "filters.open": "Filters ({count})",
   "filters.close": "Filters sluiten",
   "filters.maxPrice": "Maximumprijs ({currency})",

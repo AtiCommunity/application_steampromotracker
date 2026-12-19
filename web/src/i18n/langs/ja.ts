@@ -116,8 +116,6 @@ const ja: Dictionary = {
   "filters.section.tags": "タグ",
   "filters.clear": "フィルターをクリア",
   "filters.discountChip": "{min}%",
-  "filters.apply": "{total} 件のゲームを表示",
-  "filters.applyNone": "ゲームを表示",
   "filters.open": "フィルター（{count}）",
   "filters.close": "フィルターを閉じる",
   "filters.maxPrice": "上限価格（{currency}）",

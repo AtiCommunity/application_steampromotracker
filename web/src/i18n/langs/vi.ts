@@ -116,8 +116,6 @@ const vi: Dictionary = {
   "filters.section.tags": "Thẻ",
   "filters.clear": "Xóa bộ lọc",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Hiện {total} game",
-  "filters.applyNone": "Hiện các game",
   "filters.open": "Bộ lọc ({count})",
   "filters.close": "Đóng bộ lọc",
   "filters.maxPrice": "Giá tối đa ({currency})",

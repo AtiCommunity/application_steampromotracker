@@ -116,8 +116,6 @@ const ru: Dictionary = {
   "filters.section.tags": "Метки",
   "filters.clear": "Сбросить фильтры",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Показать игры: {total}",
-  "filters.applyNone": "Показать игры",
   "filters.open": "Фильтры ({count})",
   "filters.close": "Закрыть фильтры",
   "filters.maxPrice": "Максимальная цена ({currency})",

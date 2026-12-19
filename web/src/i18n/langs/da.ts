@@ -116,8 +116,6 @@ const da: Dictionary = {
   "filters.section.tags": "Tags",
   "filters.clear": "Ryd filtre",
   "filters.discountChip": "{min} %",
-  "filters.apply": "Vis {total} spil",
-  "filters.applyNone": "Vis spil",
   "filters.open": "Filtre ({count})",
   "filters.close": "Luk filtre",
   "filters.maxPrice": "Maksimumpris ({currency})",

@@ -116,8 +116,6 @@ const ro: Dictionary = {
   "filters.section.tags": "Etichete",
   "filters.clear": "Șterge filtrele",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Arată {total} jocuri",
-  "filters.applyNone": "Arată jocurile",
   "filters.open": "Filtre ({count})",
   "filters.close": "Închide filtrele",
   "filters.maxPrice": "Preț maxim ({currency})",

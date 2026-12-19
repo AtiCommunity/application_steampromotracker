@@ -116,8 +116,6 @@ const no: Dictionary = {
   "filters.section.tags": "Etiketter",
   "filters.clear": "Tøm filtre",
   "filters.discountChip": "{min} %",
-  "filters.apply": "Vis {total} spill",
-  "filters.applyNone": "Vis spill",
   "filters.open": "Filtre ({count})",
   "filters.close": "Lukk filtre",
   "filters.maxPrice": "Maksimumspris ({currency})",

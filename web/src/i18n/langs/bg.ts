@@ -116,8 +116,6 @@ const bg: Dictionary = {
   "filters.section.tags": "Тагове",
   "filters.clear": "Изчисти филтрите",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Покажи {total} игри",
-  "filters.applyNone": "Покажи игрите",
   "filters.open": "Филтри ({count})",
   "filters.close": "Затвори филтрите",
   "filters.maxPrice": "Максимална цена ({currency})",

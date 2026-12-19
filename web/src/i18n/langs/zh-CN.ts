@@ -116,8 +116,6 @@ const zhCN: Dictionary = {
   "filters.section.tags": "标签",
   "filters.clear": "清除筛选",
   "filters.discountChip": "{min}%",
-  "filters.apply": "显示 {total} 个游戏",
-  "filters.applyNone": "显示游戏",
   "filters.open": "筛选（{count}）",
   "filters.close": "关闭筛选",
   "filters.maxPrice": "最高价格（{currency}）",
