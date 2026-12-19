@@ -30,6 +30,7 @@ const GAME_COLUMNS = (category: ListCategory) => `cg.appid, cg.name, cg.discount
   (cg.first_run_id = runs.last_id AND cg.first_run_id > runs.first_id) AS "isNew",
   cg.ended_at AS "endedAt", cg.ends_at AS "endsAt", lr.collected_at AS "collectedAt",
   EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow') AS "followed",
+  ${OWNED} AS "owned",
   ${REASON_CATEGORIES.includes(category)
     ? `(SELECT json_build_object('kind', sr.reason_kind, 'appid', sr.reason_appid, 'name', sr.reason_name) FROM account_scores sr
        WHERE sr.account_id = a.id AND sr.week_start = cg.week_start AND sr.appid = cg.appid
@@ -84,10 +85,11 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
     order: "cg.ends_at, cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
+  // « Tout » montre aussi les jeux du compte (marqués « Possédé »), classés comme les autres.
   // « Tout » classé par les goûts du compte quand il en a (sans score, les jeux suivent, par remise).
   all: {
     join: "LEFT JOIN account_scores s ON s.account_id = a.id AND s.week_start = cg.week_start AND s.appid = cg.appid",
-    order: "s.score DESC NULLS LAST, cg.discount_pct DESC, cg.search_name, cg.appid", owned: false,
+    order: "s.score DESC NULLS LAST, cg.discount_pct DESC, cg.search_name, cg.appid", owned: null,
   },
   // Un jeu suivi à la main reste visible même possédé (DLC, cadeau) : le compte l'a choisi.
   followed: {
@@ -155,6 +157,8 @@ export type Viewer = { kind: "account"; id: number } | { kind: "visitor"; countr
 
 export interface ListOptions {
   search?: string; letter?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number;
+  /** Accueil : aucune rubrique ne montre de jeu possédé (sauf « À offrir », faite pour eux). */
+  hideOwned?: boolean;
   activeOnly?: boolean; withTotal?: boolean; tagIds?: number[]; maxPrice?: number;
   /** Un seul jeu (la fiche ouverte) : entier déjà vérifié. */
   appid?: number;
@@ -180,7 +184,7 @@ async function named<T extends WithTagIds>(pool: pg.Pool, viewer: Viewer, games:
  */
 export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, minDiscount: number,
   category: ListCategory, options: ListOptions): Promise<{ total: number | null; games: Game[] }> {
-  const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true, tagIds = [], maxPrice, appid } = options;
+  const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, hideOwned = false, withTotal = true, tagIds = [], maxPrice, appid } = options;
   const rule = RULES[category];
   const pattern = `%${likeEscaped(plain(search.trim()))}%`;
   const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
@@ -190,7 +194,7 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
   const from = `FROM ${source} JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
      ${GAME_JOINS} ${rule.join ?? ""}
      WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL AND (cg.ends_at IS NULL OR cg.ends_at > now())" : ""}`;
+       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? (hideOwned ? `NOT ${OWNED}` : "TRUE") : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL AND (cg.ends_at IS NULL OR cg.ends_at > now())" : ""}`;
   // Le total vient de la même lecture que la page (fenêtre `count(*) OVER ()`) : la recherche n'est faite qu'une fois.
   // Une page au-delà de la fin ne rend aucune ligne, donc pas de total : lui seul relit alors le catalogue.
   const page = await pool.query(
@@ -236,7 +240,7 @@ export async function weekTags(pool: pg.Pool, viewer: Viewer, day: string, minDi
        JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2 AND cg.discount_pct >= $3
        JOIN game_infos i ON i.appid = cg.appid
        CROSS JOIN LATERAL unnest(i.tag_ids) AS t(tag_id)
-     WHERE ${who} AND NOT ${OWNED} AND NOT ${HIDDEN} AND NOT ${adultClause()}
+     WHERE ${who} AND NOT ${HIDDEN} AND NOT ${adultClause()}
      GROUP BY t.tag_id`, [first, day, minDiscount]);
   let locale: Locale = viewer.kind === "visitor" ? viewer.locale : "fr";
   if (viewer.kind === "account") {
@@ -288,7 +292,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
        FROM (SELECT DISTINCT week_start FROM collections WHERE account_id = $1) w
          JOIN accounts a ON a.id = $1
          LEFT JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = w.week_start
-           AND cg.discount_pct >= $2 AND NOT ${OWNED} AND NOT ${HIDDEN}
+           AND cg.discount_pct >= $2 AND NOT ${HIDDEN}
            AND NOT EXISTS (SELECT 1 FROM game_infos i WHERE i.appid = cg.appid AND ${adultClause()})
        GROUP BY w.week_start ORDER BY w.week_start DESC`, [id, minDiscount]);
     const { rows: [latest] } = await pool.query(
@@ -321,16 +325,16 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
     const { rows: [last] } = await pool.query(
       `SELECT taste, wishlist_state FROM collections WHERE account_id = $1 AND week_start = $2
        ORDER BY collected_at DESC, id DESC LIMIT 1`, [id, day]);
-    // Les jeux que le filtre garde, et ceux qu'il masque ; les jeux du compte n'en font pas partie.
+    // Les jeux que le filtre garde, et ceux qu'il masque ; ceux du compte en font partie (« Tout » les montre).
     const { rows: [counts] } = await pool.query(
       `SELECT count(*) FILTER (WHERE cg.discount_pct >= $3)::int AS total,
               count(*) FILTER (WHERE cg.discount_pct < $3)::int AS hidden
        FROM accounts a JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
-       WHERE a.id = $1 AND NOT ${OWNED} AND NOT ${HIDDEN}
+       WHERE a.id = $1 AND NOT ${HIDDEN}
          AND NOT EXISTS (SELECT 1 FROM game_infos i WHERE i.appid = cg.appid AND ${adultClause()})`, [id, day, minDiscount]);
     const leads = Object.fromEntries(await Promise.all(Object.entries(LEADS).map(async ([category, limit]) =>
       [category, (await listGames(id, day, minDiscount, category as ListCategory,
-        { limit, activeOnly: true, withTotal: false })).games]))) as WeekResponse["leads"];
+        { limit, activeOnly: true, hideOwned: true, withTotal: false })).games]))) as WeekResponse["leads"];
     return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true,
       wishlistState: last?.wishlist_state ?? "none", leads } satisfies WeekResponse;
   }
