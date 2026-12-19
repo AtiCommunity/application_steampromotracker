@@ -124,3 +124,60 @@ export function Sparkline({ values }: { values: number[] }) {
     </svg>
   );
 }
+
+export interface Line { key: string; label: string; color: string; values: number[] }
+
+/**
+ * Courbes interactives : un repère suit le doigt, la souris ou les flèches du clavier et lit le jour,
+ * et chaque série se masque ou s'affiche d'un clic sur sa légende.
+ */
+export function LineChart({ days, lines, empty, label }: {
+  days: Array<{ key: string; label: string }>; lines: Line[]; empty: string; label: string;
+}) {
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [at, setAt] = useState<number | null>(null);
+  const shown = lines.filter((l) => !hidden.includes(l.key));
+  if (days.length < 2 || lines.every((l) => l.values.every((v) => v === 0))) return <p className="muted">{empty}</p>;
+  const width = 600;
+  const height = 160;
+  const max = Math.max(1, ...shown.flatMap((l) => l.values));
+  const x = (i: number) => (i / (days.length - 1)) * width;
+  const y = (v: number) => height - 6 - (v / max) * (height - 14);
+  const move = (event: { clientX: number; currentTarget: Element }) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    setAt(Math.max(0, Math.min(days.length - 1, Math.round(((event.clientX - box.left) / box.width) * (days.length - 1)))));
+  };
+  const readout = at === null ? "" : `${days[at]!.label} · ${shown.map((l) => `${l.label} ${l.values[at]}`).join(" · ")}`;
+  return (
+    <div className="admin-chart admin-lines">
+      <p className="admin-legend">
+        {lines.map((l) => (
+          <button key={l.key} type="button" className="link-button admin-toggle" aria-pressed={!hidden.includes(l.key)}
+            onClick={() => setHidden((h) => (h.includes(l.key) ? h.filter((k) => k !== l.key) : [...h, l.key]))}>
+            <span className="admin-dot" style={{ background: l.color }} />{l.label}
+          </button>
+        ))}
+      </p>
+      <svg viewBox={`0 0 ${width} ${height + 4}`} role="img" aria-label={label} preserveAspectRatio="none" tabIndex={0}
+        onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          setAt((cur) => Math.max(0, Math.min(days.length - 1, (cur ?? days.length - 1) + (e.key === "ArrowLeft" ? -1 : 1))));
+        }}>
+        <line x1="0" x2={width} y1={height} y2={height} className="admin-axis" />
+        {shown.map((l) => (
+          <polyline key={l.key} fill="none" stroke={l.color} strokeWidth="2" vectorEffect="non-scaling-stroke" className="admin-line"
+            points={l.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
+        ))}
+        {at !== null && (
+          <g>
+            <line x1={x(at)} x2={x(at)} y1="0" y2={height} className="admin-cursor" vectorEffect="non-scaling-stroke" />
+            {shown.map((l) => <circle key={l.key} cx={x(at)} cy={y(l.values[at]!)} r="4" fill={l.color} vectorEffect="non-scaling-stroke" />)}
+          </g>
+        )}
+      </svg>
+      <p className="admin-readout" aria-live="polite">{readout}</p>
+    </div>
+  );
+}

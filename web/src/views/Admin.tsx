@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminAccountDetail, AdminAccountRow, AdminDevice, AdminOverview, Locale } from "../../../server/src/api.ts";
 import { pickLocale } from "../../../server/src/locales.ts";
 import type { Api } from "../api/client.ts";
-import { BarChart, CountUp, Donut, HBars, Sparkline, type Slice } from "../components/AdminCharts.tsx";
+import { BarChart, CountUp, Donut, HBars, LineChart, PALETTE, Sparkline, type Slice } from "../components/AdminCharts.tsx";
 import { readAdminPrefs, saveAdminPrefs } from "../device/admin.ts";
 import { useDictionary } from "../i18n/useDictionary.ts";
 import { translator, type MessageKey, type Translate } from "../i18n/index.ts";
@@ -121,7 +121,13 @@ function Dashboard({ api, t, locale }: { api: Api; t: Translate; locale: Locale 
         <section className="admin-card"><h2>{t("admin.devices.kind")}</h2>
           <Donut slices={data.devices.map((d) => ({ key: d.key, label: t(d.key === "mobile" ? "admin.device.mobile" : "admin.device.pc"), value: d.hits }))} /></section>
       )}
-      {data && tab === "views" && <section className="admin-card"><h2>{t("admin.tab.views")}</h2><Views data={data} t={t} /></section>}
+      {data && tab === "views" && (
+        <>
+          <section className="admin-card"><h2>{t("admin.chart.views")}</h2><ViewsOverTime data={data} t={t} locale={locale} />
+            <p className="muted">{t("admin.chart.viewsHint")}</p></section>
+          <section className="admin-card"><h2>{t("admin.tab.views")}</h2><Views data={data} t={t} /></section>
+        </>
+      )}
       {data && tab === "health" && (
         <section className="admin-card"><h2>{t("admin.tab.health")}</h2><p className="muted">{t("admin.health.hint")}</p>
           {data.status.length === 0 ? <p>{t("admin.health.none")}</p> : (
@@ -161,6 +167,15 @@ function Countries({ data, t, locale, onPick }: { data: AdminOverview; t: Transl
   const rest = data.countries.slice(5).reduce((a, c) => a + c.hits, 0);
   const slices: Slice[] = rest > 0 ? [...top, { key: "…", label: "…", value: rest }] : top;
   return <Donut slices={slices} onPick={(key) => key !== "?" && key !== "…" && onPick(key)} />;
+}
+
+function ViewsOverTime({ data, t, locale }: { data: AdminOverview; t: Translate; locale: Locale }) {
+  const days = data.daily.map((d) => ({ key: d.day, label: dayLabel(d.day, locale) }));
+  const lines = data.views.map((v, i) => ({
+    key: v.key, label: t(`admin.view.${v.key}` as MessageKey), color: PALETTE[i % PALETTE.length]!,
+    values: days.map((d) => data.viewsDaily.find((r) => r.day === d.key && r.key === v.key)?.hits ?? 0),
+  }));
+  return <LineChart days={days} lines={lines} empty={t("admin.chart.empty")} label={t("admin.chart.views")} />;
 }
 
 function Views({ data, t }: { data: AdminOverview; t: Translate }) {

@@ -17,6 +17,8 @@ export async function overview(pool: pg.Pool, now: Date, days: number): Promise<
     "SELECT key, sum(hits)::int AS hits FROM usage_daily WHERE kind = $1 AND day >= $2 GROUP BY key ORDER BY hits DESC", [name, since])).rows);
   const status = await pool.query(
     "SELECT day::text AS day, key, hits FROM usage_daily WHERE kind = 'status' AND day >= $1 ORDER BY day", [since]);
+  const viewsDaily = await pool.query(
+    "SELECT day::text AS day, key, hits FROM usage_daily WHERE kind = 'view' AND day >= $1 ORDER BY day", [since]);
   return {
     totals: {
       accounts: await one("SELECT count(*)::int AS n FROM accounts"),
@@ -28,6 +30,7 @@ export async function overview(pool: pg.Pool, now: Date, days: number): Promise<
     },
     daily: daily.rows,
     countries: await kind("country"), locales: await kind("locale"), devices: await kind("device"), views: await kind("view"),
+    viewsDaily: viewsDaily.rows.map((r) => ({ day: r.day, key: r.key, hits: Number(r.hits) })),
     status: status.rows.map((r) => ({ day: r.day, key: r.key, hits: Number(r.hits) })),
   };
 }
