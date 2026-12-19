@@ -8,8 +8,10 @@ import { readAdminPrefs, saveAdminPrefs } from "../device/admin.ts";
 import { useDictionary } from "../i18n/useDictionary.ts";
 import { translator, type MessageKey, type Translate } from "../i18n/index.ts";
 
-type Tab = "overview" | "activity" | "accounts" | "countries" | "devices" | "views" | "health" | "access";
-const TABS: Tab[] = ["overview", "activity", "accounts", "countries", "devices", "views", "health", "access"];
+type Tab = "overview" | "activity" | "accounts" | "public" | "views" | "health" | "access";
+const TABS: Tab[] = ["overview", "activity", "accounts", "public", "views", "health", "access"];
+/** Pictogrammes du menu (décoratifs : le nom de la rubrique est toujours écrit). */
+const ICONS: Record<Tab, string> = { overview: "▦", activity: "∿", accounts: "☺", public: "◍", views: "☰", health: "♥", access: "⚿" };
 const PERIODS = ["7", "30", "90"];
 type Filter = { country?: string; day?: string };
 
@@ -68,76 +70,121 @@ function Dashboard({ api, t, locale }: { api: Api; t: Translate; locale: Locale 
 
   const open = (next: Tab, nextFilter: Filter = {}) => { setFilter(nextFilter); setTab(next); };
   const totals = data?.totals;
+  const onCountry = (c: string) => open("accounts", { country: c });
+  const onDay = (day: string) => open("accounts", { day });
   return (
     <main className="page admin">
-      <h1>{t("admin.title")}</h1>
-      <div className="admin-bar-top">
-        <nav aria-label={t("admin.title")} className="admin-tabs">
+      <div className="admin-layout">
+        <nav aria-label={t("admin.title")} className="admin-nav">
+          <strong className="admin-nav-title">{t("admin.title")}</strong>
           {TABS.map((id) => (
-            <button key={id} type="button" aria-current={tab === id ? "page" : undefined}
-              onClick={() => open(id)}>{t(`admin.tab.${id}` as MessageKey)}</button>
+            <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => open(id)}>
+              <span aria-hidden="true">{ICONS[id]}</span>{t(`admin.tab.${id}` as MessageKey)}
+            </button>
           ))}
         </nav>
-        <label>{t("admin.period")}{" "}
-          <select value={days} onChange={(e) => setDays(e.target.value)}>
-            {PERIODS.map((d) => <option key={d} value={d}>{t("admin.days", { n: d })}</option>)}
-          </select>
-        </label>
-      </div>
-      {failed && <p role="alert">{t("admin.error")}</p>}
-      {!data && !failed && <p className="muted">{t("admin.loading")}</p>}
-      {data && tab === "overview" && totals && (
-        <>
-          <div className="admin-kpis">
-            <Kpi label={t("admin.kpi.accounts")} value={totals.accounts} note={t("admin.kpi.newAccounts", { n: totals.newAccounts7 })}
-              action={t("admin.seeChart")} onClick={() => open("accounts")} />
-            <Kpi label={t("admin.kpi.active")} value={totals.active1} note={t("admin.kpi.activeRange", { a: totals.active7, b: totals.active30 })}
-              trend={data.daily.map((d) => d.accounts)}
-              action={t("admin.seeChart")} onClick={() => open("activity")} />
-            <Kpi label={t("admin.kpi.visitors", { n: days })} value={data.daily.reduce((a, d) => a + d.visitors, 0)} note=""
-              trend={data.daily.map((d) => d.visitors)} action={t("admin.seeChart")} onClick={() => open("activity")} />
-            <Kpi label={t("admin.kpi.push")} value={totals.pushDevices} note={t("admin.kpi.pushAccounts", { n: totals.pushAccounts })}
-              action={t("admin.seeChart")} onClick={() => open("devices")} />
-          </div>
-          <section className="admin-card"><h2>{t("admin.chart.daily")}</h2><Activity data={data} t={t} locale={locale} onPick={(day) => open("accounts", { day })} /></section>
-          <div className="admin-two">
-            <section className="admin-card"><h2>{t("admin.countries")}</h2><Countries data={data} t={t} locale={locale} onPick={(c) => open("accounts", { country: c })} /></section>
-            <section className="admin-card"><h2>{t("admin.tab.views")}</h2><Views data={data} t={t} /></section>
-          </div>
-        </>
-      )}
-      {data && tab === "activity" && (
-        <section className="admin-card"><h2>{t("admin.chart.daily")}</h2><Activity data={data} t={t} locale={locale} onPick={(day) => open("accounts", { day })} /></section>
-      )}
-      {data && tab === "countries" && (
-        <div className="admin-two">
-          <section className="admin-card"><h2>{t("admin.countries")}</h2><p className="muted">{t("admin.countries.hint")}</p>
-            <Countries data={data} t={t} locale={locale} onPick={(c) => open("accounts", { country: c })} /></section>
-          <section className="admin-card"><h2>{t("admin.locales")}</h2>
-            <Donut slices={data.locales.map((l) => ({ key: l.key, label: l.key === "?" ? t("admin.unknown") : l.key.toUpperCase(), value: l.hits }))} /></section>
-        </div>
-      )}
-      {data && tab === "devices" && (
-        <section className="admin-card"><h2>{t("admin.devices.kind")}</h2>
-          <Donut slices={data.devices.map((d) => ({ key: d.key, label: t(d.key === "mobile" ? "admin.device.mobile" : "admin.device.pc"), value: d.hits }))} /></section>
-      )}
-      {data && tab === "views" && (
-        <>
-          <section className="admin-card"><h2>{t("admin.chart.views")}</h2><ViewsOverTime data={data} t={t} locale={locale} />
-            <p className="muted">{t("admin.chart.viewsHint")}</p></section>
-          <section className="admin-card"><h2>{t("admin.tab.views")}</h2><Views data={data} t={t} /></section>
-        </>
-      )}
-      {data && tab === "health" && (
-        <section className="admin-card"><h2>{t("admin.tab.health")}</h2><p className="muted">{t("admin.health.hint")}</p>
-          {data.status.length === 0 ? <p>{t("admin.health.none")}</p> : (
-            <ul>{data.status.map((s) => <li key={s.day + s.key}>{dayLabel(s.day, locale)} · {t(s.key === "429" ? "admin.health.429" : "admin.health.5xx")} : <strong>{s.hits}</strong></li>)}</ul>
+        <div className="admin-content">
+          <header className="admin-head">
+            <h1>{t(`admin.tab.${tab}` as MessageKey)}</h1>
+            <div className="admin-seg" role="group" aria-label={t("admin.period")}>
+              {PERIODS.map((d) => (
+                <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}>{t("admin.days", { n: d })}</button>
+              ))}
+            </div>
+          </header>
+          {failed && <p role="alert">{t("admin.error")}</p>}
+          {!data && !failed && <p className="muted">{t("admin.loading")}</p>}
+          {data && tab === "overview" && totals && (
+            <>
+              <div className="admin-kpis">
+                <Kpi label={t("admin.kpi.accounts")} value={totals.accounts} note={t("admin.kpi.newAccounts", { n: totals.newAccounts7 })}
+                  action={t("admin.seeChart")} onClick={() => open("accounts")} />
+                <Kpi label={t("admin.kpi.active")} value={totals.active1} note={t("admin.kpi.activeRange", { a: totals.active7, b: totals.active30 })}
+                  trend={data.daily.map((d) => d.accounts)} action={t("admin.seeChart")} onClick={() => open("activity")} />
+                <Kpi label={t("admin.kpi.visitors", { n: days })} value={data.daily.reduce((a, d) => a + d.visitors, 0)} note=""
+                  trend={data.daily.map((d) => d.visitors)} action={t("admin.seeChart")} onClick={() => open("activity")} />
+                <Kpi label={t("admin.kpi.push")} value={totals.pushDevices} note={t("admin.kpi.pushAccounts", { n: totals.pushAccounts })}
+                  action={t("admin.seeChart")} onClick={() => open("public")} />
+              </div>
+              <div className="admin-main-row">
+                <section className="admin-card"><h2>{t("admin.chart.daily")}</h2><Activity data={data} t={t} locale={locale} onPick={onDay} /></section>
+                <section className="admin-card">
+                  <h2>{t("admin.countries")}</h2><Countries data={data} t={t} locale={locale} onPick={onCountry} />
+                  <h2 className="admin-sub">{t("admin.devices.kind")}</h2>
+                  <HBars rows={data.devices.map((d) => ({ key: d.key, label: t(d.key === "mobile" ? "admin.device.mobile" : "admin.device.pc"), value: d.hits }))} />
+                </section>
+              </div>
+              <div className="admin-three">
+                <section className="admin-card"><h2>{t("admin.tab.views")}</h2><Views data={data} t={t} /></section>
+                <section className="admin-card"><h2>{t("admin.tab.health")}</h2><HealthSummary data={data} t={t} /></section>
+                <section className="admin-card"><h2>{t("admin.recent")}</h2><Recent api={api} t={t} locale={locale} onOpen={() => open("accounts")} /></section>
+              </div>
+            </>
           )}
-        </section>
-      )}
-      {tab === "accounts" && <Accounts api={api} t={t} locale={locale} filter={filter} setFilter={setFilter} />}
-      {tab === "access" && <Access api={api} t={t} locale={locale} />}
+          {data && tab === "activity" && (
+            <section className="admin-card"><h2>{t("admin.chart.daily")}</h2><Activity data={data} t={t} locale={locale} onPick={onDay} /></section>
+          )}
+          {data && tab === "public" && (
+            <div className="admin-two">
+              <section className="admin-card"><h2>{t("admin.countries")}</h2><p className="muted">{t("admin.countries.hint")}</p>
+                <Countries data={data} t={t} locale={locale} onPick={onCountry} /></section>
+              <section className="admin-card"><h2>{t("admin.locales")}</h2>
+                <Donut slices={data.locales.map((l) => ({ key: l.key, label: l.key === "?" ? t("admin.unknown") : l.key.toUpperCase(), value: l.hits }))} /></section>
+              <section className="admin-card"><h2>{t("admin.devices.kind")}</h2><Devices data={data} t={t} /></section>
+            </div>
+          )}
+          {data && tab === "views" && (
+            <>
+              <section className="admin-card"><h2>{t("admin.chart.views")}</h2><ViewsOverTime data={data} t={t} locale={locale} />
+                <p className="muted">{t("admin.chart.viewsHint")}</p></section>
+              <section className="admin-card"><h2>{t("admin.tab.views")}</h2><Views data={data} t={t} /></section>
+            </>
+          )}
+          {data && tab === "health" && (
+            <section className="admin-card"><h2>{t("admin.tab.health")}</h2><p className="muted">{t("admin.health.hint")}</p>
+              {data.status.length === 0 ? <p>{t("admin.health.none")}</p> : (
+                <ul>{data.status.map((s) => <li key={s.day + s.key}>{dayLabel(s.day, locale)} · {t(s.key === "429" ? "admin.health.429" : "admin.health.5xx")} : <strong>{s.hits}</strong></li>)}</ul>
+              )}
+            </section>
+          )}
+          {tab === "accounts" && <Accounts api={api} t={t} locale={locale} filter={filter} setFilter={setFilter} />}
+          {tab === "access" && <Access api={api} t={t} locale={locale} />}
+        </div>
+      </div>
     </main>
+  );
+}
+
+function Devices({ data, t }: { data: AdminOverview; t: Translate }) {
+  return <Donut slices={data.devices.map((d) => ({ key: d.key, label: t(d.key === "mobile" ? "admin.device.mobile" : "admin.device.pc"), value: d.hits }))} />;
+}
+
+function HealthSummary({ data, t }: { data: AdminOverview; t: Translate }) {
+  const sum = (key: string) => data.status.filter((s) => s.key === key).reduce((a, s) => a + s.hits, 0);
+  const errors = sum("5xx");
+  const limits = sum("429");
+  return (
+    <>
+      <p><span className="muted">{t("admin.health.5xx")}</span> <strong>{errors}</strong><br /><span className="muted">{t("admin.health.429")}</span> <strong>{limits}</strong></p>
+      <p className="muted">{errors + limits === 0 ? t("admin.health.none") : t("admin.health.hint")}</p>
+    </>
+  );
+}
+
+function Recent({ api, t, locale, onOpen }: { api: Api; t: Translate; locale: Locale; onOpen(): void }) {
+  const [rows, setRows] = useState<AdminAccountRow[] | null>(null);
+  useEffect(() => { void api<{ accounts: AdminAccountRow[] }>("GET", "/api/admin/accounts").then((r) => r.ok && setRows(r.data.accounts.slice(0, 4))); }, [api]);
+  return (
+    <>
+      {rows?.length === 0 && <p className="muted">{t("admin.accounts.none")}</p>}
+      <ul className="admin-list">
+        {rows?.map((a) => (
+          <li key={a.id}><span><strong>{a.personaName ?? `#${a.id}`}</strong>
+            <small>{a.lastSeen ? t("admin.accounts.lastSeen", { day: dayLabel(a.lastSeen, locale) }) : t("admin.accounts.never")} · {country(a.country, locale, t)}</small></span></li>
+        ))}
+      </ul>
+      <button type="button" className="link-button" onClick={onOpen}>{t("admin.recent.all")}</button>
+    </>
   );
 }
 
