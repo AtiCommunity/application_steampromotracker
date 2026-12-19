@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { CLOSE_DRAG, FilterSheet } from "../src/components/FilterSheet.tsx";
 import { translator } from "../src/i18n/index.ts";
 
-afterEach(cleanup);
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 const t = translator("fr");
 
 function sheet() {
@@ -34,4 +35,52 @@ test("glisser vers le haut ne ferme pas la feuille", () => {
   const { onClose, grip } = sheet();
   drag(grip, 300, 100);
   expect(onClose).not.toHaveBeenCalled();
+});
+
+// --- Doigt : depuis la poignée, ou depuis le contenu tout en haut ---
+
+/** Un geste de doigt : les ordonnées visitées, et sa durée totale en ms. */
+const touch = (target: HTMLElement, steps: number[], ms = 160) => {
+  fireEvent.touchStart(target, { touches: [{ clientY: steps[0] }] });
+  for (const y of steps.slice(1)) fireEvent.touchMove(target, { touches: [{ clientY: y }] });
+  vi.advanceTimersByTime(ms);
+  fireEvent.touchEnd(target, { changedTouches: [{ clientY: steps.at(-1) }] });
+};
+
+test("doigt : un long glissement vers le bas depuis le contenu tout en haut ferme la feuille", () => {
+  const { onClose } = sheet();
+  touch(screen.getByText("Filtres"), [100, 140, 220]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("doigt : le contenu défilé n'est pas pris pour un glissement de la feuille", () => {
+  const { onClose } = sheet();
+  const body = screen.getByText("Filtres").parentElement!;
+  Object.defineProperty(body, "scrollTop", { value: 40, configurable: true });
+  touch(screen.getByText("Filtres"), [100, 140, 260]);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test("doigt : un petit glissement lent revient en place, un geste vif ferme", () => {
+  const { onClose } = sheet();
+  touch(screen.getByText("Filtres"), [100, 120, 140], 600);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog").style.transform).toBe("");
+  touch(screen.getByText("Filtres"), [100, 130, 150], 40);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("doigt : depuis la poignée, même contenu défilé, un glissement ferme", () => {
+  const { onClose, grip } = sheet();
+  const body = screen.getByText("Filtres").parentElement!;
+  Object.defineProperty(body, "scrollTop", { value: 40, configurable: true });
+  touch(grip, [100, 150, 230]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("la feuille ouverte retient le « tirer pour actualiser » de la page, et le rend en se fermant", () => {
+  sheet();
+  expect(document.documentElement.style.overscrollBehaviorY).toBe("contain");
+  cleanup();
+  expect(document.documentElement.style.overscrollBehaviorY).toBe("");
 });
