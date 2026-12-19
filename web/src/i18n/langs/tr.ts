@@ -116,8 +116,6 @@ const tr: Dictionary = {
   "filters.section.tags": "Etiketler",
   "filters.clear": "Filtreleri temizle",
   "filters.discountChip": "%{min}",
-  "filters.apply": "{total} oyunu göster",
-  "filters.applyNone": "Oyunları göster",
   "filters.open": "Filtreler ({count})",
   "filters.close": "Filtreleri kapat",
   "filters.maxPrice": "En yüksek fiyat ({currency})",

@@ -116,8 +116,6 @@ const id: Dictionary = {
   "filters.section.tags": "Tag",
   "filters.clear": "Hapus filter",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Tampilkan {total} gim",
-  "filters.applyNone": "Tampilkan gim",
   "filters.open": "Filter ({count})",
   "filters.close": "Tutup filter",
   "filters.maxPrice": "Harga maksimum ({currency})",

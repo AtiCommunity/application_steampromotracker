@@ -116,8 +116,6 @@ const cs: Dictionary = {
   "filters.section.tags": "Štítky",
   "filters.clear": "Zrušit filtry",
   "filters.discountChip": "{min} %",
-  "filters.apply": "Zobrazit {total} her",
-  "filters.applyNone": "Zobrazit hry",
   "filters.open": "Filtry ({count})",
   "filters.close": "Zavřít filtry",
   "filters.maxPrice": "Maximální cena ({currency})",

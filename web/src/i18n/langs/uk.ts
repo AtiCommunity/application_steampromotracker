@@ -116,8 +116,6 @@ const uk: Dictionary = {
   "filters.section.tags": "Теги",
   "filters.clear": "Скинути фільтри",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Показати ігор: {total}",
-  "filters.applyNone": "Показати ігри",
   "filters.open": "Фільтри ({count})",
   "filters.close": "Закрити фільтри",
   "filters.maxPrice": "Максимальна ціна ({currency})",

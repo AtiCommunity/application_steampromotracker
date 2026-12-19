@@ -116,8 +116,6 @@ const es: Dictionary = {
   "filters.section.tags": "Etiquetas",
   "filters.clear": "Borrar filtros",
   "filters.discountChip": "{min} %",
-  "filters.apply": "Mostrar {total} juegos",
-  "filters.applyNone": "Mostrar juegos",
   "filters.open": "Filtros ({count})",
   "filters.close": "Cerrar filtros",
   "filters.maxPrice": "Precio máximo ({currency})",

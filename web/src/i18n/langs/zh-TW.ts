@@ -116,8 +116,6 @@ const zhTW: Dictionary = {
   "filters.section.tags": "標籤",
   "filters.clear": "清除篩選",
   "filters.discountChip": "{min}%",
-  "filters.apply": "顯示 {total} 款遊戲",
-  "filters.applyNone": "顯示遊戲",
   "filters.open": "篩選（{count}）",
   "filters.close": "關閉篩選",
   "filters.maxPrice": "最高價格（{currency}）",

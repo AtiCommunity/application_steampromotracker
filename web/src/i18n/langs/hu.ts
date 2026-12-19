@@ -116,8 +116,6 @@ const hu: Dictionary = {
   "filters.section.tags": "Címkék",
   "filters.clear": "Szűrők törlése",
   "filters.discountChip": "{min}%",
-  "filters.apply": "{total} játék megjelenítése",
-  "filters.applyNone": "Játékok megjelenítése",
   "filters.open": "Szűrők ({count})",
   "filters.close": "Szűrők bezárása",
   "filters.maxPrice": "Maximális ár ({currency})",

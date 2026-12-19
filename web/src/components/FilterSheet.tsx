@@ -4,7 +4,7 @@ import type { Translate } from "../i18n/index.ts";
 /** Glissement vers le bas, en pixels, à partir duquel la feuille se ferme. */
 export const CLOSE_DRAG = 90;
 
-/** Sur téléphone, les filtres montent du bas dans une feuille : un glissement vers le bas sur la poignée, Échap ou « Voir N jeux » la referment et le focus revient au bouton. */
+/** Sur téléphone, les filtres montent du bas dans une feuille : un glissement vers le bas sur la poignée, Échap ou le fond la referment ; la liste se met à jour à chaque filtre et le focus revient au bouton. */
 export function FilterSheet({ total, t, onClose, children }: { total: number | null; t: Translate; onClose(): void; children: ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
@@ -35,12 +35,8 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
         <div className="filter-sheet-grip" data-testid="filter-sheet-grip" aria-hidden="true"
           onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span /></div>
+        {total !== null && <p className="filter-sheet-count muted" role="status">{t("all.count", { total: total.toLocaleString() })}</p>}
         <div className="filter-sheet-body">{children}</div>
-        <div className="filter-sheet-foot">
-          <button type="button" className="button" onClick={onClose}>
-            {total === null ? t("filters.applyNone") : t("filters.apply", { total: total.toLocaleString() })}
-          </button>
-        </div>
       </div>
     </>
   );

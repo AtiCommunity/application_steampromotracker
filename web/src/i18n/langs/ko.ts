@@ -116,8 +116,6 @@ const ko: Dictionary = {
   "filters.section.tags": "태그",
   "filters.clear": "필터 지우기",
   "filters.discountChip": "{min}%",
-  "filters.apply": "게임 {total}개 표시",
-  "filters.applyNone": "게임 표시",
   "filters.open": "필터({count})",
   "filters.close": "필터 닫기",
   "filters.maxPrice": "최대 가격({currency})",

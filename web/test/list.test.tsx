@@ -639,7 +639,7 @@ test("la liste des étiquettes est lue à l'affichage du panneau de filtres ; un
   expect(context.api.names().filter((n) => n === TAGS_ROUTE)).toHaveLength(1);
 });
 
-test("sur écran étroit, les filtres sont dans une feuille : « Filtres (n) » l'ouvre, Échap et « Voir N jeux » la ferment", async () => {
+test("sur écran étroit, les filtres sont dans une feuille : « Filtres (n) » l'ouvre, Échap la ferme, et la liste suit chaque filtre", async () => {
   width(400);
   const context = appDeps(routes({ [TAGS_ROUTE]: ok(TAGS), [url(0, { tags: "7" })]: results(800, 4, 4) }));
   const { user } = await show(context);
@@ -651,12 +651,12 @@ test("sur écran étroit, les filtres sont dans une feuille : « Filtres (n) » 
   expect(screen.getByRole("dialog", { name: "Recherche et filtres" })).toBeTruthy();
   await user.click(await screen.findByRole("button", { name: /^Action/ }));
   await waitFor(() => expect(names()).toEqual(["Jeu 800", "Jeu 801", "Jeu 802", "Jeu 803"]));
-  await user.click(screen.getByRole("button", { name: "Voir 4 jeux" }));
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByRole("button", { name: "Filtres (1)" })).toBe(document.activeElement);
-  await user.click(screen.getByRole("button", { name: "Filtres (1)" }));
+  // Plus de bouton « Voir N jeux » : le nombre de jeux est affiché, et la liste suit chaque filtre.
+  expect(screen.queryByRole("button", { name: /^Voir \d+ jeux/ })).toBeNull();
+  expect(within(screen.getByRole("dialog")).getByText("Jeux : 4")).toBeTruthy();
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Filtres (1)" })).toBe(document.activeElement);
 });
 
 test("sur écran étroit, hors connexion : le bouton « Filtres » est désactivé", async () => {

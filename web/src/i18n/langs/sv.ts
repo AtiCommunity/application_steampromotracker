@@ -116,8 +116,6 @@ const sv: Dictionary = {
   "filters.section.tags": "Taggar",
   "filters.clear": "Rensa filter",
   "filters.discountChip": "{min} %",
-  "filters.apply": "Visa {total} spel",
-  "filters.applyNone": "Visa spel",
   "filters.open": "Filter ({count})",
   "filters.close": "Stäng filter",
   "filters.maxPrice": "Högsta pris ({currency})",

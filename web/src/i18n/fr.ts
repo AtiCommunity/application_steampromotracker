@@ -119,8 +119,6 @@ export const fr = {
   "filters.section.tags": "Étiquettes",
   "filters.clear": "Effacer les filtres",
   "filters.discountChip": "{min} %",
-  "filters.apply": "Voir {total} jeux",
-  "filters.applyNone": "Voir les jeux",
   "filters.open": "Filtres ({count})",
   "filters.close": "Fermer les filtres",
   "filters.maxPrice": "Prix maximum ({currency})",

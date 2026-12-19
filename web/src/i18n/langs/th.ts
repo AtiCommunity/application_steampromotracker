@@ -116,8 +116,6 @@ const th: Dictionary = {
   "filters.section.tags": "แท็ก",
   "filters.clear": "ล้างตัวกรอง",
   "filters.discountChip": "{min}%",
-  "filters.apply": "แสดง {total} เกม",
-  "filters.applyNone": "แสดงเกม",
   "filters.open": "ตัวกรอง ({count})",
   "filters.close": "ปิดตัวกรอง",
   "filters.maxPrice": "ราคาสูงสุด ({currency})",

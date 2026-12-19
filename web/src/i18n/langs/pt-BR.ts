@@ -116,8 +116,6 @@ const ptBR: Dictionary = {
   "filters.section.tags": "Tags",
   "filters.clear": "Limpar filtros",
   "filters.discountChip": "{min}%",
-  "filters.apply": "Mostrar {total} jogos",
-  "filters.applyNone": "Mostrar jogos",
   "filters.open": "Filtros ({count})",
   "filters.close": "Fechar filtros",
   "filters.maxPrice": "Preço máximo ({currency})",

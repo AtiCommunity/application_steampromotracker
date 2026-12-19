@@ -116,8 +116,6 @@ const ar: Dictionary = {
   "filters.section.tags": "الوسوم",
   "filters.clear": "مسح المرشحات",
   "filters.discountChip": "{min}٪",
-  "filters.apply": "عرض {total} لعبة",
-  "filters.applyNone": "عرض الألعاب",
   "filters.open": "المرشحات ({count})",
   "filters.close": "إغلاق المرشحات",
   "filters.maxPrice": "الحد الأقصى للسعر ({currency})",
