@@ -42,7 +42,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     const el = sheet.current;
     if (!el) return;
     const threshold = () => (el.offsetHeight > 0 ? el.offsetHeight / 2 : CLOSE_DRAG);
-    let from: { y: number; at: number; fromGrip: boolean } | null = null;
+    let from: { y: number; at: number; fromGrip: boolean; top: boolean } | null = null;
     let dragging = false;
     const finish = (moved: number, at: number) => {
       const fast = moved > 60 && at > 0 && moved / at > FLICK;
@@ -53,15 +53,15 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     const onStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) { from = null; return; }
       const grip = !!(e.target as Element | null)?.closest?.(".filter-sheet-grip, .filter-sheet-count");
-      from = { y: e.touches[0]!.clientY, at: Date.now(), fromGrip: grip };
+      from = { y: e.touches[0]!.clientY, at: Date.now(), fromGrip: grip, top: (body.current?.scrollTop ?? 0) <= 0 };
       dragging = false;
     };
     const onMove = (e: TouchEvent) => {
       if (!from) return;
       const dy = e.touches[0]!.clientY - from.y;
       // Depuis le contenu, seul un geste vers le bas, contenu tout en haut, prend la feuille ; sinon le doigt défile.
-      const top = (body.current?.scrollTop ?? 0) <= 0;
-      if (!dragging && dy > SLOP && (from.fromGrip || top)) dragging = true;
+      // « Tout en haut » se juge au début du geste : un doigt qui remonte les filtres jusqu'en haut ne doit pas, en continuant, entraîner la feuille.
+      if (!dragging && dy > SLOP && (from.fromGrip || from.top)) dragging = true;
       if (!dragging) return;
       if (e.cancelable) e.preventDefault();
       setEntered(true);

@@ -102,3 +102,18 @@ test("la feuille ne se ferme qu'au-delà de la moitié de sa hauteur, sauf geste
   slow(100 + 210); // plus de la moitié : se ferme
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test("doigt : des filtres remontés jusqu'en haut en un seul geste ne ferment pas la feuille", () => {
+  const { onClose } = sheet();
+  const target = screen.getByText("Filtres");
+  const body = target.parentElement!;
+  let top = 40;
+  Object.defineProperty(body, "scrollTop", { get: () => top, configurable: true });
+  fireEvent.touchStart(target, { touches: [{ clientY: 100 }] });
+  fireEvent.touchMove(target, { touches: [{ clientY: 140 }] });
+  top = 0; // le défilement a atteint le haut en cours de geste
+  fireEvent.touchMove(target, { touches: [{ clientY: 400 }] });
+  vi.advanceTimersByTime(800);
+  fireEvent.touchEnd(target, { changedTouches: [{ clientY: 400 }] });
+  expect(onClose).not.toHaveBeenCalled();
+});
