@@ -167,8 +167,7 @@ export function Visitor({ deps, t, state, settings, onSettings }: {
               <Home week={week} weekStart={requested} locale={settings.locale} t={t} selected={game} onOpen={openGame} visitor />
             )}
             {week && inAll && (
-              <ListView key={show ?? "all"} list={fetched} category={show ?? "all"} show={show ?? "all"} visitor
-                onShow={(next) => go({ name: "week", weekStart: requested, category: "all", show: next === "all" ? null : next as "news" | "ending" | "discounts", game: null })}
+              <ListView key={show ?? "all"} list={fetched} category={show ?? "all"} visitor
                 week={week} query={listQuery} locale={settings.locale} country={data!.country}
                 weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)} t={t} selected={game} preview={false}
                 discount={null} offline={false} api={deps.api} weekSaved={false}

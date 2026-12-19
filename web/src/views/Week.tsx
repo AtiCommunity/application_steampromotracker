@@ -209,8 +209,7 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
           : firstCollect ? null : <p>{t("week.empty")}</p>
       )}
       {shownWeek && category !== null && (
-        <ListView key={category} past={archived} list={list} category={category} show={page === "all" ? (show ?? "all") : null}
-          onShow={(next) => go({ name: "week", weekStart: requested, category: "all", show: next === "all" ? null : next, game: null })} week={shownWeek} query={listQuery} locale={profile.locale}
+        <ListView key={category} past={archived} list={list} category={category} week={shownWeek} query={listQuery} locale={profile.locale}
           country={profile.country} weekTags={weekTags} onTagsWanted={() => setTagsWanted(true)}
           t={t} selected={game} preview={preview} discount={discount} offline={offline} api={props.deps.api} weekSaved={savedAt !== null}
           onQuery={setListQuery} onOpen={open} />
