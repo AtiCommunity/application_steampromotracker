@@ -21,6 +21,7 @@ const drag = (grip: HTMLElement, from: number, to: number) => {
 test("un long glissement vers le bas sur la poignée ferme la feuille", () => {
   const { onClose, grip } = sheet();
   drag(grip, 100, 100 + CLOSE_DRAG + 10);
+  vi.advanceTimersByTime(250);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -53,6 +54,7 @@ const touch = (target: HTMLElement, steps: number[], ms = 160) => {
 test("doigt : un long glissement vers le bas depuis le contenu tout en haut ferme la feuille", () => {
   const { onClose } = sheet();
   touch(screen.getByText("Filtres"), [100, 140, 220]);
+  vi.advanceTimersByTime(250);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -70,6 +72,7 @@ test("doigt : un petit glissement lent revient en place, un geste vif ferme", ()
   expect(onClose).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog").style.transform).toBe("translateY(0px)");
   touch(screen.getByText("Filtres"), [100, 140, 180], 40);
+  vi.advanceTimersByTime(250);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -78,6 +81,7 @@ test("doigt : depuis la poignée, même contenu défilé, un glissement ferme", 
   const body = screen.getByText("Filtres").parentElement!;
   Object.defineProperty(body, "scrollTop", { value: 40, configurable: true });
   touch(grip, [100, 150, 230]);
+  vi.advanceTimersByTime(250);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -100,6 +104,7 @@ test("la feuille ne se ferme qu'au-delà de la moitié de sa hauteur, sauf geste
   slow(100 + 150); // 150 px sur 400 : revient en place
   expect(onClose).not.toHaveBeenCalled();
   slow(100 + 210); // plus de la moitié : se ferme
+  vi.advanceTimersByTime(250);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -116,4 +121,14 @@ test("doigt : des filtres remontés jusqu'en haut en un seul geste ne ferment pa
   vi.advanceTimersByTime(800);
   fireEvent.touchEnd(target, { changedTouches: [{ clientY: 400 }] });
   expect(onClose).not.toHaveBeenCalled();
+});
+
+test("à la fermeture au glissement, la feuille descend et le fond s'estompe avant de disparaître", () => {
+  const { onClose, grip } = sheet();
+  drag(grip, 100, 100 + CLOSE_DRAG + 10);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog").style.transform).toBe("translateY(100%)");
+  expect(document.querySelector(".filter-backdrop-leaving")).not.toBeNull();
+  vi.advanceTimersByTime(250);
+  expect(onClose).toHaveBeenCalledTimes(1);
 });
