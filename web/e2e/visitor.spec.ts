@@ -53,7 +53,7 @@ for (const size of SIZES) {
       if (size.width < 900) await page.getByRole("button", { name: /^Filtres/ }).click();
       const sorts = await filters.getByRole("combobox", { name: "Trier" }).locator("option").allTextContents();
       expect(sorts).not.toContain("Recommandé");
-      await expect(filters.getByRole("button", { name: /^(Tous les jeux|Dernières nouveautés|Bien notés)$/ })).toHaveCount(3);
+      await expect(filters.getByText("Afficher", { exact: true })).toHaveCount(0);
       await expect(filters.getByText("Remise minimale")).toHaveCount(0);
       const before = await page.locator(".rows li").first().innerText();
       await filters.getByRole("combobox", { name: "Trier" }).selectOption("name");
