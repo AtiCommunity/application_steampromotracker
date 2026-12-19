@@ -66,7 +66,7 @@ export function FilterPanel({ query, show, shows, sorts, discount, currency, tag
           onChange={(e) => { const sort = e.target.value as ListSort; onQuery({ ...query, sort, direction: NATURAL_DIRECTION[sort] }); }}>
           {sorts.map((sort) => <option key={sort} value={sort}>{t(`filters.sort.${sort}`)}</option>)}
         </select>
-        <div className="filter-choices" role="group" aria-label={t("filters.direction")}>
+        <div className="filter-choices filter-choices-2" role="group" aria-label={t("filters.direction")}>
           {(["asc", "desc"] as const).map((d) => (
             <button key={d} type="button" className="button button-quiet" aria-pressed={query.direction === d}
               disabled={disabled || query.sort === "recommended"} onClick={() => onQuery({ ...query, direction: d })}>
@@ -77,7 +77,7 @@ export function FilterPanel({ query, show, shows, sorts, discount, currency, tag
       </Section>
       {discount && (
         <Section title={t("filters.section.discount")}>
-          <div className="filter-choices">
+          <div className="filter-choices filter-choices-3">
             {/* Pas « disabled » pendant l'attente : le clavier garderait sa place. */}
             {steps.map((min) => (
               <button key={min} type="button" className="button button-quiet" aria-pressed={min === discount.value} aria-disabled={discount.busy}
