@@ -70,8 +70,6 @@ export interface Game {
   followed: boolean;
   /** Le jeu est dans la bibliothèque du compte (« Tout » le montre alors avec un repère). */
   owned?: boolean;
-  /** Vu pour la première fois dans la bibliothèque pendant cette semaine (Steam ne donne pas la date d'achat). */
-  boughtThisWeek?: boolean;
   endedAt: string | null;
   endsAt: string | null;
   collectedAt: string;

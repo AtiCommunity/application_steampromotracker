@@ -83,27 +83,26 @@ const WEEK_TAGS = { tags: TAGS, loading: false, error: null };
 const SORTS_ALL: ListSort[] = ["recommended", "discount", "price", "reviews", "name"];
 function panel(over: Partial<ComponentProps<typeof FilterPanel>> = {}) {
   const props: ComponentProps<typeof FilterPanel> = {
-    query: QUERY, show: "all", shows: ["all", "news", "gifts"], sorts: SORTS_ALL,
+    query: QUERY, sorts: SORTS_ALL,
     discount: { value: 50, busy: false, disabled: false, onChange: vi.fn() }, currency: "€", tags: WEEK_TAGS, disabled: false, t,
-    onQuery: vi.fn(), onShow: vi.fn(), onTagsWanted: vi.fn(), ...over,
+    onQuery: vi.fn(), onTagsWanted: vi.fn(), ...over,
   };
   return { props, ...render(<FilterPanel {...props} />) };
 }
 
-test("activeFilters compte Afficher, étiquettes et prix, pas la remise ni la lettre", () => {
-  expect(activeFilters(QUERY, "all")).toBe(0);
-  expect(activeFilters({ ...QUERY, tags: [7, 9], maxPrice: 500, letter: "A", search: "x" }, "news")).toBe(4);
-  expect(activeFilters(QUERY, null)).toBe(0);
+test("activeFilters compte étiquettes et prix, pas la remise ni la lettre", () => {
+  expect(activeFilters(QUERY)).toBe(0);
+  expect(activeFilters({ ...QUERY, tags: [7, 9], maxPrice: 500, letter: "A", search: "x" })).toBe(3);
 });
 
-test("FilterPanel : cinq sections repliables, les étiquettes sont demandées à l'affichage", () => {
+test("FilterPanel : quatre sections repliables, les étiquettes sont demandées à l'affichage", () => {
   const { props } = panel();
-  for (const name of ["Afficher", "Trier", "Remise minimale", "Prix maximum (€)", "Étiquettes"]) expect(screen.getByText(name, { selector: "summary" })).toBeTruthy();
+  for (const name of ["Trier", "Remise minimale", "Prix maximum (€)", "Étiquettes"]) expect(screen.getByText(name, { selector: "summary" })).toBeTruthy();
   expect(props.onTagsWanted).toHaveBeenCalled();
 });
 
-test("FilterPanel : sans remise ni Afficher, ces sections n'existent pas", () => {
-  panel({ discount: null, show: null });
+test("FilterPanel : sans remise, cette section n'existe pas, et il n'y a plus de section Afficher", () => {
+  panel({ discount: null });
   expect(screen.queryByText("Remise minimale", { selector: "summary" })).toBeNull();
   expect(screen.queryByText("Afficher", { selector: "summary" })).toBeNull();
 });
@@ -111,21 +110,21 @@ test("FilterPanel : sans remise ni Afficher, ces sections n'existent pas", () =>
 test("FilterPanel : la remise se choisit par palier et le choix est ignoré tant qu'un enregistrement est en cours", async () => {
   const user = userEvent.setup();
   const discount = { value: 50, busy: false, disabled: false, onChange: vi.fn() };
-  const view = render(<FilterPanel query={QUERY} show="all" shows={["all"]} sorts={SORTS_ALL} discount={discount} currency="€" tags={WEEK_TAGS}
-    disabled={false} t={t} onQuery={() => {}} onShow={() => {}} onTagsWanted={() => {}} />);
+  const view = render(<FilterPanel query={QUERY} sorts={SORTS_ALL} discount={discount} currency="€" tags={WEEK_TAGS}
+    disabled={false} t={t} onQuery={() => {}} onTagsWanted={() => {}} />);
   expect(screen.getByRole("button", { name: "50 % et plus", pressed: true })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "75 % et plus" }));
   expect(discount.onChange).toHaveBeenCalledWith(75);
   discount.onChange.mockClear();
-  view.rerender(<FilterPanel query={QUERY} show="all" shows={["all"]} sorts={SORTS_ALL} discount={{ ...discount, busy: true }} currency="€" tags={WEEK_TAGS}
-    disabled={false} t={t} onQuery={() => {}} onShow={() => {}} onTagsWanted={() => {}} />);
+  view.rerender(<FilterPanel query={QUERY} sorts={SORTS_ALL} discount={{ ...discount, busy: true }} currency="€" tags={WEEK_TAGS}
+    disabled={false} t={t} onQuery={() => {}} onTagsWanted={() => {}} />);
   await user.click(screen.getByRole("button", { name: "75 % et plus" }));
   expect(discount.onChange).not.toHaveBeenCalled();
 });
 
-test("FilterPanel : trier applique le sens naturel, le sens se change à part, Afficher prévient le parent", async () => {
+test("FilterPanel : trier applique le sens naturel et le sens se change à part", async () => {
   const user = userEvent.setup();
-  const { props } = panel({ show: "all" });
+  const { props } = panel();
   await user.selectOptions(screen.getByRole("combobox", { name: "Trier" }), "price");
   expect(props.onQuery).toHaveBeenLastCalledWith({ ...QUERY, sort: "price", direction: NATURAL_DIRECTION.price });
   cleanup();
@@ -133,18 +132,13 @@ test("FilterPanel : trier applique le sens naturel, le sens se change à part, A
   const second = panel({ query: priced });
   await user.click(screen.getByRole("button", { name: "Décroissant" }));
   expect(second.props.onQuery).toHaveBeenLastCalledWith({ ...priced, direction: "desc" });
-  cleanup();
-  const third = panel({ show: "all" });
-  await user.click(screen.getByRole("button", { name: "Dernières nouveautés" }));
-  expect(third.props.onShow).toHaveBeenCalledWith("news");
 });
 
-test("FilterPanel : « Effacer les filtres » remet Afficher, étiquettes et prix, sans toucher recherche, lettre ni remise", async () => {
+test("FilterPanel : « Effacer les filtres » remet étiquettes et prix, sans toucher recherche, lettre ni remise", async () => {
   const user = userEvent.setup();
   const query = { ...QUERY, search: "zel", letter: "Z", tags: [7], maxPrice: 900 };
-  const { props } = panel({ query, show: "news" });
+  const { props } = panel({ query });
   await user.click(screen.getByRole("button", { name: "Effacer les filtres" }));
-  expect(props.onShow).toHaveBeenCalledWith("all");
   expect(props.onQuery).toHaveBeenCalledWith({ ...query, tags: [], maxPrice: null });
   expect(props.discount!.onChange).not.toHaveBeenCalled();
 });

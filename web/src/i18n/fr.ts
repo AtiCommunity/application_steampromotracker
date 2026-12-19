@@ -148,7 +148,6 @@ export const fr = {
   "game.new": "Nouveau",
   "game.free": "Gratuit",
   "game.owned": "Possédé",
-  "game.boughtThisWeek": "Acheté cette semaine-là",
   "game.ended": "Terminée",
   "game.lastDay": "Dernier jour",
   "game.endsIn": "{n} min restantes",

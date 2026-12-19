@@ -89,7 +89,7 @@ test("la semaine rend l'accueil : un extrait de chaque catégorie, le total et l
   expect(order(body.leads.forYou)).toEqual([2, 3, 1]);
   expect(body.leads.forYou[0]).toEqual({
     appid: 2, name: "Jeu 2", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
-    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, followed: false, owned: false, boughtThisWeek: false, endedAt: null, endsAt: null,
+    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, followed: false, owned: false, endedAt: null, endsAt: null,
     collectedAt: "2026-12-01T04:00:00.000Z", storeUrl: "https://store.steampowered.com/app/2/",
   });
   expect(body.leads.discounts).toEqual([]);
@@ -268,17 +268,6 @@ test("« À offrir » : jeux possédés en promo en cours, du plus remisé au mo
   expect(all.find((g) => g.appid === 5)).toMatchObject({ owned: false });
   expect(all.map((g) => g.appid)).toEqual(expect.arrayContaining([1, 2, 3, 5]));
   expect(order((await list("news", me.cookies)).body.games)).toEqual([5]);
-});
-
-test("« Tout » : « acheté cette semaine-là » seulement pour un jeu apparu dans la bibliothèque pendant la semaine, hors première lecture", async () => {
-  const me = await user("1");
-  await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1, 2, 3]);
-  await library(me.id, [1, 2, 3]);
-  await db.pool.query(
-    `INSERT INTO owned_games (account_id, appid, first_seen_at, baseline) VALUES
-       ($1, 1, '2026-12-02T10:00:00Z', false), ($1, 2, '2026-12-02T10:00:00Z', true), ($1, 3, '2026-11-20T10:00:00Z', false)`, [me.id]);
-  const games = (await list("all", me.cookies)).body.games as { appid: number; boughtThisWeek: boolean }[];
-  expect(games.filter((g) => g.boughtThisWeek).map((g) => g.appid)).toEqual([1]);
 });
 
 test("« À offrir » : un compte sans bibliothèque enregistrée n'en a aucun", async () => {

@@ -31,8 +31,6 @@ const GAME_COLUMNS = (category: ListCategory) => `cg.appid, cg.name, cg.discount
   cg.ended_at AS "endedAt", cg.ends_at AS "endsAt", lr.collected_at AS "collectedAt",
   EXISTS (SELECT 1 FROM game_marks m WHERE m.account_id = a.id AND m.appid = cg.appid AND m.mark = 'follow') AS "followed",
   ${OWNED} AS "owned",
-  EXISTS (SELECT 1 FROM owned_games og WHERE og.account_id = a.id AND og.appid = cg.appid AND NOT og.baseline
-    AND og.first_seen_at >= cg.week_start AND og.first_seen_at < cg.week_start + 7) AS "boughtThisWeek",
   ${REASON_CATEGORIES.includes(category)
     ? `(SELECT json_build_object('kind', sr.reason_kind, 'appid', sr.reason_appid, 'name', sr.reason_name) FROM account_scores sr
        WHERE sr.account_id = a.id AND sr.week_start = cg.week_start AND sr.appid = cg.appid
@@ -159,6 +157,8 @@ export type Viewer = { kind: "account"; id: number } | { kind: "visitor"; countr
 
 export interface ListOptions {
   search?: string; letter?: string; sort?: ListSort; direction?: ListDirection; offset?: number; limit?: number;
+  /** Accueil : aucune rubrique ne montre de jeu possédé (sauf « À offrir », faite pour eux). */
+  hideOwned?: boolean;
   activeOnly?: boolean; withTotal?: boolean; tagIds?: number[]; maxPrice?: number;
   /** Un seul jeu (la fiche ouverte) : entier déjà vérifié. */
   appid?: number;
@@ -184,7 +184,7 @@ async function named<T extends WithTagIds>(pool: pg.Pool, viewer: Viewer, games:
  */
 export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, minDiscount: number,
   category: ListCategory, options: ListOptions): Promise<{ total: number | null; games: Game[] }> {
-  const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, withTotal = true, tagIds = [], maxPrice, appid } = options;
+  const { search = "", letter = "", sort = "recommended", direction, offset = 0, limit = PAGE_SIZE, activeOnly = false, hideOwned = false, withTotal = true, tagIds = [], maxPrice, appid } = options;
   const rule = RULES[category];
   const pattern = `%${likeEscaped(plain(search.trim()))}%`;
   const order = sort === "recommended" ? `(cg.ended_at IS NOT NULL), ${rule.order}` : ORDERS[sort](direction ?? NATURAL[sort]);
@@ -194,7 +194,7 @@ export async function listCatalog(pool: pg.Pool, viewer: Viewer, day: string, mi
   const from = `FROM ${source} JOIN catalog_games cg ON cg.country = a.country AND cg.week_start = $2
      ${GAME_JOINS} ${rule.join ?? ""}
      WHERE ${who} AND cg.discount_pct >= $3 AND cg.search_name LIKE $4 ESCAPE '\\'
-       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? "TRUE" : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL AND (cg.ends_at IS NULL OR cg.ends_at > now())" : ""}`;
+       AND NOT ${HIDDEN} AND NOT ${adultClause()} AND ${rule.owned === null ? (hideOwned ? `NOT ${OWNED}` : "TRUE") : `${rule.owned ? "" : "NOT "}${OWNED}`}${letterClause(letter)}${tagsClause(tagIds)}${priceClause(maxPrice)}${appid === undefined ? "" : ` AND cg.appid = ${Math.trunc(appid)}`}${rule.where ? ` AND ${rule.where}` : ""}${activeOnly ? " AND cg.ended_at IS NULL AND (cg.ends_at IS NULL OR cg.ends_at > now())" : ""}`;
   // Le total vient de la même lecture que la page (fenêtre `count(*) OVER ()`) : la recherche n'est faite qu'une fois.
   // Une page au-delà de la fin ne rend aucune ligne, donc pas de total : lui seul relit alors le catalogue.
   const page = await pool.query(
@@ -334,7 +334,7 @@ export function weekRoutes(app: FastifyInstance, deps: Deps): void {
          AND NOT EXISTS (SELECT 1 FROM game_infos i WHERE i.appid = cg.appid AND ${adultClause()})`, [id, day, minDiscount]);
     const leads = Object.fromEntries(await Promise.all(Object.entries(LEADS).map(async ([category, limit]) =>
       [category, (await listGames(id, day, minDiscount, category as ListCategory,
-        { limit, activeOnly: true, withTotal: false })).games]))) as WeekResponse["leads"];
+        { limit, activeOnly: true, hideOwned: true, withTotal: false })).games]))) as WeekResponse["leads"];
     return { weekStart: day, minDiscount, total: counts.total, hidden: counts.hidden, taste: last?.taste ?? true,
       wishlistState: last?.wishlist_state ?? "none", leads } satisfies WeekResponse;
   }

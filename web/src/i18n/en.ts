@@ -149,7 +149,6 @@ export const en: Record<MessageKey, string> = {
   "game.reviewCount": "{count} reviews",
   "game.new": "New",
   "game.owned": "Owned",
-  "game.boughtThisWeek": "Bought that week",
   "game.free": "Free",
   "game.ended": "Ended",
   "game.lastDay": "Last day",
