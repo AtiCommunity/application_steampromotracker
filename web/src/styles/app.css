@@ -603,7 +603,7 @@ div.notice > :last-child { margin-bottom: 0; }
 /* Panneau de filtres : barre latérale dès 900 px, feuille du bas dessous. */
 .filters-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
 .filters-main { min-width: 0; container-type: inline-size; }
-.filters-aside { position: sticky; top: 0.75rem; display: grid; gap: 0.75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; scrollbar-width: thin; background: var(--surface); border-radius: 3px; padding: 0.75rem; }
+.filters-aside { position: sticky; top: calc(var(--haut-fixe, 0px) + 0.75rem); display: grid; gap: 0.75rem; max-height: calc(100vh - var(--haut-fixe, 0px) - 1.5rem); max-height: calc(100dvh - var(--haut-fixe, 0px) - 1.5rem); overflow-y: auto; scrollbar-width: thin; background: var(--surface); border-radius: 3px; padding: 0.75rem; }
 .filter-panel { display: grid; gap: 0.25rem; }
 .filter-section { border-top: 1px solid var(--surface-haute); }
 .filter-section > summary { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; cursor: pointer; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texte-doux); list-style: none; }
@@ -615,7 +615,10 @@ div.notice > :last-child { margin-bottom: 0; }
 .filter-body select { width: 100%; }
 /* Tous les boutons du panneau (Afficher, sens du tri, remise, effacer) prennent toute la largeur du panneau. */
 .filter-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.filter-choices-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.filter-choices-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .filter-panel .button { width: 100%; }
+.filter-choices-2 .button, .filter-choices-3 .button { padding-inline: 0.25rem; }
 .filter-choices .button, .filter-clear { justify-content: center; }
 .filter-choices .button, .tag-chosen .button, .tag-options .button { min-height: 2.25rem; }
 .filter-choices .button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
