@@ -32,13 +32,16 @@ test("renvoie 50 jeux et un total exact, puis la page suivante, sans doublon ni 
   expect((await all("?offset=500", me.cookies)).body).toEqual({ total: 120, games: [] });
 });
 
-test("les jeux possédés par le compte sont absents, mais présents pour un autre compte", async () => {
+test("les jeux possédés par le compte sont présents, marqués « possédé », et non marqués pour un autre compte", async () => {
   const [me, other] = [await seedUser(db.pool, "1"), await seedUser(db.pool, "2")];
   await seed([1, 2, 3]);
   await seedLibrary(db.pool, me.id, [2, 99]);
   const mine = (await all("?sort=name", me.cookies)).body;
-  expect([mine.total, ids(mine)]).toEqual([2, [1, 3]]);
-  expect(ids((await all("?sort=name", other.cookies)).body)).toEqual([1, 2, 3]);
+  expect([mine.total, ids(mine)]).toEqual([3, [1, 2, 3]]);
+  expect(mine.games.map((g: { owned: boolean }) => g.owned)).toEqual([false, true, false]);
+  const theirs = (await all("?sort=name", other.cookies)).body;
+  expect(ids(theirs)).toEqual([1, 2, 3]);
+  expect(theirs.games.some((g: { owned: boolean }) => g.owned)).toBe(false);
 });
 
 test("un jeu rendu garde la forme d'un jeu de l'application", async () => {
@@ -46,7 +49,7 @@ test("un jeu rendu garde la forme d'un jeu de l'application", async () => {
   await seed([1]);
   expect((await all("", me.cookies)).body.games[0]).toEqual({
     appid: 1, name: "Jeu 1", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
-    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, followed: false, endedAt: null, endsAt: null,
+    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, followed: false, owned: false, endedAt: null, endsAt: null,
     collectedAt: "2026-11-30T10:00:00.000Z", storeUrl: "https://store.steampowered.com/app/1/",
   });
 });
