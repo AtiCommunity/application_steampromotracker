@@ -15,7 +15,7 @@ const WEEK: Record<keyof WeekResponse, true> = { weekStart: true, minDiscount: t
 /** `reason` est facultative (absente sans raison à afficher) : `all.db.test.ts` la vérifie. */
 const GAME: Record<Exclude<keyof Game, "reason">, true> = {
   appid: true, name: true, discountPct: true, finalCents: true, originalCents: true, formattedPrice: true,
-  country: true, imageUrl: true, reviewPercent: true, reviewCount: true, tags: true, isNew: true, followed: true, endedAt: true,
+  country: true, imageUrl: true, reviewPercent: true, reviewCount: true, tags: true, isNew: true, followed: true, owned: true, endedAt: true,
   endsAt: true, collectedAt: true, storeUrl: true,
 };
 const keys = (value: object) => Object.keys(value).sort();

@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { Game, Locale } from "../../../server/src/api.ts";
 import type { Translate } from "../i18n/index.ts";
 import { GameArt } from "./GameArt.tsx";
+import { OwnedMarks } from "./OwnedMarks.tsx";
 import { MarkMenu } from "./MarkMenu.tsx";
 import { PriceBlock, isFree } from "./PriceBlock.tsx";
 import { LIST_TAGS, Tags } from "./Tags.tsx";
@@ -26,7 +27,7 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
         <GameArt src={game.imageUrl} name={game.name} />
         <StateBadge game={game} t={t} />
         <div className="row-body">
-          <h3 id={nameId} title={game.name}>{isFree(game) && <span className="pill-free">{t("game.free")}</span>}{game.name}</h3>
+          <h3 id={nameId} title={game.name}>{isFree(game) && <span className="pill-free">{t("game.free")}</span>}{game.name}<OwnedMarks game={game} t={t} /></h3>
           <p className="tile-meta">
             <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
             {variant === "rating" && game.reviewPercent !== null &&
