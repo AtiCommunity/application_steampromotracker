@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.20.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.19.0...v1.20.0) (2026-12-19)
+
+
+### Nouveautés
+
+* afficher mes jeux possédés dans Tout, l'historique et partout avec un repère ([#149](https://github.com/AtiCommunity/application_steampromotracker/issues/149)) ([d39c56f](https://github.com/AtiCommunity/application_steampromotracker/commit/d39c56f9b38c44ca7e1c1db1128ff2730141b2fc))
+* **web:** animer les chiffres clés des statistiques et ajouter des mini-courbes ([#157](https://github.com/AtiCommunity/application_steampromotracker/issues/157)) ([b6ac2b7](https://github.com/AtiCommunity/application_steampromotracker/commit/b6ac2b7ae36264d0feedb815066128b84c9df328))
+* **web:** courbes interactives des rubriques lues par jour dans les statistiques ([#158](https://github.com/AtiCommunity/application_steampromotracker/issues/158)) ([3631995](https://github.com/AtiCommunity/application_steampromotracker/commit/363199544753a223ded00f8b57b50bebea067613))
+* **web:** des tris fixes dans Tout, « Tout voir » règle le tri le plus proche ([#151](https://github.com/AtiCommunity/application_steampromotracker/issues/151)) ([ac0d1c9](https://github.com/AtiCommunity/application_steampromotracker/commit/ac0d1c9ae1f5d58eb6ad46e924832f5cb57d1796))
+* **web:** mémoriser la période et la rubrique de la page des statistiques ([#156](https://github.com/AtiCommunity/application_steampromotracker/issues/156)) ([51e5d6d](https://github.com/AtiCommunity/application_steampromotracker/commit/51e5d6d4282cfcabbb5f6933953131761db24754))
+* **web:** refaire la page des statistiques avec un menu latéral et des cartes de tableau de bord ([#160](https://github.com/AtiCommunity/application_steampromotracker/issues/160)) ([46c6837](https://github.com/AtiCommunity/application_steampromotracker/commit/46c68370e6bb5c51f987f3725b2a1a2943342e88))
+* **web:** volet des filtres fermé d'un glissement, sans bouton « Voir N jeux » ([#154](https://github.com/AtiCommunity/application_steampromotracker/issues/154)) ([5d822ed](https://github.com/AtiCommunity/application_steampromotracker/commit/5d822ed175d0cda3eb855e50c365fc4b6be6a388))
+
+
+### Corrections
+
+* **web:** fiabiliser le glissement du volet de filtres et bloquer le « tirer pour actualiser » ([#155](https://github.com/AtiCommunity/application_steampromotracker/issues/155)) ([9f6bd93](https://github.com/AtiCommunity/application_steampromotracker/commit/9f6bd93831e03ac208d7a302922820dc2dd55dbe))
+* **web:** le volet de filtres descend en s'estompant à la fermeture au glissement ([#161](https://github.com/AtiCommunity/application_steampromotracker/issues/161)) ([1df9100](https://github.com/AtiCommunity/application_steampromotracker/commit/1df910083616ccb7886841d64c6a8bdf50499395))
+* **web:** le volet de filtres revient en place en douceur après un petit glissement ([#159](https://github.com/AtiCommunity/application_steampromotracker/issues/159)) ([131b532](https://github.com/AtiCommunity/application_steampromotracker/commit/131b532be3aa40b7b8d490b1891bfb93d1357856))
+* **web:** panneau de filtres sous la barre du haut, plus compact ([#152](https://github.com/AtiCommunity/application_steampromotracker/issues/152)) ([7564cc6](https://github.com/AtiCommunity/application_steampromotracker/commit/7564cc6e99604f853ed699bf2027808e98654c5f))
+
+
+### Remaniements
+
+* **web:** retirer le filtre « Afficher » de Tout ([#150](https://github.com/AtiCommunity/application_steampromotracker/issues/150)) ([e50fdb8](https://github.com/AtiCommunity/application_steampromotracker/commit/e50fdb8e086c3254ac03102300f03c1f71082af5))
+
 ## [1.19.0](https://github.com/AtiCommunity/application_steampromotracker/compare/v1.18.1...v1.19.0) (2026-12-13)
 
 
