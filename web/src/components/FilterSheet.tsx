@@ -35,7 +35,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
         <div className="filter-sheet-grip" data-testid="filter-sheet-grip" aria-hidden="true"
           onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span /></div>
-        {total !== null && <p className="filter-sheet-count muted" role="status">{t("all.count", { total: total.toLocaleString() })}</p>}
+        {total !== null && <p className="filter-sheet-count muted" role="status">{t("filters.count", { total: total.toLocaleString() })}</p>}
         <div className="filter-sheet-body">{children}</div>
       </div>
     </>

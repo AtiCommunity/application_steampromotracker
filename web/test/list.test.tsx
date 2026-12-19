@@ -653,7 +653,7 @@ test("sur écran étroit, les filtres sont dans une feuille : « Filtres (n) » 
   await waitFor(() => expect(names()).toEqual(["Jeu 800", "Jeu 801", "Jeu 802", "Jeu 803"]));
   // Plus de bouton « Voir N jeux » : le nombre de jeux est affiché, et la liste suit chaque filtre.
   expect(screen.queryByRole("button", { name: /^Voir \d+ jeux/ })).toBeNull();
-  expect(within(screen.getByRole("dialog")).getByText("Jeux : 4")).toBeTruthy();
+  expect(within(screen.getByRole("dialog")).getByText("4 jeux")).toBeTruthy();
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("button", { name: "Filtres (1)" })).toBe(document.activeElement);

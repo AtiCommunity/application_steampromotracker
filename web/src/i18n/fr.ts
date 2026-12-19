@@ -92,6 +92,7 @@ export const fr = {
   "filters.show.followed": "Suivis",
   "filters.show.wishlist": "Liste de souhaits",
   "filters.show.discounts": "Bien notés",
+  "filters.count": "{total} jeux",
   "filters.sort": "Trier",
   "filters.direction": "Sens",
   "filters.direction.asc": "Croissant",

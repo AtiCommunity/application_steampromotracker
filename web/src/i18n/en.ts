@@ -94,6 +94,7 @@ export const en: Record<MessageKey, string> = {
   "filters.show.followed": "Followed",
   "filters.show.wishlist": "Wishlist",
   "filters.show.discounts": "Well reviewed",
+  "filters.count": "{total} games",
   "filters.sort": "Sort",
   "filters.direction": "Direction",
   "filters.direction.asc": "Ascending",
