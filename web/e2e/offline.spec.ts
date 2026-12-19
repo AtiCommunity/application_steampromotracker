@@ -35,11 +35,11 @@ const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test("hors connexion, un onglet déjà ouvert s'affiche avec ses jeux gardés, même après rechargement", async ({ page, context }) => {
   await visitThenCut(page, context, async (open) => {
-    await open.getByRole("link", { name: "Tout voir : Pour vous" }).click();
+    await tab(open, "Tout").click();
     await expect(open.locator(".rows > li")).toHaveCount(50);
   });
   await page.reload();
-  await expect(page).toHaveURL(/categorie=pour-vous/);
+  await expect(page).toHaveURL(/categorie=tout/);
   await expect(page.locator(".rows > li")).toHaveCount(50);
   await expect(page.getByText("Pas de connexion : cette liste n'a pas été gardée")).toHaveCount(0);
 });

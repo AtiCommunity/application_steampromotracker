@@ -616,7 +616,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const problems = await watchProblems(page);
     await signedIn(context, baseURL!);
-    await page.goto("/?categorie=tout");
+    await page.goto("/?categorie=tout&tri=name&sens=asc");
     const heart = row(page, ROW).getByRole("button", { name: "Suivre" });
     await expect(heart).toHaveAttribute("aria-pressed", "false");
     await noSideScroll(page);
@@ -659,7 +659,7 @@ for (const width of [1440, 390]) {
 
 test("masquer un jeu : il quitte « Tout », « Annuler » le rend, puis les réglages le réaffichent", async ({ page, context, baseURL }) => {
   await signedIn(context, baseURL!);
-  await page.goto("/?categorie=tout");
+  await page.goto("/?categorie=tout&tri=name&sens=asc");
   await row(page, ROW).getByRole("button", { name: "Plus d'actions" }).click();
   await page.getByRole("menuitem", { name: "Masquer" }).click();
   await expect(page.getByRole("heading", { level: 3, name: ROW })).toHaveCount(0);
@@ -678,7 +678,7 @@ test("masquer un jeu : il quitte « Tout », « Annuler » le rend, puis les ré
   await noSideScroll(page);
   await section.getByRole("button", { name: `Réafficher ${ROW}` }).click();
   await expect(section.getByText("Aucun jeu masqué.")).toBeVisible();
-  await page.goto("/?categorie=tout");
+  await page.goto("/?categorie=tout&tri=name&sens=asc");
   await expect(page.getByRole("heading", { level: 3, name: ROW })).toBeVisible();
 });
 
