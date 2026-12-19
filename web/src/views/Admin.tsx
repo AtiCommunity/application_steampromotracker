@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminAccountDetail, AdminAccountRow, AdminDevice, AdminOverview, Locale } from "../../../server/src/api.ts";
 import { pickLocale } from "../../../server/src/locales.ts";
 import type { Api } from "../api/client.ts";
-import { BarChart, Donut, HBars, type Slice } from "../components/AdminCharts.tsx";
+import { BarChart, CountUp, Donut, HBars, Sparkline, type Slice } from "../components/AdminCharts.tsx";
 import { readAdminPrefs, saveAdminPrefs } from "../device/admin.ts";
 import { useDictionary } from "../i18n/useDictionary.ts";
 import { translator, type MessageKey, type Translate } from "../i18n/index.ts";
@@ -92,9 +92,10 @@ function Dashboard({ api, t, locale }: { api: Api; t: Translate; locale: Locale 
             <Kpi label={t("admin.kpi.accounts")} value={totals.accounts} note={t("admin.kpi.newAccounts", { n: totals.newAccounts7 })}
               action={t("admin.seeChart")} onClick={() => open("accounts")} />
             <Kpi label={t("admin.kpi.active")} value={totals.active1} note={t("admin.kpi.activeRange", { a: totals.active7, b: totals.active30 })}
+              trend={data.daily.map((d) => d.accounts)}
               action={t("admin.seeChart")} onClick={() => open("activity")} />
             <Kpi label={t("admin.kpi.visitors", { n: days })} value={data.daily.reduce((a, d) => a + d.visitors, 0)} note=""
-              action={t("admin.seeChart")} onClick={() => open("activity")} />
+              trend={data.daily.map((d) => d.visitors)} action={t("admin.seeChart")} onClick={() => open("activity")} />
             <Kpi label={t("admin.kpi.push")} value={totals.pushDevices} note={t("admin.kpi.pushAccounts", { n: totals.pushAccounts })}
               action={t("admin.seeChart")} onClick={() => open("devices")} />
           </div>
@@ -134,10 +135,10 @@ function Dashboard({ api, t, locale }: { api: Api; t: Translate; locale: Locale 
   );
 }
 
-function Kpi({ label, value, note, action, onClick }: { label: string; value: number; note: string; action: string; onClick(): void }) {
+function Kpi({ label, value, note, action, onClick, trend }: { label: string; value: number; note: string; action: string; onClick(): void; trend?: number[] }) {
   return (
     <button type="button" className="admin-kpi" onClick={onClick}>
-      <span>{label}</span><strong>{value}</strong><small>{note}</small><u>{action}</u>
+      <span>{label}</span><strong><CountUp value={value} /></strong><small>{note}</small>{trend && <Sparkline values={trend} />}<u>{action}</u>
     </button>
   );
 }
