@@ -14,9 +14,12 @@ const SLUGS: Record<Category, string> = {
   forYou: "pour-vous", topRated: "mieux-notes", discounts: "remises", news: "nouveautes", ending: "derniers-moments", gifts: "a-offrir", all: "tout", followed: "suivis", wishlist: "mes-envies",
 };
 const ADDRESS = "/api/weeks/2026-11-30/games";
-const url = (offset = 0, { category = "all", search = "", letter = "", sort = "recommended", dir = "", tags = "", maxPrice = 0 } = {}) =>
-  `GET ${ADDRESS}?${new URLSearchParams({ category, search, ...(letter ? { letter } : {}), sort, ...(dir ? { dir } : {}),
+const url = (offset = 0, { category = "all", search = "", letter = "", sort = "", dir = "", tags = "", maxPrice = 0 }: { category?: string; search?: string; letter?: string; sort?: string; dir?: string; tags?: string; maxPrice?: number } = {}) => {
+  const fixed = category === "all";
+  sort ||= fixed ? "discount" : "recommended"; if (!dir && fixed && sort === "discount") dir = "desc";
+  return `GET ${ADDRESS}?${new URLSearchParams({ category, search, ...(letter ? { letter } : {}), sort, ...(dir ? { dir } : {}),
     ...(tags ? { tags } : {}), ...(maxPrice ? { maxPrice: String(maxPrice) } : {}), offset: String(offset) })}`;
+};
 const games = (from: number, count: number, over: Partial<Game> = {}): Game[] =>
   Array.from({ length: count }, (_, i) => game({ appid: from + i, ...over }));
 const results = (from: number, count: number, total: number): ApiResult<ListResponse> => ok(page(games(from, count), total));
@@ -51,8 +54,10 @@ test.each(Object.entries(SLUGS) as [Category, string][])(
     expect(calls(context)).toEqual([url(0, { category })]);
     expect(screen.getByText("Jeux : 120")).toBeTruthy();
     expect(location.search).toBe(`?categorie=${slug}`);
-    expect(sortBox().options[sortBox().selectedIndex]!.textContent).toBe("Ordre de la catégorie");
-    expect([...sortBox().options].map((o) => o.value)).toEqual(["recommended", "discount", "price", "reviews", "remaining", "name"]);
+    // « Tout » n'a que des tris fixes ; seule une rubrique garde son propre ordre.
+    const statics = ["discount", "price", "reviews", "remaining", "added", "name"];
+    expect(sortBox().options[sortBox().selectedIndex]!.textContent).toBe(category === "all" ? "Remise" : "Ordre de la rubrique");
+    expect([...sortBox().options].map((o) => o.value)).toEqual(category === "all" ? statics : ["recommended", ...statics]);
   });
 
 test("la pagination change de page : 50 jeux à la fois, remplacés et non ajoutés, sans bouton « Afficher plus »", async () => {
@@ -205,8 +210,8 @@ test("le sens du tri se choisit ; chaque tri prend d'abord le sien", async () =>
   const { user } = await show(context);
   await waitFor(() => expect(names()).toHaveLength(50));
   const direction = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-  // L'ordre de la catégorie n'a pas de sens à choisir.
-  expect(direction("Croissant").disabled).toBe(true);
+  // Le tri de départ de « Tout » est la remise, la plus forte d'abord.
+  expect(direction("Décroissant").getAttribute("aria-pressed")).toBe("true");
   await user.selectOptions(sortBox(), "price");
   await waitFor(() => expect(names()).toEqual(["Jeu 300", "Jeu 301", "Jeu 302"]));
   expect(direction("Croissant").disabled).toBe(false);
@@ -299,7 +304,7 @@ test("la réponse tardive d'une ancienne recherche est ignorée", async () => {
   const gate = new Promise<void>((resolve) => { releaseFirst = resolve; });
   context.deps.api = (async (method: string, address: string, body?: unknown) => {
     const result = await (inner as Api)(method as "GET", address, body);
-    if (address === `${ADDRESS}?category=all&search=a&sort=recommended&offset=0`) await gate;
+    if (address === `${ADDRESS}?category=all&search=a&sort=discount&dir=desc&offset=0`) await gate;
     return result;
   }) as Api;
   const { user } = await show(context);

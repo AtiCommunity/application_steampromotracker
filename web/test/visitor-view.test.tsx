@@ -36,7 +36,7 @@ test("« Tout voir » de chaque rubrique ouvre Tout, réglé comme la rubrique",
   await screen.findByRole("heading", { level: 2, name: "Grosses remises" });
   const links = screen.getAllByRole("link", { name: /^Tout voir/ });
   expect(links.map((l) => l.getAttribute("href"))).toEqual([
-    "/?categorie=tout&afficher=nouveautes", "/?categorie=tout&tri=reviews&sens=desc", "/?categorie=tout&afficher=remises",
+    "/?categorie=tout&tri=added&sens=desc", "/?categorie=tout&tri=reviews&sens=desc", "/?categorie=tout&tri=discount&sens=desc",
   ]);
 });
 
@@ -64,7 +64,7 @@ test("« Tout » s'ouvre pour le visiteur : liste par remise, sans « Recommand�
   expect(location.search).toBe("?categorie=tout");
   expect(screen.queryByText(/🔒/)).toBeNull();
   const sort = screen.getByRole("combobox", { name: "Trier" }) as HTMLSelectElement;
-  expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "remaining", "name"]);
+  expect([...sort.options].map((o) => o.value)).toEqual(["discount", "price", "reviews", "remaining", "added", "name"]);
   expect(sort.value).toBe("discount");
   // Plus de filtre « Afficher » : le tri suffit.
   expect(screen.queryByText("Afficher")).toBeNull();

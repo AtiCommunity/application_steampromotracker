@@ -24,7 +24,7 @@ function fakeLive() {
   return { open: () => source, send: (type: string, data: unknown = {}) =>
     act(() => { (listeners.get(type) ?? []).forEach((fn) => fn({ data: JSON.stringify(data) })); }) };
 }
-const LIST = "GET /api/weeks/2026-11-30/games?category=all&search=&sort=recommended&offset=0";
+const LIST = "GET /api/weeks/2026-11-30/games?category=all&search=&sort=discount&dir=desc&offset=0";
 const games: Game[] = [game({ appid: 1 }), game({ appid: 2 }), game({ appid: 3 })];
 
 async function show() {
