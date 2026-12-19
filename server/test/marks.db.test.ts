@@ -114,16 +114,18 @@ test("followed ne rend que les suivis en promo, du plus gros rabais au nom", asy
   expect([followed.total, ids(followed)]).toEqual([2, [2, 1]]);
 });
 
-test("followed garde un jeu suivi même s'il est possédé ; les autres listes l'excluent toujours", async () => {
+test("followed garde un jeu suivi même s'il est possédé ; « Tout » le montre aussi, les autres listes l'excluent", async () => {
   const { call, games } = await setup();
   const me = await seedUser(db.pool, "1");
   await seedCatalogRun(db.pool, WEEK, "2026-11-30T10:00:00Z", [1, 2]);
   await db.pool.query("INSERT INTO libraries (account_id, games, read_at) VALUES ($1, '[{\"appid\":1}]'::jsonb, now())", [me.id]);
   for (const id of [1, 2]) await call(me, "PUT", `/api/games/${id}/mark`, { mark: "follow" });
   expect(ids(await games(me, "category=followed"))).toEqual([1, 2]);
-  expect(ids(await games(me, "category=all"))).toEqual([2]);
+  expect(ids(await games(me, "category=all"))).toEqual([1, 2]);
+  expect(ids(await games(me, "category=news"))).toEqual([2]);
   const week = (await call(me, "GET", `/api/weeks/${WEEK}`)).json();
-  expect(week.leads.followed.map((g: { appid: number }) => g.appid)).toEqual([1, 2]);
+  // L'accueil ne montre aucun jeu possédé dans ses rubriques : « Suivis » y est sans le jeu 1.
+  expect(week.leads.followed.map((g: { appid: number }) => g.appid)).toEqual([2]);
 });
 
 test("un compte ne lit jamais les marques d'un autre ; supprimer le compte supprime ses marques", async () => {
