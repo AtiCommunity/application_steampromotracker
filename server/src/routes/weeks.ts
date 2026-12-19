@@ -52,7 +52,7 @@ const MAX_ID = 2_147_483_647;
 const MAX_TAGS = 3;
 
 const SORTS: readonly ListSort[] = ["recommended", "discount", "price", "reviews", "remaining", "name"];
-const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "ending", "gifts", "all", "followed", "wishlist"];
+const CATEGORIES: readonly ListCategory[] = ["forYou", "topRated", "discounts", "news", "ending", "gifts", "owned", "all", "followed", "wishlist"];
 /** Jeux de chaque catégorie montrés sur l'accueil de la semaine. */
 const LEADS = { forYou: 31, topRated: 30, discounts: 30, news: 20, ending: 30, gifts: 30, wishlist: 30, followed: 30 } as const;
 
@@ -84,6 +84,8 @@ const RULES: Record<ListCategory, { join?: string; where?: string; order: string
     order: "cg.ends_at, cg.discount_pct DESC, i.quality DESC, cg.appid", owned: false,
   },
   gifts: { where: "cg.ended_at IS NULL", order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
+  // Tous les jeux du compte présents au catalogue de la semaine, remises terminées comprises : ce que « Tout » cache d'ordinaire.
+  owned: { order: "cg.discount_pct DESC, cg.search_name, cg.appid", owned: true },
   // « Tout » classé par les goûts du compte quand il en a (sans score, les jeux suivent, par remise).
   all: {
     join: "LEFT JOIN account_scores s ON s.account_id = a.id AND s.week_start = cg.week_start AND s.appid = cg.appid",

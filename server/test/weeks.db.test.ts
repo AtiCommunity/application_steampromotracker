@@ -264,6 +264,20 @@ test("« À offrir » : jeux possédés en promo en cours, du plus remisé au mo
   expect(order((await list("all", me.cookies)).body.games)).toEqual([5]);
 });
 
+test("« Mes jeux possédés » : tous les jeux du compte de la semaine, promos finies comprises, avec leur remise", async () => {
+  const [me, other] = [await user("1"), await user("2")];
+  await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1, 2, 3, 4]);
+  await discount(1, 70);
+  await discount(2, 90);
+  await db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 2");
+  await library(me.id, [1, 2, 99]);
+  await library(other.id, [3]);
+  const { body } = await list("owned", me.cookies);
+  expect(order(body.games)).toEqual([2, 1]);
+  expect(body.games[0]).toMatchObject({ appid: 2, discountPct: 90 });
+  expect(order((await list("owned", other.cookies)).body.games)).toEqual([3]);
+});
+
 test("« À offrir » : un compte sans bibliothèque enregistrée n'en a aucun", async () => {
   const me = await user("1");
   await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1]);

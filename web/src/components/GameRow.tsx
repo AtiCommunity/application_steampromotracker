@@ -12,7 +12,9 @@ import { useGameLink } from "./useGameLink.ts";
 /** « rating » : classement numéroté avec le nombre d'avis ; « discount » : la remise en grand. */
 export type RowVariant = "plain" | "rating" | "discount";
 
-export function GameRow({ game, variant, position, locale, t, selected = false, onOpen }: {
+export function GameRow({ game, variant, position, owned = false, locale, t, selected = false, onOpen }: {
+  /** Le jeu est dans la bibliothèque du compte (liste « Possédés »). */
+  owned?: boolean;
   game: Game; variant: RowVariant; position?: number; locale: Locale; t: Translate; selected?: boolean;
   onOpen(appid: number): void;
 }) {
@@ -26,7 +28,7 @@ export function GameRow({ game, variant, position, locale, t, selected = false, 
         <GameArt src={game.imageUrl} name={game.name} />
         <StateBadge game={game} t={t} />
         <div className="row-body">
-          <h3 id={nameId} title={game.name}>{isFree(game) && <span className="pill-free">{t("game.free")}</span>}{game.name}</h3>
+          <h3 id={nameId} title={game.name}>{isFree(game) && <span className="pill-free">{t("game.free")}</span>}{game.name}{owned && <span className="pill-owned">{t("game.owned")}</span>}</h3>
           <p className="tile-meta">
             <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
             {variant === "rating" && game.reviewPercent !== null &&

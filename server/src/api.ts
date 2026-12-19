@@ -80,7 +80,7 @@ export interface Game {
 }
 
 /** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
-export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "ending" | "gifts" | "all" | "followed" | "wishlist";
+export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "ending" | "gifts" | "owned" | "all" | "followed" | "wishlist";
 /** « recommended » : l'ordre propre à la catégorie. */
 export type ListSort = "recommended" | "discount" | "price" | "reviews" | "remaining" | "name";
 /** Sens d'un tri choisi ; sans sens, chaque tri a le sien (remise et avis : décroissant, prix et nom : croissant). */
