@@ -4,11 +4,13 @@ import type { AdminAccountDetail, AdminAccountRow, AdminDevice, AdminOverview, L
 import { pickLocale } from "../../../server/src/locales.ts";
 import type { Api } from "../api/client.ts";
 import { BarChart, CountUp, Donut, HBars, Sparkline, type Slice } from "../components/AdminCharts.tsx";
+import { readAdminPrefs, saveAdminPrefs } from "../device/admin.ts";
 import { useDictionary } from "../i18n/useDictionary.ts";
 import { translator, type MessageKey, type Translate } from "../i18n/index.ts";
 
 type Tab = "overview" | "activity" | "accounts" | "countries" | "devices" | "views" | "health" | "access";
 const TABS: Tab[] = ["overview", "activity", "accounts", "countries", "devices", "views", "health", "access"];
+const PERIODS = ["7", "30", "90"];
 type Filter = { country?: string; day?: string };
 
 export function Admin({ api, language }: { api: Api; language: string }) {
@@ -46,8 +48,10 @@ const country = (code: string, locale: Locale, t: Translate) => {
 };
 
 function Dashboard({ api, t, locale }: { api: Api; t: Translate; locale: Locale }) {
-  const [tab, setTab] = useState<Tab>("overview");
-  const [days, setDays] = useState("30");
+  const [kept] = useState(() => readAdminPrefs(TABS, PERIODS));
+  const [tab, setTab] = useState<Tab>(kept.tab as Tab);
+  const [days, setDays] = useState(kept.days);
+  useEffect(() => { saveAdminPrefs({ days, tab }); }, [days, tab]);
   const [data, setData] = useState<AdminOverview | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>({});
@@ -76,7 +80,7 @@ function Dashboard({ api, t, locale }: { api: Api; t: Translate; locale: Locale 
         </nav>
         <label>{t("admin.period")}{" "}
           <select value={days} onChange={(e) => setDays(e.target.value)}>
-            {["7", "30", "90"].map((d) => <option key={d} value={d}>{t("admin.days", { n: d })}</option>)}
+            {PERIODS.map((d) => <option key={d} value={d}>{t("admin.days", { n: d })}</option>)}
           </select>
         </label>
       </div>
