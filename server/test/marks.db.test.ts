@@ -124,7 +124,8 @@ test("followed garde un jeu suivi même s'il est possédé ; « Tout » le montr
   expect(ids(await games(me, "category=all"))).toEqual([1, 2]);
   expect(ids(await games(me, "category=news"))).toEqual([2]);
   const week = (await call(me, "GET", `/api/weeks/${WEEK}`)).json();
-  expect(week.leads.followed.map((g: { appid: number }) => g.appid)).toEqual([1, 2]);
+  // L'accueil ne montre aucun jeu possédé dans ses rubriques : « Suivis » y est sans le jeu 1.
+  expect(week.leads.followed.map((g: { appid: number }) => g.appid)).toEqual([2]);
 });
 
 test("un compte ne lit jamais les marques d'un autre ; supprimer le compte supprime ses marques", async () => {
