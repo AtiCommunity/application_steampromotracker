@@ -28,7 +28,10 @@ test("un petit glissement ne ferme pas la feuille, elle revient en place", () =>
   const { onClose, grip } = sheet();
   drag(grip, 100, 120);
   expect(onClose).not.toHaveBeenCalled();
-  expect(screen.getByRole("dialog").style.transform).toBe("");
+  expect(screen.getByRole("dialog").style.transform).toBe("translateY(0px)");
+  // Relâchée, la feuille revient en place par une transition, sans rejouer l'animation d'entrée.
+  expect(screen.getByRole("dialog").style.animationName).toBe("none");
+  expect(screen.getByRole("dialog").style.transition).toContain("transform");
 });
 
 test("glisser vers le haut ne ferme pas la feuille", () => {
@@ -65,7 +68,7 @@ test("doigt : un petit glissement lent revient en place, un geste vif ferme", ()
   const { onClose } = sheet();
   touch(screen.getByText("Filtres"), [100, 120, 140], 600);
   expect(onClose).not.toHaveBeenCalled();
-  expect(screen.getByRole("dialog").style.transform).toBe("");
+  expect(screen.getByRole("dialog").style.transform).toBe("translateY(0px)");
   touch(screen.getByText("Filtres"), [100, 130, 150], 40);
   expect(onClose).toHaveBeenCalledTimes(1);
 });

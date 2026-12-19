@@ -20,6 +20,10 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
   const close = useRef(onClose);
   close.current = onClose;
   const [offset, setOffset] = useState(0);
+  // Le doigt est posé sur la feuille : elle suit le doigt sans transition. Relâchée, elle revient en place en douceur.
+  const [held, setHeld] = useState(false);
+  // Une fois l'entrée jouée, l'animation d'entrée est coupée pour qu'elle ne rejoue pas quand on retire le décalage.
+  const [entered, setEntered] = useState(false);
   useEffect(() => {
     opener.current = document.activeElement;
     sheet.current?.focus();
@@ -41,6 +45,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     let dragging = false;
     const finish = (moved: number, at: number) => {
       const fast = moved > 30 && at > 0 && moved / at > FLICK;
+      setHeld(false);
       if (moved >= CLOSE_DRAG || fast) close.current();
       else setOffset(0);
     };
@@ -58,6 +63,8 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
       if (!dragging && dy > SLOP && (from.fromGrip || top)) dragging = true;
       if (!dragging) return;
       if (e.cancelable) e.preventDefault();
+      setEntered(true);
+      setHeld(true);
       setOffset(Math.max(0, dy));
     };
     const onEnd = (e: TouchEvent) => {
@@ -68,7 +75,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
       const moved = Math.max(0, (e.changedTouches[0]?.clientY ?? start.y) - start.y);
       finish(moved, Date.now() - start.at);
     };
-    const onCancel = () => { from = null; dragging = false; setOffset(0); };
+    const onCancel = () => { from = null; dragging = false; setHeld(false); setOffset(0); };
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchmove", onMove, { passive: false });
     el.addEventListener("touchend", onEnd);
@@ -86,6 +93,8 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
   const start = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
     pointer.current = { y: e.clientY, at: Date.now() };
+    setEntered(true);
+    setHeld(true);
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent) => { if (pointer.current) setOffset(Math.max(0, e.clientY - pointer.current.y)); };
@@ -93,6 +102,7 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     const from = pointer.current;
     pointer.current = null;
     if (!from) return;
+    setHeld(false);
     const moved = Math.max(0, e.clientY - from.y);
     if (moved >= CLOSE_DRAG || (moved > 30 && moved / Math.max(1, Date.now() - from.at) > FLICK)) onClose();
     else setOffset(0);
@@ -101,7 +111,8 @@ export function FilterSheet({ total, t, onClose, children }: { total: number | n
     <>
       <div className="filter-backdrop" onClick={onClose} aria-hidden="true" />
       <div ref={sheet} className="filter-sheet" role="dialog" aria-modal="true" aria-label={t("filters.label")} tabIndex={-1}
-        style={offset > 0 ? { transform: `translateY(${offset}px)`, transition: "none", animation: "none" } : undefined}
+        onAnimationEnd={() => setEntered(true)}
+        style={entered ? { transform: `translateY(${offset}px)`, transition: held ? "none" : "transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)", animation: "none" } : undefined}
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
         <div className="filter-sheet-grip" data-testid="filter-sheet-grip" aria-hidden="true"
           onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span /></div>
