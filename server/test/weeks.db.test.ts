@@ -89,7 +89,7 @@ test("la semaine rend l'accueil : un extrait de chaque catégorie, le total et l
   expect(order(body.leads.forYou)).toEqual([2, 3, 1]);
   expect(body.leads.forYou[0]).toEqual({
     appid: 2, name: "Jeu 2", discountPct: 60, finalCents: 400, originalCents: 1000, formattedPrice: "4,00€",
-    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, followed: false, endedAt: null, endsAt: null,
+    country: "FR", imageUrl: null, reviewPercent: 90, reviewCount: 12, tags: [], isNew: false, followed: false, owned: false, boughtThisWeek: false, endedAt: null, endsAt: null,
     collectedAt: "2026-12-01T04:00:00.000Z", storeUrl: "https://store.steampowered.com/app/2/",
   });
   expect(body.leads.discounts).toEqual([]);
@@ -127,7 +127,9 @@ test("un compte ne voit jamais les données d'un autre", async () => {
   expect(week).toMatchObject({ total: 1, hidden: 0, taste: true });
   expect(week.leads.forYou).toEqual([]);
   expect(order((await list("all", me.cookies)).body.games)).toEqual([7]);
-  expect((await list("all", other.cookies)).body.games).toEqual([]);
+  // Pour le compte qui possède le jeu 7, il est marqué ; pour moi, jamais.
+  expect((await list("all", me.cookies)).body.games[0]).toMatchObject({ appid: 7, owned: false });
+  expect((await list("all", other.cookies)).body.games[0]).toMatchObject({ appid: 7, owned: true });
 });
 
 test.each(["2026-12-01", "2026-11-3", "hier", "2026-13-01", "2026-02-30", "9999-99-99"])(
@@ -584,8 +586,8 @@ test("/tags : toutes les étiquettes (pas de coupe), remise minimale respectée,
   await threshold(me.id, 50);
   const { tags } = (await get(`/api/weeks/${WEEK}/tags`, me.cookies)).body;
   expect(tags).toHaveLength(45);
-  // 100 : jeux 1 et 3 seulement (2 sous la remise, 4 possédé, 5 hors pays) ; 101 : jeu 1 seul.
-  expect(tags[0]).toEqual({ id: 100, name: "T100", count: 2 });
+  // 100 : jeux 1, 3 et 4 (le jeu possédé compte aussi ; 2 sous la remise, 5 hors pays) ; 101 : jeu 1 seul.
+  expect(tags[0]).toEqual({ id: 100, name: "T100", count: 3 });
   expect(tags[1]).toEqual({ id: 101, name: "T101", count: 1 });
 });
 
