@@ -68,7 +68,7 @@ const nameOf = (appid: number) => Object.values(LISTS).flatMap((l) => l.all).fin
 const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const SORTS: Record<string, (a: Game, b: Game) => number> = {
   discount: (a, b) => b.discountPct - a.discountPct, price: (a, b) => a.finalCents - b.finalCents,
-  reviews: (a, b) => (b.reviewPercent ?? -1) - (a.reviewPercent ?? -1), name: (a, b) => plain(a.name).localeCompare(plain(b.name)),
+  added: (a, b) => b.appid - a.appid, reviews: (a, b) => (b.reviewPercent ?? -1) - (a.reviewPercent ?? -1), name: (a, b) => plain(a.name).localeCompare(plain(b.name)),
 };
 
 const CATEGORIES = ["forYou", "topRated", "discounts", "news", "ending", "gifts", "all", "followed", "wishlist"];

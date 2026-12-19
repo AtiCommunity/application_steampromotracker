@@ -9,7 +9,7 @@ import { Notices } from "../components/Notices.tsx";
 import type { Category, Show } from "../data/categories.ts";
 import { MarksProvider, useMarksController } from "../data/marks.tsx";
 import { isFirstCollectPending, weekNotices } from "../data/notices.ts";
-import { DEFAULT_LIST_QUERY, NATURAL_DIRECTION, useList, type ListQuery } from "../data/useList.ts";
+import { NATURAL_DIRECTION, startQuery, useList, type ListQuery } from "../data/useList.ts";
 import { useWeekTags } from "../data/useWeekTags.ts";
 import { useLive } from "../data/useLive.ts";
 import { useWeek } from "../data/useWeek.ts";
@@ -61,8 +61,8 @@ export function Week({ weekStart: requested, category: asked, game, show, sort, 
   // Recherche et tri repartent à zéro d'une catégorie ou d'une semaine à l'autre.
   // Une adresse peut ouvrir Tout déjà trié (« Tout voir ») : ce tri est le point de départ de la liste.
   // Une semaine passée n'a plus de classement par goûts : son tri de départ est la remise.
-  const base: ListQuery = archived ? { ...DEFAULT_LIST_QUERY, sort: "discount", direction: NATURAL_DIRECTION.discount } : DEFAULT_LIST_QUERY;
-  const wanted = sort === "recommended" && archived ? null : sort;
+  const base: ListQuery = startQuery(category);
+  const wanted = sort === "recommended" && category === "all" ? null : sort;
   const start: ListQuery = wanted ? { ...base, sort: wanted, direction: dir ?? NATURAL_DIRECTION[wanted] } : base;
   const listKey = `${weekStart}:${category}:${sort}:${dir}`;
   const [typed, setTyped] = useState<{ key: string; query: ListQuery } | null>(null);

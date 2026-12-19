@@ -238,8 +238,12 @@ export function Home({ week, weekStart, locale, t, selected, onOpen, visitor }: 
   // « Tout voir » ouvre Tout, réglé comme la rubrique : un sous-ensemble (« Afficher ») ou un tri.
   const to = (category: keyof WeekResponse["leads"]): Route => {
     const base = { name: "week" as const, weekStart, category: "all" as const, game: null };
-    if (category === "forYou") return { ...base, sort: "recommended" };
+    // Chaque rubrique ouvre Tout avec le tri fixe le plus proche ; les listes du compte gardent leur page.
+    if (category === "forYou") return { name: "week", weekStart, category: "forYou", game: null };
     if (category === "topRated") return { ...base, sort: "reviews", dir: "desc" };
+    if (category === "discounts") return { ...base, sort: "discount", dir: "desc" };
+    if (category === "news") return { ...base, sort: "added", dir: "desc" };
+    if (category === "ending") return { ...base, sort: "remaining", dir: "asc" };
     return { ...base, show: category };
   };
 

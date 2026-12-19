@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 const LAST = "2026-12-01T04:00:00.000Z";
 const CATEGORIES = ["forYou", "topRated", "discounts", "news", "gifts", "all"];
 const listRoute = (category: string, search = "", weekStart = "2026-11-30") =>
-  `GET /api/weeks/${weekStart}/games?category=${category}&search=${encodeURIComponent(search).replace(/%20/g, "+")}${weekStart === "2026-11-30" ? "&sort=recommended" : "&sort=discount&dir=desc"}&offset=0`;
+  `GET /api/weeks/${weekStart}/games?category=${category}&search=${encodeURIComponent(search).replace(/%20/g, "+")}${(weekStart === "2026-11-30" && category !== "all") ? "&sort=recommended" : "&sort=discount&dir=desc"}&offset=0`;
 /** Une semaine et, pour chaque catégorie, les mêmes jeux. */
 const withGames = (games: Game[], weekStart = "2026-11-30"): Record<string, Answer> => ({
   [`GET /api/weeks/${weekStart}`]: ok(week(weekStart, games)),
@@ -180,17 +180,16 @@ const tab = (name: string) => tabs().getByRole("link", { name });
 const back = async () => { await act(async () => { history.back(); }); };
 const OLDER = weeks({ weeks: [{ weekStart: "2026-11-30", count: 2 }, { weekStart: "2026-11-23", count: 2 }] });
 
-test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre Tout réglé comme la rubrique, sans redemander la semaine", async () => {
+test("deux onglets, l'ouvert annoncé ; « Tout voir » ouvre la rubrique, sans redemander la semaine", async () => {
   const context = appDeps(routes());
   const { user } = renderApp(context);
   await screen.findByRole("heading", { name: "Jeu 10" });
   expect(tabs().getAllByRole("link").map((l) => l.textContent)).toEqual(["Rubriques", "Tout"]);
   expect(tab("Rubriques").getAttribute("aria-current")).toBe("page");
   await user.click(screen.getByRole("link", { name: "Tout voir : Pour vous" }));
-  expect(location.pathname + location.search).toBe("/?categorie=tout&tri=recommended");
-  expect(screen.queryByRole("heading", { level: 2, name: "Pour vous" })).toBeNull();
-  expect(tab("Rubriques").hasAttribute("aria-current")).toBe(false);
-  expect(tab("Tout").getAttribute("aria-current")).toBe("page");
+  expect(location.pathname + location.search).toBe("/?categorie=pour-vous");
+  // « Pour vous » est une liste du compte : elle garde sa page, avec son propre ordre.
+  expect(await screen.findByRole("heading", { level: 2, name: "Pour vous" })).toBeTruthy();
   expect(context.api.names().filter((n) => n === "GET /api/weeks/2026-11-30")).toHaveLength(1);
   await user.click(tab("Rubriques"));
   expect(location.search).toBe("");
