@@ -51,7 +51,7 @@ test.each(Object.entries(SLUGS) as [Category, string][])(
     expect(calls(context)).toEqual([url(0, { category })]);
     expect(screen.getByText("Jeux : 120")).toBeTruthy();
     expect(location.search).toBe(`?categorie=${slug}`);
-    expect(sortBox().options[sortBox().selectedIndex]!.textContent).toBe("Ordre de la catégorie");
+    expect(sortBox().options[sortBox().selectedIndex]!.textContent).toBe("Pour vous");
     expect([...sortBox().options].map((o) => o.value)).toEqual(["recommended", "discount", "price", "reviews", "remaining", "name"]);
   });
 

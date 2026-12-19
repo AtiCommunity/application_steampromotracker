@@ -94,7 +94,7 @@ const el: Dictionary = {
   "filters.direction": "Κατεύθυνση",
   "filters.direction.asc": "Αύξουσα",
   "filters.direction.desc": "Φθίνουσα",
-  "filters.sort.recommended": "Σειρά κατηγορίας",
+  "filters.sort.recommended": "Για εσάς",
   "filters.sort.discount": "Έκπτωση",
   "filters.sort.price": "Τιμή",
   "filters.sort.reviews": "Κριτικές",

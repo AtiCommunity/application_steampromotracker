@@ -94,7 +94,7 @@ const zhTW: Dictionary = {
   "filters.direction": "順序",
   "filters.direction.asc": "遞增",
   "filters.direction.desc": "遞減",
-  "filters.sort.recommended": "分類順序",
+  "filters.sort.recommended": "為你推薦",
   "filters.sort.discount": "折扣",
   "filters.sort.price": "價格",
   "filters.sort.reviews": "評價",

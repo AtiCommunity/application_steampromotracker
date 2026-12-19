@@ -94,7 +94,7 @@ const th: Dictionary = {
   "filters.direction": "ทิศทาง",
   "filters.direction.asc": "น้อยไปมาก",
   "filters.direction.desc": "มากไปน้อย",
-  "filters.sort.recommended": "ลำดับของหมวด",
+  "filters.sort.recommended": "สำหรับคุณ",
   "filters.sort.discount": "ส่วนลด",
   "filters.sort.price": "ราคา",
   "filters.sort.reviews": "รีวิว",

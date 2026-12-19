@@ -96,7 +96,7 @@ export const fr = {
   "filters.direction": "Sens",
   "filters.direction.asc": "Croissant",
   "filters.direction.desc": "Décroissant",
-  "filters.sort.recommended": "Ordre de la catégorie",
+  "filters.sort.recommended": "Pour vous",
   "filters.sort.discount": "Remise",
   "filters.sort.price": "Prix",
   "filters.sort.reviews": "Avis",

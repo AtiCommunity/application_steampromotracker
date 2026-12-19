@@ -94,7 +94,7 @@ const ja: Dictionary = {
   "filters.direction": "順序",
   "filters.direction.asc": "昇順",
   "filters.direction.desc": "降順",
-  "filters.sort.recommended": "カテゴリー順",
+  "filters.sort.recommended": "あなたへ",
   "filters.sort.discount": "割引",
   "filters.sort.price": "価格",
   "filters.sort.reviews": "レビュー",

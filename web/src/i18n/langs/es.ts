@@ -94,7 +94,7 @@ const es: Dictionary = {
   "filters.direction": "Sentido",
   "filters.direction.asc": "Ascendente",
   "filters.direction.desc": "Descendente",
-  "filters.sort.recommended": "Orden de la categoría",
+  "filters.sort.recommended": "Para ti",
   "filters.sort.discount": "Descuento",
   "filters.sort.price": "Precio",
   "filters.sort.reviews": "Valoraciones",

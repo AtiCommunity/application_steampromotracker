@@ -94,7 +94,7 @@ const tr: Dictionary = {
   "filters.direction": "Yön",
   "filters.direction.asc": "Artan",
   "filters.direction.desc": "Azalan",
-  "filters.sort.recommended": "Kategori sırası",
+  "filters.sort.recommended": "Sizin için",
   "filters.sort.discount": "İndirim",
   "filters.sort.price": "Fiyat",
   "filters.sort.reviews": "Değerlendirmeler",

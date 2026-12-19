@@ -98,7 +98,7 @@ export const en: Record<MessageKey, string> = {
   "filters.direction": "Direction",
   "filters.direction.asc": "Ascending",
   "filters.direction.desc": "Descending",
-  "filters.sort.recommended": "Category order",
+  "filters.sort.recommended": "For you",
   "filters.sort.discount": "Discount",
   "filters.sort.price": "Price",
   "filters.sort.reviews": "Reviews",

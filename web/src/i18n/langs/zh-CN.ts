@@ -94,7 +94,7 @@ const zhCN: Dictionary = {
   "filters.direction": "顺序",
   "filters.direction.asc": "升序",
   "filters.direction.desc": "降序",
-  "filters.sort.recommended": "分类顺序",
+  "filters.sort.recommended": "为你推荐",
   "filters.sort.discount": "折扣",
   "filters.sort.price": "价格",
   "filters.sort.reviews": "评价",

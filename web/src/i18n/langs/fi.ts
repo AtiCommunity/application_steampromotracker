@@ -94,7 +94,7 @@ const fi: Dictionary = {
   "filters.direction": "Suunta",
   "filters.direction.asc": "Nouseva",
   "filters.direction.desc": "Laskeva",
-  "filters.sort.recommended": "Luokan järjestys",
+  "filters.sort.recommended": "Sinulle",
   "filters.sort.discount": "Alennus",
   "filters.sort.price": "Hinta",
   "filters.sort.reviews": "Arvostelut",

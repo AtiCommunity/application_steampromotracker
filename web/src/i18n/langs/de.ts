@@ -94,7 +94,7 @@ const de: Dictionary = {
   "filters.direction": "Richtung",
   "filters.direction.asc": "Aufsteigend",
   "filters.direction.desc": "Absteigend",
-  "filters.sort.recommended": "Reihenfolge der Kategorie",
+  "filters.sort.recommended": "Für dich",
   "filters.sort.discount": "Rabatt",
   "filters.sort.price": "Preis",
   "filters.sort.reviews": "Bewertungen",

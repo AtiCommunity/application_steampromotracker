@@ -94,7 +94,7 @@ const uk: Dictionary = {
   "filters.direction": "Напрямок",
   "filters.direction.asc": "За зростанням",
   "filters.direction.desc": "За спаданням",
-  "filters.sort.recommended": "Порядок категорії",
+  "filters.sort.recommended": "Для вас",
   "filters.sort.discount": "Знижка",
   "filters.sort.price": "Ціна",
   "filters.sort.reviews": "Відгуки",

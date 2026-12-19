@@ -94,7 +94,7 @@ const nl: Dictionary = {
   "filters.direction": "Richting",
   "filters.direction.asc": "Oplopend",
   "filters.direction.desc": "Aflopend",
-  "filters.sort.recommended": "Volgorde van de categorie",
+  "filters.sort.recommended": "Voor jou",
   "filters.sort.discount": "Korting",
   "filters.sort.price": "Prijs",
   "filters.sort.reviews": "Beoordelingen",

@@ -94,7 +94,7 @@ const hu: Dictionary = {
   "filters.direction": "Irány",
   "filters.direction.asc": "Növekvő",
   "filters.direction.desc": "Csökkenő",
-  "filters.sort.recommended": "Kategória sorrendje",
+  "filters.sort.recommended": "Neked",
   "filters.sort.discount": "Kedvezmény",
   "filters.sort.price": "Ár",
   "filters.sort.reviews": "Értékelések",
