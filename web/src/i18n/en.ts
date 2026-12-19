@@ -149,6 +149,7 @@ export const en: Record<MessageKey, string> = {
   "sheet.reason.wishlist": "Suggested because it is on your wishlist: {name}",
   "game.reviewCount": "{count} reviews",
   "game.new": "New",
+  "game.owned": "Owned",
   "game.free": "Free",
   "game.ended": "Ended",
   "game.lastDay": "Last day",

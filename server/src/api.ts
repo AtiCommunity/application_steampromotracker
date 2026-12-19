@@ -68,6 +68,8 @@ export interface Game {
   isNew: boolean;
   /** Le compte suit ce jeu. */
   followed: boolean;
+  /** Le jeu est dans la bibliothèque du compte (« Tout » le montre alors avec un repère). */
+  owned?: boolean;
   endedAt: string | null;
   endsAt: string | null;
   collectedAt: string;
