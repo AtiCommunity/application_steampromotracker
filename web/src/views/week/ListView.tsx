@@ -18,7 +18,7 @@ import { useMediaQuery } from "../../useMediaQuery.ts";
 
 const SORTS: ListSort[] = ["recommended", "discount", "price", "reviews", "remaining", "name"];
 const VARIANTS: Record<ListCategory, RowVariant> = {
-  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", ending: "plain", gifts: "plain", owned: "plain", all: "plain", followed: "plain", wishlist: "plain",
+  forYou: "plain", topRated: "rating", discounts: "discount", news: "plain", ending: "plain", gifts: "plain", all: "plain", followed: "plain", wishlist: "plain",
 };
 /** Ce qu'un visiteur peut trier et afficher : rien qui demande un compte. */
 const VISITOR_SORTS: ListSort[] = ["discount", "price", "reviews", "remaining", "name"];
@@ -121,7 +121,7 @@ export function ListView({ past, list, category, show, onShow, week, query, loca
           <div className="list-column">
           <ul className="rows">
             {list.games.map((item, index) => (
-              <GameRow key={item.appid} game={item} variant={VARIANTS[category]} owned={category === "owned"}
+              <GameRow key={item.appid} game={item} variant={VARIANTS[category]}
                 // La place dans le classement (comptée depuis la première page), pas dans une liste cherchée ou retriée.
                 position={category === "topRated" && ranked ? (list.page - 1) * PAGE_SIZE + index + 1 : undefined}
                 locale={locale} t={t} selected={item.appid === current} onOpen={onOpen} />

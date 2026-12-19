@@ -68,6 +68,10 @@ export interface Game {
   isNew: boolean;
   /** Le compte suit ce jeu. */
   followed: boolean;
+  /** Le jeu est dans la bibliothèque du compte (« Tout » le montre alors avec un repère). */
+  owned?: boolean;
+  /** Vu pour la première fois dans la bibliothèque pendant cette semaine (Steam ne donne pas la date d'achat). */
+  boughtThisWeek?: boolean;
   endedAt: string | null;
   endsAt: string | null;
   collectedAt: string;
@@ -80,7 +84,7 @@ export interface Game {
 }
 
 /** Les catégories de la semaine ; chacune est une liste du catalogue, lue page par page. */
-export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "ending" | "gifts" | "owned" | "all" | "followed" | "wishlist";
+export type ListCategory = "forYou" | "topRated" | "discounts" | "news" | "ending" | "gifts" | "all" | "followed" | "wishlist";
 /** « recommended » : l'ordre propre à la catégorie. */
 export type ListSort = "recommended" | "discount" | "price" | "reviews" | "remaining" | "name";
 /** Sens d'un tri choisi ; sans sens, chaque tri a le sien (remise et avis : décroissant, prix et nom : croissant). */

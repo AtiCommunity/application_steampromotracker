@@ -212,6 +212,12 @@ async function classify(deps: ClassifyDeps, account: Account): Promise<{ result:
     await deps.accounts?.backfill(client, {
       account, currentWeek: run.weekStart, owned: library.games, ownedInfos, readAt: library.readAt });
     if (!library.stale) {
+      // Steam ne donne pas la date d'achat : un jeu est « acheté cette semaine-là » s'il apparaît dans la bibliothèque après la première lecture.
+      const { rows: [known] } = await client.query("SELECT EXISTS (SELECT 1 FROM owned_games WHERE account_id = $1) AS known", [account.id]);
+      await client.query(
+        `INSERT INTO owned_games (account_id, appid, first_seen_at, baseline)
+         SELECT $1, x, $3, $4 FROM unnest($2::int[]) AS x ON CONFLICT DO NOTHING`,
+        [account.id, library.games.map((g) => g.appid), library.readAt, !known.known]);
       await client.query(
         `INSERT INTO libraries (account_id, games, read_at) VALUES ($1, $2, $3)
          ON CONFLICT (account_id) DO UPDATE SET games = EXCLUDED.games, read_at = EXCLUDED.read_at`,

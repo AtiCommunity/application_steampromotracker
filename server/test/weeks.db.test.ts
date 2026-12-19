@@ -260,23 +260,23 @@ test("« À offrir » : jeux possédés en promo en cours, du plus remisé au mo
   expect(body.total).toBe(3);
   expect(body.games[0]).toMatchObject({ appid: 2, discountPct: 90, country: "FR", storeUrl: "https://store.steampowered.com/app/2/" });
   expect(order((await list("gifts", other.cookies)).body.games)).toEqual([5]);
-  // Les jeux possédés ne figurent dans aucune autre catégorie.
-  expect(order((await list("all", me.cookies)).body.games)).toEqual([5]);
+  // « Tout » montre aussi les jeux possédés, marqués ; les autres rubriques ne les montrent pas.
+  const all = (await list("all", me.cookies)).body.games as { appid: number; owned: boolean }[];
+  expect(all.find((g) => g.appid === 2)).toMatchObject({ owned: true });
+  expect(all.find((g) => g.appid === 5)).toMatchObject({ owned: false });
+  expect(all.map((g) => g.appid)).toEqual(expect.arrayContaining([1, 2, 3, 5]));
+  expect(order((await list("news", me.cookies)).body.games)).toEqual([5]);
 });
 
-test("« Mes jeux possédés » : tous les jeux du compte de la semaine, promos finies comprises, avec leur remise", async () => {
-  const [me, other] = [await user("1"), await user("2")];
-  await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1, 2, 3, 4]);
-  await discount(1, 70);
-  await discount(2, 90);
-  await db.pool.query("UPDATE catalog_games SET ended_at = now() WHERE appid = 2");
-  await library(me.id, [1, 2, 99]);
-  await library(other.id, [3]);
-  const { body } = await list("owned", me.cookies);
-  // Les promos finies passent en dernier, comme dans les autres listes.
-  expect(order(body.games)).toEqual([1, 2]);
-  expect(body.games[1]).toMatchObject({ appid: 2, discountPct: 90 });
-  expect(order((await list("owned", other.cookies)).body.games)).toEqual([3]);
+test("« Tout » : « acheté cette semaine-là » seulement pour un jeu apparu dans la bibliothèque pendant la semaine, hors première lecture", async () => {
+  const me = await user("1");
+  await catalogRun(WEEK, "2026-11-30T04:00:00Z", [1, 2, 3]);
+  await library(me.id, [1, 2, 3]);
+  await db.pool.query(
+    `INSERT INTO owned_games (account_id, appid, first_seen_at, baseline) VALUES
+       ($1, 1, '2026-12-02T10:00:00Z', false), ($1, 2, '2026-12-02T10:00:00Z', true), ($1, 3, '2026-11-20T10:00:00Z', false)`, [me.id]);
+  const games = (await list("all", me.cookies)).body.games as { appid: number; boughtThisWeek: boolean }[];
+  expect(games.filter((g) => g.boughtThisWeek).map((g) => g.appid)).toEqual([1]);
 });
 
 test("« À offrir » : un compte sans bibliothèque enregistrée n'en a aucun", async () => {

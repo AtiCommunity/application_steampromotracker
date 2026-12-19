@@ -14,6 +14,7 @@ import { Tags } from "./Tags.tsx";
 import { Reason } from "./Reason.tsx";
 import { PriceBlock } from "./PriceBlock.tsx";
 import { PriceChart } from "./PriceChart.tsx";
+import { OwnedMarks } from "./OwnedMarks.tsx";
 import { StateBadge } from "./StateBadge.tsx";
 
 /** Le contenu d'un jeu, commun à la fiche et à l'aperçu. */
@@ -40,7 +41,7 @@ export function GameDetails({ game: listed, locale, t, headingId, api, offline =
         </div>
         <p className="tile-meta">
           <span>{game.reviewPercent === null ? t("game.noReviews") : t("game.reviews", { pct: game.reviewPercent })}</span>
-          <StateBadge game={game} t={t} corner={false} />
+          <StateBadge game={game} t={t} corner={false} /><OwnedMarks game={game} t={t} />
         </p>
         {(fresh || gone) && (
           <p className="notice sheet-changed" role="status">
